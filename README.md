@@ -1,4 +1,4 @@
-# 自由兰 Free Land · 3D 插花练习 v3.2
+# 自由兰 Free Land · 3D 插花练习 v3.4（草案）
 
 一个单页静态网站，用 Three.js（r169）在浏览器里练习插花的**结构与比例**：选器皿、插花枝、调长度/倾斜/朝向，按 池坊 / 小原流 / 西式 模板做 主枝·副枝·客枝 练习并实时评分。风格偏云南花材与竹、藤、干花工作室：木桌、亚麻垂布、竹筒与藤篮。
 
@@ -44,6 +44,16 @@ python3 tests/screenshots_v3c.py [base_url] [out_prefix]   # v3c-fix-*.png
 环境变量：`IKB_BASE`（被测地址，默认 `http://localhost:4179/`）、`IKB_OUT`（测试截图/下载输出目录，默认系统临时目录下 `ikb/`）。测试脚本不再含硬编码绝对路径。
 
 旧说明：端到端测试脚本：`tests/e2e_test.py`、`tests/height_test.py`（v2.1 高度控件，桌面 + 手机触控）、`tests/physics_test.py`（v3.0-A 物理手感，桌面 + 手机触控）、`tests/shopping_test.py`（v3.0-B 花材信息 + 采购清单）（Playwright + 本机 Chrome，需先 `npm run preview -- --port 4179`），`tests/screenshots.py` 生成 v2 截图，`tests/screenshots_v3a.py` 生成 v3a 截图，`tests/screenshots_v3b.py` 生成 v3b 截图。
+
+## v3.4 草案（2026-10-12）· P0：性能基线 + 首屏拆包 + 手机降级 + 触控 + 意向卡（仅本地，未部署）
+
+- **`?fps` 统计角标**：URL 带 `?fps` 时右下角（手机右上）显示 FPS / 每帧 CPU 提交 ms / draw calls / 三角形 / 画质 / 像素比 / 阴影贴图 / 后处理 pass。按需渲染，静止时显示「空闲」；`?fps=live` 让每帧都渲染（测持续帧率）。不带参数时不下载这段代码、界面不变（`src/app/fps-badge.js`，懒加载）。
+- **首屏拆包**（`vite.config.js`）：three 核心单独 vendor chunk；花材库（程序建模 + 照片模板 + 贴图生成）单独 chunk；后处理（EffectComposer / GTAO / Bokeh / SMAA / Output / 调色）挪到 `src/stage/post.js` 懒加载，只在展台高档才下载（手机默认档完全不下载）；扫描花加载器仍是懒 chunk；意向卡、`?fps` 都是用到才加载。入口 JS 1,000 kB → 约 239 kB。数字见 `perf/baseline.md`。
+- **手机后处理降级**（`src/app/scene-prefs.js` `stageCapsFor`，`src/app/util.js` `isMobileGpu`）：触屏为主指针且屏幕短边 ≤ 1024 px 时，即使手动选「高」，展台也不跑 GTAO 与景深（两者都要把整个场景再画一遍），保留 SMAA 与奶油调色；展台与工作室的阴影贴图都封顶 1024。桌面（鼠标）完全不变。`?mobilegpu=0|1` 可强制。
+- **触控**（`src/app/interaction.js`）：单指转视角、双指捏合缩放；按在花枝 / 手柄上拖动时相机不动，第二根手指不会接管；先在空白处转视角、第二根手指落在花枝上会变成双指缩放而不是拖花枝；轻点花枝的抖动容差放宽（不会挪动）。`tests/touch_v34_test.py` 用 Chromium 多点触控模拟验收。
+- **意向卡**（`src/app/intent-card.js`，顶栏「生成意向卡」/ 手机「意向卡」，作品页也有入口）：作品图 + 花材 / 器皿清单（复用采购清单数据，`FEATURES.showPrices=false` 时不出现任何价格）+ 自由兰 Free Land 品牌 + 工作室微信二维码区。二维码图片固定从 `public/wechat-qr.png` 读取，配置在 `src/brand-config.js`；现在是标明「工作室微信二维码（待提供）」的占位图，拿到真实二维码后覆盖该文件并把 `wechatQrPending` 改为 false。不联网、不下单、不支付。
+- 测量脚本：`perf/measure.py`（无头 Chromium + SwiftShader，iPhone 13 模拟 + 4× CPU 节流 + Slow 4G），结果 `perf/results-*.json`，汇总 `perf/baseline.md`。盒子没有真 GPU，FPS / GPU 时间均为「待确认（需真机）」。
+- 截图：`shots/v3.4/`（`tests/screenshots_v34.py`）。
 
 ## v3.2 合并（2026-10-11）· 微缩展台默认首屏 + 3D 扫描花（仅本地，未部署）
 

@@ -27,7 +27,7 @@ test('默认场景 = 微缩展台；坏偏好回退默认；底座 id 与展台�
 test('index.html：版本 v3.2，场景面板默认选中微缩展台，四种底座按钮', () => {
   const html = read('index.html');
   assert.ok(!/v3\.1/.test(html), '不再出现 v3.1');
-  assert.match(html, /<title>[^<]*v3\.3<\/title>/); assert.match(html, /<small>v3\.3<\/small>/);
+  assert.match(html, /<title>[^<]*v3\.4<\/title>/); assert.match(html, /<small>v3\.4<\/small>/); // v3.4 草案：版本号随迭代更新
   assert.match(html, /id="scene-seg"><button data-scene="miniature" class="active">微缩展台<\/button><button data-scene="studio">/);
   for (const p of ['wood', 'bamboo', 'slate', 'moss']) assert.match(html, new RegExp(`data-plinth="${p}"`));
 });

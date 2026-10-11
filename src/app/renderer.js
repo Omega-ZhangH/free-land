@@ -5,7 +5,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { buildRoom, setGlassQuality } from '../vessels.js';
 import { setPlantQuality, QUALITY_TYPES } from '../plants.js';
 import { setMaxAnisotropy, onTexturesUpdated } from '../textures.js';
-import { $, $$, D2R, qs, isMobile, toast } from './util.js';
+import { $, $$, D2R, qs, isMobile, isMobileGpu, toast } from './util.js';
 import { settings, saveSettings } from './settings.js';
 import { app, objects, stemById, hooks } from './store.js';
 
@@ -95,8 +95,9 @@ export function applyLight(name) {
 }
 
 /* ---------------- 画质 ---------------- */
-/** 阴影贴图尺寸：v3.0-C′ 手机端封顶（高 1536 / 中、低 1024），桌面不变（4096 / 2048 / 1024） */
-export function shadowSizeFor(q, mobile = isMobile) {
+/** 阴影贴图尺寸：桌面不变（4096 / 2048 / 1024）；v3.0-C′ 手机端封顶 1536 / 1024，v3.4 手机 / 平板 GPU 全档封顶 1024 */
+export function shadowSizeFor(q, mobile = isMobile, mobileGpu = isMobileGpu) {
+  if (mobileGpu) return 1024;
   if (mobile) return q === 'high' ? 1536 : 1024;
   return q === 'high' ? 4096 : q === 'medium' ? 2048 : 1024;
 }
@@ -196,6 +197,8 @@ export const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.dampingFactor = 0.08;
 controls.minDistance = 12; controls.maxDistance = 420;
 controls.maxPolarAngle = Math.PI * 0.495;
+// v3.4 触控：单指旋转、双指捏合缩放（+ 平移）；拖花枝 / 手柄时由 interaction.js 先拦下，不会误转视角
+controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
 controls.addEventListener('change', () => invalidate());
 
 export const view = { current: 'front', tween: null, manual: false };
@@ -217,6 +220,8 @@ function viewPose(v) {
 }
 export function setView(v, instant = false) {
   view.current = v;
+  // v3.4：清掉 OrbitControls 阻尼里残留的旋转 / 缩放 / 平移增量（否则捏合或拖转后点「正面」，镜头会再漂一点）
+  if (controls.enableDamping) { controls.enableDamping = false; controls.update(); controls.enableDamping = true; }
   $$('#view-seg button').forEach(b => b.classList.toggle('active', b.dataset.view === v));
   const p = viewPose(v);
   view.manual = false;
@@ -243,6 +248,8 @@ export function invalidate(n = 1) { if (n > dirty) dirty = n; }
 export const frameHooks = [];
 /** 渲染前回调（手柄跟随相机缩放等） */
 export const beforeRender = [];
+/** v3.4：渲染后回调（?fps 统计角标用；默认为空，不影响渲染） */
+export const afterRender = [];
 export const loopStats = { frames: 0, rendered: 0, fps: 60 };
 onTexturesUpdated(() => invalidate(2));
 // 任何界面操作都重画两帧（开关、滑块、按钮、键盘）；3D 相关的编辑另外在 sync / afterChange 里标记
@@ -254,6 +261,7 @@ export function renderNow() {
   for (const f of beforeRender) f();
   renderer.render(scene, camera);
   loopStats.rendered++;
+  for (const f of afterRender) f();
 }
 const clock = new THREE.Clock();
 let fpsAcc = 0, fpsFrames = 0, lowStreak = 0, lastRendered = false;
