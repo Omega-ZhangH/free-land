@@ -1,0 +1,327 @@
+{
+ "log": {
+  "first": {
+   "scene": "miniature",
+   "stage": {
+    "plinth": "wood",
+    "time": "afternoon",
+    "lightAngle": 0,
+    "wind": 0,
+    "depthOfField": 0.12,
+    "tilt": false,
+    "quality": "high",
+    "plinthTopY": 6.2,
+    "reducedMotion": false,
+    "scale": 1,
+    "rootY": -6.2,
+    "shadowReach": 29.5
+   },
+   "stems": 0
+  },
+  "ids": {
+   "twlily": 1,
+   "cindicum": 2,
+   "rose": 3,
+   "euc": 4,
+   "daisy": 5
+  },
+  "stage_after": {
+   "plinth": "moss",
+   "time": "afternoon",
+   "lightAngle": 0,
+   "wind": 0,
+   "depthOfField": 0.12,
+   "tilt": false,
+   "quality": "high",
+   "plinthTopY": 4.35,
+   "reducedMotion": false,
+   "scale": 1,
+   "rootY": -4.35,
+   "shadowReach": 44.85747807898004
+  },
+  "scan": {
+   "twlily": {
+    "pending": false,
+    "cutY": -7.98,
+    "stripCm": 2,
+    "strippedHeads": [],
+    "stripped": [
+     "leaf_0"
+    ],
+    "waterHidden": [
+     "leaf_1_1",
+     "leaf_1_2",
+     "leaf_2_1",
+     "leaf_2_2",
+     "leaf_3_1",
+     "leaf_3_2"
+    ],
+    "nanAttrs": 0,
+    "interleaved": 0,
+    "leafMeshes": 0,
+    "headMeshes": 2,
+    "triangles": 17687,
+    "minLeafWorldY": null,
+    "waterY": 19.905,
+    "insertVisible": false,
+    "headScale": 1,
+    "tintStrength": 0,
+    "tint": "#ffffff",
+    "params": {
+     "cutY": -7.98,
+     "stripCm": 2,
+     "ready": 1
+    },
+    "length": 9
+   },
+   "cindicum": {
+    "pending": false,
+    "cutY": -9.32,
+    "stripCm": 2.5,
+    "strippedHeads": [],
+    "stripped": [
+     "leaf_0",
+     "leaf_15",
+     "leaf_25",
+     "leaf_27"
+    ],
+    "waterHidden": [
+     "leaf_1",
+     "leaf_2",
+     "leaf_4",
+     "leaf_5",
+     "leaf_12",
+     "leaf_14",
+     "leaf_21",
+     "peduncle_7",
+     "peduncle_8",
+     "head_7",
+     "head_8"
+    ],
+    "nanAttrs": 0,
+    "interleaved": 0,
+    "leafMeshes": 17,
+    "headMeshes": 9,
+    "triangles": 25379,
+    "minLeafWorldY": 25.56126185633287,
+    "waterY": 19.905,
+    "insertVisible": false,
+    "headScale": 1,
+    "tintStrength": 0,
+    "tint": "#ffffff",
+    "params": {
+     "cutY": -9.32,
+     "stripCm": 2.5,
+     "ready": 1
+    },
+    "length": 5
+   }
+  },
+  "poke": {
+   "twlily": {
+    "worst": -0.428,
+    "crossing": 0,
+    "parts": {
+     "trunk": {
+      "d": -0.428,
+      "at": [
+       0.55,
+       24.79,
+       2.39
+      ],
+      "crossing": false
+     }
+    },
+    "wallR": 1.451639201179717,
+    "stemR": 0.2752521721573608,
+    "pose": {
+     "tilt": 6,
+     "x": 0.54,
+     "z": 1.18,
+     "lin": 7.98
+    }
+   },
+   "cindicum": {
+    "worst": 1.81,
+    "crossing": 0,
+    "parts": {
+     "trunk": {
+      "d": -0.367,
+      "at": [
+       2.12,
+       25.41,
+       -1.49
+      ],
+      "crossing": false
+     },
+     "leaf": {
+      "d": 1.81,
+      "at": [
+       -0.71,
+       25.74,
+       -4.88
+      ],
+      "crossing": false
+     }
+    },
+    "wallR": 1.5059148146153754,
+    "stemR": 0.15,
+    "pose": {
+     "tilt": 29.999999999999996,
+     "x": 0.93,
+     "z": -1.47,
+     "lin": 9.32
+    }
+   },
+   "rose": {
+    "worst": -0.317,
+    "crossing": 0,
+    "parts": {
+     "Mesh": {
+      "d": -0.497,
+      "at": [
+       -2.27,
+       25.51,
+       1.05
+      ],
+      "crossing": false
+     },
+     "insert": {
+      "d": -0.317,
+      "at": [
+       3.75,
+       12.78,
+       -2.31
+      ],
+      "crossing": false
+     }
+    },
+    "wallR": null,
+    "stemR": 0.32,
+    "pose": {
+     "tilt": 26,
+     "x": -2.14,
+     "z": 1.09,
+     "lin": 14.870007735689644
+    }
+   },
+   "euc": {
+    "worst": -0.173,
+    "crossing": 0,
+    "parts": {
+     "Mesh": {
+      "d": -0.648,
+      "at": [
+       2.37,
+       25.54,
+       0.09
+      ],
+      "crossing": false
+     },
+     "insert": {
+      "d": -0.173,
+      "at": [
+       -4,
+       17.71,
+       -2.11
+      ],
+      "crossing": false
+     }
+    },
+    "wallR": null,
+    "stemR": 0.26,
+    "pose": {
+     "tilt": 38,
+     "x": 2.39,
+     "z": 0.22,
+     "lin": 10.717848090785434
+    }
+   },
+   "daisy": {
+    "worst": 4.433,
+    "crossing": 0,
+    "parts": {
+     "Mesh": {
+      "d": 4.433,
+      "at": [
+       -3.58,
+       25.7,
+       -6.63
+      ],
+      "crossing": false
+     },
+     "insert": {
+      "d": -0.128,
+      "at": [
+       2.3,
+       20.95,
+       2.88
+      ],
+      "crossing": false
+     }
+    },
+    "wallR": null,
+    "stemR": 0.2,
+    "pose": {
+     "tilt": 48,
+     "x": -2.22,
+     "z": -0.91,
+     "lin": 7.764123126669368
+    }
+   }
+  },
+  "recolour": {
+   "tint": "#e87fa8",
+   "strength": 1,
+   "headScale": 1.2
+  },
+  "ins": {
+   "mechanic": "free",
+   "x": 0.966,
+   "z": 0.644,
+   "depth": 8.32,
+   "tilt": 0,
+   "maxTilt": 18.686809539794922,
+   "support": "wall",
+   "score": 81,
+   "reason": "靠瓶壁支撑",
+   "entryY": 26
+  },
+  "m_first": {
+   "scene": "miniature",
+   "stage": {
+    "plinth": "wood",
+    "time": "afternoon",
+    "lightAngle": 0,
+    "wind": 0,
+    "depthOfField": 0,
+    "tilt": false,
+    "quality": "low",
+    "plinthTopY": 6.2,
+    "reducedMotion": false,
+    "scale": 1,
+    "rootY": -6.2,
+    "shadowReach": 29.5
+   },
+   "quality": "low"
+  },
+  "m_low": {
+   "stage": {
+    "plinth": "wood",
+    "time": "afternoon",
+    "lightAngle": 0,
+    "wind": 0,
+    "depthOfField": 0,
+    "tilt": false,
+    "quality": "low",
+    "plinthTopY": 6.2,
+    "reducedMotion": false,
+    "scale": 1,
+    "rootY": -6.2,
+    "shadowReach": 44.85747807898004
+   },
+   "quality": "low"
+  }
+ },
+ "errors": []
+}

@@ -1,0 +1,112 @@
+.insert-widget {
+  box-sizing: border-box;
+  color: #4d4b43;
+  font-family: system-ui, sans-serif;
+  text-align: center;
+}
+.insert-widget svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+  touch-action: none;
+}
+.insert-widget .rim {
+  fill: #c9b68d;
+  stroke: #7f7157;
+  stroke-width: 5;
+}
+.insert-widget .legal {
+  fill: #f8f5ee;
+  stroke: #9d947f;
+  stroke-width: 1.5;
+}
+.insert-widget .window-shade {
+  fill: #bed2c0;
+  opacity: 0.75;
+}
+.insert-widget .spot {
+  fill: #7e9d83;
+  opacity: 0.75;
+}
+.insert-widget .ring-line {
+  fill: none;
+  stroke: #9eaa97;
+  stroke-width: 1;
+  opacity: 0.65;
+}
+.insert-widget .point {
+  fill: #bc654d;
+  stroke: white;
+  stroke-width: 2;
+}
+.insert-widget .orientation {
+  fill: #625f55;
+  font-size: 8px;
+  font-weight: 600;
+}
+.insert-widget .label {
+  fill: #37362f;
+  font-size: 10px;
+}
+.insert-widget .depth {
+  width: 100%;
+  min-height: 44px;
+  accent-color: #809c83;
+  background: #d9d3c4;
+}
+.insert-widget .depth-text {
+  white-space: nowrap;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.insert-widget .depth {
+  appearance: none;
+  --p: 0%;
+  background: transparent;
+}
+.insert-widget .depth::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(to right, #809c83 var(--p), #d9d3c4 var(--p));
+}
+.insert-widget .depth::-webkit-slider-thumb {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -8px;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #809c83;
+}
+.insert-widget .depth::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: #d9d3c4;
+}
+.insert-widget .depth::-moz-range-progress {
+  height: 6px;
+  border-radius: 3px;
+  background: #809c83;
+}
+.insert-widget .depth::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #809c83;
+}
+
+/* 竹筒开窗：口沿上的浅色弧线表示竹壁在开窗处被切开。 */
+.insert-widget .window-cut {
+  fill: none;
+  stroke: #efe6d2;
+  stroke-width: 7;
+  stroke-linecap: butt;
+}
+.insert-widget .legal-limit {
+  fill: none;
+  stroke: #7e9d83;
+  stroke-width: 1.2;
+  stroke-dasharray: 3 2;
+}

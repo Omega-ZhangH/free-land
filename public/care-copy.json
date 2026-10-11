@@ -1,0 +1,139 @@
+{
+  "meta": {
+    "from": "ikebana-codex/care-copy.json（P11 养护卡文案）+ care-data.json（来源标题）",
+    "built": "2026-10-11",
+    "rule": "文案、sources、basis、flag 原样保留；flag 非空 = 含通用规程 / 近缘种 / 名称歧义等，信息卡上显示提醒。",
+    "aliases": {
+      "phalaenopsis": "orchid",
+      "eucalyptus": "eucalyptus_round"
+    },
+    "missing": [
+      "azalea",
+      "bamboo",
+      "bird",
+      "branch",
+      "bunnytail",
+      "calla",
+      "camellia",
+      "carnation",
+      "daisy",
+      "driedreed",
+      "hydrangea",
+      "lily",
+      "lotus",
+      "mrose",
+      "orchid",
+      "orchidleaf",
+      "rattan",
+      "reed",
+      "rose",
+      "sprayrose"
+    ]
+  },
+  "entries": {
+    "aspidistra": {
+      "copyId": "aspidistra",
+      "text": "一叶兰特别耐插，能放三四周到一个多月。斜着45度剪，至少剪掉1.3厘米，水线下的叶子去掉，两三天换水洗瓶再回剪。",
+      "flag": "含通用切花规程（非本种资料）：剪法#0、剪法#1、剪法#2",
+      "basis": [
+        "vaseLife.value [species] 约 3–4 周至 1 个月以上",
+        "care.sections.剪法.items[0] [generic] 45° 斜剪，至少剪去约 1.3 cm（½ 英寸）",
+        "care.sections.剪法.items[1] [generic] 去掉水线以下的叶片",
+        "care.sections.剪法.items[2] [generic] 每 2–3 天换水、洗瓶并回剪"
+      ],
+      "sources": [
+        {
+          "url": "https://extension.msstate.edu/publications/aspidistra-aspidistra-elatior-for-the-farmer-florist",
+          "title": null
+        },
+        {
+          "url": "https://journals.flvc.org/edis/article/download/109074/104213",
+          "title": null
+        },
+        {
+          "url": "https://exa.ai/library/publication/4cdpskhttz3",
+          "title": null
+        },
+        {
+          "url": "https://gardening.ces.ncsu.edu/gardening-plants/flowers-2/selecting-caring-for-cut-flowers/",
+          "title": "NC State Extension · Selecting and Caring for Cut Flowers"
+        }
+      ],
+      "nameNotes": []
+    },
+    "chrysanthemum": {
+      "copyId": "chrysanthemum",
+      "text": "小菊把茎下面三分之一的叶子去掉，剪在变硬的木质部分上面，带回家后回剪约2.5厘米。瓶里水放3到8厘米就好，能插两周多。",
+      "flag": null,
+      "basis": [
+        "care.sections.剪法.items[0] [species] 去掉茎下部约 1/3 的叶片",
+        "care.sections.剪法.items[2] [species] 剪在木质化部分之上，利于吸水",
+        "care.sections.剪法.items[1] [species] 长途运输后回剪约 2.5 cm 再充分吸水",
+        "care.sections.水位.items[0] [species] 瓶液只放 3–8 cm（用 Physan 时茎会变色）",
+        "vaseLife.value [species] 约 17–18 天（多头小菊，蒸馏水，21±1 °C）；精油保鲜液处理可达约 36 天"
+      ],
+      "sources": [
+        {
+          "url": "https://postharvest.ucdavis.edu/produce-facts-sheets/chrysanthemum",
+          "title": "UC Davis Postharvest · Chrysanthemum"
+        },
+        {
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7820481/",
+          "title": null
+        }
+      ],
+      "nameNotes": [
+        "小菊/小雏菊 = 多头型 Chrysanthemum morifolium；GB/T 18247.1 中「菊花」等级针对标准型大菊，未用于小菊。斗南「小雏菊」并非植物学雏菊 Bellis。"
+      ]
+    },
+    "eucalyptus": {
+      "copyId": "eucalyptus_round",
+      "text": "圆叶尤加利一定要让它喝足水，缺水时有的会放出乙烯。枝叶发黏，处理时可以戴手套。瓶水加糖别超过5%，不然叶子会变褐。",
+      "flag": "含近缘种试验：忌讳#4；近缘种为 E. cinerea；圆叶尤加利学名未确认。",
+      "basis": [
+        "care.sections.忌讳.items[0] [species] 保持充足吸水：缺水时部分品种会释放乙烯",
+        "care.sections.忌讳.items[2] [species] 枝叶发黏，可戴手套处理",
+        "care.sections.忌讳.items[4] [proxy-species] 瓶液蔗糖 >5% 会使叶片褐化"
+      ],
+      "sources": [
+        {
+          "url": "https://postharvest.ucdavis.edu/produce-facts-sheets/eucalyptus",
+          "title": "UC Davis Postharvest · Eucalyptus"
+        },
+        {
+          "url": "https://exa.ai/library/publication/dztwds5rqll",
+          "title": "Wirthensohn et al. 1996, HortScience（exa.ai 文摘页）"
+        }
+      ],
+      "nameNotes": [
+        "圆叶/银元/小叶尤加利与学名对应未确认；瓶插值借用 E. cinerea 试验（proxy-species）。"
+      ]
+    },
+    "gypsophila": {
+      "copyId": "gypsophila",
+      "text": "满天星清水大约插3到4天。它怕缺水也怕强光，不然容易发褐萎缩；对乙烯敏感，太潮还会长灰霉，挑花苞多、没褐点的。",
+      "flag": null,
+      "basis": [
+        "vaseLife.value [species] 清水约 3–4 天；STS 预处理约 16–17 天（27 °C、70% RH 条件）",
+        "care.sections.忌讳.items[0] [species] 怕缺水和强光，易发褐萎缩",
+        "care.sections.忌讳.items[1] [species] 对乙烯敏感（开放小花萎蔫）",
+        "care.sections.忌讳.items[2] [species] 潮湿易生灰霉，选花苞多、无褐点的"
+      ],
+      "sources": [
+        {
+          "url": "https://environmentaljournals.org/storage/files/article/6e5bb250-e7f6-4e37-bca4-18097227ae18-RlLqxRSkkWVwYbfQ/1TcjwVGODG8SgM9.pdf",
+          "title": null
+        },
+        {
+          "url": "https://www.ascfg.org/wp-content/uploads/ASCFG-Dole-Long-term-storage-report-final.pdf",
+          "title": null
+        },
+        {
+          "url": "https://postharvest.ucdavis.edu/produce-facts-sheets/babys-breath-gypsophilia",
+          "title": "UC Davis Postharvest · Baby's breath"
+        }
+      ],
+      "nameNotes": []
+    }
+  }
+}
