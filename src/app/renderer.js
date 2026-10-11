@@ -8,6 +8,7 @@ import { setMaxAnisotropy, onTexturesUpdated } from '../textures.js';
 import { $, $$, D2R, qs, isMobile, isMobileGpu, toast } from './util.js';
 import { settings, saveSettings } from './settings.js';
 import { app, objects, stemById, hooks } from './store.js';
+import { pixelRatioCapFor } from './scene-prefs.js';
 
 export const stageEl = $('#stage');
 
@@ -110,7 +111,7 @@ function markMaterialsDirty() { scene.traverse(o => { if (o.material) [].concat(
 export function applyQuality(q, { rebuild = true } = {}) {
   app.quality = q;
   sceneHook.quality?.(q); // v3.2：展台的高 / 低档随画质切换重建（重建会改写像素比，下面再按画质设回）
-  const cap = q === 'high' ? 2 : q === 'medium' ? 1.5 : 1;
+  const cap = pixelRatioCapFor(q, isMobileGpu); // v3.4：手机 / 平板 GPU 封顶 1.5
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, cap));
   setShadowSize(shadowSizeFor(q));
   const sh = settings.shadow;

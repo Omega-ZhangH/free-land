@@ -49,11 +49,11 @@ python3 tests/screenshots_v3c.py [base_url] [out_prefix]   # v3c-fix-*.png
 
 - **`?fps` 统计角标**：URL 带 `?fps` 时右下角（手机右上）显示 FPS / 每帧 CPU 提交 ms / draw calls / 三角形 / 画质 / 像素比 / 阴影贴图 / 后处理 pass。按需渲染，静止时显示「空闲」；`?fps=live` 让每帧都渲染（测持续帧率）。不带参数时不下载这段代码、界面不变（`src/app/fps-badge.js`，懒加载）。
 - **首屏拆包**（`vite.config.js`）：three 核心单独 vendor chunk；花材库（程序建模 + 照片模板 + 贴图生成）单独 chunk；后处理（EffectComposer / GTAO / Bokeh / SMAA / Output / 调色）挪到 `src/stage/post.js` 懒加载，只在展台高档才下载（手机默认档完全不下载）；扫描花加载器仍是懒 chunk；意向卡、`?fps` 都是用到才加载。入口 JS 1,000 kB → 约 239 kB。数字见 `perf/baseline.md`。
-- **手机后处理降级**（`src/app/scene-prefs.js` `stageCapsFor`，`src/app/util.js` `isMobileGpu`）：触屏为主指针且屏幕短边 ≤ 1024 px 时，即使手动选「高」，展台也不跑 GTAO 与景深（两者都要把整个场景再画一遍），保留 SMAA 与奶油调色；展台与工作室的阴影贴图都封顶 1024。桌面（鼠标）完全不变。`?mobilegpu=0|1` 可强制。
-- **触控**（`src/app/interaction.js`）：单指转视角、双指捏合缩放；按在花枝 / 手柄上拖动时相机不动，第二根手指不会接管；先在空白处转视角、第二根手指落在花枝上会变成双指缩放而不是拖花枝；轻点花枝的抖动容差放宽（不会挪动）。`tests/touch_v34_test.py` 用 Chromium 多点触控模拟验收。
+- **手机后处理降级**（`src/app/scene-prefs.js` `stageCapsFor`，`src/app/util.js` `isMobileGpu`）：触屏为主指针且屏幕短边 ≤ 1024 px 时，即使手动选「高」，展台也不跑 GTAO 与景深（两者都要把整个场景再画一遍），保留 SMAA 与奶油调色；展台与工作室的阴影贴图都封顶 1024；渲染像素比「高」「中」都封顶 1.5（`pixelRatioCapFor`，桌面仍是 2 / 1.5 / 1）。桌面（鼠标）完全不变。`?mobilegpu=0|1` 可强制。
+- **触控**（`src/app/interaction.js`）：单指转视角、双指捏合缩放；按在花枝 / 手柄上拖动时相机不动，第二根手指不会接管；先在空白处转视角、第二根手指落在花枝上会变成双指缩放而不是拖花枝；轻点花枝的抖动容差放宽（不会挪动）。`tests/touch_v34_test.py` 用 Chromium 多点触控模拟验收（含在画布上竖滑 / 捏合时页面不滚动、不缩放）。
 - **意向卡**（`src/app/intent-card.js`，顶栏「生成意向卡」/ 手机「意向卡」，作品页也有入口）：作品图 + 花材 / 器皿清单（复用采购清单数据，`FEATURES.showPrices=false` 时不出现任何价格）+ 自由兰 Free Land 品牌 + 工作室微信二维码区。二维码图片固定从 `public/wechat-qr.png` 读取，配置在 `src/brand-config.js`；现在是标明「工作室微信二维码（待提供）」的占位图，拿到真实二维码后覆盖该文件并把 `wechatQrPending` 改为 false。不联网、不下单、不支付。
 - 测量脚本：`perf/measure.py`（无头 Chromium + SwiftShader，iPhone 13 模拟 + 4× CPU 节流 + Slow 4G），结果 `perf/results-*.json`，汇总 `perf/baseline.md`。盒子没有真 GPU，FPS / GPU 时间均为「待确认（需真机）」。
-- 截图：`shots/v3.4/`（`tests/screenshots_v34.py`）。
+- 截图：`shots/v3.4/`（`tests/screenshots_v34.py`，桌面 1280×800、手机 390×844，均 2× 设备像素比）。
 
 ## v3.2 合并（2026-10-11）· 微缩展台默认首屏 + 3D 扫描花（仅本地，未部署）
 

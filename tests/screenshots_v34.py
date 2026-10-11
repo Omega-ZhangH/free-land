@@ -1,4 +1,4 @@
-# v3.4 截图：桌面 1440x900 + 手机 390x844（devicePixelRatio 2）→ shots/v3.4/
+# v3.4 截图：桌面 1280x800 + 手机 390x844（devicePixelRatio 2）→ shots/v3.4/
 # 用法：IKB_BASE=http://localhost:4179/ [IKB_REF=http://localhost:4190/（v3.3 构建，可选，做桌面对比图）] python3 tests/screenshots_v34.py
 from playwright.sync_api import sync_playwright
 import json, os, base64
@@ -34,20 +34,20 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=ARGS)
     # ---------- 桌面参考：v3.3（同一渲染器、同一参数），用来确认桌面画面没有降级 ----------
     if REF:
-        pg = page(b, 1440, 900, "?quality=high", base=REF)
+        pg = page(b, 1280, 800, "?quality=high", base=REF)
         shot(pg, "d00a-v3.3-reference-default-scene", 2500)
         demo(pg); shot(pg, "d00b-v3.3-reference-demo-bouquet", 1800)
         pg.context.close()
     # ---------- 桌面 v3.4 ----------
-    pg = page(b, 1440, 900, "?quality=high")
+    pg = page(b, 1280, 800, "?quality=high")
     log["desktop"] = {"stage": ev(pg, "window.__ikebana.stageInfo()"), "device": ev(pg, "window.__ikebana.device()")}
     shot(pg, "d01-default-scene", 2500)
     demo(pg); shot(pg, "d02-demo-bouquet", 1800)
     pg.context.close()
-    pg = page(b, 1440, 900, "?quality=high&fps")
+    pg = page(b, 1280, 800, "?quality=high&fps")
     demo(pg); shot(pg, "d03-fps-badge", 1600)
     log["desktop_fps"] = ev(pg, "window.__ikebana.frameStats()")
-    shot(pg, "d04-intent-button-topbar", 300, clip={"x": 760, "y": 0, "width": 680, "height": 60})
+    shot(pg, "d04-intent-button-topbar", 300, clip={"x": 600, "y": 0, "width": 680, "height": 60})
     pg.click("#btn-intent")
     pg.wait_for_function("document.querySelector('#intent-img').naturalWidth > 0 && document.querySelector('#intent-busy').classList.contains('hidden')", timeout=120000)
     shot(pg, "d05-intent-modal", 600)

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { stageCapsFor, stageTierFor } from '../../src/app/scene-prefs.js';
+import { stageCapsFor, stageTierFor, pixelRatioCapFor } from '../../src/app/scene-prefs.js';
 import { BRAND } from '../../src/brand-config.js';
 import { FEATURES } from '../../src/features.js';
 const read = p => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
@@ -13,7 +13,7 @@ test('桌面展台高档 = v3.3 原样（GTAO + 景深 + SMAA + 调色，阴影 
 });
 test('手机 GPU 手动选「高」：关 GTAO / 景深，阴影封顶 1024；低档不开后处理', () => {
   const m = stageCapsFor(stageTierFor('high', true), true);
-  assert.equal(m.gtao, false); assert.equal(m.dof, false); assert.equal(m.shadowMap, 1024); assert.ok(m.dprCap <= 2);
+  assert.equal(m.gtao, false); assert.equal(m.dof, false); assert.equal(m.shadowMap, 1024); assert.ok(m.dprCap <= 1.5);
   assert.equal(m.smaa, true); assert.equal(m.grade, true);
   const low = stageCapsFor(stageTierFor('medium', true), true);
   assert.equal(low.post, false); assert.equal(low.shadowMap, 1024);
@@ -37,4 +37,8 @@ test('意向卡：二维码来自唯一配置路径，占位图存在且标注�
   const html = read('index.html');
   assert.match(html, /id="btn-intent"/); assert.match(html, /生成意向卡/);
   assert.ok(!/price|¥|元\/枝/.test(read('src/app/intent-card.js').replace(/showPrices/g, '')), '意向卡代码不画价格');
+});
+test('像素比上限：桌面不变（2 / 1.5 / 1），手机 GPU 高 / 中封顶 1.5', () => {
+  assert.deepEqual(['high', 'medium', 'low'].map(q => pixelRatioCapFor(q, false)), [2, 1.5, 1]);
+  assert.deepEqual(['high', 'medium', 'low'].map(q => pixelRatioCapFor(q, true)), [1.5, 1.5, 1]);
 });

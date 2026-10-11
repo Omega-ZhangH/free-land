@@ -112,6 +112,22 @@ with sync_playwright() as p:
 
     # G 页面不跟着手指滚动 / 缩放（canvas touch-action: none）
     ok("G_canvas_touch_action_none", E("getComputedStyle(document.querySelector('#stage canvas')).touchAction") == "none")
+    # H 在画布上竖向快速滑动 / 双指捏合：页面（window 与 document.scrollingElement）不滚动、不缩放
+    scroll = "(() => ({ y: window.scrollY, x: window.scrollX, se: document.scrollingElement.scrollTop, vv: window.visualViewport ? +visualViewport.scale.toFixed(3) : 1 }))()"
+    E("__ikebana.setView('front', true)"); settle(400)
+    p0 = E(scroll)
+    touch("touchStart", [(0, empty)])
+    for k in range(1, 12): touch("touchMove", [(0, (empty[0], empty[1] + k * 25))])
+    touch("touchEnd", []); settle(400)
+    touch("touchStart", [(0, empty)])
+    for k in range(1, 12): touch("touchMove", [(0, (empty[0], empty[1] + 250 - k * 25))])
+    touch("touchEnd", []); settle(400)
+    a, b2 = (cx - 30, cy), (cx + 30, cy)
+    touch("touchStart", [(0, a)]); touch("touchStart", [(0, a), (1, b2)])
+    for k in range(1, 8): touch("touchMove", [(0, (a[0] - k * 8, a[1])), (1, (b2[0] + k * 8, b2[1]))])
+    touch("touchEnd", []); settle(600)
+    p1 = E(scroll)
+    ok("H_canvas_swipe_no_page_scroll", p0 == p1, {"before": p0, "after": p1})
     ok("no_page_errors", not errs, errs[:3])
     b.close()
 

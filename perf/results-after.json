@@ -2,71 +2,71 @@
  "label": "after",
  "load": {
   "mobile-iphone13-4xCPU-slow4G": {
-   "fcp": 820,
-   "lcp": 820,
-   "ready": 5817,
-   "first3d": 5817,
-   "dcl": 4317,
-   "load": 5832,
-   "tbt": 3932,
-   "jsTransfer": 284333,
-   "jsDecoded": 924404,
+   "fcp": 900,
+   "lcp": 900,
+   "ready": 5823,
+   "first3d": 5823,
+   "dcl": 4225,
+   "load": 5829,
+   "tbt": 3931,
+   "jsTransfer": 284403,
+   "jsDecoded": 924542,
    "jsFiles": [
     {
-     "name": "index-C2Lhmugm.js",
-     "transfer": 93226,
-     "encoded": 92926,
-     "decoded": 244924,
-     "start": 200,
-     "end": 1523
+     "name": "index-C9qOGc2a.js",
+     "transfer": 93296,
+     "encoded": 92996,
+     "decoded": 245062,
+     "start": 203,
+     "end": 1525
     },
     {
      "name": "three-BPITXFbj.js",
      "transfer": 142971,
      "encoded": 142671,
      "decoded": 560827,
-     "start": 201,
-     "end": 1778
+     "start": 205,
+     "end": 1779
     },
     {
      "name": "flowers-wptH01Po.js",
      "transfer": 38984,
      "encoded": 38684,
      "decoded": 100497,
-     "start": 202,
-     "end": 975
+     "start": 205,
+     "end": 977
     },
     {
      "name": "texworker-z9GlkILl.js",
      "transfer": 2288,
      "encoded": 1988,
      "decoded": 4539,
-     "start": 5802,
-     "end": 2527
+     "start": 6534,
+     "end": 2462
     },
     {
      "name": "texworker-z9GlkILl.js",
      "transfer": 2288,
      "encoded": 1988,
      "decoded": 4539,
-     "start": 5802,
-     "end": 2358
+     "start": 6546,
+     "end": 2634
     },
     {
      "name": "texworker-z9GlkILl.js",
      "transfer": 2288,
      "encoded": 1988,
      "decoded": 4539,
-     "start": 5802,
-     "end": 2837
+     "start": 6547,
+     "end": 2788
     },
     {
      "name": "texworker-z9GlkILl.js",
      "transfer": 2288,
      "encoded": 1988,
      "decoded": 4539,
-     "start": 5804,
-     "end": 2681
+     "start": 6548,
+     "end": 2949
     }
    ],
    "quality": "low",
@@ -76,161 +76,161 @@
    "runs": 3
   },
   "mobile-iphone13-4xCPU-slow4G-high": {
-   "fcp": 824,
-   "lcp": 824,
-   "ready": 8008,
-   "first3d": 8008,
-   "dcl": 6208,
-   "load": 8031,
-   "tbt": 6114,
-   "jsTransfer": 335064,
-   "jsDecoded": 1032828,
+   "fcp": 876,
+   "lcp": 876,
+   "ready": 8131,
+   "first3d": 8131,
+   "dcl": 6359,
+   "load": 8161,
+   "tbt": 6242,
+   "jsTransfer": 335134,
+   "jsDecoded": 1032966,
    "jsFiles": [
     {
-     "name": "index-C2Lhmugm.js",
-     "transfer": 93226,
-     "encoded": 92926,
-     "decoded": 244924,
-     "start": 194,
-     "end": 1515
+     "name": "index-C9qOGc2a.js",
+     "transfer": 93296,
+     "encoded": 92996,
+     "decoded": 245062,
+     "start": 193,
+     "end": 1521
     },
     {
      "name": "three-BPITXFbj.js",
      "transfer": 142971,
      "encoded": 142671,
      "decoded": 560827,
-     "start": 195,
-     "end": 1770
+     "start": 194,
+     "end": 1776
     },
     {
      "name": "flowers-wptH01Po.js",
      "transfer": 38984,
      "encoded": 38684,
      "decoded": 100497,
-     "start": 196,
-     "end": 967
+     "start": 194,
+     "end": 973
     },
     {
      "name": "post-DKei84be.js",
      "transfer": 50731,
      "encoded": 50431,
      "decoded": 108424,
-     "start": 2322,
-     "end": 2858
+     "start": 2311,
+     "end": 2856
     },
     {
      "name": "texworker-z9GlkILl.js",
      "transfer": 2288,
      "encoded": 1988,
      "decoded": 4539,
-     "start": 8249,
-     "end": 2370
+     "start": 8172,
+     "end": 2339
     },
     {
      "name": "texworker-z9GlkILl.js",
      "transfer": 2288,
      "encoded": 1988,
      "decoded": 4539,
-     "start": 8253,
-     "end": 2558
+     "start": 8174,
+     "end": 2518
     },
     {
      "name": "texworker-z9GlkILl.js",
      "transfer": 2288,
      "encoded": 1988,
      "decoded": 4539,
-     "start": 8256,
-     "end": 2715
+     "start": 8179,
+     "end": 2683
     },
     {
      "name": "texworker-z9GlkILl.js",
      "transfer": 2288,
      "encoded": 1988,
      "decoded": 4539,
-     "start": 8257,
-     "end": 2874
+     "start": 8182,
+     "end": 2848
     }
    ],
    "quality": "high",
    "scene": "miniature",
-   "perfInfo": "微缩展台 · 像素比 2.00 · 阴影 1024px · 手动画质 · ANGLE  ), SwiftShader driver)",
+   "perfInfo": "微缩展台 · 像素比 1.50 · 阴影 1024px · 手动画质 · ANGLE  ), SwiftShader driver)",
    "errors": 0,
    "runs": 3
   },
   "desktop-1440-nothrottle-high": {
-   "fcp": 388,
-   "lcp": 388,
-   "ready": 3843,
-   "first3d": 3843,
-   "dcl": 2222,
-   "load": 3843,
-   "tbt": 1562,
-   "jsTransfer": 335064,
-   "jsDecoded": 1032828,
+   "fcp": 404,
+   "lcp": 404,
+   "ready": 4104,
+   "first3d": 4104,
+   "dcl": 2365,
+   "load": 4105,
+   "tbt": 1638,
+   "jsTransfer": 335134,
+   "jsDecoded": 1032966,
    "jsFiles": [
     {
-     "name": "index-C2Lhmugm.js",
-     "transfer": 93226,
-     "encoded": 92926,
-     "decoded": 244924,
-     "start": 13,
-     "end": 37
-    },
-    {
-     "name": "flowers-wptH01Po.js",
-     "transfer": 38984,
-     "encoded": 38684,
-     "decoded": 100497,
-     "start": 16,
-     "end": 74
+     "name": "index-C9qOGc2a.js",
+     "transfer": 93296,
+     "encoded": 92996,
+     "decoded": 245062,
+     "start": 11,
+     "end": 32
     },
     {
      "name": "three-BPITXFbj.js",
      "transfer": 142971,
      "encoded": 142671,
      "decoded": 560827,
-     "start": 16,
-     "end": 70
+     "start": 11,
+     "end": 60
+    },
+    {
+     "name": "flowers-wptH01Po.js",
+     "transfer": 38984,
+     "encoded": 38684,
+     "decoded": 100497,
+     "start": 11,
+     "end": 64
     },
     {
      "name": "post-DKei84be.js",
      "transfer": 50731,
      "encoded": 50431,
      "decoded": 108424,
-     "start": 801,
-     "end": 808
+     "start": 789,
+     "end": 797
     },
     {
      "name": "texworker-z9GlkILl.js",
      "transfer": 2288,
      "encoded": 1988,
      "decoded": 4539,
-     "start": 4220,
-     "end": 772
+     "start": 4257,
+     "end": 768
     },
     {
      "name": "texworker-z9GlkILl.js",
      "transfer": 2288,
      "encoded": 1988,
      "decoded": 4539,
-     "start": 4221,
-     "end": 776
+     "start": 4257,
+     "end": 769
     },
     {
      "name": "texworker-z9GlkILl.js",
      "transfer": 2288,
      "encoded": 1988,
      "decoded": 4539,
-     "start": 4222,
-     "end": 773
+     "start": 4257,
+     "end": 767
     },
     {
      "name": "texworker-z9GlkILl.js",
      "transfer": 2288,
      "encoded": 1988,
      "decoded": 4539,
-     "start": 4224,
-     "end": 774
+     "start": 4259,
+     "end": 766
     }
    ],
    "quality": "high",
@@ -260,7 +260,7 @@
      "view": "front",
      "tween": false
     },
-    "renderMs": 529.3,
+    "renderMs": 533,
     "stems": 0,
     "perfInfo": "微缩展台 · 像素比 1.00 · 阴影 4096px · 手动画质 · ANGLE  ), SwiftShader driver)",
     "stage": {
@@ -304,11 +304,11 @@
     "draws2": 445,
     "cam": {
      "fov": 17.5,
-     "dist": 420,
+     "dist": 420.00000000000006,
      "elev": 22.999999999999986,
-     "az": 26,
+     "az": 25.999999999999996,
      "elevDeg": 22.999999999999986,
-     "azDeg": 26,
+     "azDeg": 25.999999999999996,
      "target": [
       0,
       38.861457487929826,
@@ -317,7 +317,7 @@
      "view": "front",
      "tween": false
     },
-    "renderMs": 993.5,
+    "renderMs": 939.4,
     "stems": 11,
     "perfInfo": "微缩展台 · 像素比 1.00 · 阴影 4096px · 手动画质 · ANGLE  ), SwiftShader driver)",
     "stage": {
@@ -374,7 +374,7 @@
      "view": "front",
      "tween": false
     },
-    "renderMs": 998.3,
+    "renderMs": 1061.1,
     "stems": 11,
     "perfInfo": "微缩展台 · 像素比 1.00 · 阴影 4096px · 手动画质 · ANGLE  ), SwiftShader driver)",
     "stage": {
@@ -431,7 +431,7 @@
      "view": "front",
      "tween": false
     },
-    "renderMs": 696.5,
+    "renderMs": 740.4,
     "stems": 11,
     "perfInfo": "微缩展台 · 像素比 1.00 · 阴影 关 · 手动画质 · ANGLE  ), SwiftShader driver)",
     "stage": {
@@ -488,7 +488,7 @@
      "view": "front",
      "tween": false
     },
-    "renderMs": 1697.7,
+    "renderMs": 1679.5,
     "stems": 11,
     "perfInfo": "微缩展台 · 像素比 1.00 · 阴影 4096px · 手动画质 · ANGLE  ), SwiftShader driver)",
     "stage": {
@@ -545,7 +545,7 @@
      "view": "front",
      "tween": false
     },
-    "renderMs": 280.5,
+    "renderMs": 248.7,
     "stems": 0,
     "perfInfo": "像素比 1.00 · 阴影 4096px · 手动画质 · ANGLE  ), SwiftShader driver)",
     "stage": null,
@@ -570,7 +570,7 @@
      "view": "front",
      "tween": false
     },
-    "renderMs": 1029.4,
+    "renderMs": 869.2,
     "stems": 11,
     "perfInfo": "像素比 1.00 · 阴影 4096px · 手动画质 · ANGLE  ), SwiftShader driver)",
     "stage": null,
@@ -595,7 +595,7 @@
      "view": "front",
      "tween": false
     },
-    "renderMs": 944.9,
+    "renderMs": 894.2,
     "stems": 11,
     "perfInfo": "像素比 1.00 · 阴影 4096px · 手动画质 · ANGLE  ), SwiftShader driver)",
     "stage": null,
@@ -620,7 +620,7 @@
      "view": "front",
      "tween": false
     },
-    "renderMs": 1070.6,
+    "renderMs": 1063.8,
     "stems": 11,
     "perfInfo": "像素比 1.00 · 阴影 关 · 手动画质 · ANGLE  ), SwiftShader driver)",
     "stage": null,
@@ -647,7 +647,7 @@
      "view": "front",
      "tween": false
     },
-    "renderMs": 41.9,
+    "renderMs": 40.2,
     "stems": 0,
     "perfInfo": "微缩展台 · 像素比 1.00 · 阴影 1024px · 自动画质 · ANGLE  ), SwiftShader driver)",
     "stage": {
@@ -697,7 +697,7 @@
      "view": "front",
      "tween": false
     },
-    "renderMs": 440.5,
+    "renderMs": 474.8,
     "stems": 11,
     "perfInfo": "微缩展台 · 像素比 1.00 · 阴影 1024px · 自动画质 · ANGLE  ), SwiftShader driver)",
     "stage": {
@@ -747,7 +747,7 @@
      "view": "front",
      "tween": false
     },
-    "renderMs": 454.8,
+    "renderMs": 463.2,
     "stems": 11,
     "perfInfo": "微缩展台 · 像素比 1.00 · 阴影 1024px · 自动画质 · ANGLE  ), SwiftShader driver)",
     "stage": {
@@ -797,7 +797,7 @@
      "view": "front",
      "tween": false
     },
-    "renderMs": 555.1,
+    "renderMs": 505.6,
     "stems": 11,
     "perfInfo": "微缩展台 · 像素比 1.00 · 阴影 关 · 自动画质 · ANGLE  ), SwiftShader driver)",
     "stage": {
@@ -847,7 +847,7 @@
      "view": "front",
      "tween": false
     },
-    "renderMs": 464.5,
+    "renderMs": 471.1,
     "stems": 11,
     "perfInfo": "微缩展台 · 像素比 1.00 · 阴影 1024px · 自动画质 · ANGLE  ), SwiftShader driver)",
     "stage": {
@@ -897,7 +897,7 @@
      "view": "front",
      "tween": false
     },
-    "renderMs": 52.8,
+    "renderMs": 51.3,
     "stems": 0,
     "perfInfo": "像素比 1.00 · 阴影 1024px · 自动画质 · ANGLE  ), SwiftShader driver)",
     "stage": null,
@@ -922,7 +922,7 @@
      "view": "front",
      "tween": false
     },
-    "renderMs": 447.8,
+    "renderMs": 446.7,
     "stems": 11,
     "perfInfo": "像素比 1.00 · 阴影 1024px · 自动画质 · ANGLE  ), SwiftShader driver)",
     "stage": null,
@@ -947,7 +947,7 @@
      "view": "front",
      "tween": false
     },
-    "renderMs": 557.1,
+    "renderMs": 569.8,
     "stems": 11,
     "perfInfo": "像素比 1.00 · 阴影 1024px · 自动画质 · ANGLE  ), SwiftShader driver)",
     "stage": null,
@@ -972,7 +972,7 @@
      "view": "front",
      "tween": false
     },
-    "renderMs": 586.8,
+    "renderMs": 573.1,
     "stems": 11,
     "perfInfo": "像素比 1.00 · 阴影 关 · 自动画质 · ANGLE  ), SwiftShader driver)",
     "stage": null,
@@ -999,9 +999,9 @@
      "view": "front",
      "tween": false
     },
-    "renderMs": 130.7,
+    "renderMs": 102.8,
     "stems": 0,
-    "perfInfo": "微缩展台 · 像素比 2.00 · 阴影 1024px · 手动画质 · ANGLE  ), SwiftShader driver)",
+    "perfInfo": "微缩展台 · 像素比 1.50 · 阴影 1024px · 手动画质 · ANGLE  ), SwiftShader driver)",
     "stage": {
      "plinth": "wood",
      "time": "afternoon",
@@ -1017,7 +1017,7 @@
       "smaa": true,
       "grade": true,
       "shadowMap": 1024,
-      "dprCap": 2
+      "dprCap": 1.5
      },
      "post": "on",
      "passes": [
@@ -1054,9 +1054,9 @@
      "view": "front",
      "tween": false
     },
-    "renderMs": 294.8,
+    "renderMs": 231.6,
     "stems": 11,
-    "perfInfo": "微缩展台 · 像素比 2.00 · 阴影 1024px · 手动画质 · ANGLE  ), SwiftShader driver)",
+    "perfInfo": "微缩展台 · 像素比 1.50 · 阴影 1024px · 手动画质 · ANGLE  ), SwiftShader driver)",
     "stage": {
      "plinth": "wood",
      "time": "afternoon",
@@ -1072,7 +1072,7 @@
       "smaa": true,
       "grade": true,
       "shadowMap": 1024,
-      "dprCap": 2
+      "dprCap": 1.5
      },
      "post": "on",
      "passes": [
@@ -1109,9 +1109,9 @@
      "view": "front",
      "tween": false
     },
-    "renderMs": 315.6,
+    "renderMs": 254.9,
     "stems": 11,
-    "perfInfo": "微缩展台 · 像素比 2.00 · 阴影 1024px · 手动画质 · ANGLE  ), SwiftShader driver)",
+    "perfInfo": "微缩展台 · 像素比 1.50 · 阴影 1024px · 手动画质 · ANGLE  ), SwiftShader driver)",
     "stage": {
      "plinth": "wood",
      "time": "afternoon",
@@ -1127,7 +1127,7 @@
       "smaa": true,
       "grade": true,
       "shadowMap": 1024,
-      "dprCap": 2
+      "dprCap": 1.5
      },
      "post": "on",
      "passes": [
@@ -1164,9 +1164,9 @@
      "view": "front",
      "tween": false
     },
-    "renderMs": 220.9,
+    "renderMs": 159.1,
     "stems": 11,
-    "perfInfo": "微缩展台 · 像素比 2.00 · 阴影 关 · 手动画质 · ANGLE  ), SwiftShader driver)",
+    "perfInfo": "微缩展台 · 像素比 1.50 · 阴影 关 · 手动画质 · ANGLE  ), SwiftShader driver)",
     "stage": {
      "plinth": "wood",
      "time": "afternoon",
@@ -1182,7 +1182,7 @@
       "smaa": true,
       "grade": true,
       "shadowMap": 1024,
-      "dprCap": 2
+      "dprCap": 1.5
      },
      "post": "on",
      "passes": [
@@ -1219,9 +1219,9 @@
      "view": "front",
      "tween": false
     },
-    "renderMs": 942.1,
+    "renderMs": 849.1,
     "stems": 11,
-    "perfInfo": "微缩展台 · 像素比 2.00 · 阴影 1024px · 手动画质 · ANGLE  ), SwiftShader driver)",
+    "perfInfo": "微缩展台 · 像素比 1.50 · 阴影 1024px · 手动画质 · ANGLE  ), SwiftShader driver)",
     "stage": {
      "plinth": "wood",
      "time": "afternoon",
@@ -1237,7 +1237,7 @@
       "smaa": true,
       "grade": true,
       "shadowMap": 1024,
-      "dprCap": 2
+      "dprCap": 1.5
      },
      "post": "on",
      "passes": [
@@ -1274,9 +1274,9 @@
      "view": "front",
      "tween": false
     },
-    "renderMs": 153.3,
+    "renderMs": 94.6,
     "stems": 0,
-    "perfInfo": "像素比 2.00 · 阴影 1024px · 手动画质 · ANGLE  ), SwiftShader driver)",
+    "perfInfo": "像素比 1.50 · 阴影 1024px · 手动画质 · ANGLE  ), SwiftShader driver)",
     "stage": null,
     "post": null,
     "info": null
@@ -1299,9 +1299,9 @@
      "view": "front",
      "tween": false
     },
-    "renderMs": 755.2,
+    "renderMs": 706.7,
     "stems": 11,
-    "perfInfo": "像素比 2.00 · 阴影 1024px · 手动画质 · ANGLE  ), SwiftShader driver)",
+    "perfInfo": "像素比 1.50 · 阴影 1024px · 手动画质 · ANGLE  ), SwiftShader driver)",
     "stage": null,
     "post": null,
     "info": null
@@ -1324,9 +1324,9 @@
      "view": "front",
      "tween": false
     },
-    "renderMs": 689.6,
+    "renderMs": 669.9,
     "stems": 11,
-    "perfInfo": "像素比 2.00 · 阴影 1024px · 手动画质 · ANGLE  ), SwiftShader driver)",
+    "perfInfo": "像素比 1.50 · 阴影 1024px · 手动画质 · ANGLE  ), SwiftShader driver)",
     "stage": null,
     "post": null,
     "info": null
@@ -1349,9 +1349,9 @@
      "view": "front",
      "tween": false
     },
-    "renderMs": 955.4,
+    "renderMs": 884.7,
     "stems": 11,
-    "perfInfo": "像素比 2.00 · 阴影 关 · 手动画质 · ANGLE  ), SwiftShader driver)",
+    "perfInfo": "像素比 1.50 · 阴影 关 · 手动画质 · ANGLE  ), SwiftShader driver)",
     "stage": null,
     "post": null,
     "info": null
@@ -1365,14 +1365,14 @@
    "gzip": 38684
   },
   {
-   "file": "fps-badge-DRsQ4zKL.js",
+   "file": "fps-badge-vwIAMegV.js",
    "raw": 1281,
-   "gzip": 792
+   "gzip": 795
   },
   {
-   "file": "index-C2Lhmugm.js",
-   "raw": 244924,
-   "gzip": 92926
+   "file": "index-C9qOGc2a.js",
+   "raw": 245062,
+   "gzip": 92996
   },
   {
    "file": "index-D2IAk5C9.css",
@@ -1380,9 +1380,9 @@
    "gzip": 6420
   },
   {
-   "file": "intent-card-DISaEtKZ.js",
+   "file": "intent-card-Q7TCEqx4.js",
    "raw": 4924,
-   "gzip": 2448
+   "gzip": 2449
   },
   {
    "file": "loadScanStem-BxRKbV_K.js",
@@ -1405,6 +1405,6 @@
    "gzip": 142671
   }
  ],
- "when": "2026-10-12 01:05 +0800",
+ "when": "2026-10-12 01:15 +0800",
  "gpu": "SwiftShader（软件渲染，无真 GPU）"
 }

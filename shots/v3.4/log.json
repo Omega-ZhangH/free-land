@@ -1,0 +1,229 @@
+{
+ "desktop": {
+  "stage": {
+   "plinth": "wood",
+   "time": "afternoon",
+   "lightAngle": 0,
+   "wind": 0,
+   "depthOfField": 0.12,
+   "tilt": false,
+   "quality": "high",
+   "caps": {
+    "post": true,
+    "gtao": true,
+    "dof": true,
+    "smaa": true,
+    "grade": true,
+    "shadowMap": 2048,
+    "dprCap": 2
+   },
+   "post": "on",
+   "passes": [
+    "render",
+    "gtao",
+    "bokeh",
+    "smaa",
+    "output",
+    "grade"
+   ],
+   "shadowMap": 2048,
+   "plinthTopY": 6.2,
+   "reducedMotion": false,
+   "scale": 1,
+   "rootY": -6.2,
+   "shadowReach": 29.5
+  },
+  "device": {
+   "isMobile": false,
+   "isMobileGpu": false,
+   "dpr": 2,
+   "shadowMap": 2048,
+   "post": [
+    "render",
+    "gtao",
+    "bokeh",
+    "smaa",
+    "output",
+    "grade"
+   ]
+  }
+ },
+ "desktop_fps": {
+  "fps": 0,
+  "cpuMs": 6.7000000001862645,
+  "calls": 445,
+  "triangles": 3331996,
+  "frames": 10,
+  "live": false
+ },
+ "desktop_card_rows": {
+  "kinds": 10,
+  "stems": 11,
+  "rows": [
+   {
+    "type": "rose",
+    "name": "斗南玫瑰",
+    "count": 2,
+    "colors": [
+     "#9e1b2c",
+     "#f3c9c0"
+    ]
+   },
+   {
+    "type": "camellia",
+    "name": "山茶",
+    "count": 1,
+    "colors": [
+     "#b3222f"
+    ]
+   },
+   {
+    "type": "orchid",
+    "name": "蝴蝶兰",
+    "count": 1,
+    "colors": [
+     "#f7f4f0"
+    ]
+   },
+   {
+    "type": "hydrangea",
+    "name": "绣球",
+    "count": 1,
+    "colors": [
+     "#8fa6d6"
+    ]
+   },
+   {
+    "type": "chrysanthemum",
+    "name": "小菊",
+    "count": 1,
+    "colors": [
+     "#f4efe2"
+    ]
+   },
+   {
+    "type": "gypsophila",
+    "name": "满天星",
+    "count": 1,
+    "colors": [
+     "#ffffff"
+    ]
+   },
+   {
+    "type": "eucalyptus",
+    "name": "尤加利",
+    "count": 1,
+    "colors": [
+     "#8fa8a0"
+    ]
+   },
+   {
+    "type": "reed",
+    "name": "芦苇",
+    "count": 1,
+    "colors": [
+     "#a89070"
+    ]
+   },
+   {
+    "type": "lotus",
+    "name": "干莲蓬",
+    "count": 1,
+    "colors": [
+     "#6e5a44"
+    ]
+   },
+   {
+    "type": "bunnytail",
+    "name": "兔尾草",
+    "count": 1,
+    "colors": [
+     "#f2ead8"
+    ]
+   }
+  ],
+  "vessel": "竹筒"
+ },
+ "mobile_default": {
+  "stage": {
+   "plinth": "wood",
+   "time": "afternoon",
+   "lightAngle": 0,
+   "wind": 0,
+   "depthOfField": 0,
+   "tilt": false,
+   "quality": "low",
+   "caps": {
+    "post": false,
+    "gtao": false,
+    "dof": false,
+    "smaa": false,
+    "grade": false,
+    "shadowMap": 1024,
+    "dprCap": 1
+   },
+   "post": "off",
+   "passes": [],
+   "shadowMap": 1024,
+   "plinthTopY": 6.2,
+   "reducedMotion": false,
+   "scale": 1,
+   "rootY": -6.2,
+   "shadowReach": 29.5
+  },
+  "device": {
+   "isMobile": true,
+   "isMobileGpu": true,
+   "dpr": 1,
+   "shadowMap": 1024,
+   "post": []
+  },
+  "quality": "low"
+ },
+ "mobile_high": {
+  "stage": {
+   "plinth": "wood",
+   "time": "afternoon",
+   "lightAngle": 0,
+   "wind": 0,
+   "depthOfField": 0,
+   "tilt": false,
+   "quality": "high",
+   "caps": {
+    "post": true,
+    "gtao": false,
+    "dof": false,
+    "smaa": true,
+    "grade": true,
+    "shadowMap": 1024,
+    "dprCap": 1.5
+   },
+   "post": "on",
+   "passes": [
+    "render",
+    "smaa",
+    "output",
+    "grade"
+   ],
+   "shadowMap": 1024,
+   "plinthTopY": 6.2,
+   "reducedMotion": false,
+   "scale": 1,
+   "rootY": -6.2,
+   "shadowReach": 71.32125910629122
+  },
+  "device": {
+   "isMobile": true,
+   "isMobileGpu": true,
+   "dpr": 1.5,
+   "shadowMap": 1024,
+   "post": [
+    "render",
+    "smaa",
+    "output",
+    "grade"
+   ]
+  }
+ },
+ "errors": []
+}
