@@ -15,20 +15,21 @@ ARGS = ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"
 FONT = "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf"
 IDS = ["euca_willow", "monstera", "nandina", "pussywillow", "redtwig"]
 # 特写：倾斜小一点，转角让叶面朝镜头
+# dist：镜头到花头的厘米数（视野约 32°）。dy：焦点相对花头的下移。
 CLOSE = {
-    "euca_willow": dict(length=42, tilt=8, rot=25, seed=3),
-    "monstera": dict(length=36, tilt=6, rot=10, seed=4),
-    "nandina": dict(length=40, tilt=8, rot=40, seed=5),
-    "pussywillow": dict(length=50, tilt=6, rot=15, seed=6),
-    "redtwig": dict(length=46, tilt=10, rot=30, seed=7),
+    "euca_willow": dict(length=42, tilt=8, rot=20, seed=3, dist=34, dy=8),
+    "monstera": dict(length=36, tilt=6, rot=8, seed=4, dist=26, dy=2),
+    "nandina": dict(length=40, tilt=8, rot=30, seed=5, dist=32, dy=6),
+    "pussywillow": dict(length=50, tilt=6, rot=12, seed=6, dist=28, dy=10),
+    "redtwig": dict(length=46, tilt=10, rot=25, seed=7, dist=32, dy=8),
 }
-ARR = """() => { const k = window.__ikebana; k.setVessel('suiban'); k.setWind(false);
+ARR = """() => { const k = window.__ikebana; k.setScene('studio'); k.setVessel('suiban'); k.setWind(false);
   const ids = {};
-  ids.redtwig = k.addStem('redtwig', { length: 44, tilt: 18, rot: 20, x: 0.4, z: -0.2, seed: 3 });
-  ids.pussywillow = k.addStem('pussywillow', { length: 48, tilt: 8, rot: 200, x: -0.3, z: 0.1, seed: 5 });
-  ids.euca_willow = k.addStem('euca_willow', { length: 40, tilt: 36, rot: 140, x: 0.8, z: 0.5, seed: 7 });
-  ids.nandina = k.addStem('nandina', { length: 36, tilt: 14, rot: 300, x: -0.7, z: 0.4, seed: 9 });
-  ids.monstera = k.addStem('monstera', { length: 32, tilt: 22, rot: 250, x: -0.2, z: -0.5, seed: 11 });
+  ids.redtwig = k.addStem('redtwig', { length: 44, tilt: 14, rot: 25, x: 0.5, z: -0.3, seed: 3 });
+  ids.pussywillow = k.addStem('pussywillow', { length: 50, tilt: 8, rot: 200, x: -0.7, z: 0.2, seed: 5 });
+  ids.euca_willow = k.addStem('euca_willow', { length: 38, tilt: 30, rot: 130, x: 1.1, z: 0.5, seed: 7 });
+  ids.nandina = k.addStem('nandina', { length: 34, tilt: 16, rot: 300, x: -1.0, z: 0.45, seed: 9 });
+  ids.monstera = k.addStem('monstera', { length: 30, tilt: 22, rot: 250, x: 0.15, z: -0.7, seed: 11 });
   k.select(null); k.setView('front', true); return ids; }"""
 
 errs = []
@@ -89,6 +90,8 @@ def main():
         pg.wait_for_function("() => window.__ikebana.pilotReady()", timeout=120000)
         pg.wait_for_function("window.__ikebana.thumbsReady", timeout=240000)
         pg.evaluate("window.__ikebana.setWind(false)")
+        pg.evaluate("window.__ikebana.setScene('studio')")
+        pg.wait_for_timeout(400)
 
         cards = pg.evaluate("""(ids) => ids.map(id => {
           const el = document.querySelector('.card[data-type="'+id+'"]');
@@ -97,6 +100,9 @@ def main():
         })""", IDS)
         log["cards"] = cards
 
+        # 采购清单按当前瓶里的花枝列。先插上 5 枝再打开。
+        pg.evaluate(ARR)
+        pg.wait_for_timeout(500)
         pg.evaluate("window.__ikebana.openShop()")
         pg.wait_for_timeout(400)
         shop = pg.evaluate("""(ids) => {
@@ -107,7 +113,7 @@ def main():
         }""", IDS)
         log["shop"] = shop
         pg.screenshot(path=str(OUT / "shop.png"))
-        pg.keyboard.press("Escape")
+        pg.click("#shop-close")
         pg.wait_for_timeout(300)
 
         pg.click('#cat-tabs button[data-cat=foliage]')
@@ -121,7 +127,7 @@ def main():
         pg.wait_for_timeout(300)
         pg.screenshot(path=str(OUT / "library-line.png"))
 
-        pg.evaluate("() => { const k=window.__ikebana; k.setVessel('suiban'); k.setWind(false); document.querySelector('#btn-clear').click(); }")
+        pg.evaluate("() => { const k=window.__ikebana; k.setScene('studio'); k.setVessel('suiban'); k.setWind(false); document.querySelector('#btn-clear').click(); }")
         pg.wait_for_timeout(200)
         box = pg.locator("canvas").bounding_box()
 
@@ -131,8 +137,7 @@ def main():
             pg.wait_for_timeout(400)
             pg.evaluate("window.__ikebana.select(null)")
             head = pg.evaluate("(id) => window.__ikebana.headOf(id)", sid)
-            L = spec["length"]
-            pg.evaluate("(a) => window.__ikebana.frameClose([a[0], a[1] - a[3]*0.42, a[2]], a[3]*1.55, [0.35, 0.22, 1])", [head[0], head[1], head[2], L])
+            pg.evaluate("(a) => window.__ikebana.frameClose([a[0], a[1] - a[4], a[2]], a[3], [0.38, 0.5, 1])", [head[0], head[1], head[2], spec["dist"], spec["dy"]])
             pg.wait_for_timeout(700)
             pg.evaluate("window.__ikebana.renderNow()")
             pg.wait_for_timeout(200)
@@ -149,7 +154,7 @@ def main():
 
         ids = pg.evaluate(ARR)
         log["arrangementIds"] = ids
-        pg.wait_for_timeout(900)
+        pg.wait_for_timeout(800)
         pg.evaluate("window.__ikebana.renderNow()")
         pg.wait_for_timeout(250)
         pg.locator("canvas").screenshot(path=str(ART / "pilot-arrangement.png"))

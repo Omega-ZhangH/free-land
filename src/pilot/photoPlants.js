@@ -73,7 +73,7 @@ export function ensurePilotTextures() {
   if (typeof document === 'undefined') { ready = true; return; }
   const files = [
     'euca-sprig-0.png', 'euca-sprig-1.png', 'euca-sprig-2.png',
-    'monstera-leaf.png', 'nandina-leaflet.png', 'nandina-berry-0.png', 'nandina-berry-1.png',
+    'monstera-leaf.png', 'nandina-sprig-0.png', 'nandina-sprig-1.png', 'nandina-berry-0.png', 'nandina-berry-1.png',
     'willow-catkin-1.png', 'dogwood-leaf.png',
   ];
   for (const f of files) loadTex(f);
@@ -147,8 +147,9 @@ function buildEuca(L, r) {
     const h = h0 * s, w = h * aspect;
     const geo = card(w, h, h * 0.08);
     const yaw = r() * 6.28;
-    put(B, geo, sprigs[i % 3], p, yaw, 0.72 + r() * 0.25, (r() - 0.5) * 0.4);
-    put(B, geo, sprigs[(i + 1) % 3], p, yaw + 1.15, 0.85 + r() * 0.2, (r() - 0.5) * 0.3);
+    // 两片交叉约 35°，正面四分之三看得到叶面，而不是只看到一条边
+    put(B, geo, sprigs[i % 3], p, yaw, 0.42 + r() * 0.16, (r() - 0.5) * 0.25);
+    put(B, geo, sprigs[(i + 1) % 3], p, yaw + 0.62, 0.5 + r() * 0.14, (r() - 0.5) * 0.2);
     i++;
   }
   return finish(B, { head: curve.getPointAt(0.78), headR: 6 * s, stemR: 0.22, stemMat: sm, type: 'euca_willow' });
@@ -163,7 +164,7 @@ function buildMonstera(L, r) {
   B.add(taperTube(curve, t => (0.55 - 0.12 * t) * Math.max(0.8, s), 12, 7), sm);
   const h = L * 0.62, w = h * 0.632;
   const p = curve.getPointAt(0.92);
-  put(B, card(w, h, h * 0.07), photoMat('monstera-leaf.png'), p, r() * 0.4, 0.28 + r() * 0.12, (r() - 0.5) * 0.25);
+  put(B, card(w, h, h * 0.07), photoMat('monstera-leaf.png'), p, r() * 0.25, 0.38 + r() * 0.08, (r() - 0.5) * 0.16);
   const head = p.clone().add(V3(0, h * 0.55, h * 0.05));
   return finish(B, { head, headR: w * 0.48, stemR: 0.55, stemMat: sm, type: 'monstera' });
 }
@@ -174,26 +175,19 @@ function buildNandina(L, r) {
   const sm = stemMat(0x5d6a38);
   const curve = naturalCurve(L, r, { bend: 0.05, wobble: 0.015 });
   B.add(taperTube(curve, t => (0.2 - 0.08 * t) * Math.max(0.75, s), 20, 5), sm);
-  const leafM = photoMat('nandina-leaflet.png');
-  const lh = 5.4 * s, lw = lh * 0.457;
-  const lg = card(lw, lh, lh * 0.06);
-  const shoots = [
-    { t: 0.34, yaw: 0.4, len: L * 0.28 },
-    { t: 0.52, yaw: 2.3, len: L * 0.32 },
-    { t: 0.70, yaw: 4.2, len: L * 0.26 },
-  ];
-  for (const sh of shoots) {
-    const o = curve.getPointAt(sh.t);
-    const dir = V3(Math.cos(sh.yaw), 0.55, Math.sin(sh.yaw)).normalize();
-    const mid = o.clone().addScaledVector(dir, sh.len * 0.5);
-    const end = o.clone().addScaledVector(dir, sh.len);
-    const sc = new THREE.CatmullRomCurve3([o, mid, end]);
-    B.add(taperTube(sc, t => (0.1 - 0.04 * t) * s, 8, 4), sm);
-    for (let i = 0; i < 4; i++) {
-      const p = sc.getPointAt(0.3 + i * 0.18);
-      put(B, lg, leafM, p, sh.yaw + 1.2, 1.05, 0.15);
-      put(B, lg, leafM, p, sh.yaw - 1.2, 1.05, -0.15);
-    }
+  // 复叶是整段实拍，不是单片小叶拼出来的
+  const sprigs = [photoMat('nandina-sprig-0.png'), photoMat('nandina-sprig-1.png')];
+  const aspects = [280 / 360, 280 / 360];
+  const heights = [16.5, 13.5, 11];
+  let i = 0;
+  for (const t of [0.42, 0.62, 0.8]) {
+    const p = curve.getPointAt(t);
+    const h = heights[i] * s, w = h * aspects[i % 2];
+    const geo = card(w, h, h * 0.05);
+    const yaw = (i - 1) * 0.55;
+    put(B, geo, sprigs[i % 2], p, yaw, 0.4 + r() * 0.08, (r() - 0.5) * 0.15);
+    put(B, geo, sprigs[(i + 1) % 2], p, yaw + 0.62, 0.48 + r() * 0.08, (r() - 0.5) * 0.12);
+    i++;
   }
   const top = curve.getPointAt(0.94);
   const berries = [photoMat('nandina-berry-0.png'), photoMat('nandina-berry-1.png')];
@@ -202,8 +196,8 @@ function buildNandina(L, r) {
     const ring = i % 6;
     const rad = (0.35 + ring * 0.28) * s;
     const pos = top.clone().add(V3(Math.cos(ang) * rad, -ring * 0.42 * s, Math.sin(ang) * rad));
-    const d = 1.15 * s;
-    put(B, card(d, d, d * 0.12), berries[i % 2], pos, ang, 1.05, r() * 0.5);
+    const d = 2.8 * s;
+    put(B, card(d, d, d * 0.2), berries[i % 2], pos, ang * 0.15, 0.42, r() * 0.4);
   }
   return finish(B, { head: top, headR: 4.5 * s, stemR: 0.2, stemMat: sm, type: 'nandina' });
 }
@@ -215,14 +209,15 @@ function buildWillow(L, r) {
   const curve = naturalCurve(L, r, { bend: 0.045, wobble: 0.012 });
   B.add(taperTube(curve, t => (0.28 - 0.1 * t) * Math.max(0.8, s), 20, 6), sm);
   const cat = photoMat('willow-catkin-1.png');
-  const ch = 3.6 * s, cw = ch * 0.533;
-  const geo = card(cw, ch, ch * 0.18);
-  const n = 16;
+  const ch = 5.4 * s, cw = ch * 0.533;
+  const geo = card(cw, ch, ch * 0.16);
+  const n = 14;
   for (let i = 0; i < n; i++) {
-    const t = 0.22 + (i / (n - 1)) * 0.74;
+    const t = 0.18 + (i / (n - 1)) * 0.78;
     const p = curve.getPointAt(Math.min(0.98, t));
-    const yaw = i * Math.PI + (i % 2) * 0.35 + (r() - 0.5) * 0.2;
-    put(B, geo, cat, p, yaw, 1.25 + r() * 0.15, (r() - 0.5) * 0.2);
+    const yaw = (i % 2 ? 0.55 : -0.35) + (r() - 0.5) * 0.2;
+    put(B, geo, cat, p, yaw, 0.38 + r() * 0.1, (r() - 0.5) * 0.15);
+    put(B, geo, cat, p, yaw + 0.7, 0.48 + r() * 0.08, (r() - 0.5) * 0.12);
   }
   return finish(B, { head: curve.getPointAt(0.9), headR: 3.2 * s, stemR: 0.28, stemMat: sm, type: 'pussywillow' });
 }
@@ -240,9 +235,9 @@ function buildDogwood(L, r) {
     for (let i = 0; i < n; i++) {
       const t = from + (i / Math.max(1, n - 1)) * (to - from);
       const p = c.getPointAt(Math.min(0.98, t));
-      const yaw = yaw0 + i * Math.PI / 2;
-      put(B, lg, leafM, p, yaw, 1.12, 0.1);
-      put(B, lg, leafM, p, yaw + Math.PI, 1.12, -0.1);
+      const yaw = yaw0 + (i % 2) * 0.45;
+      put(B, lg, leafM, p, yaw, 0.46, 0.1);
+      put(B, lg, leafM, p, yaw + Math.PI, 0.46, -0.1);
     }
   };
   placeLeaves(curve, r() * 3, 0.28, 0.9, 4);

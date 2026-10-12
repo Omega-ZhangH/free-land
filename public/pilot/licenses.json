@@ -34,17 +34,18 @@
       "note": "iNaturalist 研究级观察，照片许可为 CC0（no rights reserved）。叶柄是按这张叶子的绿色取样的纯色，不是第二张照片。"
     },
     {
-      "files": ["textures/nandina-leaflet.png"],
+      "files": ["textures/nandina-leaflet.png", "textures/nandina-sprig-0.png", "textures/nandina-sprig-1.png"],
       "reference": "reference/nandina.jpg",
       "material": "南天竹",
       "appId": "nandina",
-      "subject": "Nandina domestica leaflet",
+      "subject": "Nandina domestica foliage（小叶与复叶枝段）",
       "sourcePage": "https://commons.wikimedia.org/wiki/File:Nandina_domestica_10937.JPG",
       "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/8/88/Nandina_domestica_10937.JPG",
       "author": "I.Sáček, senior",
       "license": "CC0 1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
-      "usageTerms": "Creative Commons Zero, Public Domain Dedication"
+      "usageTerms": "Creative Commons Zero, Public Domain Dedication",
+      "note": "小叶单片与两张复叶枝段都从这张照片裁出。模型上的叶子用复叶枝段（sprig），单片小叶留作同一来源的裁切记录。"
     },
     {
       "files": ["textures/nandina-berry-0.png", "textures/nandina-berry-1.png"],
