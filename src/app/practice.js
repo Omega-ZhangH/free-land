@@ -67,7 +67,7 @@ export function demoThree() {
   const pool = app.practice.challenge?.types;
   const pick = (cats, i) => {
     if (pool) return pool[i % pool.length];
-    return cats.map(c => Object.keys(PLANTS).filter(k => PLANTS[k].cat === c && !PLANTS[k].scan)).flat()[0];
+    return cats.map(c => Object.keys(PLANTS).filter(k => PLANTS[k].cat === c && !PLANTS[k].scan && !PLANTS[k].photo)).flat()[0];
   };
   // 照片模板：先换到建议器皿，用模板指定的花材（经替身表映射），并插入辅助枝
   if ((tpl.photo || tpl.vessel) && !pool) {
@@ -90,7 +90,7 @@ export function demoThree() {
 $('#btn-fill-guide').onclick = demoThree;
 
 export function startChallenge() {
-  const keys = Object.keys(PLANTS).filter(k => !PLANTS[k].scan); // v3.2：扫描花不进随机挑战（需下载模型；也保持抽签序列不变）
+  const keys = Object.keys(PLANTS).filter(k => !PLANTS[k].scan && !PLANTS[k].photo); // v3.2：扫描花不进随机挑战；试点照片贴图同样排除，保持抽签序列不变
   const need = ['main', 'line', 'foliage'];
   const types = need.map(c => { const ks = keys.filter(k => PLANTS[k].cat === c); return ks[(rand() * ks.length) | 0]; });
   const n = 5 + ((rand() * 2) | 0);

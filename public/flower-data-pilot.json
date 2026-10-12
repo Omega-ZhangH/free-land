@@ -1,0 +1,179 @@
+{
+  "meta": {
+    "id": "pilot-photo",
+    "note": "花材库第二、三批试点（5 种照片贴图）。上市季节和价格没有可核对的来源，写「待确认」。贴图许可证见 public/pilot/licenses.json。本文件在加载时并入 flower-data.json，不改那份文件。",
+    "textures": "public/pilot/licenses.json"
+  },
+  "flowers": {
+    "euca_willow": {
+      "name": "柳叶尤加利（照片贴图）",
+      "inApp": true,
+      "pilotPhoto": true,
+      "season": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "斗南上市季节：待确认。本试点没有把自然花期当成上市季节。"
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "价格：待确认。",
+        "perStemMin": null,
+        "perStemMax": null
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "瓶插天数：待确认。"
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "处理要点：待确认。"
+      },
+      "category": "叶材",
+      "note": "试点。Eucalyptus nicholii（窄叶）。与程序建模的圆叶「尤加利」不是同一条。贴图来源见 public/pilot/licenses.json。"
+    },
+    "monstera": {
+      "name": "龟背竹（照片贴图）",
+      "inApp": true,
+      "pilotPhoto": true,
+      "season": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "斗南上市季节：待确认。本试点没有把自然花期当成上市季节。"
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "价格：待确认。",
+        "perStemMin": null,
+        "perStemMax": null
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "瓶插天数：待确认。"
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "处理要点：待确认。"
+      },
+      "aliases": {
+        "value": ["龟背竹", "龟背竟"],
+        "source": null,
+        "note": "花市通称龟背竹（Monstera deliciosa）。资料里若写作「龟背竟」，按龟背竹这一条。"
+      },
+      "category": "叶材",
+      "note": "试点。切叶一张。贴图来源见 public/pilot/licenses.json。"
+    },
+    "nandina": {
+      "name": "南天竹（照片贴图）",
+      "inApp": true,
+      "pilotPhoto": true,
+      "season": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "斗南上市季节：待确认。本试点没有把自然花期当成上市季节。"
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "价格：待确认。",
+        "perStemMin": null,
+        "perStemMax": null
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "瓶插天数：待确认。"
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "处理要点：待确认。"
+      },
+      "category": "叶材",
+      "note": "试点。Nandina domestica，复叶加红果。贴图来源见 public/pilot/licenses.json。"
+    },
+    "pussywillow": {
+      "name": "银柳（照片贴图）",
+      "inApp": true,
+      "pilotPhoto": true,
+      "season": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "斗南上市季节：待确认。本试点没有把自然花期当成上市季节。"
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "价格：待确认。",
+        "perStemMin": null,
+        "perStemMax": null
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "瓶插天数：待确认。"
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "处理要点：待确认。"
+      },
+      "category": "线条",
+      "note": "试点。照片是山羊柳 Salix caprea 的银色柔荑花序。国内花市「银柳」是否同种：待确认。贴图来源见 public/pilot/licenses.json。"
+    },
+    "redtwig": {
+      "name": "红瑞木（照片贴图）",
+      "inApp": true,
+      "pilotPhoto": true,
+      "season": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "斗南上市季节：待确认。本试点没有把自然花期当成上市季节。"
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "价格：待确认。",
+        "perStemMin": null,
+        "perStemMax": null
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "瓶插天数：待确认。"
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "处理要点：待确认。"
+      },
+      "category": "线条",
+      "note": "试点。Cornus alba，红茎加对生叶，茎皮和叶子来自同一张照片。贴图来源见 public/pilot/licenses.json。"
+    }
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "meta": {
+    "purpose": "花材库第二、三批试点：5 种照片贴图花材的叶片 / 花序 / 茎皮来源与许可证。",
+    "accessed": "2026-10-12",
+    "processing": "从原照片裁出前景（尤加利、南天竹、银柳用颜色阈值；龟背竹用 OpenCV GrabCut；红瑞木茎皮为原照片中的茎段裁切）。透明像素用最近的前景色填色，避免缩小后边缘混入背景。没有加入其他图画或程序生成的叶脉。模型上的叶、花序、果、茎皮像素都来自下表照片。"
+  },
+  "textures": [
+    {
+      "files": ["textures/euca-sprig-0.png", "textures/euca-sprig-1.png", "textures/euca-sprig-2.png"],
+      "reference": "reference/euca-willow.jpg",
+      "material": "柳叶尤加利",
+      "appId": "euca_willow",
+      "subject": "Eucalyptus nicholii foliage（窄叶 / 柳叶桉）",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:Eucalyptus_nicholii.jpg",
+      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/5/5b/Eucalyptus_nicholii.jpg",
+      "author": "HelloMojo",
+      "license": "Public domain",
+      "licenseUrl": null,
+      "usageTerms": "Public domain",
+      "note": "Wikimedia Commons 的 UsageTerms 为 Public domain，文件页没有附 CC0 证书链接。作者署名为 HelloMojo（en.wikipedia）。拍摄于澳大利亚墨尔本 Maranoa Gardens。使用前可再打开文件页核对具体公共领域模板。"
+    },
+    {
+      "files": ["textures/monstera-leaf.png"],
+      "reference": "reference/monstera.jpg",
+      "material": "龟背竹",
+      "appId": "monstera",
+      "subject": "Monstera deliciosa leaf",
+      "sourcePage": "https://www.inaturalist.org/observations/67111621",
+      "fileUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/108347138/large.jpeg",
+      "author": "Jake Rehage (iNaturalist: unclecactus)",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "photoId": 108347138,
+      "note": "iNaturalist 研究级观察，照片许可为 CC0（no rights reserved）。叶柄是按这张叶子的绿色取样的纯色，不是第二张照片。"
+    },
+    {
+      "files": ["textures/nandina-leaflet.png"],
+      "reference": "reference/nandina.jpg",
+      "material": "南天竹",
+      "appId": "nandina",
+      "subject": "Nandina domestica leaflet",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:Nandina_domestica_10937.JPG",
+      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/8/88/Nandina_domestica_10937.JPG",
+      "author": "I.Sáček, senior",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "usageTerms": "Creative Commons Zero, Public Domain Dedication"
+    },
+    {
+      "files": ["textures/nandina-berry-0.png", "textures/nandina-berry-1.png"],
+      "reference": "reference/nandina.jpg",
+      "material": "南天竹",
+      "appId": "nandina",
+      "subject": "Nandina domestica berries",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:%E3%83%8A%E3%83%B3%E3%83%86%E3%83%B3(%E5%8D%97%E5%A4%A9)(Nandina_domestica)-%E5%AE%9F_(5845196440).jpg",
+      "fileUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/ナンテン(南天)(Nandina_domestica)-実_(5845196440).jpg",
+      "author": "yamatsu",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "usageTerms": "Creative Commons Zero, Public Domain Dedication",
+      "note": "果实特写。小叶来自另一张 CC0 照片（I.Sáček），见上一条。"
+    },
+    {
+      "files": ["textures/willow-catkin-1.png"],
+      "reference": "reference/pussywillow.jpg",
+      "material": "银柳",
+      "appId": "pussywillow",
+      "subject": "Salix caprea catkin（山羊柳 / pussy willow 柔荑花序）",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:Willow_catkins_in_Norrkila.jpg",
+      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c4/Willow_catkins_in_Norrkila.jpg",
+      "author": "W.carter",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "usageTerms": "Creative Commons Zero, Public Domain Dedication",
+      "note": "拍摄于瑞典 Lysekil Municipality, Norrkila。国内花市「银柳」是否同为 Salix caprea：待确认。茎为照片里枝条的褐色取样，不是第二张照片。"
+    },
+    {
+      "files": ["textures/dogwood-leaf.png", "textures/dogwood-bark.png"],
+      "reference": "reference/redtwig.jpg",
+      "material": "红瑞木",
+      "appId": "redtwig",
+      "subject": "Cornus alba leaf and stem",
+      "sourcePage": "https://www.inaturalist.org/observations/282588922",
+      "fileUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/507716970/large.jpg",
+      "author": "Сергей (iNaturalist: smsergey)",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "photoId": 507716970,
+      "note": "iNaturalist 研究级观察，分类为 Cornus alba，照片许可 CC0。茎皮是这张照片里茎段的裁切，叶是同一张照片里的叶片。"
+    }
+  ]
+}
