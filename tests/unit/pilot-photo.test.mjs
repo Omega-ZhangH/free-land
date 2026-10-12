@@ -1,4 +1,4 @@
-// 花材库第二、三批试点：5 种照片贴图。不需要浏览器。
+// 花材库第二、三批试点：4 种照片贴图。不需要浏览器。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -7,12 +7,12 @@ import { setFlowerData, fieldOf, shoppingList } from '../../src/shop.js';
 
 const root = new URL('../../', import.meta.url);
 const read = f => readFileSync(new URL(f, root), 'utf8');
-const IDS = ['euca_willow', 'monstera', 'nandina', 'pussywillow', 'redtwig'];
+const IDS = ['monstera', 'nandina', 'pussywillow', 'redtwig'];
 const pilot = JSON.parse(read('public/flower-data-pilot.json'));
 const licenses = JSON.parse(read('public/pilot/licenses.json'));
 const base = JSON.parse(read('public/flower-data.json'));
 
-test('5 种都在花材库，分类、标签、照片标记', () => {
+test('4 种都在花材库，分类、标签、照片标记', () => {
   const cats = new Set(['foliage', 'line']);
   for (const id of IDS) {
     const p = PLANTS[id];
@@ -26,7 +26,9 @@ test('5 种都在花材库，分类、标签、照片标记', () => {
   }
   assert.equal(PLANTS.monstera.name, '龟背竹');
   assert.match(PLANTS.pussywillow.note, /待确认/);
-  assert.match(PLANTS.euca_willow.note, /圆叶/);
+  assert.equal(PLANTS.euca_willow, undefined);
+  assert.equal(PLANTS.eucalyptus.name, '尤加利');
+  assert.equal(PLANTS.eucalyptus.photo, undefined);
 });
 
 test('数据：季节和价格是「待确认」，有值的字段必须有来源', () => {
@@ -46,7 +48,7 @@ test('数据：季节和价格是「待确认」，有值的字段必须有来�
   }
 });
 
-test('采购清单能列出这 5 种', () => {
+test('采购清单能列出这 4 种', () => {
   const merged = { meta: base.meta, flowers: { ...base.flowers, ...pilot.flowers } };
   setFlowerData(merged);
   globalThis.localStorage ??= { getItem: () => null, setItem() {} };

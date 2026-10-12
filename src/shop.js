@@ -24,7 +24,7 @@ export async function loadFlowerData(url = './flower-data.json') {
   await mergePilotFlowerData(pilotUrlFrom(url));
   return data;
 }
-/** 试点花材在单独的 json 里，加载时并入，避免改 flower-data.json。失败则这 5 种仍按「待确认」显示。 */
+/** 试点花材在单独的 json 里，加载时并入，避免改 flower-data.json。失败则这 4 种仍按「待确认」显示。 */
 export function pilotUrlFrom(url = './flower-data.json') {
   return String(url).replace(/flower-data\.json(\?.*)?$/, 'flower-data-pilot.json$1');
 }

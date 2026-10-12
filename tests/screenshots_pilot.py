@@ -1,4 +1,4 @@
-# 照片贴图试点截图：每种特写与实拍对照，加一盆五枝插花。
+# 照片贴图试点截图：每种特写与实拍对照，加一盆四枝插花。
 # 用法：IKB_BASE=http://127.0.0.1:4191/ python3 tests/screenshots_pilot.py
 import json, os
 from pathlib import Path
@@ -13,11 +13,10 @@ ART.mkdir(parents=True, exist_ok=True)
 BASE = os.environ.get("IKB_BASE", "http://127.0.0.1:4191/")
 ARGS = ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]
 FONT = "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf"
-IDS = ["euca_willow", "monstera", "nandina", "pussywillow", "redtwig"]
+IDS = ["monstera", "nandina", "pussywillow", "redtwig"]
 # 特写：倾斜小一点，转角让叶面朝镜头
 # dist：镜头到花头的厘米数（视野约 32°）。dy：焦点相对花头的下移。
 CLOSE = {
-    "euca_willow": dict(length=42, tilt=8, rot=20, seed=3, dist=34, dy=8),
     "monstera": dict(length=36, tilt=6, rot=8, seed=4, dist=26, dy=2),
     "nandina": dict(length=40, tilt=8, rot=30, seed=5, dist=32, dy=6),
     "pussywillow": dict(length=50, tilt=6, rot=12, seed=6, dist=28, dy=10),
@@ -27,7 +26,6 @@ ARR = """() => { const k = window.__ikebana; k.setScene('studio'); k.setVessel('
   const ids = {};
   ids.redtwig = k.addStem('redtwig', { length: 44, tilt: 14, rot: 25, x: 0.5, z: -0.3, seed: 3 });
   ids.pussywillow = k.addStem('pussywillow', { length: 50, tilt: 8, rot: 200, x: -0.7, z: 0.2, seed: 5 });
-  ids.euca_willow = k.addStem('euca_willow', { length: 38, tilt: 30, rot: 130, x: 1.1, z: 0.5, seed: 7 });
   ids.nandina = k.addStem('nandina', { length: 34, tilt: 16, rot: 300, x: -1.0, z: 0.45, seed: 9 });
   ids.monstera = k.addStem('monstera', { length: 30, tilt: 22, rot: 250, x: 0.15, z: -0.7, seed: 11 });
   k.select(null); k.setView('front', true); return ids; }"""

@@ -6,7 +6,7 @@ import { leafTextures, petalTextures, barkTextures, fuzzTextures } from './textu
 // v3.1：新花材（百合 / 多色玫瑰 / 康乃馨 / 雏菊 / 多头玫瑰 / 鹤望兰 / 马蹄莲）与花头大小 API
 import { isScanType, buildScanPlant, setScanColor, scanTintOf, SCAN_SPECS } from './scan/scanStems.js';
 import { FLOWERS, buildFlower, setFlowerQuality, setHeadScale, setHeadColor, toHex, QUALITY_TYPES as FLOWER_QUALITY, HEAD_SCALE_MIN, HEAD_SCALE_MAX } from './flowers-next.js';
-// 试点照片贴图（5 种）。注册点在文件末尾，不改扫描花材列表。
+// 试点照片贴图（4 种）。注册点在文件末尾，不改扫描花材列表。
 import { PILOT_PLANTS, isPilotType, buildPilotPlant } from './pilot/photoPlants.js';
 
 /* ---------------- 材质 ---------------- */
@@ -832,7 +832,7 @@ PLANTS.statice_scan = { name: '星辰花', tag: '3D 扫描', en: 'Limonium sinua
   thumb: 'scans/statice_scan.thumb.png', note: '3D 扫描枝（星辰花 Limonium sinuatum，按 1 cm 比例块换算，全高约 21 cm）。数据与「勿忘我（补血草）」共用。只有扫描原色，不支持换色 / 花头缩放。上市季节、价格等见数据条目（无来源的为「待确认」）。' };
 PLANTS.foxtail = { name: '狗尾草', tag: '3D 扫描', en: 'Setaria · scan', cat: 'line', defLen: 25, scan: true, batch23: true, colors: ['#b8b860'], colorNames: ['扫描原色'],
   thumb: 'scans/foxtail.thumb.png', note: '3D 扫描（大狗尾草 Setaria faberi 代用狗尾草 S. viridis，按 1 cm 比例块换算，全高约 31 cm）。只有扫描原色，不支持换色 / 花头缩放。上市季节、价格等见数据条目（无来源的为「待确认」）。' };
-// 试点：5 种照片贴图（柳叶尤加利 / 龟背竹 / 南天竹 / 银柳 / 红瑞木）。定义在 src/pilot/photoPlants.js。
+// 试点：4 种照片贴图（龟背竹 / 南天竹 / 银柳 / 红瑞木）。定义在 src/pilot/photoPlants.js。
 Object.assign(PLANTS, PILOT_PLANTS);
 export { FLOWERS, HEAD_SCALE_MIN, HEAD_SCALE_MAX };
 /** 双色等多色预设（只有 FLOWERS 的玫瑰类有 palette）：返回 { id, name, color, color2? } 或 null */

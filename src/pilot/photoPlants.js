@@ -5,15 +5,10 @@ import * as THREE from 'three';
 import { Builder, paramSurface, taperTube, naturalCurve, matYawPitch, rng, V3 } from '../geom.js';
 
 const BASE = import.meta.env?.BASE_URL ?? './';
-export const PILOT_IDS = ['euca_willow', 'monstera', 'nandina', 'pussywillow', 'redtwig'];
+export const PILOT_IDS = ['monstera', 'nandina', 'pussywillow', 'redtwig'];
 
 const NOTE = '上市季节、价格：待确认。贴图来源与许可证见 public/pilot/licenses.json。';
 export const PILOT_PLANTS = {
-  euca_willow: {
-    name: '柳叶尤加利', tag: '照片贴图', en: 'Eucalyptus nicholii · photo', cat: 'foliage', defLen: 42, photo: true,
-    colors: ['#7c7a45'], colorNames: ['照片原色'],
-    note: `照片贴图枝（柳叶尤加利 Eucalyptus nicholii，窄叶）。与程序建模的圆叶「尤加利」不是同一品种。${NOTE}`,
-  },
   monstera: {
     name: '龟背竹', tag: '照片贴图', en: 'Monstera deliciosa · photo', cat: 'foliage', defLen: 36, photo: true,
     colors: ['#3f5a36'], colorNames: ['照片原色'],
@@ -72,7 +67,6 @@ export function ensurePilotTextures() {
   started = true;
   if (typeof document === 'undefined') { ready = true; return; }
   const files = [
-    'euca-sprig-0.png', 'euca-sprig-1.png', 'euca-sprig-2.png',
     'monstera-leaf.png', 'nandina-sprig-0.png', 'nandina-sprig-1.png', 'nandina-berry-0.png', 'nandina-berry-1.png',
     'willow-catkin-1.png', 'dogwood-leaf.png',
   ];
@@ -130,29 +124,6 @@ function finish(B, { head, headR, stemR, stemMat: sm, type }) {
   const g = B.build();
   g.userData = { head, headR, stemR, wallR: stemR, stemMat: sm, accent: [], photo: true, type };
   return g;
-}
-
-function buildEuca(L, r) {
-  const s = L / 42;
-  const B = new Builder();
-  const sm = stemMat(0x6a6844);
-  const curve = naturalCurve(L, r, { bend: 0.16, wobble: 0.02, droop: 0.04 });
-  B.add(taperTube(curve, t => (0.22 - 0.1 * t) * Math.max(0.75, s), 22, 6), sm);
-  const sprigs = [photoMat('euca-sprig-0.png'), photoMat('euca-sprig-1.png'), photoMat('euca-sprig-2.png')];
-  const sizes = [[11.5, 0.94], [9.2, 1.19], [7.6, 1.07]];
-  let i = 0;
-  for (const t of [0.24, 0.40, 0.56, 0.72, 0.86]) {
-    const p = curve.getPointAt(t);
-    const [h0, aspect] = sizes[i % 3];
-    const h = h0 * s, w = h * aspect;
-    const geo = card(w, h, h * 0.08);
-    const yaw = r() * 6.28;
-    // 两片交叉约 35°，正面四分之三看得到叶面，而不是只看到一条边
-    put(B, geo, sprigs[i % 3], p, yaw, 0.42 + r() * 0.16, (r() - 0.5) * 0.25);
-    put(B, geo, sprigs[(i + 1) % 3], p, yaw + 0.62, 0.5 + r() * 0.14, (r() - 0.5) * 0.2);
-    i++;
-  }
-  return finish(B, { head: curve.getPointAt(0.78), headR: 6 * s, stemR: 0.22, stemMat: sm, type: 'euca_willow' });
 }
 
 function buildMonstera(L, r) {
@@ -253,7 +224,7 @@ function buildDogwood(L, r) {
   return finish(B, { head: curve.getPointAt(0.86), headR: 5 * s, stemR: 0.34, stemMat: sm, type: 'redtwig' });
 }
 
-const BUILD = { euca_willow: buildEuca, monstera: buildMonstera, nandina: buildNandina, pussywillow: buildWillow, redtwig: buildDogwood };
+const BUILD = { monstera: buildMonstera, nandina: buildNandina, pussywillow: buildWillow, redtwig: buildDogwood };
 
 export function buildPilotPlant(type, length, seed) {
   ensurePilotTextures();

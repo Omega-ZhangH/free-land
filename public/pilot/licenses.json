@@ -1,24 +1,10 @@
 {
   "meta": {
-    "purpose": "花材库第二、三批试点：5 种照片贴图花材的叶片 / 花序 / 茎皮来源与许可证。",
+    "purpose": "花材库第二、三批试点：4 种照片贴图花材的叶片 / 花序 / 茎皮来源与许可证。",
     "accessed": "2026-10-12",
-    "processing": "从原照片裁出前景（尤加利、南天竹、银柳用颜色阈值；龟背竹用 OpenCV GrabCut；红瑞木茎皮为原照片中的茎段裁切）。透明像素用最近的前景色填色，避免缩小后边缘混入背景。没有加入其他图画或程序生成的叶脉。模型上的叶、花序、果、茎皮像素都来自下表照片。"
+    "processing": "从原照片裁出前景（南天竹、银柳用颜色阈值；龟背竹用 OpenCV GrabCut；红瑞木茎皮为原照片中的茎段裁切）。透明像素用最近的前景色填色，避免缩小后边缘混入背景。没有加入其他图画或程序生成的叶脉。模型上的叶、花序、果、茎皮像素都来自下表照片。"
   },
   "textures": [
-    {
-      "files": ["textures/euca-sprig-0.png", "textures/euca-sprig-1.png", "textures/euca-sprig-2.png"],
-      "reference": "reference/euca-willow.jpg",
-      "material": "柳叶尤加利",
-      "appId": "euca_willow",
-      "subject": "Eucalyptus nicholii foliage（窄叶 / 柳叶桉）",
-      "sourcePage": "https://commons.wikimedia.org/wiki/File:Eucalyptus_nicholii.jpg",
-      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/5/5b/Eucalyptus_nicholii.jpg",
-      "author": "HelloMojo",
-      "license": "Public domain",
-      "licenseUrl": null,
-      "usageTerms": "Public domain",
-      "note": "Wikimedia Commons 的 UsageTerms 为 Public domain，文件页没有附 CC0 证书链接。作者署名为 HelloMojo（en.wikipedia）。拍摄于澳大利亚墨尔本 Maranoa Gardens。使用前可再打开文件页核对具体公共领域模板。"
-    },
     {
       "files": ["textures/monstera-leaf.png"],
       "reference": "reference/monstera.jpg",
