@@ -24,6 +24,40 @@ export const SCAN_SPECS = {
     url: 'scans/c-indicum.glb', slug: 'c-indicum', neckY: 14.3221, heightCm: 15.56, headD: 2.6,
     stemColor: 0x5d6b3a, placeholderHead: 0xe9c23c,
   },
+  // 花材库第二、三批（batch23）：floraZia CC0 扫描，减面约 2 万面，整枝无独立花头节点（不支持换色 / 花头缩放，只有扫描原色）。
+  // neckY = 全高（枝长 = 入口到枝顶）。来源与比例依据见 GLB extras.ikebanaScanStem 与 ikebana-codex/batch23/。
+  plum: {
+    url: 'scans/plum.glb', slug: 'plum', neckY: 21.12, heightCm: 21.12, headD: 2.5,
+    stemColor: 0x5a4030, placeholderHead: 0xf3ece2, batch23: true,
+  },
+  pine: {
+    url: 'scans/pine.glb', slug: 'pine', neckY: 16.41, heightCm: 16.41, headD: 4,
+    stemColor: 0x6b5136, placeholderHead: 0x3f5a2c, batch23: true,
+  },
+  snowwillow: {
+    url: 'scans/snowwillow.glb', slug: 'snowwillow', neckY: 36.27, heightCm: 36.27, headD: 1.5,
+    stemColor: 0x6a5038, placeholderHead: 0xf1eee2, batch23: true,
+  },
+  wheat: {
+    url: 'scans/wheat.glb', slug: 'wheat', neckY: 43.56, heightCm: 43.56, headD: 2,
+    stemColor: 0x9a9a5a, placeholderHead: 0xc8b878, batch23: true,
+  },
+  lotuspod_scan: {
+    url: 'scans/lotuspod_scan.glb', slug: 'lotuspod_scan', neckY: 30.88, heightCm: 30.88, headD: 8,
+    stemColor: 0x9aa060, placeholderHead: 0xb9c27a, batch23: true,
+  },
+  pompon: {
+    url: 'scans/pompon.glb', slug: 'pompon', neckY: 35.22, heightCm: 35.22, headD: 4,
+    stemColor: 0x4e6a34, placeholderHead: 0xece4e8, batch23: true,
+  },
+  statice_scan: {
+    url: 'scans/statice_scan.glb', slug: 'statice_scan', neckY: 20.69, heightCm: 20.69, headD: 3,
+    stemColor: 0x4e6a34, placeholderHead: 0x9a8ad0, batch23: true,
+  },
+  foxtail: {
+    url: 'scans/foxtail.glb', slug: 'foxtail', neckY: 30.86, heightCm: 30.86, headD: 2,
+    stemColor: 0x7a8a40, placeholderHead: 0xb8b860, batch23: true,
+  },
 };
 export const isScanType = t => !!SCAN_SPECS[t];
 const urlOf = t => BASE + SCAN_SPECS[t].url;

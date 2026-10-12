@@ -813,6 +813,23 @@ PLANTS.twlily.thumb = 'scans/twlily.thumb.png'; // 静态缩略图（不为卡�
 PLANTS.cindicum.thumb = 'scans/cindicum.thumb.png';
 PLANTS.twlily.note = '3D 扫描枝（台湾百合 Lilium formosanum，floraZia 扫描，按 Flora of China 花被片长 13 cm 换算成真实尺寸，全高约 31 cm）。插进器皿后水线以下的叶自动摘除；花头大小、着色可调。上市季节、瓶插天数、处理要点、价格、物理手感参数：待确认（暂无可靠来源，物理按通用默认值）。与程序建模的「百合」不是同一条数据。';
 PLANTS.cindicum.note = '3D 扫描枝（野菊 Chrysanthemum indicum，一段剪枝，9 个头状花序，按头状花序直径 2.5 cm 换算成真实尺寸，全高约 16 cm）。是否与花市「小菊」（多头小菊）同一商品：待确认（Codex 别名定稿里没有这一对），所以不共用「小菊」的数据。上市季节、瓶插天数、处理要点、价格、物理手感参数：待确认。';
+// 花材库第二、三批（batch23）：CC0 扫描整枝，只有扫描原色（colors 只有一项），说明里写明比例依据；季节、价格等见 flower-data.json（无来源 =「待确认」）。
+PLANTS.plum = { name: '梅枝', tag: '3D 扫描', en: 'Prunus mume · scan', cat: 'line', defLen: 17, scan: true, batch23: true, colors: ['#f3ece2'], colorNames: ['扫描原色'],
+  thumb: 'scans/plum.thumb.png', note: '3D 扫描枝（梅 Prunus mume，floraZia CC0 扫描，按扫描自带 1 cm 比例块换算，全高约 21 cm）。只有扫描原色，不支持换色 / 花头缩放。上市季节、价格等见数据条目（无来源的为「待确认」）。' };
+PLANTS.pine = { name: '松枝', tag: '3D 扫描', en: 'Pinus densiflora · scan', cat: 'line', defLen: 13, scan: true, batch23: true, colors: ['#3f5a2c'], colorNames: ['扫描原色'],
+  thumb: 'scans/pine.thumb.png', note: '3D 扫描枝（赤松 Pinus densiflora 代用；花市「松枝」具体种待确认。扫描无比例块，按针叶长约 9 cm 换算，全高约 16 cm）。只有扫描原色，不支持换色 / 花头缩放。上市季节、价格等见数据条目（无来源的为「待确认」）。' };
+PLANTS.snowwillow = { name: '雪柳', tag: '3D 扫描', en: 'Spiraea thunbergii · scan', cat: 'line', defLen: 29, scan: true, batch23: true, colors: ['#f1eee2'], colorNames: ['扫描原色'],
+  thumb: 'scans/snowwillow.thumb.png', note: '3D 扫描枝（珍珠绣线菊 Spiraea thunbergii，即日本花市的「雪柳」；国内商品「雪柳」是否同种待确认。按 1 cm 比例块换算，全长约 36 cm）。只有扫描原色，不支持换色 / 花头缩放。上市季节、价格等见数据条目（无来源的为「待确认」）。' };
+PLANTS.wheat = { name: '麦穗', tag: '3D 扫描', en: 'Triticum aestivum · scan', cat: 'dried', defLen: 35, scan: true, batch23: true, colors: ['#c8b878'], colorNames: ['扫描原色'],
+  thumb: 'scans/wheat.thumb.png', note: '3D 扫描（小麦 Triticum aestivum 一株，按 1 cm 比例块换算，全高约 44 cm）。只有扫描原色，不支持换色 / 花头缩放。上市季节、价格等见数据条目（无来源的为「待确认」）。' };
+PLANTS.lotuspod_scan = { name: '莲蓬', tag: '3D 扫描', en: 'Nelumbo nucifera pod · scan', cat: 'dried', defLen: 25, scan: true, batch23: true, colors: ['#b9c27a'], colorNames: ['扫描原色'],
+  thumb: 'scans/lotuspod_scan.thumb.png', note: '3D 扫描（莲 Nelumbo nucifera 的莲蓬，扫描无比例块，按莲蓬直径约 8 cm 换算，全高约 31 cm）。数据与「莲蓬（鲜）」共用。只有扫描原色，不支持换色 / 花头缩放。上市季节、价格等见数据条目（无来源的为「待确认」）。' };
+PLANTS.pompon = { name: '乒乓菊', tag: '3D 扫描', en: 'Chrysanthemum pompon · scan', cat: 'main', defLen: 28, scan: true, batch23: true, colors: ['#ece4e8'], colorNames: ['扫描原色'],
+  thumb: 'scans/pompon.thumb.png', note: '3D 扫描枝（菊花 pompon 型，floraZia「イエギク」扫描，按 1 cm 比例块换算，全高约 35 cm）。只有扫描原色，不支持换色 / 花头缩放。上市季节、价格等见数据条目（无来源的为「待确认」）。' };
+PLANTS.statice_scan = { name: '星辰花', tag: '3D 扫描', en: 'Limonium sinuatum · scan', cat: 'filler', defLen: 17, scan: true, batch23: true, colors: ['#9a8ad0'], colorNames: ['扫描原色'],
+  thumb: 'scans/statice_scan.thumb.png', note: '3D 扫描枝（星辰花 Limonium sinuatum，按 1 cm 比例块换算，全高约 21 cm）。数据与「勿忘我（补血草）」共用。只有扫描原色，不支持换色 / 花头缩放。上市季节、价格等见数据条目（无来源的为「待确认」）。' };
+PLANTS.foxtail = { name: '狗尾草', tag: '3D 扫描', en: 'Setaria · scan', cat: 'line', defLen: 25, scan: true, batch23: true, colors: ['#b8b860'], colorNames: ['扫描原色'],
+  thumb: 'scans/foxtail.thumb.png', note: '3D 扫描（大狗尾草 Setaria faberi 代用狗尾草 S. viridis，按 1 cm 比例块换算，全高约 31 cm）。只有扫描原色，不支持换色 / 花头缩放。上市季节、价格等见数据条目（无来源的为「待确认」）。' };
 export { FLOWERS, HEAD_SCALE_MIN, HEAD_SCALE_MAX };
 /** 双色等多色预设（只有 FLOWERS 的玫瑰类有 palette）：返回 { id, name, color, color2? } 或 null */
 export function presetOf(type, color) {
