@@ -8,6 +8,7 @@ import { isScanType, buildScanPlant, setScanColor, scanTintOf, SCAN_SPECS } from
 import { FLOWERS, buildFlower, setFlowerQuality, setHeadScale, setHeadColor, toHex, QUALITY_TYPES as FLOWER_QUALITY, HEAD_SCALE_MIN, HEAD_SCALE_MAX } from './flowers-next.js';
 // 试点照片贴图（4 种）。注册点在文件末尾，不改扫描花材列表。
 import { PILOT_PLANTS, isPilotType, buildPilotPlant } from './pilot/photoPlants.js';
+import './pilot/photoPlants2.js'; // 第五批照片贴图：登记进 PILOT_PLANTS（须在下面 Object.assign 之前执行）
 
 /* ---------------- 材质 ---------------- */
 const mc = new Map();

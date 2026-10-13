@@ -70,7 +70,7 @@ export function ensurePilotTextures() {
     'monstera-leaf.png', 'nandina-sprig-0.png', 'nandina-sprig-1.png', 'nandina-berry-0.png', 'nandina-berry-1.png',
     'willow-catkin-1.png', 'dogwood-leaf.png',
   ];
-  for (const f of files) loadTex(f);
+  for (const f of [...files, ...EXTRA_FILES]) loadTex(f);
   loadTex('dogwood-bark.png', { repeat: true });
   if (pending === 0) settle();
 }
@@ -230,4 +230,14 @@ export function buildPilotPlant(type, length, seed) {
   ensurePilotTextures();
   const L = Math.max(8, length || PILOT_PLANTS[type].defLen);
   return BUILD[type](L, rng((seed || 1) >>> 0));
+}
+
+/* ---------------- 其他批次的注册入口 ---------------- */
+// 后续批次放在各自的文件里（如 photoPlants2.js），通过这里登记，尽量不改上面的试点代码。
+const EXTRA_FILES = [];
+export const photoKit = { card, put, photoMat, stemMat, finish, loadTex };
+export function registerPhotoPlants(defs, builders, files = []) {
+  Object.assign(PILOT_PLANTS, defs);
+  Object.assign(BUILD, builders);
+  EXTRA_FILES.push(...files);
 }
