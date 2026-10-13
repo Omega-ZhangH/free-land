@@ -14,6 +14,7 @@ export default defineConfig({
         manualChunks(id) {
           if (id.includes('/node_modules/three/build/')) return 'three';
           if (/\/src\/(flowers-next|plants|geom|photo-templates|templates|texgen|textures)\.js$/.test(id)) return 'flowers';
+          if (/\/src\/pilot\/photoPlants\.js$/.test(id)) return 'flowers';
           return undefined;
         },
       },

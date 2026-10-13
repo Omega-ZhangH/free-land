@@ -21,6 +21,22 @@ export async function loadFlowerData(url = './flower-data.json') {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     data = await r.json();
   } catch (e) { loadErr = e; data = { meta: {}, sources: [], flowers: {} }; console.warn('花材数据读取失败，全部显示待确认：', e.message); }
+  await mergePilotFlowerData(pilotUrlFrom(url));
+  return data;
+}
+/** 试点花材在单独的 json 里，加载时并入，避免改 flower-data.json。失败则这 4 种仍按「待确认」显示。 */
+export function pilotUrlFrom(url = './flower-data.json') {
+  return String(url).replace(/flower-data\.json(\?.*)?$/, 'flower-data-pilot.json$1');
+}
+export async function mergePilotFlowerData(url = './flower-data-pilot.json') {
+  try {
+    const r = await fetch(url, { cache: 'no-cache' });
+    if (!r.ok) return data;
+    const pilot = await r.json();
+    data = data || { meta: {}, flowers: {} };
+    data.flowers = { ...(data.flowers || {}), ...(pilot.flowers || {}) };
+    data.meta = { ...(data.meta || {}), pilot: pilot.meta || {} };
+  } catch (e) { console.warn('试点花材数据未并入：', e.message); }
   return data;
 }
 export const flowerData = () => data;

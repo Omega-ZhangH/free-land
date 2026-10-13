@@ -562,6 +562,7 @@ body.no-prices .shop-table th:nth-child(3), body.no-prices .shop-table td:nth-ch
 /* v3.2：花材卡片标签（3D 扫描 / 程序建模） */
 .card .tag { position: absolute; left: 50%; transform: translateX(-50%); top: calc(6px + (100% - 52px) * 0.86); max-width: calc(100% - 16px); white-space: nowrap; font-size: 9.5px; line-height: 1; padding: 3px 6px; border-radius: 999px; background: rgba(250,247,240,.92); color: #6b5f4c; border: 1px solid #d8cfbf; pointer-events: none; z-index: 1; }
 .card.is-scan .tag { background: #3b352c; color: #f6efe2; border-color: #3b352c; }
+.card.is-photo .tag { background: #2c4634; color: #f3f6ef; border-color: #2c4634; }
 .card.is-scan img { background: #f4efe6; }
 #plinth-field.hidden { display: none; }
 @media (max-width: 760px) { .card .tag { font-size: 8.5px; padding: 2px 5px; } }

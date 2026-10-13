@@ -214,7 +214,7 @@ export function renderCards() {
     const b = document.createElement('button');
     b.className = 'card' + (dealt.has(k) ? ' dealt' : '');
     b.dataset.type = k;
-    if (p.tag) b.classList.add(p.scan ? 'is-scan' : 'is-proc');
+    if (p.tag) b.classList.add(p.scan ? 'is-scan' : p.photo ? 'is-photo' : 'is-proc');
     b.innerHTML = `<span class="plus">+</span><span class="info-btn" role="button" tabindex="0" data-info="${k}" title="花材信息：季节 / ${FEATURES.showPrices ? '参考价 / ' : ''}瓶插天数 / 处理要点" aria-label="${p.name} 花材信息">ⓘ</span>${p.tag ? `<span class="tag">${p.tag}</span>` : ''}<img alt="${p.name}" src="${thumbCache[k] || p.thumb || ''}"/><div class="nm">${p.name}</div><div class="en">${p.en}</div>`;
     b.onclick = e => { if (e.target.closest('.info-btn')) { e.stopPropagation(); openInfo(k); return; } addStem(k); };
     el.appendChild(b);
