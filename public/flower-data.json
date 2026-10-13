@@ -11,11 +11,15 @@
     "fieldExtras": "sources：多来源时的全部网址（source 为主来源）；cardNote：信息卡顶部的品名/口径提醒；inApp：app 中是否已有该花材模型。 appAliases：app 花材 id → 数据条目 id（运行时解析）；appId：数据条目对应的 app 花材 id。 appAliases：app 花材 id → 数据条目 id（运行时解析）；appId：数据条目对应的 app 花材 id。 appAliases：app 花材 id → 数据条目 id（运行时解析）；appId：数据条目对应的 app 花材 id。 appAliases：app 花材 id → 数据条目 id（运行时解析）；appId：数据条目对应的 app 花材 id。",
     "appAliases": {
       "mrose": "rose",
-      "bird": "strelitzia"
+      "bird": "strelitzia",
+      "lotuspod_scan": "lotuspod",
+      "statice_scan": "statice"
     },
     "appAliasNotes": {
       "mrose": "「多色玫瑰」沿用「斗南玫瑰」条目的数据（同为斗南单头切花玫瑰）；双色等特殊品种的价格可能不同，需工作室确认。",
-      "bird": "「鹤望兰」数据条目 id 为 strelitzia（鹤望兰 / 天堂鸟）。"
+      "bird": "「鹤望兰」数据条目 id 为 strelitzia（鹤望兰 / 天堂鸟）。",
+      "lotuspod_scan": "「莲蓬（3D 扫描）」共用「莲蓬（鲜）」条目的数据（同一商品，只是模型不同）。",
+      "statice_scan": "「星辰花（3D 扫描）」共用「勿忘我（补血草）」条目（Limonium sinuatum，见 compare.md）。"
     },
     "mergedV31": "2026-10-11：v3.1 新花材接入（马蹄莲分颜色条目、通用 lily / calla、别名 mrose→rose、bird→strelitzia；只取有来源的值）",
     "aliasDecisions": {
@@ -1322,7 +1326,7 @@
         "source": null,
         "accessed": null
       },
-      "inApp": false
+      "inApp": true
     },
     "palmleaf": {
       "name": "蒲葵扇叶",
@@ -1490,7 +1494,7 @@
         "source": "https://postharvest.ucdavis.edu/produce-facts-sheets/statice-german-statice",
         "accessed": "2026-10-10"
       },
-      "inApp": false,
+      "inApp": true,
       "cardNote": "注意：斗南花市的「勿忘我」指补血草（Limonium sinuatum），不是紫草科勿忘我（Myosotis）。"
     },
     "calla_white": {
@@ -1829,6 +1833,319 @@
         "accessed": null,
         "note": "处理要点：待确认。"
       }
+    },
+    "plum": {
+      "name": "梅枝（3D 扫描）",
+      "inApp": true,
+      "batch23": true,
+      "season": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "斗南上市季节：待确认。自然花期（非上市期）：自然花期 冬春季（来源 https://www.iplant.cn/info/Prunus%20mume）。"
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "价格：待确认。",
+        "perStemMin": null,
+        "perStemMax": null
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "vaseLife：待确认。"
+      },
+      "care": {
+        "value": [
+          "需经历 ≥8 周 <4.4 °C（40 °F）低温后再剪（通常 1 月 1 日后）",
+          "剪 15–46 cm（6–18 in）枝段，斜剪；冻枝先浸泡",
+          "插入约 43 °C（110 °F）温水约 7.6 cm（3 in）深，加保鲜剂",
+          "放 15.6–18.3 °C（60–65 °F）半阴处，花蕾显色后移到光亮处",
+          "枝条在水中可能生根"
+        ],
+        "source": "https://ag.purdue.edu/department/hla/extension/extension-publications-library/ext-pubs/ho-23-w.html",
+        "accessed": "2026-10-10",
+        "note": "Purdue HO-23《Forcing Branches for Winter Color》通用催花方法；该页未单列梅，仅作参考。"
+      },
+      "aliases": {
+        "value": [
+          "梅枝"
+        ],
+        "source": "merged-preview.json",
+        "note": "别名来自资料库（各别名的来源见 merged-preview.json / alias-decisions.json）"
+      },
+      "origin": {
+        "value": "中国长江流域以南等地栽培",
+        "source": "https://www.iplant.cn/info/Prunus%20mume",
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第38卷（1986）：“我国各地均有栽培，但以长江流域以南各省最多。”"
+      },
+      "category": "枝材",
+      "note": "花材库第二、三批扫描花材（数据来自 ikebana-codex/flower-expansion/flower-data.expanded.json#plum）。"
+    },
+    "pine": {
+      "name": "松枝（3D 扫描）",
+      "inApp": true,
+      "batch23": true,
+      "season": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "斗南上市季节：待确认。自然花期（非上市期）：自然花期 4–5月（Pinus thunbergii 黑松 / P. tabuliformis 油松参照）（来源 https://www.iplant.cn/info/Pinus%20thunbergii）。"
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "价格：待确认。",
+        "perStemMin": null,
+        "perStemMax": null
+      },
+      "vaseLife": {
+        "value": "常绿切枝约 2–3 周或更长；室内约 2 周",
+        "source": "https://union.ces.ncsu.edu/news/keeping-decorative-greens-fresh/",
+        "accessed": "2026-10-11",
+        "note": "N.C. Coop. Ext. Union County：cut greens last 2–3 weeks or longer；Rutgers MG：约 2 周，长针松比铁杉、云杉更耐久。"
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "care：待确认。"
+      },
+      "aliases": {
+        "value": [
+          "松枝"
+        ],
+        "source": "merged-preview.json",
+        "note": "别名来自资料库（各别名的来源见 merged-preview.json / alias-decisions.json）"
+      },
+      "category": "枝材",
+      "note": "花材库第二、三批扫描花材（数据来自 ikebana-codex/flower-expansion/flower-data.expanded.json#pine）。扫描是赤松 Pinus densiflora（代用）；花市松枝具体种待确认。"
+    },
+    "snowwillow": {
+      "name": "雪柳（3D 扫描）",
+      "inApp": true,
+      "batch23": true,
+      "season": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "斗南上市季节：待确认。自然花期（非上市期）：自然花期 4–5月（Spiraea thunbergii 参照）（来源 https://www.iplant.cn/info/Spiraea%20thunbergii）。"
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "价格：待确认。",
+        "perStemMin": null,
+        "perStemMax": null
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "vaseLife：待确认。"
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "care：待确认。"
+      },
+      "aliases": {
+        "value": [
+          "雪柳叶、雪柳花、干枝雪柳（多德商品名）",
+          "雪柳花（云花园商品名）"
+        ],
+        "source": "merged-preview.json",
+        "note": "别名来自资料库（各别名的来源见 merged-preview.json / alias-decisions.json）"
+      },
+      "colors": {
+        "value": [
+          "白花绿叶",
+          "粉"
+        ],
+        "source": "http://www.duood.com/GoodsList.aspx?id=6",
+        "accessed": "2026-10-10"
+      },
+      "category": "枝材",
+      "note": "花材库第二、三批扫描花材（数据来自 ikebana-codex/flower-expansion/flower-data.expanded.json#snowwillow）。扫描是珍珠绣线菊 Spiraea thunbergii（日本花市「雪柳」）；国内「雪柳」是否同种待确认。"
+    },
+    "wheat": {
+      "name": "麦穗（3D 扫描）",
+      "inApp": true,
+      "batch23": true,
+      "season": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "斗南上市季节：待确认。"
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "价格：待确认。",
+        "perStemMin": null,
+        "perStemMax": null
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "vaseLife：待确认。"
+      },
+      "care": {
+        "value": [
+          "禾草类可自然干燥"
+        ],
+        "source": "https://ask.ifas.ufl.edu/publication/EP004",
+        "accessed": "2026-10-10",
+        "note": "UF/IFAS EDIS EP004。"
+      },
+      "aliases": {
+        "value": [
+          "永生麦子（多德干花商品名）"
+        ],
+        "source": "merged-preview.json",
+        "note": "别名来自资料库（各别名的来源见 merged-preview.json / alias-decisions.json）"
+      },
+      "colors": {
+        "value": [
+          "黄",
+          "粉",
+          "原色",
+          "紫"
+        ],
+        "source": "http://www.duood.com/GoodsList.aspx?id=8",
+        "accessed": "2026-10-10"
+      },
+      "origin": {
+        "value": "西亚洲起源的栽培作物；中国南北广泛栽培",
+        "source": "https://www.iplant.cn/info/Triticum%20aestivum",
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第9(3)卷（1987）：“我国南北各地广为栽培，品种很多。”"
+      },
+      "category": "干花",
+      "note": "花材库第二、三批扫描花材（数据来自 ikebana-codex/flower-expansion/flower-data.expanded.json#wheat）。"
+    },
+    "pompon": {
+      "name": "乒乓菊（3D 扫描）",
+      "inApp": true,
+      "batch23": true,
+      "season": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "斗南上市季节：待确认。自然花期（非上市期）：自然花期秋季（短日照；FRPS称“秋菊”）（来源 https://www.iplant.cn/info/Chrysanthemum%20morifolium）。"
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "价格：待确认。",
+        "perStemMin": null,
+        "perStemMax": null
+      },
+      "vaseLife": {
+        "value": "较长（妥善处理；该资料未给具体天数）",
+        "source": "https://postharvest.ucdavis.edu/produce-facts-sheets/chrysanthemum",
+        "accessed": "2026-10-12",
+        "note": "UC Davis 产品描述称菊花包含 pompon 形且 “have a long postharvest life when properly handled.” 该页未给统一天数，因此只记录定性描述。"
+      },
+      "care": {
+        "value": "乒乓菊应在最成熟花全开时采收；去除茎下1/3叶，重新剪去约1英寸并置复水液；通常0–1°C储存",
+        "source": "https://postharvest.ucdavis.edu/produce-facts-sheets/chrysanthemum",
+        "accessed": "2026-10-12",
+        "note": "UC Davis 原文说明 pompons 在最成熟花全开时采收，且 “Leaves are removed from the lower third of the stems”; 长途后 “re-cut stems (remove about 1 inch), and place in a good rehydration solution”; 储存温度为0–1°C。"
+      },
+      "aliases": {
+        "value": "乒乓菊；pompon chrysanthemum",
+        "source": "https://en.wikipedia.org/wiki/Chrysanthemum_%C3%97_morifolium",
+        "accessed": "2026-10-12",
+        "note": "页面标题为 Pompon chrysanthemum。"
+      },
+      "colors": {
+        "value": "绿色、白色、黄色、粉红至紫色等（栽培品种）",
+        "source": "https://en.wikipedia.org/wiki/Chrysanthemum_%C3%97_morifolium",
+        "accessed": "2026-10-12",
+        "note": "页面原文：“The tongue flowers can have ... colors of green, white, or yellow, pink to purple.”"
+      },
+      "scientificName": {
+        "value": "Chrysanthemum × morifolium（pompon type）",
+        "source": "https://en.wikipedia.org/wiki/Chrysanthemum_%C3%97_morifolium",
+        "accessed": "2026-10-12",
+        "note": "页面将 pompon chrysanthemum 作为栽培菊的 pompon 类型；与喷菊商品形态分列。"
+      },
+      "origin": {
+        "value": "中国（FRPS称我国为菊花故乡）",
+        "source": "https://www.iplant.cn/info/Chrysanthemum%20morifolium",
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第76(1)卷（1983）第035页（FRPS）原文：“作为菊花故乡的我国……”。"
+      },
+      "category": "主花",
+      "note": "花材库第二、三批扫描花材（数据来自 ikebana-codex/flower-expansion/flower-data.expanded.json#pompon_chrysanthemum）。"
+    },
+    "foxtail": {
+      "name": "狗尾草（3D 扫描）",
+      "inApp": true,
+      "batch23": true,
+      "season": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "斗南上市季节：待确认。自然花期（非上市期）：自然花果期 5–10月（来源 https://www.iplant.cn/info/Setaria%20viridis）。"
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "价格：待确认。",
+        "perStemMin": null,
+        "perStemMax": null
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "已检索公开百科与可访问植物志页面；未找到该商品的可核验瓶插寿命数值，保留「待确认」。"
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "已检索中国植物志/Flora of China 与公开百科页面；未找到可核验的切花养护步骤，保留「待确认」。"
+      },
+      "aliases": {
+        "value": "狗尾草；green foxtail；wild foxtail millet",
+        "source": "https://en.wikipedia.org/wiki/Setaria_viridis",
+        "accessed": "2026-10-12",
+        "note": "页面列出 green foxtail、green bristlegrass、wild foxtail millet。"
+      },
+      "colors": {
+        "value": "绿色、褐黄色至紫红色或紫色（刚毛）",
+        "source": "https://www.iplant.cn/info/Setaria%20viridis",
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第10(1)卷（1990）第348页（FRPS）原文：“刚毛……通常绿色或褐黄到紫红或紫色”。"
+      },
+      "scientificName": {
+        "value": "Setaria viridis",
+        "source": "https://www.iplant.cn/info/Setaria%20viridis",
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第10(1)卷（1990）将狗尾草列为 Setaria viridis。"
+      },
+      "origin": {
+        "value": "中国各地；原产欧亚大陆温带/暖温带",
+        "source": "https://www.iplant.cn/info/Setaria%20viridis",
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第10(1)卷（1990）：“产全国各地……原产欧亚大陆的温带和暖温带地区。”"
+      },
+      "category": "叶材",
+      "note": "花材库第二、三批扫描花材（数据来自 ikebana-codex/flower-expansion/flower-data.expanded.json#setaria_viridis）。扫描是大狗尾草 Setaria faberi（同属代用）；数据条目按狗尾草 Setaria viridis。"
     }
   }
 }
