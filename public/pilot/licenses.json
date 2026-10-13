@@ -196,6 +196,42 @@
       "accessed": "2026-10-14",
       "batch": "photo-texture-batch1-20261014",
       "note": "iNaturalist 研究级观察，照片许可 CC0（API license_code=cc0，\"no rights reserved\"）。OpenCV GrabCut；旋转 180° 让叶柄朝下。叶柄为取色纯色。"
+    },
+    {
+      "files": [
+        "textures/palm-fan.png"
+      ],
+      "reference": "reference/palmleaf.jpg",
+      "material": "蒲葵扇叶",
+      "appId": "palmleaf",
+      "subject": "Livistona chinensis fan leaf",
+      "sourcePage": "https://www.inaturalist.org/observations/337047081",
+      "fileUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/612619131/large.jpg",
+      "author": "Damien Wallace (iNaturalist: damienxw)",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "photoId": 612619131,
+      "accessed": "2026-10-14",
+      "batch": "photo-texture-batch1-20261014",
+      "note": "iNaturalist research 观察（taxon: Livistona chinensis），照片许可 CC0（API license_code=cc0）。OpenCV GrabCut 与绿色色相阈值取交集；旋转 180° 并在左侧补透明边，让叶柄着生点落在贴图底部中线。扇叶裂片之间残留少量背景碎叶。叶柄为取色纯色。"
+    },
+    {
+      "files": [
+        "textures/lotus-leaf.png"
+      ],
+      "reference": "reference/lotusleaf.jpg",
+      "material": "荷叶",
+      "appId": "lotusleaf",
+      "subject": "Nelumbo nucifera leaf",
+      "sourcePage": "https://www.inaturalist.org/observations/7780461",
+      "fileUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/10224603/large.jpeg",
+      "author": "Francesco Cecere (iNaturalist: francescocecere)",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "photoId": 10224603,
+      "accessed": "2026-10-14",
+      "batch": "photo-texture-batch1-20261014",
+      "note": "iNaturalist research 观察（taxon: Nelumbo nucifera），照片许可 CC0（API license_code=cc0）。OpenCV GrabCut 裁出中间一片完整叶。叶柄在叶心（模型按照片里的叶脐位置接叶柄）。叶柄为取色纯色。"
     }
   ]
 }

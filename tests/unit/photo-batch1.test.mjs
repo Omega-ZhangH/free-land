@@ -3,10 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PLANTS, buildPlant } from '../../src/plants.js';
-import { BATCH1_IDS } from '../../src/pilot/photoPlants.js';
+import { BATCH1_IDS as B6, BATCH1_EXTRA_IDS } from '../../src/pilot/photoPlants.js';
 import { setFlowerData, fieldOf, shoppingList } from '../../src/shop.js';
 import { resolvePlant } from '../../src/substitutes.js';
 
+const BATCH1_IDS = [...B6, ...BATCH1_EXTRA_IDS];
 const root = new URL('../../', import.meta.url);
 const read = f => readFileSync(new URL(f, root), 'utf8');
 const pilot = JSON.parse(read('public/flower-data-pilot.json'));
@@ -14,7 +15,7 @@ const licenses = JSON.parse(read('public/pilot/licenses.json'));
 const base = JSON.parse(read('public/flower-data.json'));
 
 test('6 种都注册为照片贴图叶材', () => {
-  assert.deepEqual(BATCH1_IDS, ['dypsis', 'dracaena', 'philodendron', 'asparagus', 'fern', 'fatsia']);
+  assert.deepEqual(B6, ['dypsis', 'dracaena', 'philodendron', 'asparagus', 'fern', 'fatsia']);
   for (const id of BATCH1_IDS) {
     const p = PLANTS[id];
     assert.ok(p, id);
@@ -25,6 +26,7 @@ test('6 种都注册为照片贴图叶材', () => {
   }
   // 照片模板里的「蕨叶」不再用尤加利替身
   assert.equal(resolvePlant('fern', PLANTS), 'fern');
+  assert.deepEqual(BATCH1_EXTRA_IDS, ['palmleaf', 'lotusleaf']);
 });
 
 test('数据：新条目季节和价格待确认；蕨叶沿用原条目的来源', () => {
@@ -39,12 +41,12 @@ test('数据：新条目季节和价格待确认；蕨叶沿用原条目的来�
       assert.ok(x, `${id}.${f}`);
       if (x.value !== '待确认') assert.ok(x.source, `${id}.${f} 有值必须有来源`);
     }
-    if (id !== 'fern') assert.equal(fieldOf(id, 'price').value, '待确认', id);
+    if (!['fern', 'palmleaf', 'lotusleaf'].includes(id)) assert.equal(fieldOf(id, 'price').value, '待确认', id);
   }
-  for (const f of ['season', 'price', 'vaseLife', 'care']) assert.deepEqual(pilot.flowers.fern[f], base.flowers.fern[f], f);
+  for (const id of ['fern', 'palmleaf', 'lotusleaf']) for (const f of ['season', 'price', 'vaseLife', 'care']) assert.deepEqual(pilot.flowers[id][f], base.flowers[id][f], id + '.' + f);
 });
 
-test('采购清单能列出这 6 种', () => {
+test('采购清单能列出这 8 种', () => {
   setFlowerData({ meta: base.meta, flowers: { ...base.flowers, ...pilot.flowers } });
   globalThis.localStorage ??= { getItem: () => null, setItem() {} };
   const stems = BATCH1_IDS.map((type, i) => ({ id: 'b' + i, type, color: PLANTS[type].colors[0], length: 20 }));

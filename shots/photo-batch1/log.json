@@ -41,6 +41,20 @@
       "cat": "foliage",
       "tag": null,
       "found": false
+    },
+    {
+      "id": "palmleaf",
+      "name": "蒲葵扇叶",
+      "cat": "foliage",
+      "tag": null,
+      "found": false
+    },
+    {
+      "id": "lotusleaf",
+      "name": "荷叶",
+      "cat": "foliage",
+      "tag": null,
+      "found": false
     }
   ],
   "shop": {
@@ -194,16 +208,50 @@
           "accessed": null,
           "note": "价格：待确认。"
         }
+      },
+      {
+        "id": "palmleaf",
+        "season": {
+          "value": "待确认",
+          "pending": true,
+          "source": null,
+          "accessed": null,
+          "note": "未找到斗南上市季节的可靠公开来源。"
+        },
+        "price": {
+          "value": "待确认",
+          "pending": true,
+          "source": null,
+          "accessed": null,
+          "note": "多德 10/10 叶材表「蒲葵」为 0（无报价）；未找到其他斗南公开报价。"
+        }
+      },
+      {
+        "id": "lotusleaf",
+        "season": {
+          "value": "待确认",
+          "pending": true,
+          "source": null,
+          "accessed": null,
+          "note": "未找到斗南上市季节的可靠公开来源。"
+        },
+        "price": {
+          "value": "待确认",
+          "pending": true,
+          "source": null,
+          "accessed": null,
+          "note": "未找到斗南荷叶公开报价。"
+        }
       }
     ]
   },
   "arrangementIds": {
-    "dypsis": 14,
-    "dracaena": 15,
-    "philodendron": 16,
-    "asparagus": 17,
-    "fern": 18,
-    "fatsia": 19
+    "dypsis": 16,
+    "dracaena": 17,
+    "philodendron": 18,
+    "asparagus": 19,
+    "fern": 20,
+    "fatsia": 21
   },
   "errs": []
 }

@@ -8,6 +8,8 @@ const BASE = import.meta.env?.BASE_URL ?? './';
 export const PILOT_IDS = ['monstera', 'nandina', 'pussywillow', 'redtwig'];
 // 第四批（2026-10-14）：6 种叶材，方法与上面 4 种相同。
 export const BATCH1_IDS = ['dypsis', 'dracaena', 'philodendron', 'asparagus', 'fern', 'fatsia'];
+// 同批追加：花材数据里已有、但 app 里还没有模型的两种叶材（key 与 flower-data.json 相同，沿用其中有来源的字段）。
+export const BATCH1_EXTRA_IDS = ['palmleaf', 'lotusleaf'];
 
 const NOTE = '上市季节、价格：待确认。贴图来源与许可证见 public/pilot/licenses.json。';
 export const PILOT_PLANTS = {
@@ -61,6 +63,16 @@ export const PILOT_PLANTS = {
     colors: ['#86985e'], colorNames: ['照片原色'],
     note: `照片贴图（八角金盘 Fatsia japonica 掌状叶）。${NOTE}`,
   },
+  palmleaf: {
+    name: '蒲葵扇叶', tag: '照片贴图', en: 'Livistona chinensis · photo', cat: 'foliage', defLen: 55, photo: true,
+    colors: ['#2f6a2c'], colorNames: ['照片原色'],
+    note: '照片贴图（蒲葵 Livistona chinensis 扇形叶）。季节与价格见花材数据「蒲葵扇叶」。贴图来源与许可证见 public/pilot/licenses.json。',
+  },
+  lotusleaf: {
+    name: '荷叶', tag: '照片贴图', en: 'Nelumbo nucifera leaf · photo', cat: 'foliage', defLen: 50, photo: true,
+    colors: ['#8a9a7c'], colorNames: ['照片原色'],
+    note: '照片贴图（莲 Nelumbo nucifera 盾状叶，叶柄在叶心）。季节与价格见花材数据「荷叶」。贴图来源与许可证见 public/pilot/licenses.json。',
+  },
 };
 export const isPilotType = t => !!PILOT_PLANTS[t];
 
@@ -102,6 +114,7 @@ export function ensurePilotTextures() {
     'monstera-leaf.png', 'nandina-sprig-0.png', 'nandina-sprig-1.png', 'nandina-berry-0.png', 'nandina-berry-1.png',
     'willow-catkin-1.png', 'dogwood-leaf.png',
     'dypsis-frond.png', 'dracaena-leaf.png', 'philo-leaf.png', 'asparagus-sprig.png', 'fern-frond.png', 'fatsia-leaf.png',
+    'palm-fan.png', 'lotus-leaf.png',
   ];
   for (const f of files) loadTex(f);
   loadTex('dogwood-bark.png', { repeat: true });
@@ -312,8 +325,27 @@ function buildAsparagus(L, r) {
   return finish(B, { head: curve.getPointAt(0.9), headR: 7 * s, stemR: 0.16, stemMat: sm, type: 'asparagus' });
 }
 
+/** 叶柄接在叶面中间的叶（扇叶 / 盾状叶）：叶面按 anchor（自下而上的比例）下移，让叶柄顶端落在照片里的着生点。 */
+function centredLeaf(L, r, { type, file, aspect, stem, petFrac, leafFrac, anchor, pitch, cup, stemR, defLen }) {
+  const s = L / defLen;
+  const B = new Builder();
+  const sm = stemMat(stem);
+  const curve = naturalCurve(L * petFrac, r, { bend: 0.04, wobble: 0.01 });
+  B.add(taperTube(curve, t => (stemR - stemR * 0.25 * t) * Math.max(0.8, s), 12, 6), sm);
+  const h = L * leafFrac, w = h * aspect;
+  const geo = card(w, h, h * cup).clone().translate(0, -h * anchor, 0);
+  const p = curve.getPointAt(0.99);
+  put(B, geo, photoMat(file), p, r() * 0.3, pitch + r() * 0.06, (r() - 0.5) * 0.1);
+  geo.dispose?.();
+  const head = p.clone().add(V3(0, h * 0.2, 0));
+  return finish(B, { head, headR: Math.max(w, h) * 0.5, stemR, stemMat: sm, type });
+}
+const buildPalmLeaf = (L, r) => centredLeaf(L, r, { type: 'palmleaf', file: 'palm-fan.png', aspect: 512 / 322, stem: 0x5d7a3a, petFrac: 0.62, leafFrac: 0.5, anchor: 0.25, pitch: 0.3, cup: 0.05, stemR: 0.45, defLen: 55 });
+const buildLotusLeaf = (L, r) => centredLeaf(L, r, { type: 'lotusleaf', file: 'lotus-leaf.png', aspect: 512 / 396, stem: 0x6f8457, petFrac: 0.92, leafFrac: 0.42, anchor: 0.43, pitch: 1.25, cup: 0.08, stemR: 0.4, defLen: 50 });
+
 const BUILD = { monstera: buildMonstera, nandina: buildNandina, pussywillow: buildWillow, redtwig: buildDogwood,
-  dypsis: buildDypsis, dracaena: buildDracaena, philodendron: buildPhilodendron, asparagus: buildAsparagus, fern: buildFern, fatsia: buildFatsia };
+  dypsis: buildDypsis, dracaena: buildDracaena, philodendron: buildPhilodendron, asparagus: buildAsparagus, fern: buildFern, fatsia: buildFatsia,
+  palmleaf: buildPalmLeaf, lotusleaf: buildLotusLeaf };
 
 export function buildPilotPlant(type, length, seed) {
   ensurePilotTextures();

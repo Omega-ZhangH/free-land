@@ -13,7 +13,7 @@ ART.mkdir(parents=True, exist_ok=True)
 BASE = os.environ.get("IKB_BASE", "http://127.0.0.1:4191/")
 ARGS = ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]
 FONT = next((f for f in ["/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf", "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"] if os.path.exists(f)))
-IDS = ["dypsis", "dracaena", "philodendron", "asparagus", "fern", "fatsia"]
+IDS = ["dypsis", "dracaena", "philodendron", "asparagus", "fern", "fatsia", "palmleaf", "lotusleaf"]
 # 特写：倾斜小一点，转角让叶面朝镜头
 # dist：镜头到花头的厘米数（视野约 32°）。dy：焦点相对花头的下移。
 CLOSE = {
@@ -23,6 +23,8 @@ CLOSE = {
     "asparagus": dict(length=40, tilt=8, rot=20, seed=7, dist=46, dy=6),
     "fern": dict(length=45, tilt=6, rot=10, seed=8, dist=54, dy=-8),
     "fatsia": dict(length=45, tilt=6, rot=10, seed=9, dist=46, dy=2),
+    "palmleaf": dict(length=55, tilt=6, rot=10, seed=4, dist=60, dy=-4),
+    "lotusleaf": dict(length=50, tilt=8, rot=10, seed=5, dist=56, dy=-2),
     "eucalyptus": dict(length=45, tilt=6, rot=10, seed=8, dist=54, dy=4),
 }
 ARR = """() => { const k = window.__ikebana; k.setScene('studio'); k.setVessel('suiban'); k.setWind(false);

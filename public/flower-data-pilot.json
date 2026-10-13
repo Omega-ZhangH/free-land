@@ -385,6 +385,64 @@
       "cardNote": "品名对应：「蕨叶」按「高山羊齿」（革叶蕨 Rumohra）报价。",
       "pilotPhoto": true,
       "note": "第四批照片贴图（2026-10-14）。季节 / 价格 / 瓶插 / 处理四项原样照抄 flower-data.json 的 fern 条目（含来源），只改了 inApp 与名称。贴图来源见 public/pilot/licenses.json。"
+    },
+    "palmleaf": {
+      "name": "蒲葵扇叶（照片贴图）",
+      "season": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "未找到斗南上市季节的可靠公开来源。"
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "多德 10/10 叶材表「蒲葵」为 0（无报价）；未找到其他斗南公开报价。"
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "未找到采后研究。"
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null
+      },
+      "inApp": true,
+      "pilotPhoto": true,
+      "note": "第四批照片贴图（2026-10-14）。季节 / 价格 / 瓶插 / 处理等字段原样照抄 flower-data.json 的 palmleaf 条目（含来源），只改了 inApp 与名称。贴图来源见 public/pilot/licenses.json。"
+    },
+    "lotusleaf": {
+      "name": "荷叶（照片贴图）",
+      "season": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "未找到斗南上市季节的可靠公开来源。"
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "未找到斗南荷叶公开报价。"
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "未找到采后研究。"
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null
+      },
+      "inApp": true,
+      "pilotPhoto": true,
+      "note": "第四批照片贴图（2026-10-14）。季节 / 价格 / 瓶插 / 处理等字段原样照抄 flower-data.json 的 lotusleaf 条目（含来源），只改了 inApp 与名称。贴图来源见 public/pilot/licenses.json。"
     }
   }
 }
