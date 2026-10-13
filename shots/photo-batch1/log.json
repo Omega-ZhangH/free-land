@@ -1,0 +1,209 @@
+{
+  "cards": [
+    {
+      "id": "dypsis",
+      "name": "散尾葵",
+      "cat": "foliage",
+      "tag": null,
+      "found": false
+    },
+    {
+      "id": "dracaena",
+      "name": "巴西木叶",
+      "cat": "foliage",
+      "tag": null,
+      "found": false
+    },
+    {
+      "id": "philodendron",
+      "name": "春羽",
+      "cat": "foliage",
+      "tag": null,
+      "found": false
+    },
+    {
+      "id": "asparagus",
+      "name": "文竹",
+      "cat": "foliage",
+      "tag": null,
+      "found": false
+    },
+    {
+      "id": "fern",
+      "name": "蕨叶",
+      "cat": "foliage",
+      "tag": null,
+      "found": false
+    },
+    {
+      "id": "fatsia",
+      "name": "八角金盘",
+      "cat": "foliage",
+      "tag": null,
+      "found": false
+    }
+  ],
+  "shop": {
+    "pendingCount": 5,
+    "pendingNames": [
+      "散尾葵",
+      "巴西木叶",
+      "春羽",
+      "文竹",
+      "八角金盘"
+    ],
+    "rows": [
+      {
+        "type": "dypsis",
+        "name": "散尾葵",
+        "pending": true,
+        "count": 1
+      },
+      {
+        "type": "dracaena",
+        "name": "巴西木叶",
+        "pending": true,
+        "count": 1
+      },
+      {
+        "type": "philodendron",
+        "name": "春羽",
+        "pending": true,
+        "count": 1
+      },
+      {
+        "type": "asparagus",
+        "name": "文竹",
+        "pending": true,
+        "count": 1
+      },
+      {
+        "type": "fern",
+        "name": "蕨叶",
+        "pending": false,
+        "count": 1
+      },
+      {
+        "type": "fatsia",
+        "name": "八角金盘",
+        "pending": true,
+        "count": 1
+      }
+    ],
+    "season": [
+      {
+        "id": "dypsis",
+        "season": {
+          "value": "待确认",
+          "pending": true,
+          "source": null,
+          "accessed": null,
+          "note": "斗南上市季节：待确认。本试点没有把自然花期当成上市季节。"
+        },
+        "price": {
+          "value": "待确认",
+          "pending": true,
+          "source": null,
+          "accessed": null,
+          "note": "价格：待确认。"
+        }
+      },
+      {
+        "id": "dracaena",
+        "season": {
+          "value": "待确认",
+          "pending": true,
+          "source": null,
+          "accessed": null,
+          "note": "斗南上市季节：待确认。本试点没有把自然花期当成上市季节。"
+        },
+        "price": {
+          "value": "待确认",
+          "pending": true,
+          "source": null,
+          "accessed": null,
+          "note": "价格：待确认。"
+        }
+      },
+      {
+        "id": "philodendron",
+        "season": {
+          "value": "待确认",
+          "pending": true,
+          "source": null,
+          "accessed": null,
+          "note": "斗南上市季节：待确认。本试点没有把自然花期当成上市季节。"
+        },
+        "price": {
+          "value": "待确认",
+          "pending": true,
+          "source": null,
+          "accessed": null,
+          "note": "价格：待确认。"
+        }
+      },
+      {
+        "id": "asparagus",
+        "season": {
+          "value": "待确认",
+          "pending": true,
+          "source": null,
+          "accessed": null,
+          "note": "斗南上市季节：待确认。本试点没有把自然花期当成上市季节。"
+        },
+        "price": {
+          "value": "待确认",
+          "pending": true,
+          "source": null,
+          "accessed": null,
+          "note": "价格：待确认。"
+        }
+      },
+      {
+        "id": "fern",
+        "season": {
+          "value": "待确认",
+          "pending": true,
+          "source": null,
+          "accessed": null,
+          "note": "未找到斗南上市季节的可靠公开来源。 FDACS 称革叶蕨全年供应（美国佛州产地，非斗南）。"
+        },
+        "price": {
+          "value": "¥4–6 / 扎（10 枝，「高山羊齿」A–C 级）≈ ¥0.4–0.6 / 枝",
+          "source": "http://www.yunhuayuan.net/news_jrhj.htm",
+          "accessed": "2026-10-10",
+          "note": "云花园「昆明斗南国际花卉批发市场鲜花报价【今日花价】」（A/B/C 级）——注意：该页面未标注报价日期，仅作数量级参考；多德 10/10 为 0。「高山羊齿」即革叶蕨 Rumohra adiantiformis（花市通用名）。 批发价每日波动，节日前后差异大，仅作预算参考。",
+          "perStemMin": 0.4,
+          "perStemMax": 0.6,
+          "pending": false
+        }
+      },
+      {
+        "id": "fatsia",
+        "season": {
+          "value": "待确认",
+          "pending": true,
+          "source": null,
+          "accessed": null,
+          "note": "斗南上市季节：待确认。本试点没有把自然花期当成上市季节。"
+        },
+        "price": {
+          "value": "待确认",
+          "pending": true,
+          "source": null,
+          "accessed": null,
+          "note": "价格：待确认。"
+        }
+      }
+    ]
+  },
+  "arrangementIds": {
+    "dypsis": 14,
+    "dracaena": 15,
+    "philodendron": 16,
+    "asparagus": 17,
+    "fern": 18,
+    "fatsia": 19
+  },
+  "errs": []
+}

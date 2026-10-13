@@ -6,6 +6,8 @@ import { Builder, paramSurface, taperTube, naturalCurve, matYawPitch, rng, V3 } 
 
 const BASE = import.meta.env?.BASE_URL ?? './';
 export const PILOT_IDS = ['monstera', 'nandina', 'pussywillow', 'redtwig'];
+// 第四批（2026-10-14）：6 种叶材，方法与上面 4 种相同。
+export const BATCH1_IDS = ['dypsis', 'dracaena', 'philodendron', 'asparagus', 'fern', 'fatsia'];
 
 const NOTE = '上市季节、价格：待确认。贴图来源与许可证见 public/pilot/licenses.json。';
 export const PILOT_PLANTS = {
@@ -28,6 +30,36 @@ export const PILOT_PLANTS = {
     name: '红瑞木', tag: '照片贴图', en: 'Cornus alba · photo', cat: 'line', defLen: 46, photo: true,
     colors: ['#8d5348'], colorNames: ['照片原色'],
     note: `照片贴图（红瑞木 Cornus alba，茎皮与叶来自同一张实拍）。${NOTE}`,
+  },
+  dypsis: {
+    name: '散尾葵', tag: '照片贴图', en: 'Dypsis lutescens · photo', cat: 'foliage', defLen: 60, photo: true,
+    colors: ['#748c20'], colorNames: ['照片原色'],
+    note: `照片贴图（散尾葵 Dypsis lutescens 羽状叶）。${NOTE}`,
+  },
+  dracaena: {
+    name: '巴西木叶', tag: '照片贴图', en: 'Dracaena fragrans · photo', cat: 'foliage', defLen: 44, photo: true,
+    colors: ['#647868'], colorNames: ['照片原色'],
+    note: `照片贴图（巴西木 Dracaena fragrans 单叶；照片为纯绿叶，非花市常见的金心品种）。${NOTE}`,
+  },
+  philodendron: {
+    name: '春羽', tag: '照片贴图', en: 'Thaumatophyllum bipinnatifidum · photo', cat: 'foliage', defLen: 50, photo: true,
+    colors: ['#4c7042'], colorNames: ['照片原色'],
+    note: `照片贴图（春羽 Thaumatophyllum bipinnatifidum，旧名 Philodendron selloum；照片为幼叶，裂片比成株少）。${NOTE}`,
+  },
+  asparagus: {
+    name: '文竹', tag: '照片贴图', en: 'Asparagus setaceus · photo', cat: 'foliage', defLen: 40, photo: true,
+    colors: ['#66823d'], colorNames: ['照片原色'],
+    note: `照片贴图（文竹 Asparagus setaceus，天门冬属）。${NOTE}`,
+  },
+  fern: {
+    name: '蕨叶', tag: '照片贴图', en: 'Rumohra adiantiformis · photo', cat: 'foliage', defLen: 45, photo: true,
+    colors: ['#2e582c'], colorNames: ['照片原色'],
+    note: `照片贴图（高山羊齿 / 革叶蕨 Rumohra adiantiformis；肾蕨 Nephrolepis 未单独做）。季节与价格见花材数据「蕨叶（高山羊齿）」。贴图来源与许可证见 public/pilot/licenses.json。`,
+  },
+  fatsia: {
+    name: '八角金盘', tag: '照片贴图', en: 'Fatsia japonica · photo', cat: 'foliage', defLen: 45, photo: true,
+    colors: ['#86985e'], colorNames: ['照片原色'],
+    note: `照片贴图（八角金盘 Fatsia japonica 掌状叶）。${NOTE}`,
   },
 };
 export const isPilotType = t => !!PILOT_PLANTS[t];
@@ -69,6 +101,7 @@ export function ensurePilotTextures() {
   const files = [
     'monstera-leaf.png', 'nandina-sprig-0.png', 'nandina-sprig-1.png', 'nandina-berry-0.png', 'nandina-berry-1.png',
     'willow-catkin-1.png', 'dogwood-leaf.png',
+    'dypsis-frond.png', 'dracaena-leaf.png', 'philo-leaf.png', 'asparagus-sprig.png', 'fern-frond.png', 'fatsia-leaf.png',
   ];
   for (const f of files) loadTex(f);
   loadTex('dogwood-bark.png', { repeat: true });
@@ -224,7 +257,63 @@ function buildDogwood(L, r) {
   return finish(B, { head: curve.getPointAt(0.86), headR: 5 * s, stemR: 0.34, stemMat: sm, type: 'redtwig' });
 }
 
-const BUILD = { monstera: buildMonstera, nandina: buildNandina, pussywillow: buildWillow, redtwig: buildDogwood };
+/* ---------------- 第四批：6 种叶材 ---------------- */
+// 叶面网格沿用 card()（7×10 段，单面无厚度）：每片叶只有 ~140 个三角形，贴图里的缺刻 / 小叶靠 alphaTest 镂空，不另建几何。
+/** 单叶：叶柄 + 一张叶面（龟背竹的做法）。aspect = 贴图宽/高。 */
+function singleLeaf(L, r, { type, file, aspect, stem, petFrac, leafFrac, pitch, cup, stemR, defLen }) {
+  const s = L / defLen;
+  const B = new Builder();
+  const sm = stemMat(stem);
+  const curve = naturalCurve(L * petFrac, r, { bend: 0.05, wobble: 0.01 });
+  B.add(taperTube(curve, t => (stemR - stemR * 0.25 * t) * Math.max(0.8, s), 12, 6), sm);
+  const h = L * leafFrac, w = h * aspect;
+  const p = curve.getPointAt(0.97);
+  put(B, card(w, h, h * cup), photoMat(file), p, r() * 0.25, pitch + r() * 0.08, (r() - 0.5) * 0.16);
+  const head = p.clone().add(V3(0, h * 0.5, h * 0.08));
+  return finish(B, { head, headR: Math.max(w, h) * 0.45, stemR, stemMat: sm, type });
+}
+const buildDracaena = (L, r) => singleLeaf(L, r, { type: 'dracaena', file: 'dracaena-leaf.png', aspect: 173 / 512, stem: 0x55684f, petFrac: 0.22, leafFrac: 0.8, pitch: 0.22, cup: 0.04, stemR: 0.4, defLen: 44 });
+const buildPhilodendron = (L, r) => singleLeaf(L, r, { type: 'philodendron', file: 'philo-leaf.png', aspect: 453 / 512, stem: 0x4c7042, petFrac: 0.5, leafFrac: 0.56, pitch: 0.4, cup: 0.06, stemR: 0.5, defLen: 50 });
+const buildFatsia = (L, r) => singleLeaf(L, r, { type: 'fatsia', file: 'fatsia-leaf.png', aspect: 512 / 480, stem: 0x7c8f50, petFrac: 0.55, leafFrac: 0.48, pitch: 0.55, cup: 0.08, stemR: 0.42, defLen: 45 });
+
+/** 羽状叶：叶轴 + 两张交叉的整叶照片（南天竹复叶的做法）。 */
+function frond(L, r, { type, file, aspect, stem, petFrac, leafFrac, pitch, stemR, defLen }) {
+  const s = L / defLen;
+  const B = new Builder();
+  const sm = stemMat(stem);
+  const curve = naturalCurve(L * petFrac, r, { bend: 0.06, wobble: 0.012 });
+  B.add(taperTube(curve, t => (stemR - stemR * 0.3 * t) * Math.max(0.8, s), 14, 6), sm);
+  const h = L * leafFrac, w = h * aspect;
+  const p = curve.getPointAt(0.97);
+  const m = photoMat(file);
+  const yaw = r() * 0.3;
+  put(B, card(w, h, h * 0.06), m, p, yaw, pitch + r() * 0.06, (r() - 0.5) * 0.1);
+  put(B, card(w * 0.92, h * 0.92, h * 0.05), m, p, yaw + 0.9, pitch + 0.1 + r() * 0.06, (r() - 0.5) * 0.1);
+  const head = p.clone().add(V3(0, h * 0.5, h * 0.12));
+  return finish(B, { head, headR: Math.max(w, h * 0.5), stemR, stemMat: sm, type });
+}
+const buildDypsis = (L, r) => frond(L, r, { type: 'dypsis', file: 'dypsis-frond.png', aspect: 238 / 512, stem: 0x8a8c3a, petFrac: 0.35, leafFrac: 0.72, pitch: 0.3, stemR: 0.38, defLen: 60 });
+const buildFern = (L, r) => frond(L, r, { type: 'fern', file: 'fern-frond.png', aspect: 370 / 512, stem: 0x3e5a30, petFrac: 0.32, leafFrac: 0.7, pitch: 0.35, stemR: 0.18, defLen: 45 });
+
+/** 文竹：细茎上分层平展的叶状枝（照片裁出的一整段小枝），越往上越小。 */
+function buildAsparagus(L, r) {
+  const s = L / 40;
+  const B = new Builder();
+  const sm = stemMat(0x5f7a3a);
+  const curve = naturalCurve(L, r, { bend: 0.06, wobble: 0.02 });
+  B.add(taperTube(curve, t => (0.16 - 0.06 * t) * Math.max(0.75, s), 20, 5), sm);
+  const m = photoMat('asparagus-sprig.png');
+  const tiers = [0.4, 0.55, 0.7, 0.84, 0.96];
+  tiers.forEach((t, i) => {
+    const p = curve.getPointAt(t);
+    const w = (15 - i * 2) * s, h = w * 384 / 512;
+    put(B, card(w, h, h * 0.04), m, p, i * 2.1 + r() * 0.4, 1.15 + r() * 0.15, (r() - 0.5) * 0.2);
+  });
+  return finish(B, { head: curve.getPointAt(0.9), headR: 7 * s, stemR: 0.16, stemMat: sm, type: 'asparagus' });
+}
+
+const BUILD = { monstera: buildMonstera, nandina: buildNandina, pussywillow: buildWillow, redtwig: buildDogwood,
+  dypsis: buildDypsis, dracaena: buildDracaena, philodendron: buildPhilodendron, asparagus: buildAsparagus, fern: buildFern, fatsia: buildFatsia };
 
 export function buildPilotPlant(type, length, seed) {
   ensurePilotTextures();
