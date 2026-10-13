@@ -5,6 +5,12 @@ export const D2R = Math.PI / 180;
 export const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 export const qs = new URLSearchParams(location.search);
 export const isMobile = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600;
+/**
+ * v3.4：手机 / 平板 GPU 预算（触屏为主指针 + 屏幕短边 ≤ 1024 CSS px）。只用于渲染降级（后处理、阴影贴图、像素比）；
+ * 窄的桌面窗口（鼠标）不算，桌面画质不受影响。`?mobilegpu=1|0` 可强制（测试 / 排查用）。
+ */
+export const isMobileGpu = qs.has('mobilegpu') ? qs.get('mobilegpu') !== '0'
+  : matchMedia('(pointer: coarse)').matches && Math.min(screen.width || innerWidth, screen.height || innerHeight) <= 1024;
 export const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export { mulberry32, hashSeed } from './seed.js';
 import { mulberry32 } from './seed.js';

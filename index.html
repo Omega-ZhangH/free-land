@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1" />
   <meta name="theme-color" content="#e8e1d4" />
-  <title>自由兰 Free Land · 3D 插花练习 v3.3</title>
+  <title>自由兰 Free Land · 3D 插花练习 v3.4</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect x=%222%22 y=%222%22 width=%2228%22 height=%2228%22 rx=%224%22 fill=%22%23f7f3ec%22 stroke=%22%233b352c%22 stroke-width=%222%22/%3E%3Cpath d=%22M16 7v18M11 12h10M11 20h10%22 stroke=%22%237a6a4a%22 stroke-width=%222%22/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="/src/style.css" />
 </head>
@@ -13,7 +13,7 @@
     <div class="brand">
       <span class="brand-mark" aria-hidden="true">兰</span>
       <div>
-        <div class="brand-title">自由兰 <span class="brand-en">Free Land</span><span class="brand-suffix"> · 插花练习</span> <small>v3.3</small></div>
+        <div class="brand-title">自由兰 <span class="brand-en">Free Land</span><span class="brand-suffix"> · 插花练习</span> <small>v3.4</small></div>
         <div class="brand-sub">3D · 云南花材 · 竹藤干花工作室</div>
       </div>
     </div>
@@ -21,6 +21,7 @@
       <button id="btn-shop" class="btn" title="按当前作品生成采购清单">采购清单</button>
       <button id="btn-shot" class="btn" title="下载高清截图（超采样）">截图</button>
       <button id="btn-postcard" class="btn primary" title="生成 4×6 明信片">明信片</button>
+      <button id="btn-intent" class="btn intent" title="生成意向卡：作品图 + 花材清单 + 工作室微信，可直接分享（不含价格、不下单）"><span class="lg">生成</span>意向卡</button>
     </div>
   </header>
 
@@ -166,7 +167,7 @@
       <section class="sec" data-tab="works">
         <div class="sec-title"><span class="num">08</span> 采购清单 <small class="hint" id="shop-sec-hint">真实花材对照 · 斗南参考价</small></div>
         <div class="shop-mini" id="shop-mini">还没有花枝</div>
-        <div class="row"><button id="btn-shop2" class="btn primary">打开采购清单</button></div>
+        <div class="row"><button id="btn-shop2" class="btn primary">打开采购清单</button><button id="btn-intent2" class="btn">生成意向卡</button></div>
       </section>
     </aside>
 
@@ -208,6 +209,16 @@
       <input id="pc-text" class="input" maxlength="28" placeholder="写一句祝福，如：愿你岁岁常欢愉" value="愿你岁岁常欢愉" />
       <div class="pc-preview"><img id="pc-img" alt="明信片预览" /></div>
       <div class="row"><button id="pc-render" class="btn">刷新预览</button><button id="pc-download" class="btn primary">下载 1200×1800 PNG</button></div>
+    </div>
+  </div>
+
+  <div class="modal hidden" id="intent-modal" role="dialog" aria-modal="true" aria-labelledby="intent-title">
+    <div class="modal-card">
+      <div class="modal-head"><b id="intent-title">意向卡</b><button class="x" id="intent-close" aria-label="关闭">×</button></div>
+      <input id="intent-note" class="input" maxlength="30" placeholder="备注（选填），如：周六取花 · 送妈妈" />
+      <div class="pc-preview intent-preview"><img id="intent-img" alt="意向卡预览" /><div class="intent-busy hidden" id="intent-busy">正在生成…</div></div>
+      <p class="tip">作品图 + 花材 / 器皿清单 + 工作室微信。只生成图片：不联网、不下单、不支付，也不含价格。手机上可长按图片保存或转发。</p>
+      <div class="row"><button id="intent-render" class="btn">刷新预览</button><button id="intent-download" class="btn primary">下载 PNG</button></div>
     </div>
   </div>
 

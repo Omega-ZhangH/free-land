@@ -95,8 +95,26 @@ function gizmoDrag(e) {
   drag.moved = true;
   afterChange(); updatePanel();
 }
+/*
+ * v3.4 触控手感：
+ * - 本监听器用捕获阶段注册，先于 OrbitControls：点中花枝 / 手柄时先关掉 controls，OrbitControls 根本收不到这根手指
+ *   （v3.3 里 OrbitControls 先处理 pointerdown，会把这根手指记进旋转手势并触发 start → 视角被标为「手动」）。
+ * - 正在拖花枝 / 手柄时，第二根手指不再拾取、也不会转动 / 缩放相机；拖动只跟第一根手指。
+ * - 先在空白处按下（单指转视角 / 双指缩放）时，后落下的手指即使压在花枝上也不会开始拖花枝。
+ * - 触控点选的抖动容差放宽（点选不会把花枝挪 1–2 cm）。
+ */
+const activeTouches = new Set();
+const TOUCH_SLOP = 8, MOUSE_SLOP = 3;
+function trackUp(e) { activeTouches.delete(e.pointerId); }
+window.addEventListener('pointerup', trackUp, true);
+window.addEventListener('pointercancel', trackUp, true);
 canvas.addEventListener('pointerdown', e => {
-  downPos = { x: e.clientX, y: e.clientY };
+  const isTouch = e.pointerType === 'touch' || e.pointerType === 'pen';
+  const others = isTouch ? activeTouches.size : 0;
+  if (isTouch) activeTouches.add(e.pointerId);
+  if (app.drag) { if (isTouch) { e.stopImmediatePropagation(); } return; } // 拖动中：其它手指既不拾取、也不交给相机
+  if (others > 0) return; // 已经在用手指转 / 缩放视角：交给 OrbitControls（双指缩放），不开始拖花枝
+  downPos = { x: e.clientX, y: e.clientY, touch: isTouch };
   const gz = pickGizmo(e);
   if (gz) {
     const s = selected();
@@ -130,21 +148,24 @@ canvas.addEventListener('pointerdown', e => {
     try { canvas.setPointerCapture(e.pointerId); } catch { /* 合成事件可能没有活动指针 */ }
     return;
   }
+  drag0(e, isTouch);
+}, { capture: true });
+function drag0(e, isTouch) {
   const id = pickStem(e);
   if (id == null) return;
   select(id, { fromCanvas: true });
   const s = selected(), o = objects.get(id);
   const dist = camera.position.distanceTo(_P.set(s.x, app.vessel.height, s.z));
   const scale = (2 * dist * Math.tan(camera.fov * D2R / 2)) / canvas.clientHeight;
-  app.drag = { kind: 'move', id, x0: s.ins ? +s.ins.x : s.x, z0: s.ins ? +s.ins.z : s.z, px: e.clientX, py: e.clientY, scale: scale * 1.2, basis: dragBasis(), before: snapshot(), moved: false, pid: e.pointerId, o };
+  app.drag = { kind: 'move', id, x0: s.ins ? +s.ins.x : s.x, z0: s.ins ? +s.ins.z : s.z, px: e.clientX, py: e.clientY, scale: scale * 1.2, basis: dragBasis(), before: snapshot(), moved: false, pid: e.pointerId, o, slop: isTouch ? TOUCH_SLOP : MOUSE_SLOP };
   controls.enabled = false;
   try { canvas.setPointerCapture(e.pointerId); } catch { /* ignore */ }
-});
+}
 canvas.addEventListener('pointermove', e => {
   const drag = app.drag;
   if (!drag || e.pointerId !== drag.pid) return;
   if (drag.kind !== 'move') return gizmoDrag(e);
-  if (!drag.moved && Math.hypot(e.clientX - drag.px, e.clientY - drag.py) < 3) return;
+  if (!drag.moved && Math.hypot(e.clientX - drag.px, e.clientY - drag.py) < (drag.slop || MOUSE_SLOP)) return;
   const dx = (e.clientX - drag.px) * drag.scale, dy = -(e.clientY - drag.py) * drag.scale * drag.basis.k;
   const s = stemById(drag.id);
   const nx = +(drag.x0 + drag.basis.right.x * dx + drag.basis.away.x * dy).toFixed(2);
@@ -157,14 +178,23 @@ canvas.addEventListener('pointermove', e => {
 });
 function endDrag(e) {
   const drag = app.drag;
+  if (drag && e.pointerId !== drag.pid) return; // 拖动中松开的是别的手指：继续拖
   if (drag) {
     if (drag.moved) { pushUndo(drag.before); updatePanel(); }
     app.drag = null; controls.enabled = true; downPos = null;
     invalidate(2);
     return;
   }
-  if (downPos && Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) < 5 && pickStem(e) == null) select(null);
+  if (downPos && Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) < (downPos.touch ? 10 : 5) && pickStem(e) == null) select(null);
   downPos = null;
 }
 canvas.addEventListener('pointerup', endDrag);
-canvas.addEventListener('pointercancel', () => { app.drag = null; controls.enabled = true; invalidate(2); });
+canvas.addEventListener('pointercancel', e => {
+  const drag = app.drag;
+  if (drag && e.pointerId !== drag.pid) return;
+  // 系统打断手势（来电、切后台等）：已经挪动过的保留并记入撤销
+  if (drag?.moved) { pushUndo(drag.before); updatePanel(); }
+  app.drag = null; controls.enabled = true; downPos = null; invalidate(2);
+});
+/** v3.4 测试钩子：当前按在画布上的触点数 */
+export const touchCount = () => activeTouches.size;

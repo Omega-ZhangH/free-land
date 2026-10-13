@@ -5,13 +5,14 @@
 // 不跟随指针倾斜（会和拖花枝 / 转视角的手势打架）；展台的风（0.18）跟随 app 的「微风」开关。
 // 机位用展台 hero 机位（heroPose）；光线用展台自己的预设，默认午后（单独存，不改工作室的光线设置）。
 import * as THREE from 'three';
+import { loadPost } from '../stage/post-loader.js';
 import { createStage, STAGE_ID, STAGE_NAME, PLINTH_IDS, PLINTH_LABELS } from '../stage/index.js';
 import { renderer, scene, camera, room, hostLights, sceneHook, frameHooks, invalidate, setView, view, applyLight, applyQuality } from './renderer.js';
 import { $, $$, qs, toast } from './util.js';
 import { settings } from './settings.js';
 import { app, objects } from './store.js';
-import { isMobile } from './util.js';
-import { SCENES, DEFAULT_SCENE, parseScenePrefs, stageTierFor, heroPose, STAGE_TIMES, SCENE_PREF_KEY as PREF_KEY } from './scene-prefs.js';
+import { isMobile, isMobileGpu } from './util.js';
+import { SCENES, DEFAULT_SCENE, parseScenePrefs, stageTierFor, stageCapsFor, heroPose, STAGE_TIMES, SCENE_PREF_KEY as PREF_KEY } from './scene-prefs.js';
 
 export { STAGE_ID, STAGE_NAME, PLINTH_IDS, PLINTH_LABELS };
 export { SCENES, DEFAULT_SCENE, parseScenePrefs, stageTierFor, heroPose };
@@ -20,6 +21,8 @@ const prefs = (() => { let raw = null; try { raw = localStorage.getItem(PREF_KEY
 if (SCENES[qs.get('scene')]) prefs.scene = qs.get('scene');
 if (PLINTH_IDS.includes(qs.get('plinth'))) prefs.plinth = qs.get('plinth');
 if (STAGE_TIMES.includes(qs.get('light'))) prefs.time = qs.get('light');
+// v3.4：展台高档要用后处理 → 模块一加载就并行下载后处理 chunk（首帧前大多已就绪；手机默认的低档不下载）
+if (prefs.scene === 'miniature' && stageTierFor(app.quality, isMobile) === 'high') loadPost().catch(() => {});
 const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch { /* ignore */ } };
 
 let windOn = false, framedCrown = 0;
@@ -29,7 +32,7 @@ const rootOf = () => stage?.exhibit.parent;
 
 function create(q) {
   tier = stageTierFor(q, isMobile);
-  stage = createStage({ renderer, scene, camera, quality: tier });
+  stage = createStage({ renderer, scene, camera, quality: tier, caps: stageCapsFor(tier, isMobileGpu), onChange: () => invalidate(2) });
   windOn = !!settings.wind; stage.setWind(windOn ? 0.18 : 0);
   stage.setTilt(false);
   stage.setTimeOfDay(prefs.time);

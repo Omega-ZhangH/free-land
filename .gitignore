@@ -1,2 +1,54 @@
-node_modules
-dist
+# deps & build output
+node_modules/
+dist/
+build/
+.vite/
+coverage/
+*.tsbuildinfo
+
+# env / secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+secrets*/
+*.secret*
+.zeabur/
+.vercel/
+
+# logs / OS / editor
+*.log
+logs/
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+__pycache__/
+*.pyc
+
+# backup copies (kept locally, never committed)
+*.bak
+*.bak-*
+*.orig
+*.tgz
+*-backup*/
+*-backup*
+*_backup*
+*.bak*/
+*_old*
+*-old/
+*~
+*.swp
+
+# raw / heavy scan sources (only reduced .glb under public/scans is shipped)
+**/orig/
+*.blend
+*.blend1
+*.obj
+*.fbx
+*.ply
+*.usdz

@@ -34,7 +34,7 @@ with sync_playwright() as p:
     ok("d_hero_vessel_large_low", frac>0.4 and cy>0.5, (round(frac,3), round(cy,3)))
     ok("d_stage_light_afternoon", st["time"]=="afternoon" and E("__ikebana.settings.light")=="morning", (st["time"], E("__ikebana.settings.light")))
     ok("d_scene_seg_active", E("document.querySelector('#scene-seg .active')?.dataset.scene")=="miniature")
-    ok("d_version_label", "v3.3" in E("document.title") and "v3.3" in E("document.querySelector('header small, .brand small, small')?.textContent || document.body.innerText.slice(0,400)"))
+    ok("d_version_label", "v3.4" in E("document.title") and "v3.4" in E("document.querySelector('header small, .brand small, small')?.textContent || document.body.innerText.slice(0,400)"))
     ok("d_lazy_no_glb_before_use", not any(u.endswith(".glb") or "basis_transcoder" in u or "loadScanStem" in u for u in reqs), [u for u in reqs if "glb" in u or "basis" in u])
     ok("d_cards_present", E("['twlily','lily'].every(t=>document.querySelector(`.card[data-type=\"${t}\"]`))") and E("['twlily','cindicum','lily','chrysanthemum'].every(t=>__ikebana.PLANTS[t])"))
     ok("d_card_tags", E("document.querySelector('.card[data-type=\"twlily\"] .tag')?.textContent")=="3D 扫描" and E("document.querySelector('.card[data-type=\"lily\"] .tag')?.textContent")=="程序建模")

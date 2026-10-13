@@ -1,0 +1,1410 @@
+{
+ "label": "after",
+ "load": {
+  "mobile-iphone13-4xCPU-slow4G": {
+   "fcp": 900,
+   "lcp": 900,
+   "ready": 5823,
+   "first3d": 5823,
+   "dcl": 4225,
+   "load": 5829,
+   "tbt": 3931,
+   "jsTransfer": 284403,
+   "jsDecoded": 924542,
+   "jsFiles": [
+    {
+     "name": "index-C9qOGc2a.js",
+     "transfer": 93296,
+     "encoded": 92996,
+     "decoded": 245062,
+     "start": 203,
+     "end": 1525
+    },
+    {
+     "name": "three-BPITXFbj.js",
+     "transfer": 142971,
+     "encoded": 142671,
+     "decoded": 560827,
+     "start": 205,
+     "end": 1779
+    },
+    {
+     "name": "flowers-wptH01Po.js",
+     "transfer": 38984,
+     "encoded": 38684,
+     "decoded": 100497,
+     "start": 205,
+     "end": 977
+    },
+    {
+     "name": "texworker-z9GlkILl.js",
+     "transfer": 2288,
+     "encoded": 1988,
+     "decoded": 4539,
+     "start": 6534,
+     "end": 2462
+    },
+    {
+     "name": "texworker-z9GlkILl.js",
+     "transfer": 2288,
+     "encoded": 1988,
+     "decoded": 4539,
+     "start": 6546,
+     "end": 2634
+    },
+    {
+     "name": "texworker-z9GlkILl.js",
+     "transfer": 2288,
+     "encoded": 1988,
+     "decoded": 4539,
+     "start": 6547,
+     "end": 2788
+    },
+    {
+     "name": "texworker-z9GlkILl.js",
+     "transfer": 2288,
+     "encoded": 1988,
+     "decoded": 4539,
+     "start": 6548,
+     "end": 2949
+    }
+   ],
+   "quality": "low",
+   "scene": "miniature",
+   "perfInfo": "微缩展台 · 像素比 1.00 · 阴影 1024px · 自动画质 · ANGLE  ), SwiftShader driver)",
+   "errors": 0,
+   "runs": 3
+  },
+  "mobile-iphone13-4xCPU-slow4G-high": {
+   "fcp": 876,
+   "lcp": 876,
+   "ready": 8131,
+   "first3d": 8131,
+   "dcl": 6359,
+   "load": 8161,
+   "tbt": 6242,
+   "jsTransfer": 335134,
+   "jsDecoded": 1032966,
+   "jsFiles": [
+    {
+     "name": "index-C9qOGc2a.js",
+     "transfer": 93296,
+     "encoded": 92996,
+     "decoded": 245062,
+     "start": 193,
+     "end": 1521
+    },
+    {
+     "name": "three-BPITXFbj.js",
+     "transfer": 142971,
+     "encoded": 142671,
+     "decoded": 560827,
+     "start": 194,
+     "end": 1776
+    },
+    {
+     "name": "flowers-wptH01Po.js",
+     "transfer": 38984,
+     "encoded": 38684,
+     "decoded": 100497,
+     "start": 194,
+     "end": 973
+    },
+    {
+     "name": "post-DKei84be.js",
+     "transfer": 50731,
+     "encoded": 50431,
+     "decoded": 108424,
+     "start": 2311,
+     "end": 2856
+    },
+    {
+     "name": "texworker-z9GlkILl.js",
+     "transfer": 2288,
+     "encoded": 1988,
+     "decoded": 4539,
+     "start": 8172,
+     "end": 2339
+    },
+    {
+     "name": "texworker-z9GlkILl.js",
+     "transfer": 2288,
+     "encoded": 1988,
+     "decoded": 4539,
+     "start": 8174,
+     "end": 2518
+    },
+    {
+     "name": "texworker-z9GlkILl.js",
+     "transfer": 2288,
+     "encoded": 1988,
+     "decoded": 4539,
+     "start": 8179,
+     "end": 2683
+    },
+    {
+     "name": "texworker-z9GlkILl.js",
+     "transfer": 2288,
+     "encoded": 1988,
+     "decoded": 4539,
+     "start": 8182,
+     "end": 2848
+    }
+   ],
+   "quality": "high",
+   "scene": "miniature",
+   "perfInfo": "微缩展台 · 像素比 1.50 · 阴影 1024px · 手动画质 · ANGLE  ), SwiftShader driver)",
+   "errors": 0,
+   "runs": 3
+  },
+  "desktop-1440-nothrottle-high": {
+   "fcp": 404,
+   "lcp": 404,
+   "ready": 4104,
+   "first3d": 4104,
+   "dcl": 2365,
+   "load": 4105,
+   "tbt": 1638,
+   "jsTransfer": 335134,
+   "jsDecoded": 1032966,
+   "jsFiles": [
+    {
+     "name": "index-C9qOGc2a.js",
+     "transfer": 93296,
+     "encoded": 92996,
+     "decoded": 245062,
+     "start": 11,
+     "end": 32
+    },
+    {
+     "name": "three-BPITXFbj.js",
+     "transfer": 142971,
+     "encoded": 142671,
+     "decoded": 560827,
+     "start": 11,
+     "end": 60
+    },
+    {
+     "name": "flowers-wptH01Po.js",
+     "transfer": 38984,
+     "encoded": 38684,
+     "decoded": 100497,
+     "start": 11,
+     "end": 64
+    },
+    {
+     "name": "post-DKei84be.js",
+     "transfer": 50731,
+     "encoded": 50431,
+     "decoded": 108424,
+     "start": 789,
+     "end": 797
+    },
+    {
+     "name": "texworker-z9GlkILl.js",
+     "transfer": 2288,
+     "encoded": 1988,
+     "decoded": 4539,
+     "start": 4257,
+     "end": 768
+    },
+    {
+     "name": "texworker-z9GlkILl.js",
+     "transfer": 2288,
+     "encoded": 1988,
+     "decoded": 4539,
+     "start": 4257,
+     "end": 769
+    },
+    {
+     "name": "texworker-z9GlkILl.js",
+     "transfer": 2288,
+     "encoded": 1988,
+     "decoded": 4539,
+     "start": 4257,
+     "end": 767
+    },
+    {
+     "name": "texworker-z9GlkILl.js",
+     "transfer": 2288,
+     "encoded": 1988,
+     "decoded": 4539,
+     "start": 4259,
+     "end": 766
+    }
+   ],
+   "quality": "high",
+   "scene": "miniature",
+   "perfInfo": "微缩展台 · 像素比 1.00 · 阴影 4096px · 手动画质 · ANGLE  ), SwiftShader driver)",
+   "errors": 0,
+   "runs": 3
+  }
+ },
+ "scenes": {
+  "desktop-high": {
+   "miniature-empty": {
+    "draws": 67,
+    "draws2": 67,
+    "cam": {
+     "fov": 17.5,
+     "dist": 193.4021752792188,
+     "elev": 22.999999999999996,
+     "az": 26,
+     "elevDeg": 22.999999999999996,
+     "azDeg": 26,
+     "target": [
+      0,
+      14.280000000000005,
+      0
+     ],
+     "view": "front",
+     "tween": false
+    },
+    "renderMs": 533,
+    "stems": 0,
+    "perfInfo": "微缩展台 · 像素比 1.00 · 阴影 4096px · 手动画质 · ANGLE  ), SwiftShader driver)",
+    "stage": {
+     "plinth": "wood",
+     "time": "afternoon",
+     "lightAngle": 0,
+     "wind": 0,
+     "depthOfField": 0.12,
+     "tilt": false,
+     "quality": "high",
+     "caps": {
+      "post": true,
+      "gtao": true,
+      "dof": true,
+      "smaa": true,
+      "grade": true,
+      "shadowMap": 2048,
+      "dprCap": 2
+     },
+     "post": "on",
+     "passes": [
+      "render",
+      "gtao",
+      "bokeh",
+      "smaa",
+      "output",
+      "grade"
+     ],
+     "shadowMap": 2048,
+     "plinthTopY": 6.2,
+     "reducedMotion": false,
+     "scale": 1,
+     "rootY": -6.2,
+     "shadowReach": 29.5
+    },
+    "post": null,
+    "info": null
+   },
+   "miniature-demo11": {
+    "draws": 445,
+    "draws2": 445,
+    "cam": {
+     "fov": 17.5,
+     "dist": 420.00000000000006,
+     "elev": 22.999999999999986,
+     "az": 25.999999999999996,
+     "elevDeg": 22.999999999999986,
+     "azDeg": 25.999999999999996,
+     "target": [
+      0,
+      38.861457487929826,
+      0
+     ],
+     "view": "front",
+     "tween": false
+    },
+    "renderMs": 939.4,
+    "stems": 11,
+    "perfInfo": "微缩展台 · 像素比 1.00 · 阴影 4096px · 手动画质 · ANGLE  ), SwiftShader driver)",
+    "stage": {
+     "plinth": "wood",
+     "time": "afternoon",
+     "lightAngle": 0,
+     "wind": 0,
+     "depthOfField": 0.12,
+     "tilt": false,
+     "quality": "high",
+     "caps": {
+      "post": true,
+      "gtao": true,
+      "dof": true,
+      "smaa": true,
+      "grade": true,
+      "shadowMap": 2048,
+      "dprCap": 2
+     },
+     "post": "on",
+     "passes": [
+      "render",
+      "gtao",
+      "bokeh",
+      "smaa",
+      "output",
+      "grade"
+     ],
+     "shadowMap": 2048,
+     "plinthTopY": 6.2,
+     "reducedMotion": false,
+     "scale": 1,
+     "rootY": -6.2,
+     "shadowReach": 71.32125910629122
+    },
+    "post": null,
+    "info": null
+   },
+   "miniature-guanyin-demo11": {
+    "draws": 424,
+    "draws2": 424,
+    "cam": {
+     "fov": 17.5,
+     "dist": 420,
+     "elev": 22.999999999999993,
+     "az": 25.999999999999996,
+     "elevDeg": 22.999999999999993,
+     "azDeg": 25.999999999999996,
+     "target": [
+      0,
+      42.37313668714858,
+      0
+     ],
+     "view": "front",
+     "tween": false
+    },
+    "renderMs": 1061.1,
+    "stems": 11,
+    "perfInfo": "微缩展台 · 像素比 1.00 · 阴影 4096px · 手动画质 · ANGLE  ), SwiftShader driver)",
+    "stage": {
+     "plinth": "wood",
+     "time": "afternoon",
+     "lightAngle": 0,
+     "wind": 0,
+     "depthOfField": 0.12,
+     "tilt": false,
+     "quality": "high",
+     "caps": {
+      "post": true,
+      "gtao": true,
+      "dof": true,
+      "smaa": true,
+      "grade": true,
+      "shadowMap": 2048,
+      "dprCap": 2
+     },
+     "post": "on",
+     "passes": [
+      "render",
+      "gtao",
+      "bokeh",
+      "smaa",
+      "output",
+      "grade"
+     ],
+     "shadowMap": 2048,
+     "plinthTopY": 6.2,
+     "reducedMotion": false,
+     "scale": 1.2646023658014107,
+     "rootY": -7.840534667968747,
+     "shadowReach": 78.29005910629122
+    },
+    "post": null,
+    "info": null
+   },
+   "miniature-guanyin-demo11-noshadow": {
+    "draws": 259,
+    "draws2": 259,
+    "cam": {
+     "fov": 17.5,
+     "dist": 420,
+     "elev": 22.999999999999993,
+     "az": 25.999999999999996,
+     "elevDeg": 22.999999999999993,
+     "azDeg": 25.999999999999996,
+     "target": [
+      0,
+      42.37313668714858,
+      0
+     ],
+     "view": "front",
+     "tween": false
+    },
+    "renderMs": 740.4,
+    "stems": 11,
+    "perfInfo": "微缩展台 · 像素比 1.00 · 阴影 关 · 手动画质 · ANGLE  ), SwiftShader driver)",
+    "stage": {
+     "plinth": "wood",
+     "time": "afternoon",
+     "lightAngle": 0,
+     "wind": 0,
+     "depthOfField": 0.12,
+     "tilt": false,
+     "quality": "high",
+     "caps": {
+      "post": true,
+      "gtao": true,
+      "dof": true,
+      "smaa": true,
+      "grade": true,
+      "shadowMap": 2048,
+      "dprCap": 2
+     },
+     "post": "on",
+     "passes": [
+      "render",
+      "gtao",
+      "bokeh",
+      "smaa",
+      "output",
+      "grade"
+     ],
+     "shadowMap": 2048,
+     "plinthTopY": 6.2,
+     "reducedMotion": false,
+     "scale": 1.2646023658014107,
+     "rootY": -7.840534667968747,
+     "shadowReach": 78.29005910629122
+    },
+    "post": null,
+    "info": null
+   },
+   "miniature-glass-demo11": {
+    "draws": 464,
+    "draws2": 464,
+    "cam": {
+     "fov": 17.5,
+     "dist": 420.00000000000006,
+     "elev": 22.99999999999999,
+     "az": 25.999999999999996,
+     "elevDeg": 22.99999999999999,
+     "azDeg": 25.999999999999996,
+     "target": [
+      0,
+      39.26145748792982,
+      0
+     ],
+     "view": "front",
+     "tween": false
+    },
+    "renderMs": 1679.5,
+    "stems": 11,
+    "perfInfo": "微缩展台 · 像素比 1.00 · 阴影 4096px · 手动画质 · ANGLE  ), SwiftShader driver)",
+    "stage": {
+     "plinth": "wood",
+     "time": "afternoon",
+     "lightAngle": 0,
+     "wind": 0,
+     "depthOfField": 0.12,
+     "tilt": false,
+     "quality": "high",
+     "caps": {
+      "post": true,
+      "gtao": true,
+      "dof": true,
+      "smaa": true,
+      "grade": true,
+      "shadowMap": 2048,
+      "dprCap": 2
+     },
+     "post": "on",
+     "passes": [
+      "render",
+      "gtao",
+      "bokeh",
+      "smaa",
+      "output",
+      "grade"
+     ],
+     "shadowMap": 2048,
+     "plinthTopY": 6.2,
+     "reducedMotion": false,
+     "scale": 1,
+     "rootY": -6.2,
+     "shadowReach": 71.94125910629123
+    },
+    "post": null,
+    "info": null
+   },
+   "studio-empty": {
+    "draws": 18,
+    "draws2": 18,
+    "cam": {
+     "fov": 32,
+     "dist": 161.56951027710465,
+     "elev": 3.4407113567855725,
+     "az": 0,
+     "elevDeg": 3.4407113567855725,
+     "azDeg": 0,
+     "target": [
+      0,
+      35.0573,
+      0
+     ],
+     "view": "front",
+     "tween": false
+    },
+    "renderMs": 248.7,
+    "stems": 0,
+    "perfInfo": "像素比 1.00 · 阴影 4096px · 手动画质 · ANGLE  ), SwiftShader driver)",
+    "stage": null,
+    "post": null,
+    "info": null
+   },
+   "studio-demo11": {
+    "draws": 144,
+    "draws2": 144,
+    "cam": {
+     "fov": 32,
+     "dist": 161.56951027710465,
+     "elev": 3.4407113567855725,
+     "az": 0,
+     "elevDeg": 3.4407113567855725,
+     "azDeg": 0,
+     "target": [
+      0,
+      35.0573,
+      0
+     ],
+     "view": "front",
+     "tween": false
+    },
+    "renderMs": 869.2,
+    "stems": 11,
+    "perfInfo": "像素比 1.00 · 阴影 4096px · 手动画质 · ANGLE  ), SwiftShader driver)",
+    "stage": null,
+    "post": null,
+    "info": null
+   },
+   "studio-guanyin-demo11": {
+    "draws": 137,
+    "draws2": 137,
+    "cam": {
+     "fov": 32,
+     "dist": 244.44455335529238,
+     "elev": 3.440711356785571,
+     "az": 0,
+     "elevDeg": 3.440711356785571,
+     "azDeg": 0,
+     "target": [
+      0,
+      53.03949999999999,
+      0
+     ],
+     "view": "front",
+     "tween": false
+    },
+    "renderMs": 894.2,
+    "stems": 11,
+    "perfInfo": "像素比 1.00 · 阴影 4096px · 手动画质 · ANGLE  ), SwiftShader driver)",
+    "stage": null,
+    "post": null,
+    "info": null
+   },
+   "studio-guanyin-demo11-noshadow": {
+    "draws": 82,
+    "draws2": 82,
+    "cam": {
+     "fov": 32,
+     "dist": 244.44455335529238,
+     "elev": 3.440711356785571,
+     "az": 0,
+     "elevDeg": 3.440711356785571,
+     "azDeg": 0,
+     "target": [
+      0,
+      53.03949999999999,
+      0
+     ],
+     "view": "front",
+     "tween": false
+    },
+    "renderMs": 1063.8,
+    "stems": 11,
+    "perfInfo": "像素比 1.00 · 阴影 关 · 手动画质 · ANGLE  ), SwiftShader driver)",
+    "stage": null,
+    "post": null,
+    "info": null
+   }
+  },
+  "mobile-default": {
+   "miniature-empty": {
+    "draws": 19,
+    "draws2": 19,
+    "cam": {
+     "fov": 17.5,
+     "dist": 193.4021752792188,
+     "elev": 22.999999999999996,
+     "az": 26,
+     "elevDeg": 22.999999999999996,
+     "azDeg": 26,
+     "target": [
+      0,
+      14.280000000000005,
+      0
+     ],
+     "view": "front",
+     "tween": false
+    },
+    "renderMs": 40.2,
+    "stems": 0,
+    "perfInfo": "微缩展台 · 像素比 1.00 · 阴影 1024px · 自动画质 · ANGLE  ), SwiftShader driver)",
+    "stage": {
+     "plinth": "wood",
+     "time": "afternoon",
+     "lightAngle": 0,
+     "wind": 0,
+     "depthOfField": 0,
+     "tilt": false,
+     "quality": "low",
+     "caps": {
+      "post": false,
+      "gtao": false,
+      "dof": false,
+      "smaa": false,
+      "grade": false,
+      "shadowMap": 1024,
+      "dprCap": 1
+     },
+     "post": "off",
+     "passes": [],
+     "shadowMap": 1024,
+     "plinthTopY": 6.2,
+     "reducedMotion": false,
+     "scale": 1,
+     "rootY": -6.2,
+     "shadowReach": 29.5
+    },
+    "post": null,
+    "info": null
+   },
+   "miniature-demo11": {
+    "draws": 145,
+    "draws2": 145,
+    "cam": {
+     "fov": 17.5,
+     "dist": 420.00000000000006,
+     "elev": 22.999999999999986,
+     "az": 25.999999999999996,
+     "elevDeg": 22.999999999999986,
+     "azDeg": 25.999999999999996,
+     "target": [
+      0,
+      38.861457487929826,
+      0
+     ],
+     "view": "front",
+     "tween": false
+    },
+    "renderMs": 474.8,
+    "stems": 11,
+    "perfInfo": "微缩展台 · 像素比 1.00 · 阴影 1024px · 自动画质 · ANGLE  ), SwiftShader driver)",
+    "stage": {
+     "plinth": "wood",
+     "time": "afternoon",
+     "lightAngle": 0,
+     "wind": 0,
+     "depthOfField": 0,
+     "tilt": false,
+     "quality": "low",
+     "caps": {
+      "post": false,
+      "gtao": false,
+      "dof": false,
+      "smaa": false,
+      "grade": false,
+      "shadowMap": 1024,
+      "dprCap": 1
+     },
+     "post": "off",
+     "passes": [],
+     "shadowMap": 1024,
+     "plinthTopY": 6.2,
+     "reducedMotion": false,
+     "scale": 1,
+     "rootY": -6.2,
+     "shadowReach": 71.32125910629122
+    },
+    "post": null,
+    "info": null
+   },
+   "miniature-guanyin-demo11": {
+    "draws": 138,
+    "draws2": 138,
+    "cam": {
+     "fov": 17.5,
+     "dist": 420.00000000000006,
+     "elev": 23.000000000000018,
+     "az": 25.999999999999996,
+     "elevDeg": 23.000000000000018,
+     "azDeg": 25.999999999999996,
+     "target": [
+      0,
+      42.37326348768569,
+      0
+     ],
+     "view": "front",
+     "tween": false
+    },
+    "renderMs": 463.2,
+    "stems": 11,
+    "perfInfo": "微缩展台 · 像素比 1.00 · 阴影 1024px · 自动画质 · ANGLE  ), SwiftShader driver)",
+    "stage": {
+     "plinth": "wood",
+     "time": "afternoon",
+     "lightAngle": 0,
+     "wind": 0,
+     "depthOfField": 0,
+     "tilt": false,
+     "quality": "low",
+     "caps": {
+      "post": false,
+      "gtao": false,
+      "dof": false,
+      "smaa": false,
+      "grade": false,
+      "shadowMap": 1024,
+      "dprCap": 1
+     },
+     "post": "off",
+     "passes": [],
+     "shadowMap": 1024,
+     "plinthTopY": 6.2,
+     "reducedMotion": false,
+     "scale": 1.264568279635521,
+     "rootY": -7.840323333740231,
+     "shadowReach": 78.29005910629122
+    },
+    "post": null,
+    "info": null
+   },
+   "miniature-guanyin-demo11-noshadow": {
+    "draws": 83,
+    "draws2": 83,
+    "cam": {
+     "fov": 17.5,
+     "dist": 420.00000000000006,
+     "elev": 23.000000000000018,
+     "az": 25.999999999999996,
+     "elevDeg": 23.000000000000018,
+     "azDeg": 25.999999999999996,
+     "target": [
+      0,
+      42.37326348768569,
+      0
+     ],
+     "view": "front",
+     "tween": false
+    },
+    "renderMs": 505.6,
+    "stems": 11,
+    "perfInfo": "微缩展台 · 像素比 1.00 · 阴影 关 · 自动画质 · ANGLE  ), SwiftShader driver)",
+    "stage": {
+     "plinth": "wood",
+     "time": "afternoon",
+     "lightAngle": 0,
+     "wind": 0,
+     "depthOfField": 0,
+     "tilt": false,
+     "quality": "low",
+     "caps": {
+      "post": false,
+      "gtao": false,
+      "dof": false,
+      "smaa": false,
+      "grade": false,
+      "shadowMap": 1024,
+      "dprCap": 1
+     },
+     "post": "off",
+     "passes": [],
+     "shadowMap": 1024,
+     "plinthTopY": 6.2,
+     "reducedMotion": false,
+     "scale": 1.264568279635521,
+     "rootY": -7.840323333740231,
+     "shadowReach": 78.29005910629122
+    },
+    "post": null,
+    "info": null
+   },
+   "miniature-glass-demo11": {
+    "draws": 135,
+    "draws2": 135,
+    "cam": {
+     "fov": 17.5,
+     "dist": 420.00000000000006,
+     "elev": 22.99999999999999,
+     "az": 25.999999999999996,
+     "elevDeg": 22.99999999999999,
+     "azDeg": 25.999999999999996,
+     "target": [
+      0,
+      39.26145748792982,
+      0
+     ],
+     "view": "front",
+     "tween": false
+    },
+    "renderMs": 471.1,
+    "stems": 11,
+    "perfInfo": "微缩展台 · 像素比 1.00 · 阴影 1024px · 自动画质 · ANGLE  ), SwiftShader driver)",
+    "stage": {
+     "plinth": "wood",
+     "time": "afternoon",
+     "lightAngle": 0,
+     "wind": 0,
+     "depthOfField": 0,
+     "tilt": false,
+     "quality": "low",
+     "caps": {
+      "post": false,
+      "gtao": false,
+      "dof": false,
+      "smaa": false,
+      "grade": false,
+      "shadowMap": 1024,
+      "dprCap": 1
+     },
+     "post": "off",
+     "passes": [],
+     "shadowMap": 1024,
+     "plinthTopY": 6.2,
+     "reducedMotion": false,
+     "scale": 1,
+     "rootY": -6.2,
+     "shadowReach": 71.94125910629123
+    },
+    "post": null,
+    "info": null
+   },
+   "studio-empty": {
+    "draws": 18,
+    "draws2": 18,
+    "cam": {
+     "fov": 32,
+     "dist": 161.56951027710465,
+     "elev": 3.4407113567855725,
+     "az": 0,
+     "elevDeg": 3.4407113567855725,
+     "azDeg": 0,
+     "target": [
+      0,
+      35.0573,
+      0
+     ],
+     "view": "front",
+     "tween": false
+    },
+    "renderMs": 51.3,
+    "stems": 0,
+    "perfInfo": "像素比 1.00 · 阴影 1024px · 自动画质 · ANGLE  ), SwiftShader driver)",
+    "stage": null,
+    "post": null,
+    "info": null
+   },
+   "studio-demo11": {
+    "draws": 144,
+    "draws2": 144,
+    "cam": {
+     "fov": 32,
+     "dist": 161.56951027710465,
+     "elev": 3.4407113567855725,
+     "az": 0,
+     "elevDeg": 3.4407113567855725,
+     "azDeg": 0,
+     "target": [
+      0,
+      35.0573,
+      0
+     ],
+     "view": "front",
+     "tween": false
+    },
+    "renderMs": 446.7,
+    "stems": 11,
+    "perfInfo": "像素比 1.00 · 阴影 1024px · 自动画质 · ANGLE  ), SwiftShader driver)",
+    "stage": null,
+    "post": null,
+    "info": null
+   },
+   "studio-guanyin-demo11": {
+    "draws": 137,
+    "draws2": 137,
+    "cam": {
+     "fov": 32,
+     "dist": 244.44455335529238,
+     "elev": 3.440711356785571,
+     "az": 0,
+     "elevDeg": 3.440711356785571,
+     "azDeg": 0,
+     "target": [
+      0,
+      53.03949999999999,
+      0
+     ],
+     "view": "front",
+     "tween": false
+    },
+    "renderMs": 569.8,
+    "stems": 11,
+    "perfInfo": "像素比 1.00 · 阴影 1024px · 自动画质 · ANGLE  ), SwiftShader driver)",
+    "stage": null,
+    "post": null,
+    "info": null
+   },
+   "studio-guanyin-demo11-noshadow": {
+    "draws": 82,
+    "draws2": 82,
+    "cam": {
+     "fov": 32,
+     "dist": 244.44455335529238,
+     "elev": 3.440711356785571,
+     "az": 0,
+     "elevDeg": 3.440711356785571,
+     "azDeg": 0,
+     "target": [
+      0,
+      53.03949999999999,
+      0
+     ],
+     "view": "front",
+     "tween": false
+    },
+    "renderMs": 573.1,
+    "stems": 11,
+    "perfInfo": "像素比 1.00 · 阴影 关 · 自动画质 · ANGLE  ), SwiftShader driver)",
+    "stage": null,
+    "post": null,
+    "info": null
+   }
+  },
+  "mobile-high": {
+   "miniature-empty": {
+    "draws": 24,
+    "draws2": 24,
+    "cam": {
+     "fov": 17.5,
+     "dist": 193.4021752792188,
+     "elev": 22.999999999999996,
+     "az": 26,
+     "elevDeg": 22.999999999999996,
+     "azDeg": 26,
+     "target": [
+      0,
+      14.280000000000005,
+      0
+     ],
+     "view": "front",
+     "tween": false
+    },
+    "renderMs": 102.8,
+    "stems": 0,
+    "perfInfo": "微缩展台 · 像素比 1.50 · 阴影 1024px · 手动画质 · ANGLE  ), SwiftShader driver)",
+    "stage": {
+     "plinth": "wood",
+     "time": "afternoon",
+     "lightAngle": 0,
+     "wind": 0,
+     "depthOfField": 0,
+     "tilt": false,
+     "quality": "high",
+     "caps": {
+      "post": true,
+      "gtao": false,
+      "dof": false,
+      "smaa": true,
+      "grade": true,
+      "shadowMap": 1024,
+      "dprCap": 1.5
+     },
+     "post": "on",
+     "passes": [
+      "render",
+      "smaa",
+      "output",
+      "grade"
+     ],
+     "shadowMap": 1024,
+     "plinthTopY": 6.2,
+     "reducedMotion": false,
+     "scale": 1,
+     "rootY": -6.2,
+     "shadowReach": 29.5
+    },
+    "post": null,
+    "info": null
+   },
+   "miniature-demo11": {
+    "draws": 150,
+    "draws2": 150,
+    "cam": {
+     "fov": 17.5,
+     "dist": 420.00000000000006,
+     "elev": 22.999999999999986,
+     "az": 25.999999999999996,
+     "elevDeg": 22.999999999999986,
+     "azDeg": 25.999999999999996,
+     "target": [
+      0,
+      38.861457487929826,
+      0
+     ],
+     "view": "front",
+     "tween": false
+    },
+    "renderMs": 231.6,
+    "stems": 11,
+    "perfInfo": "微缩展台 · 像素比 1.50 · 阴影 1024px · 手动画质 · ANGLE  ), SwiftShader driver)",
+    "stage": {
+     "plinth": "wood",
+     "time": "afternoon",
+     "lightAngle": 0,
+     "wind": 0,
+     "depthOfField": 0,
+     "tilt": false,
+     "quality": "high",
+     "caps": {
+      "post": true,
+      "gtao": false,
+      "dof": false,
+      "smaa": true,
+      "grade": true,
+      "shadowMap": 1024,
+      "dprCap": 1.5
+     },
+     "post": "on",
+     "passes": [
+      "render",
+      "smaa",
+      "output",
+      "grade"
+     ],
+     "shadowMap": 1024,
+     "plinthTopY": 6.2,
+     "reducedMotion": false,
+     "scale": 1,
+     "rootY": -6.2,
+     "shadowReach": 71.32125910629122
+    },
+    "post": null,
+    "info": null
+   },
+   "miniature-guanyin-demo11": {
+    "draws": 143,
+    "draws2": 143,
+    "cam": {
+     "fov": 17.5,
+     "dist": 420.00000000000006,
+     "elev": 23.000000000000018,
+     "az": 25.999999999999996,
+     "elevDeg": 23.000000000000018,
+     "azDeg": 25.999999999999996,
+     "target": [
+      0,
+      42.37326348768569,
+      0
+     ],
+     "view": "front",
+     "tween": false
+    },
+    "renderMs": 254.9,
+    "stems": 11,
+    "perfInfo": "微缩展台 · 像素比 1.50 · 阴影 1024px · 手动画质 · ANGLE  ), SwiftShader driver)",
+    "stage": {
+     "plinth": "wood",
+     "time": "afternoon",
+     "lightAngle": 0,
+     "wind": 0,
+     "depthOfField": 0,
+     "tilt": false,
+     "quality": "high",
+     "caps": {
+      "post": true,
+      "gtao": false,
+      "dof": false,
+      "smaa": true,
+      "grade": true,
+      "shadowMap": 1024,
+      "dprCap": 1.5
+     },
+     "post": "on",
+     "passes": [
+      "render",
+      "smaa",
+      "output",
+      "grade"
+     ],
+     "shadowMap": 1024,
+     "plinthTopY": 6.2,
+     "reducedMotion": false,
+     "scale": 1.264568279635521,
+     "rootY": -7.840323333740231,
+     "shadowReach": 78.29005910629122
+    },
+    "post": null,
+    "info": null
+   },
+   "miniature-guanyin-demo11-noshadow": {
+    "draws": 88,
+    "draws2": 88,
+    "cam": {
+     "fov": 17.5,
+     "dist": 420.00000000000006,
+     "elev": 23.000000000000018,
+     "az": 25.999999999999996,
+     "elevDeg": 23.000000000000018,
+     "azDeg": 25.999999999999996,
+     "target": [
+      0,
+      42.37326348768569,
+      0
+     ],
+     "view": "front",
+     "tween": false
+    },
+    "renderMs": 159.1,
+    "stems": 11,
+    "perfInfo": "微缩展台 · 像素比 1.50 · 阴影 关 · 手动画质 · ANGLE  ), SwiftShader driver)",
+    "stage": {
+     "plinth": "wood",
+     "time": "afternoon",
+     "lightAngle": 0,
+     "wind": 0,
+     "depthOfField": 0,
+     "tilt": false,
+     "quality": "high",
+     "caps": {
+      "post": true,
+      "gtao": false,
+      "dof": false,
+      "smaa": true,
+      "grade": true,
+      "shadowMap": 1024,
+      "dprCap": 1.5
+     },
+     "post": "on",
+     "passes": [
+      "render",
+      "smaa",
+      "output",
+      "grade"
+     ],
+     "shadowMap": 1024,
+     "plinthTopY": 6.2,
+     "reducedMotion": false,
+     "scale": 1.264568279635521,
+     "rootY": -7.840323333740231,
+     "shadowReach": 78.29005910629122
+    },
+    "post": null,
+    "info": null
+   },
+   "miniature-glass-demo11": {
+    "draws": 192,
+    "draws2": 192,
+    "cam": {
+     "fov": 17.5,
+     "dist": 420.00000000000006,
+     "elev": 22.99999999999999,
+     "az": 25.999999999999996,
+     "elevDeg": 22.99999999999999,
+     "azDeg": 25.999999999999996,
+     "target": [
+      0,
+      39.26145748792982,
+      0
+     ],
+     "view": "front",
+     "tween": false
+    },
+    "renderMs": 849.1,
+    "stems": 11,
+    "perfInfo": "微缩展台 · 像素比 1.50 · 阴影 1024px · 手动画质 · ANGLE  ), SwiftShader driver)",
+    "stage": {
+     "plinth": "wood",
+     "time": "afternoon",
+     "lightAngle": 0,
+     "wind": 0,
+     "depthOfField": 0,
+     "tilt": false,
+     "quality": "high",
+     "caps": {
+      "post": true,
+      "gtao": false,
+      "dof": false,
+      "smaa": true,
+      "grade": true,
+      "shadowMap": 1024,
+      "dprCap": 1.5
+     },
+     "post": "on",
+     "passes": [
+      "render",
+      "smaa",
+      "output",
+      "grade"
+     ],
+     "shadowMap": 1024,
+     "plinthTopY": 6.2,
+     "reducedMotion": false,
+     "scale": 1,
+     "rootY": -6.2,
+     "shadowReach": 71.94125910629123
+    },
+    "post": null,
+    "info": null
+   },
+   "studio-empty": {
+    "draws": 18,
+    "draws2": 18,
+    "cam": {
+     "fov": 32,
+     "dist": 161.56951027710465,
+     "elev": 3.4407113567855725,
+     "az": 0,
+     "elevDeg": 3.4407113567855725,
+     "azDeg": 0,
+     "target": [
+      0,
+      35.0573,
+      0
+     ],
+     "view": "front",
+     "tween": false
+    },
+    "renderMs": 94.6,
+    "stems": 0,
+    "perfInfo": "像素比 1.50 · 阴影 1024px · 手动画质 · ANGLE  ), SwiftShader driver)",
+    "stage": null,
+    "post": null,
+    "info": null
+   },
+   "studio-demo11": {
+    "draws": 144,
+    "draws2": 144,
+    "cam": {
+     "fov": 32,
+     "dist": 161.56951027710465,
+     "elev": 3.4407113567855725,
+     "az": 0,
+     "elevDeg": 3.4407113567855725,
+     "azDeg": 0,
+     "target": [
+      0,
+      35.0573,
+      0
+     ],
+     "view": "front",
+     "tween": false
+    },
+    "renderMs": 706.7,
+    "stems": 11,
+    "perfInfo": "像素比 1.50 · 阴影 1024px · 手动画质 · ANGLE  ), SwiftShader driver)",
+    "stage": null,
+    "post": null,
+    "info": null
+   },
+   "studio-guanyin-demo11": {
+    "draws": 137,
+    "draws2": 137,
+    "cam": {
+     "fov": 32,
+     "dist": 244.44455335529238,
+     "elev": 3.440711356785571,
+     "az": 0,
+     "elevDeg": 3.440711356785571,
+     "azDeg": 0,
+     "target": [
+      0,
+      53.03949999999999,
+      0
+     ],
+     "view": "front",
+     "tween": false
+    },
+    "renderMs": 669.9,
+    "stems": 11,
+    "perfInfo": "像素比 1.50 · 阴影 1024px · 手动画质 · ANGLE  ), SwiftShader driver)",
+    "stage": null,
+    "post": null,
+    "info": null
+   },
+   "studio-guanyin-demo11-noshadow": {
+    "draws": 82,
+    "draws2": 82,
+    "cam": {
+     "fov": 32,
+     "dist": 244.44455335529238,
+     "elev": 3.440711356785571,
+     "az": 0,
+     "elevDeg": 3.440711356785571,
+     "azDeg": 0,
+     "target": [
+      0,
+      53.03949999999999,
+      0
+     ],
+     "view": "front",
+     "tween": false
+    },
+    "renderMs": 884.7,
+    "stems": 11,
+    "perfInfo": "像素比 1.50 · 阴影 关 · 手动画质 · ANGLE  ), SwiftShader driver)",
+    "stage": null,
+    "post": null,
+    "info": null
+   }
+  }
+ },
+ "dist": [
+  {
+   "file": "flowers-wptH01Po.js",
+   "raw": 100497,
+   "gzip": 38684
+  },
+  {
+   "file": "fps-badge-vwIAMegV.js",
+   "raw": 1281,
+   "gzip": 795
+  },
+  {
+   "file": "index-C9qOGc2a.js",
+   "raw": 245062,
+   "gzip": 92996
+  },
+  {
+   "file": "index-D2IAk5C9.css",
+   "raw": 27003,
+   "gzip": 6420
+  },
+  {
+   "file": "intent-card-Q7TCEqx4.js",
+   "raw": 4924,
+   "gzip": 2449
+  },
+  {
+   "file": "loadScanStem-BxRKbV_K.js",
+   "raw": 130073,
+   "gzip": 44681
+  },
+  {
+   "file": "post-DKei84be.js",
+   "raw": 108424,
+   "gzip": 50431
+  },
+  {
+   "file": "texworker-z9GlkILl.js",
+   "raw": 4539,
+   "gzip": 1988
+  },
+  {
+   "file": "three-BPITXFbj.js",
+   "raw": 560827,
+   "gzip": 142671
+  }
+ ],
+ "when": "2026-10-12 01:15 +0800",
+ "gpu": "SwiftShader（软件渲染，无真 GPU）"
+}

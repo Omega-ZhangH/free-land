@@ -7,17 +7,17 @@ import { PLANTS, buildPlant } from './plants.js';
 import { TEMPLATES, dirOf } from './templates.js';
 import { droopDeg } from './physics.js';
 import { texTimes, texturesReady, texturesPending, leafTextures, petalTextures, barkTextures, fuzzTextures } from './textures.js';
-import { D2R, clamp, qs, SESSION_SEED, toast } from './app/util.js';
+import { D2R, clamp, qs, SESSION_SEED, toast, download, stamp, isMobile, isMobileGpu } from './app/util.js';
 import { settings } from './app/settings.js';
 import { app, objects, analysis, stemById } from './app/store.js';
-import { renderer, camera, controls, canvas, stageEl, LIGHTS, applyLight, activeLight, applyQuality, setView, view, resize, invalidate, renderNow, startLoop, frameHooks, loopStats } from './app/renderer.js';
+import { keyLight, renderer, camera, controls, canvas, stageEl, LIGHTS, applyLight, activeLight, applyQuality, setView, view, resize, invalidate, renderNow, startLoop, frameHooks, loopStats } from './app/renderer.js';
 import { solveAll, tipOf, totalHeight, setStemHeight, settleTilt, stemGeomWorld, mouthLoad } from './app/solver.js';
 import { comBall, tipKnob, ringKnob, hKnob, bKnob, updateGizmo, midWorld, tplGroup } from './app/overlays.js';
 import { record, undo, redo, undoStack } from './app/history.js';
 import { sync, afterChange } from './app/sync.js';
 import { select, addStem, switchVessel, renderVessels, renderCats, renderCards, thumbCache, settle, settleAll, nudgeHeight, raiseAll, scaleAll } from './app/panel.js';
 import { setTemplate, demoThree, startChallenge } from './app/practice.js';
-import { pickStem } from './app/interaction.js';
+import { pickStem, touchCount } from './app/interaction.js';
 import { saveWork, loadWork, exportJSON, workData, loadWorks, deleteWork, renderWorks } from './app/works.js';
 import { renderImage, screenshot, postcard } from './app/exporter.js';
 import { FEATURES } from './features.js';
@@ -158,6 +158,31 @@ function loadDemo(name = 'bamboo') {
 }
 if (qs.has('demo')) loadDemo(qs.get('demo') === '1' ? 'bamboo' : qs.get('demo'));
 startLoop();
+// v3.4：?fps 统计角标（懒加载；不带参数时不下载、不改界面）
+let fpsStats = null;
+if (qs.has('fps')) import('./app/fps-badge.js').then(m => { fpsStats = m.installFpsBadge(); });
+
+/* ---------------- v3.4 意向卡（点按钮时才加载 app/intent-card.js） ---------------- */
+const loadIntent = () => import('./app/intent-card.js');
+let intentUrl = null, intentBusy = false;
+async function refreshIntent() {
+  if (intentBusy) return intentUrl;
+  intentBusy = true; qs0('#intent-busy').classList.remove('hidden');
+  try {
+    await new Promise(r => setTimeout(r, 30)); // 先让「正在生成…」画出来（导出渲染是同步的）
+    const m = await loadIntent();
+    intentUrl = await m.intentCardURL({ note: qs0('#intent-note').value.trim() });
+    qs0('#intent-img').src = intentUrl;
+  } catch (e) { console.error(e); toast('意向卡生成失败，请重试'); }
+  finally { intentBusy = false; qs0('#intent-busy').classList.add('hidden'); }
+  return intentUrl;
+}
+function qs0(s) { return document.querySelector(s); }
+function openIntent() { qs0('#intent-modal').classList.remove('hidden'); refreshIntent(); }
+qs0('#btn-intent').onclick = openIntent; qs0('#btn-intent2').onclick = openIntent;
+qs0('#intent-close').onclick = () => qs0('#intent-modal').classList.add('hidden');
+qs0('#intent-render').onclick = refreshIntent;
+qs0('#intent-download').onclick = async () => { const u = intentUrl || await refreshIntent(); if (u) { download(u, `自由兰意向卡-${stamp()}.png`); toast('已导出意向卡图片'); } };
 
 /* ---------------- 调试 / 自动化测试钩子 ---------------- */
 const vessel = () => app.vessel;
@@ -284,12 +309,20 @@ const hooksApi = {
   memory: () => ({ ...renderer.info.memory, programs: renderer.info.programs?.length ?? 0 }),
   loopStats: () => ({ ...loopStats }),
   objectCount: () => objects.size,
+  /** v3.4：?fps 角标的统计（没带 ?fps 时为 null） */
+  frameStats: () => (fpsStats ? { ...fpsStats } : null),
+  // v3.4：意向卡 / 触控 / 设备档位
+  intentCard: (opts) => loadIntent().then(m => m.intentCardURL(opts)),
+  intentRows: () => loadIntent().then(m => { const { L, rows } = m.cardRows(); return { kinds: L.kinds, stems: L.stems, rows, vessel: m.vesselName() }; }),
+  get dragging() { return app.drag ? app.drag.kind : null; },
+  touchCount: () => touchCount(),
+  device: () => ({ isMobile, isMobileGpu, dpr: renderer.getPixelRatio(), shadowMap: currentScene() === 'miniature' ? stageInfo()?.shadowMap : keyLight.shadow.mapSize.x, post: stageInfo()?.passes ?? null }),
   get view() { return view.current; },
 };
 // 测试钩子直接改场景时也要重画（按需渲染）
 for (const k of Object.keys(hooksApi)) {
   const d = Object.getOwnPropertyDescriptor(hooksApi, k);
-  if (typeof d.value === 'function' && !['memory', 'loopStats', 'objectCount', 'renderNow'].includes(k)) {
+  if (typeof d.value === 'function' && !['memory', 'loopStats', 'objectCount', 'renderNow', 'frameStats', 'intentCard', 'intentRows', 'touchCount', 'device'].includes(k)) {
     const f = d.value;
     hooksApi[k] = function (...a) { const r = f.apply(this, a); invalidate(2); return r; };
   }

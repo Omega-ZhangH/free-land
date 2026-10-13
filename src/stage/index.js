@@ -3,13 +3,7 @@
 // 花和器皿由宿主放进 stage.anchor，不要在这里做。
 
 import * as THREE from 'three';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
-import { BokehPass } from 'three/examples/jsm/postprocessing/BokehPass.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
-import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { loadPost, postModule } from './post-loader.js'; // v3.4：后处理懒加载（见 post.js）
 import { createTextureSet } from './textures.js';
 import { createCausticPatch } from './jelly.js';
 import { buildPlinth, disposePlinth } from './plinths.js';
@@ -117,12 +111,21 @@ function placeDirectional(light, elevDeg, azDeg, dist, target) {
   light.target.position.copy(target);
 }
 
+/** v3.4：各档默认能力。桌面高档 = v3.3 原样；caps 可由宿主覆盖（手机高档关 GTAO / 景深、阴影 1024、像素比上限）。 */
+export function defaultStageCaps(q) {
+  return q === 'low'
+    ? { post: false, gtao: false, dof: false, smaa: false, grade: false, shadowMap: 1024, dprCap: 1 }
+    : { post: true, gtao: true, dof: true, smaa: true, grade: true, shadowMap: 2048, dprCap: 2 };
+}
+
 /**
- * @param {{ renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, quality?: 'high'|'low' }} opts
+ * @param {{ renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, quality?: 'high'|'low', caps?: object, onChange?: () => void }} opts
+ * onChange：后处理 chunk 异步加载完成、管线接上时回调（宿主按需渲染要重画一帧）
  */
-export function createStage({ renderer, scene, camera, quality = 'high' } = {}) {
+export function createStage({ renderer, scene, camera, quality = 'high', caps: capsIn = null, onChange = null } = {}) {
   if (!renderer || !scene || !camera) throw new Error('createStage 需要 renderer、scene、camera');
   const q = quality === 'low' ? 'low' : 'high';
+  const caps = { ...defaultStageCaps(q), ...(capsIn || {}) };
   const reducedQuery = typeof window !== 'undefined' && window.matchMedia
     ? window.matchMedia('(prefers-reduced-motion: reduce)')
     : null;
@@ -143,7 +146,7 @@ export function createStage({ renderer, scene, camera, quality = 'high' } = {}) 
     render: renderer.render,
   };
 
-  const dprCap = q === 'low' ? 1 : 2;
+  const dprCap = caps.dprCap;
   const dpr = Math.min(window.devicePixelRatio || 1, dprCap);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -177,7 +180,7 @@ export function createStage({ renderer, scene, camera, quality = 'high' } = {}) 
   const hemi = new THREE.HemisphereLight(TIMES.afternoon.hemiSky, TIMES.afternoon.hemiGround, TIMES.afternoon.hemi);
   const key = new THREE.DirectionalLight(TIMES.afternoon.key, TIMES.afternoon.keyI);
   key.castShadow = true;
-  key.shadow.mapSize.set(q === 'low' ? 1024 : 2048, q === 'low' ? 1024 : 2048);
+  key.shadow.mapSize.set(caps.shadowMap, caps.shadowMap);
   key.shadow.bias = -0.00018;
   key.shadow.normalBias = 0.025;
   key.shadow.radius = q === 'low' ? 0.45 : 0.28;
@@ -260,7 +263,7 @@ export function createStage({ renderer, scene, camera, quality = 'high' } = {}) 
   let timeName = 'afternoon';
   let lightAngle = 0;
   let wind = 0.18;
-  let dofAmount = q === 'low' ? 0 : 0.12;
+  let dofAmount = q === 'low' || !caps.dof ? 0 : 0.12;
   let tiltEnabled = true;
   let angX = 0, angZ = 0, velX = 0, velZ = 0;
   let elapsed = 0;
@@ -335,6 +338,7 @@ export function createStage({ renderer, scene, camera, quality = 'high' } = {}) 
     if (value === true) dofAmount = 0.18;
     else if (value === false) dofAmount = 0;
     else dofAmount = THREE.MathUtils.clamp(Number(value) || 0, 0, 1);
+    if (!caps.dof) dofAmount = 0;
     if (bokeh) bokeh.enabled = q !== 'low' && dofAmount > 0.01;
   }
   function setTilt(enabled) { tiltEnabled = !!enabled; }
@@ -346,48 +350,40 @@ export function createStage({ renderer, scene, camera, quality = 'high' } = {}) 
   let bokeh = null;
   let gtao = null;
   let smaa = null;
-  const usePost = q !== 'low';
+  let passes = [];
+  let disposed = false;
+  let lastW = 0, lastH = 0, lastPr = 0;
+  const usePost = q !== 'low' && caps.post;
+  let postState = usePost ? 'pending' : 'off';
+  const originalRender = renderer.render.bind(renderer);
+  let insideRender = false;
+  function attachPost(mod) {
+    if (disposed || composer) return;
+    const size = renderer.getSize(new THREE.Vector2());
+    ({ composer, gtao, bokeh, smaa, passes } = mod.buildComposer({
+      renderer, scene, camera, width: size.x || viewSize.x, height: size.y || viewSize.y,
+      grade: CREAM_GRADE, dofOn: dofAmount > 0.01, caps,
+    }));
+    lastW = lastH = lastPr = 0;
+    renderer.render = function patched(s, c) {
+      if (!insideRender && s === scene && c === camera) {
+        insideRender = true;
+        try { composer.render(); }
+        finally { insideRender = false; }
+        return;
+      }
+      return originalRender(s, c);
+    };
+    postState = 'on';
+  }
   if (usePost) {
-    const pr = renderer.getPixelRatio();
-    const rt = new THREE.WebGLRenderTarget(
-      Math.max(1, Math.floor(viewSize.x * pr)),
-      Math.max(1, Math.floor(viewSize.y * pr)),
-      // 抗锯齿走后面的 SMAA。这里不再叠一层 MSAA，软件光栅下会把整帧拖死。
-      { type: THREE.HalfFloatType, samples: 0 },
-    );
-    composer = new EffectComposer(renderer, rt);
-    composer.addPass(new RenderPass(scene, camera));
-    gtao = new GTAOPass(scene, camera, rt.width, rt.height, undefined, {
-      radius: 9,
-      distanceExponent: 2.2,
-      thickness: 0.6,
-      distanceFallOff: 0.35,
-      scale: 0.7,
-      samples: 8,
-      screenSpaceRadius: false,
-    }, {
-      lumaPhi: 10,
-      depthPhi: 2,
-      normalPhi: 3,
-      radius: 5,
-      rings: 2,
-      samples: 8,
-    });
-    gtao.blendIntensity = 0.55;
-    const gtaoSetSize = gtao.setSize.bind(gtao);
-    gtao.setSize = (w, h) => gtaoSetSize(Math.max(1, Math.floor(w * 0.5)), Math.max(1, Math.floor(h * 0.5)));
-    composer.addPass(gtao);
-    bokeh = new BokehPass(scene, camera, { focus: 200, aperture: 0.00002, maxblur: 0.0006 });
-    bokeh.enabled = dofAmount > 0.01;
-    composer.addPass(bokeh);
-    smaa = new SMAAPass(rt.width, rt.height);
-    composer.addPass(smaa);
-    composer.addPass(new OutputPass());
-    composer.addPass(new ShaderPass(CREAM_GRADE));
+    // 已下载过就同步接上（与 v3.3 相同）；首次加载时先直接渲染，chunk 到了再接上后处理
+    const m = postModule();
+    if (m) attachPost(m);
+    else loadPost().then((mm) => { if (!disposed) { attachPost(mm); onChange?.(); } }).catch((e) => { postState = 'failed'; console.warn('后处理加载失败，展台按无后处理渲染', e); });
   }
 
   const focusTarget = new THREE.Vector3();
-  let lastW = 0, lastH = 0, lastPr = 0;
   function syncComposerSize() {
     if (!composer) return;
     renderer.getSize(viewSize);
@@ -413,20 +409,6 @@ export function createStage({ renderer, scene, camera, quality = 'high' } = {}) 
     const a = (target - current) * SPRING_K - vel * SPRING_C;
     const nv = vel + a * dt;
     return [current + nv * dt, nv];
-  }
-
-  let insideRender = false;
-  if (usePost) {
-    const originalRender = renderer.render.bind(renderer);
-    renderer.render = function patched(s, c) {
-      if (!insideRender && s === scene && c === camera) {
-        insideRender = true;
-        try { composer.render(); }
-        finally { insideRender = false; }
-        return;
-      }
-      return originalRender(s, c);
-    };
   }
 
   function update(dt, pointer) {
@@ -516,7 +498,7 @@ export function createStage({ renderer, scene, camera, quality = 'high' } = {}) 
   }
 
   function render() {
-    if (!usePost) {
+    if (!composer) {
       renderer.render(scene, camera);
       return;
     }
@@ -525,12 +507,11 @@ export function createStage({ renderer, scene, camera, quality = 'high' } = {}) 
     finally { insideRender = false; }
   }
 
-  let disposed = false;
   function dispose() {
     if (disposed) return;
     disposed = true;
     reducedQuery?.removeEventListener?.('change', onReduce);
-    if (usePost) renderer.render = prev.render;
+    if (composer) renderer.render = prev.render;
     scene.remove(root);
     if (plinth) disposePlinth(plinth);
     plinth = null;
@@ -583,6 +564,10 @@ export function createStage({ renderer, scene, camera, quality = 'high' } = {}) 
         depthOfField: dofAmount,
         tilt: tiltEnabled,
         quality: q,
+        caps: { ...caps },
+        post: postState,
+        passes: [...passes],
+        shadowMap: key.shadow.mapSize.x,
         plinthTopY: topY,
         reducedMotion: reduced,
       };
