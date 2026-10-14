@@ -91,6 +91,150 @@
     },
     {
       "files": [
+        "textures/dypsis-frond.png"
+      ],
+      "reference": "reference/dypsis.jpg",
+      "material": "散尾葵",
+      "appId": "dypsis",
+      "subject": "Dypsis lutescens (iNaturalist 现名 Chrysalidocarpus lutescens) frond",
+      "sourcePage": "https://www.inaturalist.org/observations/249736493",
+      "fileUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/446491304/large.jpeg",
+      "author": "iNaturalist: andrew2285",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "photoId": 446491304,
+      "accessed": "2026-10-14",
+      "batch": "photo-texture-batch1-20261014",
+      "note": "iNaturalist 研究级观察，照片许可 CC0（API license_code=cc0，\"no rights reserved\"）。颜色阈值（亮黄绿叶片对暗背景），只取左半边一条叶轴；旋转 180° 让叶基朝下。叶轴 / 叶柄为按这张照片取色的纯色。"
+    },
+    {
+      "files": [
+        "textures/dracaena-leaf.png"
+      ],
+      "reference": "reference/dracaena.jpg",
+      "material": "巴西木叶",
+      "appId": "dracaena",
+      "subject": "Dracaena fragrans leaf",
+      "sourcePage": "https://www.inaturalist.org/observations/252849699",
+      "fileUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/452675612/large.jpeg",
+      "author": "Ametsak (iNaturalist: ametsak)",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "photoId": 452675612,
+      "accessed": "2026-10-14",
+      "batch": "photo-texture-batch1-20261014",
+      "note": "iNaturalist 研究级观察，照片许可 CC0（API license_code=cc0，\"no rights reserved\"）。OpenCV GrabCut 裁出中间一片完整叶；旋转 180° 让叶基朝下。叶柄为取色纯色。照片为纯绿叶，不是金心品种。"
+    },
+    {
+      "files": [
+        "textures/philo-leaf.png"
+      ],
+      "reference": "reference/philodendron.jpg",
+      "material": "春羽",
+      "appId": "philodendron",
+      "subject": "Thaumatophyllum bipinnatifidum (syn. Philodendron selloum) leaf",
+      "sourcePage": "https://www.inaturalist.org/observations/259246995",
+      "fileUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/465331484/large.jpeg",
+      "author": "Paula Romano (iNaturalist: paularomano)",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "photoId": 465331484,
+      "accessed": "2026-10-14",
+      "batch": "photo-texture-batch1-20261014",
+      "note": "iNaturalist 研究级观察，照片许可 CC0（API license_code=cc0，\"no rights reserved\"）。OpenCV GrabCut；旋转 90° 让叶柄朝下。照片为幼叶。叶柄为取色纯色。"
+    },
+    {
+      "files": [
+        "textures/asparagus-sprig.png"
+      ],
+      "reference": "reference/asparagus.jpg",
+      "material": "文竹",
+      "appId": "asparagus",
+      "subject": "Asparagus setaceus sprig",
+      "sourcePage": "https://www.inaturalist.org/observations/320853926",
+      "fileUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/580167604/large.jpg",
+      "author": "Lynn Harper (iNaturalist: lynnharper)",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "photoId": 580167604,
+      "accessed": "2026-10-14",
+      "batch": "photo-texture-batch1-20261014",
+      "note": "iNaturalist 研究级观察，照片许可 CC0（API license_code=cc0，\"no rights reserved\"）。颜色阈值（亮绿小枝对暗背景），保留所有连通块；边缘有少量背景叶碎片。茎为取色纯色。"
+    },
+    {
+      "files": [
+        "textures/fern-frond.png"
+      ],
+      "reference": "reference/fern.jpg",
+      "material": "蕨叶",
+      "appId": "fern",
+      "subject": "Rumohra adiantiformis frond",
+      "sourcePage": "https://www.inaturalist.org/observations/296180113",
+      "fileUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/533281362/large.jpg",
+      "author": "Tommy Forrest (iNaturalist: forrest00)",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "photoId": 533281362,
+      "accessed": "2026-10-14",
+      "batch": "photo-texture-batch1-20261014",
+      "note": "iNaturalist 研究级观察，照片许可 CC0（API license_code=cc0，\"no rights reserved\"）。色相阈值（绿色叶片对手掌肤色）。叶轴为取色纯色。只做了高山羊齿（革叶蕨），肾蕨没有单独做。"
+    },
+    {
+      "files": [
+        "textures/fatsia-leaf.png"
+      ],
+      "reference": "reference/fatsia.jpg",
+      "material": "八角金盘",
+      "appId": "fatsia",
+      "subject": "Fatsia japonica leaf",
+      "sourcePage": "https://www.inaturalist.org/observations/234798198",
+      "fileUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/417500160/large.jpeg",
+      "author": "Katrina Muir (iNaturalist: katrina_muir)",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "photoId": 417500160,
+      "accessed": "2026-10-14",
+      "batch": "photo-texture-batch1-20261014",
+      "note": "iNaturalist 研究级观察，照片许可 CC0（API license_code=cc0，\"no rights reserved\"）。OpenCV GrabCut；旋转 180° 让叶柄朝下。叶柄为取色纯色。"
+    },
+    {
+      "files": [
+        "textures/palm-fan.png"
+      ],
+      "reference": "reference/palmleaf.jpg",
+      "material": "蒲葵扇叶",
+      "appId": "palmleaf",
+      "subject": "Livistona chinensis fan leaf",
+      "sourcePage": "https://www.inaturalist.org/observations/337047081",
+      "fileUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/612619131/large.jpg",
+      "author": "Damien Wallace (iNaturalist: damienxw)",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "photoId": 612619131,
+      "accessed": "2026-10-14",
+      "batch": "photo-texture-batch1-20261014",
+      "note": "iNaturalist research 观察（taxon: Livistona chinensis），照片许可 CC0（API license_code=cc0）。OpenCV GrabCut 与绿色色相阈值取交集；旋转 180° 并在左侧补透明边，让叶柄着生点落在贴图底部中线。扇叶裂片之间残留少量背景碎叶。叶柄为取色纯色。"
+    },
+    {
+      "files": [
+        "textures/lotus-leaf.png"
+      ],
+      "reference": "reference/lotusleaf.jpg",
+      "material": "荷叶",
+      "appId": "lotusleaf",
+      "subject": "Nelumbo nucifera leaf",
+      "sourcePage": "https://www.inaturalist.org/observations/7780461",
+      "fileUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/10224603/large.jpeg",
+      "author": "Francesco Cecere (iNaturalist: francescocecere)",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "photoId": 10224603,
+      "accessed": "2026-10-14",
+      "batch": "photo-texture-batch1-20261014",
+      "note": "iNaturalist research 观察（taxon: Nelumbo nucifera），照片许可 CC0（API license_code=cc0）。OpenCV GrabCut 裁出中间一片完整叶。叶柄在叶心（模型按照片里的叶脐位置接叶柄）。叶柄为取色纯色。"
+    },
+    {
+      "files": [
         "textures/dendrobium-spray.png"
       ],
       "reference": "reference/dendrobium.jpg",

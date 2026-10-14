@@ -1,7 +1,7 @@
 {
   "meta": {
     "id": "pilot-photo",
-    "note": "花材库第二、三批试点（4 种照片贴图）。上市季节和价格没有可核对的来源，写「待确认」。贴图许可证见 public/pilot/licenses.json。本文件在加载时并入 flower-data.json，不改那份文件。",
+    "note": "花材库第二、三批试点（4 种照片贴图）+ 第四批 8 种叶材 + 第五批 10 种花 / 枝材。上市季节和价格没有可核对的来源，写「待确认」。贴图许可证见 public/pilot/licenses.json。本文件在加载时并入 flower-data.json，不改那份文件。",
     "textures": "public/pilot/licenses.json"
   },
   "flowers": {
@@ -144,6 +144,305 @@
       },
       "category": "线条",
       "note": "试点。Cornus alba，红茎加对生叶，茎皮和叶子来自同一张照片。贴图来源见 public/pilot/licenses.json。"
+    },
+    "dypsis": {
+      "name": "散尾葵（照片贴图）",
+      "inApp": true,
+      "pilotPhoto": true,
+      "season": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "斗南上市季节：待确认。本试点没有把自然花期当成上市季节。"
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "价格：待确认。",
+        "perStemMin": null,
+        "perStemMax": null
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "瓶插天数：待确认。"
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "处理要点：待确认。"
+      },
+      "aliases": {
+        "value": [
+          "散尾葵"
+        ],
+        "source": null,
+        "note": "花市叫法，未找到可核对来源；学名见 public/pilot/licenses.json。"
+      },
+      "category": "叶材",
+      "note": "第四批照片贴图（2026-10-14）。Dypsis lutescens (iNaturalist 现名 Chrysalidocarpus lutescens) frond。贴图来源见 public/pilot/licenses.json。"
+    },
+    "dracaena": {
+      "name": "巴西木叶（照片贴图）",
+      "inApp": true,
+      "pilotPhoto": true,
+      "season": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "斗南上市季节：待确认。本试点没有把自然花期当成上市季节。"
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "价格：待确认。",
+        "perStemMin": null,
+        "perStemMax": null
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "瓶插天数：待确认。"
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "处理要点：待确认。"
+      },
+      "aliases": {
+        "value": [
+          "巴西木叶",
+          "巴西木",
+          "香龙血树"
+        ],
+        "source": null,
+        "note": "花市叫法，未找到可核对来源；学名见 public/pilot/licenses.json。"
+      },
+      "category": "叶材",
+      "note": "第四批照片贴图（2026-10-14）。Dracaena fragrans leaf。贴图来源见 public/pilot/licenses.json。"
+    },
+    "philodendron": {
+      "name": "春羽（照片贴图）",
+      "inApp": true,
+      "pilotPhoto": true,
+      "season": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "斗南上市季节：待确认。本试点没有把自然花期当成上市季节。"
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "价格：待确认。",
+        "perStemMin": null,
+        "perStemMax": null
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "瓶插天数：待确认。"
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "处理要点：待确认。"
+      },
+      "aliases": {
+        "value": [
+          "春羽",
+          "羽裂蔓绿绒"
+        ],
+        "source": null,
+        "note": "花市叫法，未找到可核对来源；学名见 public/pilot/licenses.json。"
+      },
+      "category": "叶材",
+      "note": "第四批照片贴图（2026-10-14）。Thaumatophyllum bipinnatifidum (syn. Philodendron selloum) leaf。贴图来源见 public/pilot/licenses.json。"
+    },
+    "asparagus": {
+      "name": "文竹（照片贴图）",
+      "inApp": true,
+      "pilotPhoto": true,
+      "season": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "斗南上市季节：待确认。本试点没有把自然花期当成上市季节。"
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "价格：待确认。",
+        "perStemMin": null,
+        "perStemMax": null
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "瓶插天数：待确认。"
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "处理要点：待确认。"
+      },
+      "aliases": {
+        "value": [
+          "文竹",
+          "天门冬（文竹）"
+        ],
+        "source": null,
+        "note": "花市叫法，未找到可核对来源；学名见 public/pilot/licenses.json。"
+      },
+      "category": "叶材",
+      "note": "第四批照片贴图（2026-10-14）。Asparagus setaceus sprig。贴图来源见 public/pilot/licenses.json。"
+    },
+    "fatsia": {
+      "name": "八角金盘（照片贴图）",
+      "inApp": true,
+      "pilotPhoto": true,
+      "season": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "斗南上市季节：待确认。本试点没有把自然花期当成上市季节。"
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "价格：待确认。",
+        "perStemMin": null,
+        "perStemMax": null
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "瓶插天数：待确认。"
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "处理要点：待确认。"
+      },
+      "aliases": {
+        "value": [
+          "八角金盘"
+        ],
+        "source": null,
+        "note": "花市叫法，未找到可核对来源；学名见 public/pilot/licenses.json。"
+      },
+      "category": "叶材",
+      "note": "第四批照片贴图（2026-10-14）。Fatsia japonica leaf。贴图来源见 public/pilot/licenses.json。"
+    },
+    "fern": {
+      "name": "蕨叶（高山羊齿，照片贴图）",
+      "season": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "未找到斗南上市季节的可靠公开来源。 FDACS 称革叶蕨全年供应（美国佛州产地，非斗南）。"
+      },
+      "price": {
+        "value": "¥4–6 / 扎（10 枝，「高山羊齿」A–C 级）≈ ¥0.4–0.6 / 枝",
+        "source": "http://www.yunhuayuan.net/news_jrhj.htm",
+        "accessed": "2026-10-10",
+        "note": "云花园「昆明斗南国际花卉批发市场鲜花报价【今日花价】」（A/B/C 级）——注意：该页面未标注报价日期，仅作数量级参考；多德 10/10 为 0。「高山羊齿」即革叶蕨 Rumohra adiantiformis（花市通用名）。 批发价每日波动，节日前后差异大，仅作预算参考。",
+        "perStemMin": 0.4,
+        "perStemMax": 0.6
+      },
+      "vaseLife": {
+        "value": "约 12–14 天",
+        "source": "https://www.fdacs.gov/Consumer-Resources/Buy-Fresh-From-Florida/Ferns-for-Floral-Arrangements/Leatherleaf-Fern-Leather-Fern",
+        "accessed": "2026-10-10",
+        "note": "Florida Dept. of Agriculture & Consumer Services（州政府）：Leatherleaf Fern vase life 12 to 14 days。"
+      },
+      "care": {
+        "value": [
+          "拆掉捆扎，茎基斜剪约 2.5 cm",
+          "插入 5–8 cm 温水中，不加花卉保鲜剂",
+          "叶面喷雾，约 2 °C（36 °F）冷藏",
+          "选叶尖无黄化的"
+        ],
+        "source": "https://www.fdacs.gov/Consumer-Resources/Buy-Fresh-From-Florida/Ferns-for-Floral-Arrangements/Leatherleaf-Fern-Leather-Fern",
+        "accessed": "2026-10-10"
+      },
+      "inApp": true,
+      "cardNote": "品名对应：「蕨叶」按「高山羊齿」（革叶蕨 Rumohra）报价。",
+      "pilotPhoto": true,
+      "note": "第四批照片贴图（2026-10-14）。季节 / 价格 / 瓶插 / 处理四项原样照抄 flower-data.json 的 fern 条目（含来源），只改了 inApp 与名称。贴图来源见 public/pilot/licenses.json。"
+    },
+    "palmleaf": {
+      "name": "蒲葵扇叶（照片贴图）",
+      "season": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "未找到斗南上市季节的可靠公开来源。"
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "多德 10/10 叶材表「蒲葵」为 0（无报价）；未找到其他斗南公开报价。"
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "未找到采后研究。"
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null
+      },
+      "inApp": true,
+      "pilotPhoto": true,
+      "note": "第四批照片贴图（2026-10-14）。季节 / 价格 / 瓶插 / 处理等字段原样照抄 flower-data.json 的 palmleaf 条目（含来源），只改了 inApp 与名称。贴图来源见 public/pilot/licenses.json。"
+    },
+    "lotusleaf": {
+      "name": "荷叶（照片贴图）",
+      "season": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "未找到斗南上市季节的可靠公开来源。"
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "未找到斗南荷叶公开报价。"
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "未找到采后研究。"
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null
+      },
+      "inApp": true,
+      "pilotPhoto": true,
+      "note": "第四批照片贴图（2026-10-14）。季节 / 价格 / 瓶插 / 处理等字段原样照抄 flower-data.json 的 lotusleaf 条目（含来源），只改了 inApp 与名称。贴图来源见 public/pilot/licenses.json。"
     },
     "dendrobium": {
       "name": "石斛兰（洋兰）（照片贴图）",
