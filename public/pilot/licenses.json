@@ -232,6 +232,186 @@
       "accessed": "2026-10-14",
       "batch": "photo-texture-batch1-20261014",
       "note": "iNaturalist research 观察（taxon: Nelumbo nucifera），照片许可 CC0（API license_code=cc0）。OpenCV GrabCut 裁出中间一片完整叶。叶柄在叶心（模型按照片里的叶脐位置接叶柄）。叶柄为取色纯色。"
+    },
+    {
+      "files": [
+        "textures/dendrobium-spray.png"
+      ],
+      "reference": "reference/dendrobium.jpg",
+      "material": "石斛兰",
+      "appId": "dendrobium",
+      "subject": "Dendrobium (sect. Phalaenanthe) cut-flower spray",
+      "sourcePage": "https://www.inaturalist.org/observations/340740679",
+      "fileUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/620137173/large.jpg",
+      "author": "Arne Holgersson (iNaturalist: arneholgersson)",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "photoId": 620137173,
+      "accessed": "2026-10-14",
+      "batch": "photo-texture-batch2-20261014",
+      "note": "iNaturalist 观察（quality_grade=casual，栽培 captive=True，taxon: Phalaenanthe），照片许可 CC0（API license_code=cc0）。品红色相阈值，保留较大的连通块，取上部两组花。"
+    },
+    {
+      "files": [
+        "textures/lotus-flower.png"
+      ],
+      "reference": "reference/lotusflower.jpg",
+      "material": "荷花",
+      "appId": "lotusflower",
+      "subject": "Nelumbo nucifera flower",
+      "sourcePage": "https://www.inaturalist.org/observations/144628070",
+      "fileUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/248268296/large.jpg",
+      "author": "Frank Thomas Sautter (iNaturalist: ftsautter)",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "photoId": 248268296,
+      "accessed": "2026-10-14",
+      "batch": "photo-texture-batch2-20261014",
+      "note": "iNaturalist 观察（quality_grade=casual，栽培 captive=True，taxon: Nelumbo nucifera），照片许可 CC0（API license_code=cc0）。粉色 / 黄色色相加低饱和高亮阈值。"
+    },
+    {
+      "files": [
+        "textures/curlywillow-sprig.png"
+      ],
+      "reference": "reference/curlywillow.jpg",
+      "material": "曲柳",
+      "appId": "curlywillow",
+      "subject": "Salix babylonica curly leafy twig",
+      "sourcePage": "https://www.inaturalist.org/observations/79213614",
+      "fileUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/129724099/large.jpg",
+      "author": "Karen McCabe (iNaturalist: umamimomma)",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "photoId": 129724099,
+      "accessed": "2026-10-14",
+      "batch": "photo-texture-batch2-20261014",
+      "note": "iNaturalist 观察（quality_grade=casual，栽培 captive=True，taxon: Salix babylonica），照片许可 CC0（API license_code=cc0）。黄绿色相阈值（对深色水面），取最大连通块。枝条为取色纯色。"
+    },
+    {
+      "files": [
+        "textures/lily-white.png"
+      ],
+      "reference": "reference/lily_white.jpg",
+      "material": "白百合",
+      "appId": "lily_white",
+      "subject": "Lilium longiflorum flower",
+      "sourcePage": "https://www.inaturalist.org/observations/221194767",
+      "fileUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/391700981/large.jpeg",
+      "author": "iNaturalist: andrew2285",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "photoId": 391700981,
+      "accessed": "2026-10-14",
+      "batch": "photo-texture-batch2-20261014",
+      "note": "iNaturalist 观察（quality_grade=casual，栽培 captive=True，taxon: Lilium longiflorum），照片许可 CC0（API license_code=cc0）。OpenCV GrabCut 取正中一朵。"
+    },
+    {
+      "files": [
+        "textures/lily-pink.png"
+      ],
+      "reference": "reference/lily_pink.jpg",
+      "material": "粉百合",
+      "appId": "lily_pink",
+      "subject": "Lilium (pink) two flowers",
+      "sourcePage": "https://www.inaturalist.org/observations/78449124",
+      "fileUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/128388842/large.jpg",
+      "author": "iNaturalist: mcdaver",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "photoId": 128388842,
+      "accessed": "2026-10-14",
+      "batch": "photo-texture-batch2-20261014",
+      "note": "iNaturalist 观察（quality_grade=casual，栽培 captive=True，taxon: Lilium），照片许可 CC0（API license_code=cc0）。粉色色相加低饱和高亮阈值，保留较大连通块。"
+    },
+    {
+      "files": [
+        "textures/lily-yellow.png"
+      ],
+      "reference": "reference/lily_yellow.jpg",
+      "material": "黄百合",
+      "appId": "lily_yellow",
+      "subject": "Lilium (yellow) flower cluster",
+      "sourcePage": "https://www.inaturalist.org/observations/371048341",
+      "fileUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/677911978/large.jpg",
+      "author": "iNaturalist: andrew2285",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "photoId": 677911978,
+      "accessed": "2026-10-14",
+      "batch": "photo-texture-batch2-20261014",
+      "note": "iNaturalist 观察（quality_grade=casual，栽培 captive=True，taxon: Lilium），照片许可 CC0（API license_code=cc0）。黄色色相阈值，保留较大连通块。"
+    },
+    {
+      "files": [
+        "textures/calla-white.png"
+      ],
+      "reference": "reference/calla_white.jpg",
+      "material": "白色马蹄莲",
+      "appId": "calla_white",
+      "subject": "Zantedeschia white spathe",
+      "sourcePage": "https://www.inaturalist.org/observations/242202558",
+      "fileUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/431770757/large.jpeg",
+      "author": "Alexis Totoy (iNaturalist: alexis63878)",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "photoId": 431770757,
+      "accessed": "2026-10-14",
+      "batch": "photo-texture-batch2-20261014",
+      "note": "iNaturalist 观察（quality_grade=casual，栽培 captive=True，taxon: Zantedeschia），照片许可 CC0（API license_code=cc0）。GrabCut 与「低饱和或橙黄色」取交集，填补内部孔洞并做闭运算。"
+    },
+    {
+      "files": [
+        "textures/calla-pink.png"
+      ],
+      "reference": "reference/calla_pink.jpg",
+      "material": "粉色马蹄莲",
+      "appId": "calla_pink",
+      "subject": "Zantedeschia pink spathe",
+      "sourcePage": "https://www.inaturalist.org/observations/218247830",
+      "fileUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/386179310/large.jpeg",
+      "author": "iNaturalist: iamfindingplants",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "photoId": 386179310,
+      "accessed": "2026-10-14",
+      "batch": "photo-texture-batch2-20261014",
+      "note": "iNaturalist 观察（quality_grade=casual，栽培 captive=True，taxon: Zantedeschia），照片许可 CC0（API license_code=cc0）。粉色 / 黄色色相加低饱和高亮阈值，填补孔洞并做大半径闭运算（高光处）。"
+    },
+    {
+      "files": [
+        "textures/calla-purple.png"
+      ],
+      "reference": "reference/calla_purple.jpg",
+      "material": "紫色马蹄莲",
+      "appId": "calla_purple",
+      "subject": "Zantedeschia purple-magenta spathe",
+      "sourcePage": "https://www.inaturalist.org/observations/374363142",
+      "fileUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/684255076/large.jpg",
+      "author": "iNaturalist: andrew2285",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "photoId": 684255076,
+      "accessed": "2026-10-14",
+      "batch": "photo-texture-batch2-20261014",
+      "note": "iNaturalist 观察（quality_grade=casual，栽培 captive=True，taxon: Zantedeschia），照片许可 CC0（API license_code=cc0）。品红色相阈值，取最大连通块。"
+    },
+    {
+      "files": [
+        "textures/calla-winered.png"
+      ],
+      "reference": "reference/calla_winered.jpg",
+      "material": "酒红色马蹄莲",
+      "appId": "calla_winered",
+      "subject": "Zantedeschia rehmannii wine-red spathe",
+      "sourcePage": "https://www.inaturalist.org/observations/351590794",
+      "fileUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/641628600/large.jpg",
+      "author": "iNaturalist: dinomariobob",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "photoId": 641628600,
+      "accessed": "2026-10-14",
+      "batch": "photo-texture-batch2-20261014",
+      "note": "iNaturalist 观察（quality_grade=casual，栽培 captive=True，taxon: Zantedeschia rehmannii），照片许可 CC0（API license_code=cc0）。红 / 品红色相阈值，取右下一朵。"
     }
   ]
 }
