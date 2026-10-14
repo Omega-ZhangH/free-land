@@ -122,8 +122,9 @@ $$('#role-seg button').forEach(b => b.onclick = () => { const s = selected(); if
 
 /* ---------------- 加花枝 ---------------- */
 export function addStem(type, opts = {}) {
-  record();
   const p = PLANTS[type];
+  if (!p) return null;
+  record();
   const length = opts.length ?? p.defLen;
   const tilt = opts.tilt ?? Math.round(10 + rand() * 30);
   const pl = opts.rot != null ? { x: opts.x ?? 0, z: opts.z ?? 0, rot: opts.rot } : pickPlacement(type, length, tilt);
