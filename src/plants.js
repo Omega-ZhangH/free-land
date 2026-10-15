@@ -1,5 +1,6 @@
 // 花材：全部为原创代码程序化生成（无外部模型/贴图）
 // 单位：厘米。每枝以「入口点」为原点，+Y 向上；入水部分由 main.js 单独绘制。
+import { SAMPLES3D, buildSample3D } from './models3d/index.js';
 import * as THREE from 'three';
 import { Builder, paramSurface, taperTube, naturalCurve, matAlong, matYawPitch, rng, smooth, V3 } from './geom.js';
 import { leafTextures, petalTextures, barkTextures, fuzzTextures } from './textures.js';
@@ -799,6 +800,8 @@ export const PLANTS = {
 /** v3.1：原有 17 种（新花材并入前的快照）；PLANTS 字面量保持原样，方便 Codex 静态检查按 `export const PLANTS =` 解析 */
 export const BASE_PLANTS = { ...PLANTS };
 Object.assign(PLANTS, FLOWERS); // v3.1 新花材（flowers-next.js）
+// 真 3D 样品（玫瑰 / 百合，src/models3d/）；不进 BASE_PLANTS（原有 17 种快照），由 buildPlant 单独分支构建
+Object.assign(PLANTS, SAMPLES3D);
 // v3.2 扫描花材（ikebana-codex/scan-stems out-v2，真实尺寸 1 unit = 1 cm）。程序建模的「百合」保留，用 tag 区分。
 // colors[0] = 「扫描原色」（不着色）；其余是 scan-stems README 里用过的四种着色（natural 模式）。
 // defLen / 枝长范围按扫描的真实长度：枝长 = 入口到 head_0 花颈，剪口至少留在入口以下约 2 cm（见 solver.scanLenRange）。
@@ -898,7 +901,7 @@ export function buildPlant(type, length, seed, color, headScale = 1, opts = {}) 
     if (hs !== 1) setHeadScale(g, hs);
     return flattenPlant(g);
   }
-  const g = buildBasePlant(type, length, seed, color);
+  const g = SAMPLES3D[type] ? buildSample3D(type, { length, seed, color }) : buildBasePlant(type, length, seed, color);
   if (hs !== 1) { setHeadScale(g, hs); delete g.userData._legacy; }
   return g;
 }

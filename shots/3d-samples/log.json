@@ -1,0 +1,43 @@
+{
+  "tris": {
+    "rose3d-bud-front-front.png": 12524,
+    "rose3d-bud-front-side.png": 12524,
+    "rose3d-bud-side-front.png": 12524,
+    "rose3d-bud-side-side.png": 12524,
+    "rose3d-bud-nod-front.png": 12524,
+    "rose3d-bud-nod-side.png": 12524,
+    "rose3d-half-front-front.png": 17068,
+    "rose3d-half-front-side.png": 17068,
+    "rose3d-half-side-front.png": 17068,
+    "rose3d-half-side-side.png": 17068,
+    "rose3d-half-nod-front.png": 17068,
+    "rose3d-half-nod-side.png": 17068,
+    "rose3d-full-front-front.png": 21612,
+    "rose3d-full-front-side.png": 21612,
+    "rose3d-full-side-front.png": 21612,
+    "rose3d-full-side-side.png": 21612,
+    "rose3d-full-nod-front.png": 21612,
+    "rose3d-full-nod-side.png": 21612,
+    "lily3d-bud-front-front.png": 5984,
+    "lily3d-bud-front-side.png": 5984,
+    "lily3d-bud-side-front.png": 5984,
+    "lily3d-bud-side-side.png": 5984,
+    "lily3d-bud-nod-front.png": 5984,
+    "lily3d-bud-nod-side.png": 5984,
+    "lily3d-half-front-front.png": 7976,
+    "lily3d-half-front-side.png": 7976,
+    "lily3d-half-side-front.png": 7976,
+    "lily3d-half-side-side.png": 7976,
+    "lily3d-half-nod-front.png": 7976,
+    "lily3d-half-nod-side.png": 7976,
+    "lily3d-full-front-front.png": 7976,
+    "lily3d-full-front-side.png": 7976,
+    "lily3d-full-side-front.png": 7976,
+    "lily3d-full-side-side.png": 7976,
+    "lily3d-full-nod-front.png": 7976,
+    "lily3d-full-nod-side.png": 7976
+  },
+  "errors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ]
+}
