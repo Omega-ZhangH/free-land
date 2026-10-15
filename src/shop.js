@@ -1,6 +1,7 @@
 // v3.0-B 真实花材对照：花材信息卡 + 采购清单（纯本地，不联网下单、不支付）
 // 数据来自 public/flower-data.json（工作室可直接编辑；无来源字段为「待确认」）
 import { FEATURES } from './features.js';
+import { fallbackPlantType } from './substitutes.js';
 const PENDING = '待确认';
 const showPrices = () => FEATURES.showPrices;
 /** 数据加载（测试用：直接注入数据对象） */
@@ -21,22 +22,6 @@ export async function loadFlowerData(url = './flower-data.json') {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     data = await r.json();
   } catch (e) { loadErr = e; data = { meta: {}, sources: [], flowers: {} }; console.warn('花材数据读取失败，全部显示待确认：', e.message); }
-  await mergePilotFlowerData(pilotUrlFrom(url));
-  return data;
-}
-/** 试点花材在单独的 json 里，加载时并入，避免改 flower-data.json。失败则这 4 种仍按「待确认」显示。 */
-export function pilotUrlFrom(url = './flower-data.json') {
-  return String(url).replace(/flower-data\.json(\?.*)?$/, 'flower-data-pilot.json$1');
-}
-export async function mergePilotFlowerData(url = './flower-data-pilot.json') {
-  try {
-    const r = await fetch(url, { cache: 'no-cache' });
-    if (!r.ok) return data;
-    const pilot = await r.json();
-    data = data || { meta: {}, flowers: {} };
-    data.flowers = { ...(data.flowers || {}), ...(pilot.flowers || {}) };
-    data.meta = { ...(data.meta || {}), pilot: pilot.meta || {} };
-  } catch (e) { console.warn('试点花材数据未并入：', e.message); }
   return data;
 }
 export const flowerData = () => data;
@@ -80,7 +65,11 @@ export function setOverride(type, v) {
 /* ---------------- 采购清单计算 ---------------- */
 export function shoppingList(stems, PLANTS) {
   const counts = new Map();
-  for (const s of stems) counts.set(s.type, (counts.get(s.type) || 0) + 1);
+  for (const s of stems) {
+    const type = fallbackPlantType(s.type, PLANTS);
+    if (!type) continue;
+    counts.set(type, (counts.get(type) || 0) + 1);
+  }
   const ov = loadOverrides();
   const rows = [];
   for (const [type, count] of counts) {
@@ -95,7 +84,7 @@ export function shoppingList(stems, PLANTS) {
   rows.sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
   const priced = rows.filter(r => !r.pending), pending = rows.filter(r => r.pending);
   return {
-    rows, stems: stems.length, kinds: rows.length,
+    rows, stems: rows.reduce((a, r) => a + r.count, 0), kinds: rows.length,
     totalMin: priced.reduce((a, r) => a + r.subMin, 0), totalMax: priced.reduce((a, r) => a + r.subMax, 0),
     pendingCount: pending.length, pendingStems: pending.reduce((a, r) => a + r.count, 0), pendingNames: pending.map(r => r.name),
   };

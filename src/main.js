@@ -28,7 +28,6 @@ import { setInsertion, clearInsertion, setMechanic } from './app/insert-ui.js';
 import { headPanel } from './app/head-ui.js';
 import { setScene, setPlinth, initSceneUI, scenePrefs, currentScene, stageInfo, fit as fitStage } from './app/stage-host.js';
 import { initScanStems, onScanLoaded, ensureScan, scanStatus, isScanType } from './scan/scanStems.js';
-import { ensurePilotTextures, onPilotLoaded, pilotTexturesReady } from './pilot/photoPlants.js';
 import { hooks } from './app/store.js';
 import { scanParams, lenRange } from './app/solver.js';
 
@@ -55,7 +54,6 @@ frameHooks.push(t => {
 /* ---------------- 缩略图（逐帧离屏渲染） ---------------- */
 let thumbsDone = false; // v3.2：截图脚本等卡片缩略图全部生成完再拍
 function makeThumbsProgressive() {
-  if (!pilotTexturesReady()) { setTimeout(makeThumbsProgressive, 40); return; }
   const W = 160, H = 200;
   let r;
   try { r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); } catch { thumbsDone = true; return; }
@@ -113,14 +111,6 @@ function renderThumb(k) {
 
 /* ---------------- v3.2 扫描花：懒加载完成后重建对应花枝 ---------------- */
 initScanStems(renderer);
-ensurePilotTextures();
-onPilotLoaded(() => {
-  for (const s of app.state.stems) if (PLANTS[s.type]?.photo) { const o = objects.get(s.id); if (o) o.builtKey = ''; }
-  if (thumbsDone) for (const k of Object.keys(PLANTS)) if (PLANTS[k].photo) {
-    const u = renderThumb(k); if (u) { thumbCache[k] = u; const img = document.querySelector(`.card[data-type="${k}"] img`); if (img) img.src = u; }
-  }
-  sync();
-});
 onScanLoaded((type, ok) => {
   if (!ok) { toast(`「${PLANTS[type].name}」扫描模型加载失败，先显示占位`); return; }
   setTimeout(() => { const u = renderThumb(type); if (u) { thumbCache[type] = u; const img = document.querySelector(`.card[data-type="${type}"] img`); if (img) img.src = u; } }, 50);
@@ -293,7 +283,7 @@ const hooksApi = {
   swayOf: id => { const o = objects.get(id); return { x: o.sway.rotation.x, z: o.sway.rotation.z }; },
   camera, controls, frameClose(target, dist, dir = [0.25, 0.35, 1]) { view.tween = null; const t = new THREE.Vector3(...target); const d = new THREE.Vector3(...dir).normalize(); camera.position.copy(t).addScaledVector(d, dist); controls.target.copy(t); controls.update(); },
   texTimes, texturesPending, texturesReady: () => texturesReady().then(() => true),
-  pilotReady: () => pilotTexturesReady(), buildTime: (type, len) => { const t = performance.now(); const g = buildPlant(type, len || PLANTS[type].defLen, 5); const dt = performance.now() - t; let v = 0; g.traverse(o => { if (o.isMesh) v += o.geometry.attributes.position.count * (o.isInstancedMesh ? o.count : 1); }); g.traverse(x => { if (x.isMesh) { x.geometry.dispose(); if (x.isInstancedMesh) x.dispose(); } }); for (const m of g.userData.accent || []) m.dispose(); return { ms: Math.round(dt), verts: v }; },
+  buildTime: (type, len) => { const t = performance.now(); const g = buildPlant(type, len || PLANTS[type].defLen, 5); const dt = performance.now() - t; let v = 0; g.traverse(o => { if (o.isMesh) v += o.geometry.attributes.position.count * (o.isInstancedMesh ? o.count : 1); }); g.traverse(x => { if (x.isMesh) { x.geometry.dispose(); if (x.isInstancedMesh) x.dispose(); } }); for (const m of g.userData.accent || []) m.dispose(); return { ms: Math.round(dt), verts: v }; },
   tipHeight: id => tipOf(stemById(id)), totalHeight, nudgeHeight, raiseAll, scaleAll,
   setStemHeight: (id, h) => { record(); const s = stemById(id); const r = setStemHeight(s, h); sync(); return { tip: tipOf(s), length: s.length, limit: r }; },
   // 用 AABB 之外的方法交叉校验：逐顶点求世界坐标最高点（不含摆动）

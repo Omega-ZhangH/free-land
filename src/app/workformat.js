@@ -1,5 +1,6 @@
 // 作品 JSON 格式校验（纯函数，Node 单元测试可用；不依赖 DOM / WebGL）
 import { maxTiltFor } from '../physics.js';
+import { fallbackPlantType } from '../substitutes.js';
 import { hashSeed } from './seed.js';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -18,7 +19,16 @@ export function validateWork(d, { vessels, plants, templates, lights }) {
   if (!d || typeof d !== 'object' || !Array.isArray(d.stems)) throw new Error('文件格式不对');
   const vessel = vessels[d.vessel] ? d.vessel : 'bamboo';
   let id = 1;
-  const stems = d.stems.filter(s => s && plants[s.type]).slice(0, 80).map((s, i) => ({
+  // 已删除的照片贴图：替身表里有的改回程序建模花材，没有的丢掉，避免打开旧作品时崩溃
+  const kept = [];
+  for (const s of d.stems) {
+    if (!s) continue;
+    const type = fallbackPlantType(s.type, plants);
+    if (!type) continue;
+    kept.push(type === s.type ? s : { ...s, type });
+    if (kept.length >= 80) break;
+  }
+  const stems = kept.map((s, i) => ({
     id: id++, type: s.type, seed: (s.seed | 0) || hashSeed(s.type, i),
     x: +s.x || 0, z: +s.z || 0, length: clamp(+s.length || plants[s.type].defLen, 4, 110), tilt: clamp(+s.tilt || 0, 0, maxTiltFor(s.type)), rot: ((+s.rot || 0) % 360 + 360) % 360,
     color: colorOk(s.color, plants[s.type]) ? s.color : plants[s.type].colors[0], ...(s.role >= 0 && s.role <= 2 ? { role: s.role | 0 } : {}),

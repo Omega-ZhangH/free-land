@@ -23,6 +23,17 @@ export function resolvePlant(key, plants) {
   const s = SUBSTITUTES[key];
   return s && plants[s.use] ? s.use : null;
 }
+/**
+ * 作品 / 清单里的花材 id。库里还有的原样保留；已删除的照片贴图若在替身表里，改用程序建模替身；否则返回 null（调用方跳过，不抛错）。
+ * 器皿替身不会套到花枝上。
+ */
+export function fallbackPlantType(type, plants) {
+  if (!type || !plants) return null;
+  if (plants[type]) return type;
+  const s = SUBSTITUTES[type];
+  if (s?.kind === 'plant' && plants[s.use]) return s.use;
+  return null;
+}
 /** 器皿 key → 实际可用的 VESSELS key */
 export function resolveVessel(key, vessels) {
   if (!key) return null;
