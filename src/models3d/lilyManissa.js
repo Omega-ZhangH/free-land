@@ -11,8 +11,8 @@ const std = (hex, rough) => cached('m' + hex + rough, () => new THREE.MeshStanda
 function tepalMat(color) {
   const c = new THREE.Color(color);
   return new THREE.MeshPhysicalMaterial({
-    color: c, vertexColors: true, roughness: 0.5, sheen: 0.25, sheenRoughness: 0.5,
-    sheenColor: c.clone().lerp(new THREE.Color(0xffffff), 0.4), emissive: c.clone(), emissiveIntensity: 0.03,
+    color: c, vertexColors: true, roughness: 0.45, sheen: 0.35, sheenRoughness: 0.5,
+    sheenColor: c.clone().lerp(new THREE.Color(0xffffff), 0.4), emissive: c.clone(), emissiveIntensity: 0.045,
   });
 }
 const sub = (B, M) => ({ add: (g, mat, m) => B.add(g, mat, m ? M.clone().multiply(m) : M) });
@@ -20,7 +20,7 @@ const sub = (B, M) => ({ add: (g, mat, m) => B.add(g, mat, m ? M.clone().multipl
 /** 花被片：中线按 alpha(v) 积分；宽度方向切向展开（花苞时绕轴卷合），内凹 + 中脉沟 + 内轮波状边。厚 0.05 cm。 */
 function tepal({ phi, len, hw, alpha, recurve, wrap, cup, inner, throat }) {
   const S = 40, rho = new Float32Array(S + 1), ys = new Float32Array(S + 1), al = new Float32Array(S + 1);
-  rho[0] = 0.2; ys[0] = 0.35;
+  rho[0] = 0.55; ys[0] = 0.2;
   const A = v => alpha(v) + recurve * smooth(0.5, 1, v) * (0.6 + 0.4 * v);
   al[0] = A(0);
   for (let i = 1; i <= S; i++) {
@@ -31,7 +31,7 @@ function tepal({ phi, len, hw, alpha, recurve, wrap, cup, inner, throat }) {
   const cp = Math.cos(phi), sp = Math.sin(phi);
   return paramSurface((u, v, o) => {
     const s = 2 * u - 1, e = Math.abs(s);
-    const w = hw * Math.pow(Math.sin(Math.PI * Math.min(1, 0.1 + 0.9 * Math.pow(v, 0.7))), 0.8) * (1 - 0.1 * v);
+    const w = hw * Math.pow(Math.sin(Math.PI * Math.min(1, 0.18 + 0.82 * Math.pow(v, 0.55))), 0.75) * (1 - 0.06 * v);
     const r = at(rho, v), y = at(ys, v), a = at(al, v);
     const nr = -Math.cos(a), ny = Math.sin(a);
     let off = cup * w * e * e;
@@ -46,9 +46,16 @@ function tepal({ phi, len, hw, alpha, recurve, wrap, cup, inner, throat }) {
       o.set(rr * cp - sp * lat, yy, rr * sp + cp * lat);
     }
   }, 8, 14, { thickness: 0.05, color: (u, v, back) => {
-    // 花喉：略深、带一点绿；向外渐浅
-    const g = 1 - smooth(0, 0.45, v);
-    const c = [1 - throat[0] * g, 1 - throat[1] * g, 1 - throat[2] * g].map(x => x * (0.9 + 0.1 * v));
+    // 花喉略浅、带一点乳绿；中段最深金；尖端略淡
+    const throatG = 1 - smooth(0.02, 0.4, v);
+    const tipG = smooth(0.7, 1, v);
+    const mid = 1.0;
+    const lift = 1 + 0.1 * throatG - 0.06 * tipG;
+    const c = [
+      (mid - throat[0] * throatG * 0.35) * lift,
+      (mid - throat[1] * throatG * 0.15) * lift,
+      (mid - throat[2] * throatG) * lift,
+    ];
     return back ? c.map(x => x * 0.9) : c;
   } });
 }
@@ -63,31 +70,33 @@ function leafGeo(len, wid) {
 
 /** 一朵开放的花：花头坐标花轴 +Y。 */
 function openFlower(H, pm, { fm, am, gm }) {
-  const len = 9.2;
+  // 参照 OT Manissa：浅碗状大开（星状），非窄喇叭；内轮更宽，尖端后卷
+  const len = 11.0;
   for (let i = 0; i < 6; i++) {
     const inner = i % 2 === 1;
     H.add(tepal({
-      phi: i * Math.PI / 3, len: len * (inner ? 1 : 0.97), hw: inner ? 2.3 : 1.75,
-      alpha: v => 0.3 + 1.0 * Math.pow(v, 1.1), recurve: inner ? 0.55 : 0.75, wrap: 0, cup: 0.2, inner,
-      throat: [0.04, 0.0, 0.22],
+      phi: i * Math.PI / 3, len: len * (inner ? 1 : 0.95), hw: inner ? 3.8 : 3.15,
+      // 早外展、中段近水平、尖端 recurve → 浅碗 OT，不是细长喇叭
+      alpha: v => 0.78 + 0.72 * Math.pow(v, 0.6), recurve: inner ? 1.1 : 1.3, wrap: 0, cup: 0.08, inner,
+      throat: [0.02, 0.04, 0.14],
     }), pm);
   }
-  H.add(new THREE.CylinderGeometry(0.32, 0.26, 1.0, 10), gm, new THREE.Matrix4().makeTranslation(0, 0.2, 0));
-  const anther = new THREE.CapsuleGeometry(0.17, 1.25, 3, 6);
+  H.add(new THREE.CylinderGeometry(0.38, 0.3, 1.1, 10), gm, new THREE.Matrix4().makeTranslation(0, 0.15, 0));
+  const anther = new THREE.CapsuleGeometry(0.22, 1.45, 3, 6);
   for (let i = 0; i < 6; i++) {
     const phi = i * Math.PI / 3 + Math.PI / 6;
     const pts = [];
-    let rr = 0.15, yy = 0.5;
+    let rr = 0.35, yy = 0.35;
     for (let j = 0; j <= 6; j++) {
-      const a = 0.18 + 0.55 * (j / 6);
+      const a = 0.55 + 0.7 * (j / 6); // 花丝随扁平花形外展
       pts.push(V3(rr * Math.cos(phi), yy, rr * Math.sin(phi)));
-      rr += Math.sin(a) * len * 0.8 / 6; yy += Math.cos(a) * len * 0.8 / 6;
+      rr += Math.sin(a) * len * 0.72 / 6; yy += Math.cos(a) * len * 0.55 / 6;
     }
     const fc = new THREE.CatmullRomCurve3(pts);
     H.add(taperTube(fc, t => 0.075 - 0.03 * t, 10, 5), fm);
     H.add(anther, am, matAlong(fc.getPointAt(1), V3(-Math.sin(phi), 0, Math.cos(phi))));
   }
-  const pc = new THREE.CatmullRomCurve3([V3(0, 0.6, 0), V3(0.1, len * 0.45, 0.05), V3(0.4, len * 0.86, 0.15)]);
+  const pc = new THREE.CatmullRomCurve3([V3(0, 0.4, 0), V3(0.15, len * 0.28, 0.08), V3(0.55, len * 0.42, 0.2)]);
   H.add(taperTube(pc, t => 0.1 - 0.02 * t, 12, 6), fm);
   const tip = pc.getPointAt(1);
   for (let k = 0; k < 3; k++) {
@@ -151,7 +160,7 @@ export function buildManissa(L, r, color) {
     B.add(leaf, lm, matYawPitch(p, f.yaw + 0.6, 0.6, 0, 0.55)); // 苞片状小叶
     const end = pc.getPointAt(1), tg = pc.getTangentAt(1);
     openFlower(sub(B, matAlong(end, tg, r() * 6.28)), pm, { fm, am, gm });
-    heads.push(end.clone().addScaledVector(tg, 4));
+    heads.push(end.clone().addScaledVector(tg, 5));
   }
   for (const [yaw, plen, blen] of [[1.4, 5, 8.5], [3.6, 3.5, 7]]) {
     const p = stem.getPointAt(0.97);
@@ -164,12 +173,12 @@ export function buildManissa(L, r, color) {
   }
   B.add(taperTube(new THREE.CatmullRomCurve3([top, top.clone().add(V3(0, 1.5, 0))]), t => 0.35 - 0.2 * t, 2, 6), sm);
   const head = heads.reduce((a, b) => a.clone().add(b), V3()).multiplyScalar(1 / heads.length);
-  return { B, head, headR: 14, stemR: 0.6, stemMat: sm, accent: [pm] };
+  return { B, head, headR: 16, stemR: 0.6, stemMat: sm, accent: [pm] };
 }
 
 export const MANISSA = {
   manissa: {
-    name: '黄天霸', tag: '3D', en: "OT lily 'Manissa' · true 3D", cat: 'main', defLen: 110, colors: ['#f2c21a'], colorNames: ['金黄'],
+    name: '黄天霸', tag: '3D', en: "OT lily 'Manissa' · true 3D", cat: 'main', defLen: 110, colors: ['#c9920c'], colorNames: ['金黄'],
     multiHead: true,
     note: "黄百合「黄天霸」：一枝 3 朵开放花 + 2 个花苞。建模参照 OT 百合 'Manissa'（花朝侧面、无斑点、花药深褐）；花市「黄天霸」是否就是 Manissa：待确认。实物茎长约 120–130 cm，app 枝长上限 110 cm。",
   },
