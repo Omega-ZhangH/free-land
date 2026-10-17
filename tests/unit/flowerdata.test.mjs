@@ -38,7 +38,7 @@ test('17 种现有花材都在且 inApp:true；新增条目 inApp:false（界面
 test('v3.1：7 种新花材都有数据条目；别名与 Codex 别名定稿', () => {
   assert.deepEqual([...NEW].sort(), ['bird', 'calla', 'carnation', 'daisy', 'lily', 'mrose', 'sprayrose']);
   for (const k of NEW) assert.equal(D.flowers[ALIAS[k] || k]?.inApp, true, k);
-  assert.deepEqual(ALIAS, { mrose: 'rose', bird: 'strelitzia', lotuspod_scan: 'lotuspod', statice_scan: 'statice' }); // batch23 扫描版共用已有条目
+  assert.deepEqual(ALIAS, { mrose: 'rose', bird: 'strelitzia', lotuspod_scan: 'lotuspod', statice_scan: 'statice', rose_cut: 'rose' }); // batch23 扫描版共用已有条目
   // 通用 lily / calla：品种间不一致的字段为「待确认」
   assert.equal(D.flowers.lily.price.value, '待确认'); assert.equal(D.flowers.lily.season.value, '待确认');
   assert.equal(D.flowers.calla.season.value, '待确认'); assert.equal(D.flowers.calla.vaseLife.value, '待确认');
