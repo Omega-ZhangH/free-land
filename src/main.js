@@ -15,7 +15,7 @@ import { solveAll, tipOf, totalHeight, setStemHeight, settleTilt, stemGeomWorld,
 import { comBall, tipKnob, ringKnob, hKnob, bKnob, updateGizmo, midWorld, tplGroup } from './app/overlays.js';
 import { record, undo, redo, undoStack } from './app/history.js';
 import { sync, afterChange } from './app/sync.js';
-import { select, addStem, switchVessel, renderVessels, renderCats, renderCards, thumbCache, settle, settleAll, nudgeHeight, raiseAll, scaleAll } from './app/panel.js';
+import { select, addStem, switchVessel, renderVessels, renderCats, renderCards, settle, settleAll, nudgeHeight, raiseAll, scaleAll } from './app/panel.js';
 import { setTemplate, demoThree, startChallenge } from './app/practice.js';
 import { pickStem, touchCount } from './app/interaction.js';
 import { saveWork, loadWork, exportJSON, workData, loadWorks, deleteWork, renderWorks } from './app/works.js';
@@ -51,24 +51,24 @@ frameHooks.push(t => {
   return moving;
 });
 
-/* ---------------- 缩略图（逐帧离屏渲染） ---------------- */
-let thumbsDone = false; // v3.2：截图脚本等卡片缩略图全部生成完再拍
-function makeThumbsProgressive() {
+/* ---------------- 缩略图 ---------------- */
+// P1-5：卡片用 public/thumbs/<id>.png（扫描花仍是 public/scans/*.thumb.png），启动时不再开第二个 WebGL 上下文。
+// 只有 ?bakeThumbs=1 才离屏重渲，给 scripts/bake-thumbs.py 写文件。平时只渲染当前分类的卡片（renderCards 已按分类过滤）。
+let thumbsDone = false;
+function bakeThumbs() {
   const W = 160, H = 200;
   let r;
-  try { r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); } catch { thumbsDone = true; return; }
+  try { r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); } catch { thumbsDone = true; return {}; }
   r.setSize(W, H); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping;
   const sc = new THREE.Scene();
   sc.background = new THREE.Color(0xf1ece2);
   sc.add(new THREE.HemisphereLight(0xffffff, 0x9c8c74, 1.4));
   const dl = new THREE.DirectionalLight(0xffffff, 2.2); dl.position.set(-30, 60, 50); sc.add(dl);
   const cam = new THREE.PerspectiveCamera(30, W / H, 1, 1000);
-  const keys = Object.keys(PLANTS);
-  let i = 0;
-  const step = () => {
-    if (i >= keys.length) { r.dispose(); r.forceContextLoss(); thumbsDone = true; return; }
-    const k = keys[i++], p = PLANTS[k];
-    if (p.scan) { setTimeout(step, 0); return; } // v3.2：扫描花用静态缩略图（不为缩略图提前下载模型）
+  const out = {};
+  for (const k of Object.keys(PLANTS)) {
+    const p = PLANTS[k];
+    if (p.scan) continue;
     const g = buildPlant(k, p.defLen, 7, p.colors[0]);
     sc.add(g);
     const b = new THREE.Box3().setFromObject(g); b.min.y = Math.max(b.min.y, 0);
@@ -77,12 +77,12 @@ function makeThumbsProgressive() {
     const d = Math.max(sz.y / (2 * t15), sz.x / (2 * t15 * (W / H))) * 1.1 + sz.z / 2;
     cam.position.set(c.x, c.y + sz.y * 0.05, c.z + d); cam.lookAt(c);
     r.render(sc, cam);
-    thumbCache[k] = r.domElement.toDataURL('image/png');
+    out[k] = r.domElement.toDataURL('image/png');
     sc.remove(g); g.traverse(x => { if (x.isMesh) { x.geometry.dispose(); if (x.isInstancedMesh) x.dispose(); } }); for (const m of g.userData.accent || []) m.dispose();
-    const img = document.querySelector(`.card[data-type="${k}"] img`); if (img) img.src = thumbCache[k];
-    setTimeout(step, 16);
-  };
-  setTimeout(step, 400);
+  }
+  r.dispose(); r.forceContextLoss();
+  thumbsDone = true;
+  return out;
 }
 
 /** v3.2：单张缩略图（扫描花下载完成后补上卡片图；静态图 public/scans/*.thumb.png 也是用它生成的） */
@@ -113,7 +113,7 @@ function renderThumb(k) {
 initScanStems(renderer);
 onScanLoaded((type, ok) => {
   if (!ok) { toast(`「${PLANTS[type].name}」扫描模型加载失败，先显示占位`); return; }
-  setTimeout(() => { const u = renderThumb(type); if (u) { thumbCache[type] = u; const img = document.querySelector(`.card[data-type="${type}"] img`); if (img) img.src = u; } }, 50);
+  // 卡片已经用静态缩略图，扫描下载完成不再为它单开一个 WebGL 上下文
   for (const s of app.state.stems) if (s.type === type) { const o = objects.get(s.id); if (o) o.builtKey = ''; }
   sync();
 });
@@ -139,7 +139,8 @@ setTemplate(TEMPLATES[qs.get('tpl')] ? qs.get('tpl') : '');
 resize();
 setView('front', true);
 [leafTextures, petalTextures, barkTextures, fuzzTextures].forEach(f => f());
-texturesReady().then(() => makeThumbsProgressive());
+if (qs.has('bakeThumbs')) texturesReady().then(() => { window.__bakedThumbs = bakeThumbs(); });
+else thumbsDone = true;
 
 const DEMOS = {
   bamboo: [

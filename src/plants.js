@@ -10,6 +10,7 @@ import { ROSE_CUT, buildRoseCutPlant } from './models3d/roseCut.js'; // 真 3D �
 import { MANISSA, buildManissaPlant } from './models3d/lilyManissa.js'; // 真 3D 黄天霸（一枝多头）
 import { TABLEDANCE, buildTabledancePlant } from './models3d/lilyTabledance.js';
 import { SIBERIA, buildSiberiaPlant } from './models3d/lilySiberia.js';
+import { modelDetail, MODEL3D_TYPES } from './model-detail.js';
 /* ---------------- 材质 ---------------- */
 const mc = new Map();
 const cached = (k, f) => mc.get(k) || (mc.set(k, f()), mc.get(k));
@@ -836,6 +837,8 @@ PLANTS.statice_scan = { name: '星辰花', tag: '3D 扫描', en: 'Limonium sinua
   thumb: 'scans/statice_scan.thumb.png', note: '3D 扫描枝（星辰花 Limonium sinuatum，按 1 cm 比例块换算，全高约 21 cm）。数据与「勿忘我（补血草）」共用。只有扫描原色，不支持换色 / 花头缩放。上市季节、价格等见数据条目（无来源的为「待确认」）。' };
 PLANTS.foxtail = { name: '狗尾草', tag: '3D 扫描', en: 'Setaria · scan', cat: 'line', defLen: 25, scan: true, batch23: true, colors: ['#b8b860'], colorNames: ['扫描原色'],
   thumb: 'scans/foxtail.thumb.png', note: '3D 扫描（大狗尾草 Setaria faberi 代用狗尾草 S. viridis，按 1 cm 比例块换算，全高约 31 cm）。只有扫描原色，不支持换色 / 花头缩放。上市季节、价格等见数据条目（无来源的为「待确认」）。' };
+// P1-5：没有静态图的程序花材用构建时生成的 public/thumbs/<id>.png（扫描花仍用 scans/*.thumb.png）
+for (const [k, p] of Object.entries(PLANTS)) if (!p.thumb) p.thumb = `thumbs/${k}.png`;
 export { FLOWERS, HEAD_SCALE_MIN, HEAD_SCALE_MAX };
 /** 双色等多色预设（只有 FLOWERS 的玫瑰类有 palette）：返回 { id, name, color, color2? } 或 null */
 export function presetOf(type, color) {
@@ -849,7 +852,7 @@ let QUALITY = 1;
 /** 设置花材细节档位；返回是否发生变化（v3.0-C′：画质切换只重建受影响的花材） */
 export function setPlantQuality(q) { const ch = q !== QUALITY; QUALITY = q; setFlowerQuality(q); return ch; }
 /** 受画质档位影响（build 时用到 q）的花材 */
-export const QUALITY_TYPES = new Set(['hydrangea', 'gypsophila', ...FLOWER_QUALITY]);
+export const QUALITY_TYPES = new Set(['hydrangea', 'gypsophila', ...FLOWER_QUALITY, ...MODEL3D_TYPES]);
 
 /** 原有花材的构建（v3.0 行为不变） */
 export function buildBasePlant(type, length, seed, color) {
@@ -894,12 +897,18 @@ function flattenPlant(g) {
  * 构建一枝：返回 Group，userData 含 head/headR/stemR/stemMat/accent。
  * headScale（0.5–2，默认 1）只缩放花头，绕花头与茎的连接点，茎长不变；在弯曲变形之前应用。
  */
+function tagModelDetail(g, detail) {
+  g.userData.modelDetail = detail;
+  return g;
+}
 export function buildPlant(type, length, seed, color, headScale = 1, opts = {}) {
   const hs = Number.isFinite(+headScale) ? +headScale : 1;
-  if (ROSE_CUT[type]) { const g = buildRoseCutPlant(type, length, seed, color); if (hs !== 1) setHeadScale(g, hs); return g; }
-  if (MANISSA[type]) { const g = buildManissaPlant(type, length, seed, color); if (hs !== 1) { setHeadScale(g, hs); delete g.userData._legacy; } return g; }
-  if (TABLEDANCE[type]) { const g = buildTabledancePlant(type, length, seed, color); if (hs !== 1) setHeadScale(g, hs); return g; }
-  if (SIBERIA[type]) { const g = buildSiberiaPlant(type, length, seed, color); if (hs !== 1) setHeadScale(g, hs); return g; }
+  // 第 5 参是细分描述。模型函数目前不声明它，多出来的参数会被忽略，全细节行为不变。
+  const detail = modelDetail(QUALITY);
+  if (ROSE_CUT[type]) { const g = tagModelDetail(buildRoseCutPlant(type, length, seed, color, detail), detail); if (hs !== 1) setHeadScale(g, hs); return g; }
+  if (MANISSA[type]) { const g = tagModelDetail(buildManissaPlant(type, length, seed, color, detail), detail); if (hs !== 1) { setHeadScale(g, hs); delete g.userData._legacy; } return g; }
+  if (TABLEDANCE[type]) { const g = tagModelDetail(buildTabledancePlant(type, length, seed, color, detail), detail); if (hs !== 1) setHeadScale(g, hs); return g; }
+  if (SIBERIA[type]) { const g = tagModelDetail(buildSiberiaPlant(type, length, seed, color, detail), detail); if (hs !== 1) setHeadScale(g, hs); return g; }
   if (isScanType(type)) {
     // v3.2 扫描花：GLB 懒加载；没下载完时返回占位（并开始下载）
     return buildScanPlant(type, length, { cutY: opts.cutY ?? length - SCAN_SPECS[type].neckY, stripCm: opts.stripCm ?? null, color: scanTintOf(type, color, PLANTS[type].colors), headScale: hs });

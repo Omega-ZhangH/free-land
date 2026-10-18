@@ -44,6 +44,13 @@ __pycache__/
 *~
 *.swp
 
+# P1-14：新截图不要再提交。shots/、shots-*、仓库根目录的 png 里已经入库的历史文件保持原样
+# （gitignore 不会取消跟踪）。截图脚本改写到 artifacts/screenshots/。
+/artifacts/
+/shots/
+/shots-*/
+/*.png
+
 # raw / heavy scan sources (only reduced .glb under public/scans is shipped)
 **/orig/
 *.blend

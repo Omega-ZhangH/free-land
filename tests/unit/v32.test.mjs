@@ -149,3 +149,24 @@ test('展台 hero 机位：略俯视四分之三侧、长焦；正面 / 侧面 /
   // 宽的花束 / 窄画布：按宽度拉远
   assert.ok(heroPose('front', { ...P, halfW: 40 }).dist > f.dist);
 });
+
+test('扫描 GLB：meshopt 压缩和顶点量化，贴图全是 KTX2，无引用的 taiwan-lily-b 不发布', () => {
+  const dir = new URL('../../public/scans/', import.meta.url);
+  assert.throws(() => statSync(new URL('taiwan-lily-b.glb', dir)), /ENOENT/);
+  const names = ['c-indicum.glb', 'foxtail.glb', 'lotuspod_scan.glb', 'pine.glb', 'plum.glb', 'pompon.glb', 'snowwillow.glb', 'statice_scan.glb', 'taiwan-lily.glb', 'wheat.glb'];
+  let total = 0;
+  for (const name of names) {
+    const b = readFileSync(new URL(name, dir));
+    total += b.length;
+    assert.equal(b.toString('latin1', 0, 4), 'glTF', name);
+    const json = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString());
+    assert.ok(json.extensionsUsed.includes('EXT_meshopt_compression'), name);
+    assert.ok(json.extensionsUsed.includes('KHR_mesh_quantization'), name);
+    assert.ok(!json.extensionsUsed.includes('EXT_texture_webp'), name);
+    assert.ok(json.images?.length, name);
+    for (const im of json.images) assert.equal(im.mimeType, 'image/ktx2', name);
+    assert.ok(json.nodes?.length, name);
+    assert.match(b.subarray(20, 20 + b.readUInt32LE(12)).toString(), /ikebanaScanStem/, name);
+  }
+  assert.equal(total, 6673224, '10 个 GLB 压缩后的总字节');
+});

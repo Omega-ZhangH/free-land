@@ -1,8 +1,8 @@
-# 花材库第二、三批截图：桌面 1440x900 + 手机 390x844 → shots/batch23/
+# 花材库第二、三批截图：桌面 1440x900 + 手机 390x844 → artifacts/screenshots/batch23/（不提交）
 # 用法：IKB_BASE=http://localhost:4190/ python3 tests/screenshots_batch23.py
 from playwright.sync_api import sync_playwright
 import json, os
-OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "shots", "batch23"); os.makedirs(OUT, exist_ok=True)
+OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "artifacts", "screenshots", "batch23"); os.makedirs(OUT, exist_ok=True)
 BASE=os.environ.get("IKB_BASE","http://localhost:4190/")
 ARGS=["--no-sandbox","--use-angle=swiftshader","--enable-unsafe-swiftshader","--ignore-gpu-blocklist"]
 MOB_UA="Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"

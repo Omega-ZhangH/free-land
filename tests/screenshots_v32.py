@@ -1,8 +1,8 @@
-# v3.2 截图（devicePixelRatio 2）：桌面 1440x900 + 手机 390x844 → shots-v3.2/
+# v3.2 截图（devicePixelRatio 2）：桌面 1440x900 + 手机 390x844 → artifacts/screenshots/v3.2/（不提交）
 # 用法：IKB_BASE=http://localhost:4179/ python3 tests/screenshots_v32.py
 from playwright.sync_api import sync_playwright
 import json, os
-OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "shots-v3.2"); os.makedirs(OUT, exist_ok=True)
+OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "artifacts", "screenshots", "v3.2"); os.makedirs(OUT, exist_ok=True)
 BASE=os.environ.get("IKB_BASE","http://localhost:4179/")
 ARGS=["--no-sandbox","--use-angle=swiftshader","--enable-unsafe-swiftshader","--ignore-gpu-blocklist"]
 MOB_UA="Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"

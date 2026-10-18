@@ -1,11 +1,12 @@
 # v3.0-C′ 截图 / 视觉对比：python3 tests/screenshots_v3c.py [base_url] [out_prefix]
-# 默认 base_url=http://localhost:4179/，out_prefix=<项目根>/v3c-fix  → v3c-fix-overview.png / v3c-fix-mobile.png / v3c-fix-glass.png
+# 默认 base_url=http://localhost:4179/，out_prefix=<项目根>/artifacts/screenshots/v3c-fix
 from playwright.sync_api import sync_playwright
 from pathlib import Path
-import sys
+import os, sys
 ROOT = Path(__file__).resolve().parents[1]
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:4179/"
-OUT = sys.argv[2] if len(sys.argv) > 2 else str(ROOT / "v3c-fix")
+OUT = sys.argv[2] if len(sys.argv) > 2 else str(ROOT / "artifacts" / "screenshots" / "v3c-fix")
+os.makedirs(os.path.dirname(OUT), exist_ok=True)
 ARGS = ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]
 NATURAL = """(()=>{const k=__ikebana; k.setVessel('bamboo'); document.querySelector('#btn-clear').click(); k.setWater(0.6);
  const a=[['branch',58,250,'#5a4636'],['hydrangea',30,80,'#8fa6d6'],['camellia',34,160,'#b3222f'],['rose',38,300,'#9e1b2c'],['rose',34,330,'#9e1b2c'],['chrysanthemum',30,200],['eucalyptus',44,120]];
@@ -15,7 +16,7 @@ GLASS = """(()=>{const k=__ikebana; k.setVessel('glass'); document.querySelector
  k.setTemplate('rishin'); k.demoThree(); k.select(null); k.setView('front',true); return k.state.stems.length;})()"""
 def ready(pg, url):
     pg.goto(url); pg.wait_for_function("window.__ikebana", timeout=90000)
-    pg.wait_for_function("[...document.querySelectorAll('.card img')].every(i=>i.src.startsWith('data:'))", timeout=120000)
+    pg.wait_for_function("window.__ikebana.thumbsReady", timeout=120000)
 def settle(pg):
     pg.wait_for_function("__ikebana.texturesPending()===0", timeout=60000); pg.wait_for_timeout(900)
 with sync_playwright() as p:

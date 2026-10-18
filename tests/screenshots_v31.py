@@ -1,7 +1,7 @@
-# v3.1 截图：桌面 1280x800 + 手机 390x844 → /workspace/cyber-ikebana-3d/shots-v3.1/
+# v3.1 截图：桌面 1280x800 + 手机 390x844 → artifacts/screenshots/v3.1/（不提交）
 from playwright.sync_api import sync_playwright
 import json, os, sys
-OUT="/workspace/cyber-ikebana-3d/shots-v3.1"; os.makedirs(OUT, exist_ok=True)
+OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "artifacts", "screenshots", "v3.1"); os.makedirs(OUT, exist_ok=True)
 ARGS=["--no-sandbox","--use-angle=swiftshader","--enable-unsafe-swiftshader","--ignore-gpu-blocklist"]
 BASE="http://localhost:4179/?quality=high&seed=31"
 errs=[]; log={}

@@ -4,6 +4,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildRoom, setGlassQuality } from '../vessels.js';
 import { setPlantQuality, QUALITY_TYPES } from '../plants.js';
+import { TRIANGLE_BUDGET, triangleBudgetDecision } from '../model-detail.js';
 import { setMaxAnisotropy, onTexturesUpdated } from '../textures.js';
 import { $, $$, D2R, qs, isMobile, isMobileGpu, toast } from './util.js';
 import { settings, saveSettings } from './settings.js';
@@ -19,6 +20,8 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
+// 一帧里阴影和后处理会多次 render()。关掉自动清零，在 renderNow 开头手动清一次，三角形才是整帧合计。
+renderer.info.autoReset = false;
 stageEl.prepend(renderer.domElement);
 export const canvas = renderer.domElement;
 setMaxAnisotropy(renderer.capabilities.getMaxAnisotropy());
@@ -257,12 +260,32 @@ onTexturesUpdated(() => invalidate(2));
 for (const ev of ['input', 'change', 'click', 'keydown', 'pointerup']) document.addEventListener(ev, () => invalidate(2), true);
 document.addEventListener('visibilitychange', () => { clock.getDelta(); invalidate(2); });
 
+/** 超预算：自动画质降一档；手动画质或已经是低档则只提示一次。低于预算 85% 后允许再次提示。 */
+let budgetWarned = false;
+let budgetStep = '';
+let budgetBusy = false;
+function considerTriangleBudget(triangles) {
+  if (budgetBusy) return;
+  if (triangles < TRIANGLE_BUDGET * 0.85) { budgetWarned = false; budgetStep = ''; return; }
+  const d = triangleBudgetDecision({ triangles, quality: app.quality, qualityAuto: app.qualityAuto, warned: budgetWarned });
+  if (d.action === 'downgrade' && budgetStep !== d.tier) {
+    budgetBusy = true;
+    budgetStep = d.tier;
+    try { applyQuality(d.tier); toast(d.message, 4200); }
+    finally { budgetBusy = false; }
+  } else if (d.action === 'warn') {
+    budgetWarned = true;
+    toast(d.message, 4200);
+  }
+}
 /** 立即渲染一帧（导出 / 测试用） */
 export function renderNow() {
+  renderer.info.reset();
   for (const f of beforeRender) f();
   renderer.render(scene, camera);
   loopStats.rendered++;
   for (const f of afterRender) f();
+  considerTriangleBudget(renderer.info.render.triangles);
 }
 const clock = new THREE.Clock();
 let fpsAcc = 0, fpsFrames = 0, lowStreak = 0, lastRendered = false;
