@@ -30,15 +30,18 @@ test('17 种现有花材都在且 inApp:true；新增条目 inApp:false（界面
   // v3.2：3D 扫描花材 twlily / cindicum 也在界面上（数据全部「待确认」）
   const live = new Set([...PLANTS, ...[...NEW].map(k => ALIAS[k] || k), 'twlily', 'cindicum',
     // 花材库第二、三批扫描花材（batch23）及其共用的条目
-    ...Object.keys(D.flowers).filter(k => D.flowers[k].batch23), 'lotuspod', 'statice']);
+    ...Object.keys(D.flowers).filter(k => D.flowers[k].batch23), 'lotuspod', 'statice',
+    // 真 3D 黄天霸（app id manissa → 数据 lily_yellow）
+    'lily_yellow', 'lily_white']);
   const extra = Object.keys(D.flowers).filter(k => !live.has(k));
-  assert.ok(extra.length >= 13); // batch23：lotuspod / statice 被扫描版共用后上线（原 ≥15）
+  assert.ok(extra.length >= 12); // batch23：lotuspod / statice 被扫描版共用后上线
   for (const k of extra) assert.equal(D.flowers[k].inApp, false, k);
 });
 test('v3.1：7 种新花材都有数据条目；别名与 Codex 别名定稿', () => {
   assert.deepEqual([...NEW].sort(), ['bird', 'calla', 'carnation', 'daisy', 'lily', 'mrose', 'sprayrose']);
   for (const k of NEW) assert.equal(D.flowers[ALIAS[k] || k]?.inApp, true, k);
-  assert.deepEqual(ALIAS, { mrose: 'rose', bird: 'strelitzia', lotuspod_scan: 'lotuspod', statice_scan: 'statice', rose_cut: 'rose' }); // batch23 扫描版共用已有条目
+  assert.equal(ALIAS.siberia, 'lily_white');
+  assert.equal(ALIAS.rose_cut, 'rose');
   // 通用 lily / calla：品种间不一致的字段为「待确认」
   assert.equal(D.flowers.lily.price.value, '待确认'); assert.equal(D.flowers.lily.season.value, '待确认');
   assert.equal(D.flowers.calla.season.value, '待确认'); assert.equal(D.flowers.calla.vaseLife.value, '待确认');

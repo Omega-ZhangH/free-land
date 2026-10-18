@@ -14,14 +14,18 @@
       "bird": "strelitzia",
       "lotuspod_scan": "lotuspod",
       "statice_scan": "statice",
-      "rose_cut": "rose"
+      "rose_cut": "rose",
+      "manissa": "lily_yellow",
+      "siberia": "lily_white"
     },
     "appAliasNotes": {
       "mrose": "「多色玫瑰」沿用「斗南玫瑰」条目的数据（同为斗南单头切花玫瑰）；双色等特殊品种的价格可能不同，需工作室确认。",
       "bird": "「鹤望兰」数据条目 id 为 strelitzia（鹤望兰 / 天堂鸟）。",
       "lotuspod_scan": "「莲蓬（3D 扫描）」共用「莲蓬（鲜）」条目的数据（同一商品，只是模型不同）。",
       "statice_scan": "「星辰花（3D 扫描）」共用「勿忘我（补血草）」条目（Limonium sinuatum，见 compare.md）。",
-      "rose_cut": "「切花玫瑰（真 3D）」共用「斗南玫瑰」条目的数据（同为斗南单头切花玫瑰）；具体品种待确认。"
+      "rose_cut": "「切花玫瑰（真 3D）」共用「斗南玫瑰」条目的数据（同为斗南单头切花玫瑰）；具体品种待确认。",
+      "manissa": "「黄天霸」（真 3D，建模参照 OT 百合 'Manissa'）共用「黄百合（黄天霸）」条目的数据；条目里写明具体品种未经来源确认。",
+      "siberia": "「白百合（西伯利亚）」共用 lily_white 数据条目。"
     },
     "mergedV31": "2026-10-11：v3.1 新花材接入（马蹄莲分颜色条目、通用 lily / calla、别名 mrose→rose、bird→strelitzia；只取有来源的值）",
     "aliasDecisions": {
@@ -998,7 +1002,7 @@
         "source": "https://dev.extension.umd.edu/resource/production-hybrid-lilies-cut-flowers",
         "accessed": "2026-10-10"
       },
-      "inApp": false,
+      "inApp": true,
       "cardNote": "品名对应：黄百合按「黄天霸」报价，具体品种未经来源确认。"
     },
     "lily_pink": {
@@ -1077,7 +1081,7 @@
         "source": "https://dev.extension.umd.edu/resource/production-hybrid-lilies-cut-flowers",
         "accessed": "2026-10-10"
       },
-      "inApp": false
+      "inApp": true
     },
     "carnation": {
       "name": "康乃馨",
