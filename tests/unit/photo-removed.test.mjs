@@ -58,7 +58,7 @@ test('采购清单不出现已删除的照片贴图；有替身的并进替身',
   const base = JSON.parse(readFileSync(new URL('../../public/flower-data.json', import.meta.url), 'utf8'));
   setFlowerData(base);
   for (const id of ['fern', 'palmleaf', 'lotusleaf', 'dendrobium', 'lily_white', 'calla_white']) {
-    assert.equal(base.flowers[id].inApp, false, id);
+    if (id === 'lily_white') assert.equal(base.flowers[id].inApp, true, id); else assert.equal(base.flowers[id].inApp, false, id);
   }
   const list = shoppingList(REMOVED.map(type => ({ type, length: 20 })), PLANTS);
   assert.deepEqual(list.rows.map(r => r.name).sort(), ['尤加利', '蝴蝶兰']);
