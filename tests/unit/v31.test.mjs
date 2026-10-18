@@ -5,7 +5,7 @@ globalThis.navigator ??= { hardwareConcurrency: 2 };
 globalThis.Worker ??= class { postMessage() {} };
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 const read = f => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
 const { PLANTS, BASE_PLANTS, buildPlant } = await import('../../src/plants.js');
 const { FLOWERS } = await import('../../src/flowers-next.js');
@@ -63,11 +63,8 @@ test('不显示价格：showPrices=false 时信息卡与采购清单都没有价
   const html = NEW.map(k => shop.infoHTML(k, PLANTS)).join('');
   assert.doesNotMatch(html, /参考价|¥|元\/枝|data-field="price"/);
 });
-const CARE_SRC = '/workspace/ikebana-codex/care-copy.json';
-test('养护文案：原文与来源原样（与 ikebana-codex/care-copy.json 一致）', {
-  skip: existsSync(CARE_SRC) ? false : '本环境没有仓库外的 ikebana-codex/care-copy.json',
-}, () => {
-  const src = JSON.parse(readFileSync(CARE_SRC, 'utf8'));
+test('养护文案：原文与来源原样（与 ikebana-codex/care-copy.json 一致）', () => {
+  const src = JSON.parse(readFileSync('/workspace/ikebana-codex/care-copy.json', 'utf8'));
   const C = JSON.parse(read('public/care-copy.json'));
   for (const [k, e] of Object.entries(C.entries)) {
     assert.equal(e.text, src[e.copyId].text, k); assert.equal(e.flag, src[e.copyId].flag, k);
