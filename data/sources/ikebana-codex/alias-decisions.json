@@ -1,0 +1,712 @@
+{
+  "meta": {
+    "task": "P13 别名冲突定稿",
+    "generated": "2026-10-11 01:55",
+    "input": "merge-conflicts.md",
+    "scope": "merge-conflicts.md (d) 节：Known 2 条 + Detected 30 条 = 32 条，每条一个 entry（K1 与 D25 为同一 id 对，分别覆盖，结论一致）。",
+    "policy": "保守：只有明确同一分类群/同一记录（同 id 延续）或纯俗名同义才 merge；不同种、品种群、鲜品 vs 干品、不同商品形态一律 separate；证据不足为 待确认。仅为建议，未修改任何数据文件。",
+    "sourceNotes": "URL 来源均已于 2026-10-11 用 curl 实际访问（Wikipedia 页面 HTTP 200；GBIF species/match API 返回结果已核对）。形如 file#path 的来源指仓库内现有文件字段。",
+    "decisionValues": [
+      "merge",
+      "separate",
+      "待确认"
+    ],
+    "counts": {
+      "merge": 13,
+      "separate": 16,
+      "待确认": 3
+    },
+    "total": 32
+  },
+  "entries": [
+    {
+      "key": "K1",
+      "kind": "known",
+      "ids": [
+        "lotuspod",
+        "lotus"
+      ],
+      "files": [
+        "flower-data-batch3.json（materials key）",
+        "additions/plants.js"
+      ],
+      "names": "莲蓬 / 干莲蓬",
+      "decision": "separate",
+      "canonicalId": null,
+      "reason": "同一植物（莲 Nelumbo nucifera 的花托/莲蓬），但一个是鲜切材料、一个是干花/干制品：瓶插天数、处理方式、价格完全不同；仓库惯例为干品单列 id（dried_* / *_dried）。保持分开，保留 care-data 的 related 互链即可。数据层：additions 里 lotuspod =「莲蓬（鲜）」、lotus =「干莲蓬」（lotus 的 note 明确指向 lotuspod 为鲜品）。materials/README 也要求 lotuspod 与 lotus 并列不覆盖。⚠ 注意：materials 的 lotuspod 模型描述为「干莲蓬…也有绿色选项」，与数据层 lotuspod=鲜莲蓬 的含义不一致，模型 key 与数据 id 的对应关系需 Coding 确认（待确认）。与 D24 为同一对，结论一致。",
+      "sources": [
+        "flower-data-batch3.json#flowers.lotuspod",
+        "flower-data-additions.json#flowers.lotuspod",
+        "flower-data-additions.json#flowers.lotus",
+        "materials/README.md",
+        "https://en.wikipedia.org/wiki/Nelumbo_nucifera",
+        "https://api.gbif.org/v1/species/match?name=Nelumbo%20nucifera"
+      ]
+    },
+    {
+      "key": "K2",
+      "kind": "known",
+      "ids": [
+        "phalaenopsis",
+        "orchid"
+      ],
+      "files": [
+        "materials key",
+        "additions/plants.js"
+      ],
+      "names": "蝴蝶兰 / 蝴蝶兰",
+      "decision": "merge",
+      "canonicalId": "orchid",
+      "reason": "两者中文名都是「蝴蝶兰」，即 Phalaenopsis 属（moth orchid），是同一花材。数据层只有 additions 的 `orchid` 有数据条目（价格/瓶插均以 Phalaenopsis 为对象），故花材数据以 `orchid` 为 canonical，`phalaenopsis` 视为别名。⚠ 仅限花材数据：materials/README 明确要求 3D 模型 key `phalaenopsis`（高细节）与 `orchid` 并存、不覆盖，模型层不合并。两者都不在 71 个合并 id 内。",
+      "sources": [
+        "materials/README.md",
+        "flower-data-additions.json#flowers.orchid",
+        "https://en.wikipedia.org/wiki/Phalaenopsis"
+      ]
+    },
+    {
+      "key": "D01",
+      "kind": "detected",
+      "ids": [
+        "peony",
+        "treepeony"
+      ],
+      "files": [
+        "flower-data-batch1.json",
+        "flower-data-batch1.json"
+      ],
+      "names": "芍药 / 牡丹",
+      "decision": "separate",
+      "canonicalId": null,
+      "reason": "同属不同种：芍药 Paeonia lactiflora 为草本；牡丹 Paeonia × suffruticosa 为木本牡丹杂交品种群。GBIF 两者均为 ACCEPTED 的独立名称。切花形态、季节与处理不同，保持分开。",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Paeonia_lactiflora",
+        "https://en.wikipedia.org/wiki/Paeonia_suffruticosa",
+        "https://api.gbif.org/v1/species/match?name=Paeonia%20lactiflora",
+        "https://api.gbif.org/v1/species/match?name=Paeonia%20suffruticosa",
+        "flower-data-batch1.json#flowers.peony.aliases",
+        "flower-data-batch1.json#flowers.treepeony.aliases"
+      ]
+    },
+    {
+      "key": "D02",
+      "kind": "detected",
+      "ids": [
+        "anemone",
+        "lotusflower"
+      ],
+      "files": [
+        "flower-data-batch1.json",
+        "flower-data-additions.json"
+      ],
+      "names": "银莲花 / 莲花（荷花）",
+      "decision": "separate",
+      "canonicalId": null,
+      "reason": "误报：仅因「银莲花」含子串「莲花」被检出。银莲花为毛茛科 Anemone（如 A. coronaria），荷花为莲科 Nelumbo nucifera，不同科，毫无关系。",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Anemone_coronaria",
+        "https://en.wikipedia.org/wiki/Nelumbo_nucifera",
+        "https://api.gbif.org/v1/species/match?name=Anemone%20coronaria",
+        "https://api.gbif.org/v1/species/match?name=Nelumbo%20nucifera"
+      ]
+    },
+    {
+      "key": "D03",
+      "kind": "detected",
+      "ids": [
+        "ranunculus",
+        "dried_ranunculus"
+      ],
+      "files": [
+        "flower-data-batch1.json",
+        "flower-data-batch3.json"
+      ],
+      "names": "花毛茛 / 干花毛茛",
+      "decision": "separate",
+      "canonicalId": null,
+      "reason": "同一植物（花毛茛 Ranunculus asiaticus），但一个是鲜切材料、一个是干花/干制品：瓶插天数、处理方式、价格完全不同；仓库惯例为干品单列 id（dried_* / *_dried）。保持分开，保留 care-data 的 related 互链即可。",
+      "sources": [
+        "flower-data-batch3.json#flowers.dried_ranunculus",
+        "care-data.json#ranunculus.related",
+        "https://en.wikipedia.org/wiki/Ranunculus_asiaticus",
+        "https://api.gbif.org/v1/species/match?name=Ranunculus%20asiaticus"
+      ]
+    },
+    {
+      "key": "D04",
+      "kind": "detected",
+      "ids": [
+        "gypsophila",
+        "gypsophila"
+      ],
+      "files": [
+        "flower-data-batch1.json",
+        "flower-data-additions.json"
+      ],
+      "names": "满天星 / 满天星",
+      "decision": "merge",
+      "canonicalId": "gypsophila",
+      "reason": "同一 id，flower-data-batch1.json 条目 reusedFrom flower-data-additions.json#gypsophila（满天星 / 满天星），是同一记录的延续而非两个花材；canonical 仍为 `gypsophila`，无需改 id。合并时以 flower-data-batch1.json 条目为准（已包含 additions 原来源与补充）。学名 Gypsophila paniculata（GBIF ACCEPTED）。",
+      "sources": [
+        "flower-data-batch1.json#flowers.gypsophila.reusedFrom",
+        "flower-data-additions.json#flowers.gypsophila",
+        "https://api.gbif.org/v1/species/match?name=Gypsophila%20paniculata"
+      ]
+    },
+    {
+      "key": "D05",
+      "kind": "detected",
+      "ids": [
+        "statice",
+        "limonium_hybrid"
+      ],
+      "files": [
+        "flower-data-batch1.json",
+        "flower-data-batch1.json"
+      ],
+      "names": "勿忘我（补血草） / 情人草（小米花）",
+      "decision": "separate",
+      "canonicalId": null,
+      "reason": "同属（补血草属 Limonium）不同种：斗南「勿忘我」= 深波叶补血草 L. sinuatum（GBIF ACCEPTED）；「情人草」为杂交补血草（仓库记为 L. latifolium × L. bellidifolium 系，属推断）。care-data nameNotes 已写明「同属不同种」。另：「小米花」是否等于情人草仍待确认（仓库 note），但不影响本对结论。",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Limonium_sinuatum",
+        "https://api.gbif.org/v1/species/match?name=Limonium%20sinuatum",
+        "care-data.json#statice.nameNotes",
+        "care-data.json#limonium_hybrid.nameNotes"
+      ]
+    },
+    {
+      "key": "D06",
+      "kind": "detected",
+      "ids": [
+        "statice",
+        "statice"
+      ],
+      "files": [
+        "flower-data-batch1.json",
+        "flower-data-additions.json"
+      ],
+      "names": "勿忘我（补血草） / 勿忘我（补血草）",
+      "decision": "merge",
+      "canonicalId": "statice",
+      "reason": "同一 id，flower-data-batch1.json 条目 reusedFrom flower-data-additions.json#statice（勿忘我（补血草） / 勿忘我（补血草）），是同一记录的延续而非两个花材；canonical 仍为 `statice`，无需改 id。合并时以 flower-data-batch1.json 条目为准（已包含 additions 原来源与补充）。学名 Limonium sinuatum。",
+      "sources": [
+        "flower-data-batch1.json#flowers.statice.reusedFrom",
+        "flower-data-additions.json#flowers.statice",
+        "https://api.gbif.org/v1/species/match?name=Limonium%20sinuatum"
+      ]
+    },
+    {
+      "key": "D07",
+      "kind": "detected",
+      "ids": [
+        "chrysanthemum",
+        "chrysanthemum"
+      ],
+      "files": [
+        "flower-data-batch1.json",
+        "flower-data-additions.json"
+      ],
+      "names": "小菊 / 小菊",
+      "decision": "merge",
+      "canonicalId": "chrysanthemum",
+      "reason": "同一 id，flower-data-batch1.json 条目 reusedFrom flower-data-additions.json#chrysanthemum（小菊 / 小菊），是同一记录的延续而非两个花材；canonical 仍为 `chrysanthemum`，无需改 id。合并时以 flower-data-batch1.json 条目为准（已包含 additions 原来源与补充）。",
+      "sources": [
+        "flower-data-batch1.json#flowers.chrysanthemum.reusedFrom",
+        "flower-data-additions.json#flowers.chrysanthemum"
+      ]
+    },
+    {
+      "key": "D08",
+      "kind": "detected",
+      "ids": [
+        "eucalyptus_round",
+        "eucalyptus_silverdollar"
+      ],
+      "files": [
+        "flower-data-batch2.json",
+        "flower-data-batch2.json"
+      ],
+      "names": "尤加利（圆叶） / 尤加利（银元）",
+      "decision": "待确认",
+      "canonicalId": null,
+      "reason": "可能是同一商品，但无法证实：英文 silver dollar（tree）通常指 Eucalyptus cinerea（Wikipedia），而多德/云花园都没有「银元」商品名，「圆叶尤加利」的学名也未确认（care-data nameNotes：「与 eucalyptus_round 可能为同一商品」「学名未确认」）。在拿到斗南商品名↔学名的可靠对应前不合并，暂保持现状（两条 related 互链）。",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Eucalyptus_cinerea",
+        "https://api.gbif.org/v1/species/match?name=Eucalyptus%20cinerea",
+        "care-data.json#eucalyptus_silverdollar.nameNotes",
+        "care-data.json#eucalyptus_round.nameNotes",
+        "flower-data-batch2.json#flowers.eucalyptus_silverdollar.note"
+      ]
+    },
+    {
+      "key": "D09",
+      "kind": "detected",
+      "ids": [
+        "eucalyptus_round",
+        "eucalyptus_small"
+      ],
+      "files": [
+        "flower-data-batch2.json",
+        "flower-data-batch2.json"
+      ],
+      "names": "尤加利（圆叶） / 尤加利（小叶）",
+      "decision": "separate",
+      "canonicalId": null,
+      "reason": "多德报价表中「圆叶尤加利」与「小叶多枝/小叶单枝尤加利」是不同商品；叶形不同，小叶尤加利学名未确认（可能为 E. parvifolia 等，care-data nameNotes），且 care-data 刻意未给小叶借用 E. cinerea 瓶插值。仅共享「尤加利/Eucalyptus」属名，保持分开。",
+      "sources": [
+        "flower-data-batch2.json#flowers.eucalyptus_small.aliases",
+        "flower-data-batch2.json#flowers.eucalyptus_round.aliases",
+        "care-data.json#eucalyptus_small.nameNotes",
+        "flower-data-additions.json#flowers.eucalyptus.price.note"
+      ]
+    },
+    {
+      "key": "D10",
+      "kind": "detected",
+      "ids": [
+        "eucalyptus_round",
+        "eucalyptus"
+      ],
+      "files": [
+        "flower-data-batch2.json",
+        "flower-data-additions.json"
+      ],
+      "names": "尤加利（圆叶） / 尤加利",
+      "decision": "merge",
+      "canonicalId": "eucalyptus_round",
+      "reason": "batch2 `eucalyptus_round` 明确 reusedFrom additions#eucalyptus，batch2 notes 写明「尤加利拆为圆叶/银元/小叶三条」并以圆叶复用原条目；additions `eucalyptus` 的价格本身就是「圆叶尤加利」报价。故 additions 的泛称「尤加利」数据即圆叶尤加利，数据层以 `eucalyptus_round` 为 canonical。⚠ 若 3D/plants.js 仍使用模型 key `eucalyptus`，是否改名属代码决定，本建议只针对花材数据。",
+      "sources": [
+        "flower-data-batch2.json#flowers.eucalyptus_round.reusedFrom",
+        "flower-data-additions.json#flowers.eucalyptus.price",
+        "flower-data-batch2-notes.md"
+      ]
+    },
+    {
+      "key": "D11",
+      "kind": "detected",
+      "ids": [
+        "eucalyptus_silverdollar",
+        "eucalyptus_small"
+      ],
+      "files": [
+        "flower-data-batch2.json",
+        "flower-data-batch2.json"
+      ],
+      "names": "尤加利（银元） / 尤加利（小叶）",
+      "decision": "separate",
+      "canonicalId": null,
+      "reason": "「银元」英文俗名对应圆形幼叶的 E. cinerea（silver dollar tree），与「小叶」尤加利叶形不同、商品不同；两者学名都未确认，仅共享「尤加利」，保持分开。",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Eucalyptus_cinerea",
+        "care-data.json#eucalyptus_silverdollar.nameNotes",
+        "care-data.json#eucalyptus_small.nameNotes"
+      ]
+    },
+    {
+      "key": "D12",
+      "kind": "detected",
+      "ids": [
+        "eucalyptus_silverdollar",
+        "eucalyptus"
+      ],
+      "files": [
+        "flower-data-batch2.json",
+        "flower-data-additions.json"
+      ],
+      "names": "尤加利（银元） / 尤加利",
+      "decision": "待确认",
+      "canonicalId": null,
+      "reason": "additions `eucalyptus` 实为圆叶尤加利（见 D10），因此本对是否合并取决于 D08（银元 = 圆叶？），该对应无可靠来源，待确认。在 D08 定论前不合并。",
+      "sources": [
+        "flower-data-additions.json#flowers.eucalyptus.price.note",
+        "care-data.json#eucalyptus_silverdollar.nameNotes",
+        "https://en.wikipedia.org/wiki/Eucalyptus_cinerea"
+      ]
+    },
+    {
+      "key": "D13",
+      "kind": "detected",
+      "ids": [
+        "eucalyptus_small",
+        "eucalyptus"
+      ],
+      "files": [
+        "flower-data-batch2.json",
+        "flower-data-additions.json"
+      ],
+      "names": "尤加利（小叶） / 尤加利",
+      "decision": "separate",
+      "canonicalId": null,
+      "reason": "additions `eucalyptus` 的数据（价格）来自「圆叶尤加利」，不是小叶尤加利；`eucalyptus_small` 是 batch2 新增条目（status new，非 reusedFrom）。保持分开。",
+      "sources": [
+        "flower-data-additions.json#flowers.eucalyptus.price.note",
+        "flower-data-batch2.json#flowers.eucalyptus_small.status"
+      ]
+    },
+    {
+      "key": "D14",
+      "kind": "detected",
+      "ids": [
+        "fern",
+        "fern"
+      ],
+      "files": [
+        "flower-data-batch2.json",
+        "flower-data-additions.json"
+      ],
+      "names": "蕨叶（肾蕨、高山羊齿） / 蕨叶（高山羊齿）",
+      "decision": "merge",
+      "canonicalId": "fern",
+      "reason": "同一 id，flower-data-batch2.json 条目 reusedFrom flower-data-additions.json#fern（蕨叶（肾蕨、高山羊齿） / 蕨叶（高山羊齿）），是同一记录的延续而非两个花材；canonical 仍为 `fern`，无需改 id。合并时以 flower-data-batch2.json 条目为准（已包含 additions 原来源与补充）。⚠ 但该 id 本身混了两个属：高山羊齿 = 革叶蕨 Rumohra adiantiformis（Dryopteridaceae），肾蕨 = Nephrolepis（Nephrolepidaceae），GBIF 为不同科。已有数值均来自高山羊齿；是否把肾蕨拆成独立 id 待确认（不在本对范围内）。",
+      "sources": [
+        "flower-data-batch2.json#flowers.fern.reusedFrom",
+        "flower-data-additions.json#flowers.fern",
+        "https://en.wikipedia.org/wiki/Rumohra_adiantiformis",
+        "https://en.wikipedia.org/wiki/Nephrolepis_exaltata",
+        "https://api.gbif.org/v1/species/match?name=Rumohra%20adiantiformis",
+        "https://api.gbif.org/v1/species/match?name=Nephrolepis",
+        "care-data.json#fern.nameNotes"
+      ]
+    },
+    {
+      "key": "D15",
+      "kind": "detected",
+      "ids": [
+        "craspedia",
+        "craspedia_dried"
+      ],
+      "files": [
+        "flower-data-batch2.json",
+        "flower-data-batch3.json"
+      ],
+      "names": "黄金球 / 黄金球（干）",
+      "decision": "separate",
+      "canonicalId": null,
+      "reason": "同一植物（黄金球 Craspedia globosa；GBIF 显示该名现为 Pycnosorus globosus 的异名），但一个是鲜切材料、一个是干花/干制品：瓶插天数、处理方式、价格完全不同；仓库惯例为干品单列 id（dried_* / *_dried）。保持分开，保留 care-data 的 related 互链即可。",
+      "sources": [
+        "flower-data-batch3.json#flowers.craspedia_dried.note",
+        "https://api.gbif.org/v1/species/match?name=Craspedia%20globosa",
+        "https://api.gbif.org/v1/species/match?name=Pycnosorus%20globosus"
+      ]
+    },
+    {
+      "key": "D16",
+      "kind": "detected",
+      "ids": [
+        "lotusleaf",
+        "dried_lotusleaf"
+      ],
+      "files": [
+        "flower-data-batch2.json",
+        "flower-data-batch3.json"
+      ],
+      "names": "荷叶 / 干荷叶",
+      "decision": "separate",
+      "canonicalId": null,
+      "reason": "同一植物（莲 Nelumbo nucifera 的叶），但一个是鲜切材料、一个是干花/干制品：瓶插天数、处理方式、价格完全不同；仓库惯例为干品单列 id（dried_* / *_dried）。保持分开，保留 care-data 的 related 互链即可。",
+      "sources": [
+        "flower-data-batch3.json#flowers.dried_lotusleaf",
+        "https://en.wikipedia.org/wiki/Nelumbo_nucifera",
+        "https://api.gbif.org/v1/species/match?name=Nelumbo%20nucifera"
+      ]
+    },
+    {
+      "key": "D17",
+      "kind": "detected",
+      "ids": [
+        "lotusleaf",
+        "lotusleaf"
+      ],
+      "files": [
+        "flower-data-batch2.json",
+        "flower-data-additions.json"
+      ],
+      "names": "荷叶 / 荷叶",
+      "decision": "merge",
+      "canonicalId": "lotusleaf",
+      "reason": "同一 id，flower-data-batch2.json 条目 reusedFrom flower-data-additions.json#lotusleaf（荷叶 / 荷叶），是同一记录的延续而非两个花材；canonical 仍为 `lotusleaf`，无需改 id。合并时以 flower-data-batch2.json 条目为准（已包含 additions 原来源与补充）。",
+      "sources": [
+        "flower-data-batch2.json#flowers.lotusleaf.reusedFrom",
+        "flower-data-additions.json#flowers.lotusleaf"
+      ]
+    },
+    {
+      "key": "D18",
+      "kind": "detected",
+      "ids": [
+        "palmleaf",
+        "palmleaf"
+      ],
+      "files": [
+        "flower-data-batch2.json",
+        "flower-data-additions.json"
+      ],
+      "names": "蒲葵扇叶 / 蒲葵扇叶",
+      "decision": "merge",
+      "canonicalId": "palmleaf",
+      "reason": "同一 id，flower-data-batch2.json 条目 reusedFrom flower-data-additions.json#palmleaf（蒲葵扇叶 / 蒲葵扇叶），是同一记录的延续而非两个花材；canonical 仍为 `palmleaf`，无需改 id。合并时以 flower-data-batch2.json 条目为准（已包含 additions 原来源与补充）。",
+      "sources": [
+        "flower-data-batch2.json#flowers.palmleaf.reusedFrom",
+        "flower-data-additions.json#flowers.palmleaf"
+      ]
+    },
+    {
+      "key": "D19",
+      "kind": "detected",
+      "ids": [
+        "aspidistra",
+        "aspidistra"
+      ],
+      "files": [
+        "flower-data-batch2.json",
+        "flower-data-additions.json"
+      ],
+      "names": "一叶兰 / 叶兰",
+      "decision": "merge",
+      "canonicalId": "aspidistra",
+      "reason": "同一 id，flower-data-batch2.json 条目 reusedFrom flower-data-additions.json#aspidistra（一叶兰 / 叶兰），是同一记录的延续而非两个花材；canonical 仍为 `aspidistra`，无需改 id。合并时以 flower-data-batch2.json 条目为准（已包含 additions 原来源与补充）。「一叶兰」「叶兰」均指 Aspidistra elatior（batch2 aliases 同时列出「叶兰」与学名；GBIF ACCEPTED），名称差异只是俗名写法。",
+      "sources": [
+        "flower-data-batch2.json#flowers.aspidistra.reusedFrom",
+        "flower-data-additions.json#flowers.aspidistra",
+        "https://en.wikipedia.org/wiki/Aspidistra_elatior",
+        "https://api.gbif.org/v1/species/match?name=Aspidistra%20elatior"
+      ]
+    },
+    {
+      "key": "D20",
+      "kind": "detected",
+      "ids": [
+        "curlywillow",
+        "curlywillow"
+      ],
+      "files": [
+        "flower-data-batch2.json",
+        "flower-data-additions.json"
+      ],
+      "names": "曲柳 / 曲柳（龙柳）",
+      "decision": "merge",
+      "canonicalId": "curlywillow",
+      "reason": "同一 id，flower-data-batch2.json 条目 reusedFrom flower-data-additions.json#curlywillow（曲柳 / 曲柳（龙柳）），是同一记录的延续而非两个花材；canonical 仍为 `curlywillow`，无需改 id。合并时以 flower-data-batch2.json 条目为准（已包含 additions 原来源与补充）。batch2 已把「龙柳」列为 alias。",
+      "sources": [
+        "flower-data-batch2.json#flowers.curlywillow.reusedFrom",
+        "flower-data-additions.json#flowers.curlywillow"
+      ]
+    },
+    {
+      "key": "D21",
+      "kind": "detected",
+      "ids": [
+        "pussywillow",
+        "catwillow"
+      ],
+      "files": [
+        "flower-data-batch2.json",
+        "flower-data-batch2.json"
+      ],
+      "names": "银柳 / 猫柳",
+      "decision": "待确认",
+      "canonicalId": null,
+      "reason": "可能同种但商品未证实：中文维基「细柱柳」(Salix gracilistyla) 页面同时出现「銀柳」「貓柳」名，日文维基ネコヤナギ（猫柳）亦为 S. gracilistyla，台湾农业部资料称銀柳「又稱貓柳」（care-data nameNotes）。但国标「银芽柳」为 Salix × leucopithecia（GBIF 作为独立 ACCEPTED 名称），斗南「银柳」常为染色干枝，多德/云花园无「猫柳」商品。斗南「银柳」对应哪个种无可靠来源，不能断定两者是同一商品 → 待确认，暂保持分开。",
+      "sources": [
+        "https://zh.wikipedia.org/wiki/%E7%BB%86%E6%9F%B1%E6%9F%B3",
+        "https://ja.wikipedia.org/wiki/%E3%83%8D%E3%82%B3%E3%83%A4%E3%83%8A%E3%82%AE",
+        "https://en.wikipedia.org/wiki/Salix_gracilistyla",
+        "https://api.gbif.org/v1/species/match?name=Salix%20gracilistyla",
+        "https://api.gbif.org/v1/species/match?name=Salix%20leucopithecia",
+        "https://kmweb.moa.gov.tw/redirect_files.php?id=231432&theme=knowledgebase",
+        "care-data.json#pussywillow.nameNotes",
+        "care-data.json#catwillow.nameNotes"
+      ]
+    },
+    {
+      "key": "D22",
+      "kind": "detected",
+      "ids": [
+        "bamboo",
+        "bamboo"
+      ],
+      "files": [
+        "flower-data-batch2.json",
+        "flower-data-additions.json"
+      ],
+      "names": "竹枝 / 竹枝",
+      "decision": "merge",
+      "canonicalId": "bamboo",
+      "reason": "同一 id，flower-data-batch2.json 条目 reusedFrom flower-data-additions.json#bamboo（竹枝 / 竹枝），是同一记录的延续而非两个花材；canonical 仍为 `bamboo`，无需改 id。合并时以 flower-data-batch2.json 条目为准（已包含 additions 原来源与补充）。",
+      "sources": [
+        "flower-data-batch2.json#flowers.bamboo.reusedFrom",
+        "flower-data-additions.json#flowers.bamboo"
+      ]
+    },
+    {
+      "key": "D23",
+      "kind": "detected",
+      "ids": [
+        "rattan",
+        "rattan"
+      ],
+      "files": [
+        "flower-data-batch2.json",
+        "flower-data-additions.json"
+      ],
+      "names": "藤条 / 藤条",
+      "decision": "merge",
+      "canonicalId": "rattan",
+      "reason": "同一 id，flower-data-batch2.json 条目 reusedFrom flower-data-additions.json#rattan（藤条 / 藤条），是同一记录的延续而非两个花材；canonical 仍为 `rattan`，无需改 id。合并时以 flower-data-batch2.json 条目为准（已包含 additions 原来源与补充）。",
+      "sources": [
+        "flower-data-batch2.json#flowers.rattan.reusedFrom",
+        "flower-data-additions.json#flowers.rattan"
+      ]
+    },
+    {
+      "key": "D24",
+      "kind": "detected",
+      "ids": [
+        "nandina",
+        "nandina_fruit"
+      ],
+      "files": [
+        "flower-data-batch2.json",
+        "flower-data-batch3.json"
+      ],
+      "names": "南天竹 / 南天竹果",
+      "decision": "separate",
+      "canonicalId": null,
+      "reason": "同一种（南天竹 Nandina domestica，GBIF ACCEPTED），但枝叶材（枝材）与果枝（果材）是不同花材类别、不同商品形态；nandina_fruit 虽 reusedFrom nandina 的部分数据，category 不同。保持分开，保留 related 互链。",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Nandina_domestica",
+        "https://api.gbif.org/v1/species/match?name=Nandina%20domestica",
+        "flower-data-batch3.json#flowers.nandina_fruit",
+        "flower-data-batch2.json#flowers.nandina"
+      ]
+    },
+    {
+      "key": "D25",
+      "kind": "detected",
+      "ids": [
+        "lotuspod",
+        "lotus"
+      ],
+      "files": [
+        "flower-data-batch3.json",
+        "flower-data-additions.json"
+      ],
+      "names": "莲蓬 / 干莲蓬",
+      "decision": "separate",
+      "canonicalId": null,
+      "reason": "同一植物（莲 Nelumbo nucifera 的莲蓬），但一个是鲜切材料、一个是干花/干制品：瓶插天数、处理方式、价格完全不同；仓库惯例为干品单列 id（dried_* / *_dried）。保持分开，保留 care-data 的 related 互链即可。与 Known K1 为同一对，结论一致：batch3 lotuspod =「莲蓬」（reusedFrom additions「莲蓬（鲜）」，有夏季季节数据），additions lotus =「干莲蓬」。",
+      "sources": [
+        "flower-data-additions.json#flowers.lotus.season.note",
+        "flower-data-additions.json#flowers.lotuspod",
+        "materials/README.md",
+        "https://en.wikipedia.org/wiki/Nelumbo_nucifera"
+      ]
+    },
+    {
+      "key": "D26",
+      "kind": "detected",
+      "ids": [
+        "lotuspod",
+        "lotuspod"
+      ],
+      "files": [
+        "flower-data-batch3.json",
+        "flower-data-additions.json"
+      ],
+      "names": "莲蓬 / 莲蓬（鲜）",
+      "decision": "merge",
+      "canonicalId": "lotuspod",
+      "reason": "同一 id，flower-data-batch3.json 条目 reusedFrom flower-data-additions.json#lotuspod（莲蓬 / 莲蓬（鲜）），是同一记录的延续而非两个花材；canonical 仍为 `lotuspod`，无需改 id。合并时以 flower-data-batch3.json 条目为准（已包含 additions 原来源与补充）。⚠ materials 3D key `lotuspod` 描述为干莲蓬模型，与数据 id 含义（鲜）不一致，需 Coding 留意（见 K1）。",
+      "sources": [
+        "flower-data-batch3.json#flowers.lotuspod.reusedFrom",
+        "flower-data-additions.json#flowers.lotuspod"
+      ]
+    },
+    {
+      "key": "D27",
+      "kind": "detected",
+      "ids": [
+        "dried_hydrangea",
+        "hydrangea"
+      ],
+      "files": [
+        "flower-data-batch3.json",
+        "flower-data-additions.json"
+      ],
+      "names": "干绣球 / 绣球",
+      "decision": "separate",
+      "canonicalId": null,
+      "reason": "同一植物（绣球 Hydrangea，鲜品具体种未在数据中标注），但一个是鲜切材料、一个是干花/干制品：瓶插天数、处理方式、价格完全不同；仓库惯例为干品单列 id（dried_* / *_dried）。保持分开，保留 care-data 的 related 互链即可。",
+      "sources": [
+        "flower-data-batch3.json#flowers.dried_hydrangea.note",
+        "flower-data-additions.json#flowers.hydrangea",
+        "https://en.wikipedia.org/wiki/Hydrangea_macrophylla"
+      ]
+    },
+    {
+      "key": "D28",
+      "kind": "detected",
+      "ids": [
+        "dried_rose",
+        "rose"
+      ],
+      "files": [
+        "flower-data-batch3.json",
+        "flower-data-additions.json"
+      ],
+      "names": "干玫瑰 / 斗南玫瑰",
+      "decision": "separate",
+      "canonicalId": null,
+      "reason": "同一植物（月季/玫瑰 Rosa（具体品种不定）），但一个是鲜切材料、一个是干花/干制品：瓶插天数、处理方式、价格完全不同；仓库惯例为干品单列 id（dried_* / *_dried）。保持分开，保留 care-data 的 related 互链即可。",
+      "sources": [
+        "flower-data-batch3.json#flowers.dried_rose",
+        "flower-data-additions.json#flowers.rose",
+        "https://en.wikipedia.org/wiki/Rose",
+        "https://api.gbif.org/v1/species/match?name=Rosa"
+      ]
+    },
+    {
+      "key": "D29",
+      "kind": "detected",
+      "ids": [
+        "dried_rose",
+        "sprayrose"
+      ],
+      "files": [
+        "flower-data-batch3.json",
+        "flower-data-additions.json"
+      ],
+      "names": "干玫瑰 / 多头玫瑰",
+      "decision": "separate",
+      "canonicalId": null,
+      "reason": "弱关联：只共享「玫瑰」。多头玫瑰（spray rose）是鲜切的多头品种群，干玫瑰是干制品，形态（单头/多头）也未必一致。不同商品，保持分开。",
+      "sources": [
+        "flower-data-additions.json#flowers.sprayrose",
+        "flower-data-batch3.json#flowers.dried_rose",
+        "https://en.wikipedia.org/wiki/Rose"
+      ]
+    },
+    {
+      "key": "D30",
+      "kind": "detected",
+      "ids": [
+        "dried_lotusleaf",
+        "lotusleaf"
+      ],
+      "files": [
+        "flower-data-batch3.json",
+        "flower-data-additions.json"
+      ],
+      "names": "干荷叶 / 荷叶",
+      "decision": "separate",
+      "canonicalId": null,
+      "reason": "同一植物（莲 Nelumbo nucifera 的叶），但一个是鲜切材料、一个是干花/干制品：瓶插天数、处理方式、价格完全不同；仓库惯例为干品单列 id（dried_* / *_dried）。保持分开，保留 care-data 的 related 互链即可。与 D16 同理（D16 为 batch2 lotusleaf，本条为 additions lotusleaf，二者本身见 D17 为同一记录）。",
+      "sources": [
+        "flower-data-batch3.json#flowers.dried_lotusleaf.note",
+        "flower-data-additions.json#flowers.lotusleaf",
+        "https://en.wikipedia.org/wiki/Nelumbo_nucifera"
+      ]
+    }
+  ]
+}

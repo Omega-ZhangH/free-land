@@ -6,7 +6,7 @@ app 里还没有对应花材模型的条目保留在数据里，但标 inApp:fal
 import json, re, sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
-ADD = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT.parent / 'ikebana-codex' / 'flower-data-additions.json'
+ADD = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__import__('os').environ.get('IKB_CODEX_DIR', ROOT / 'data' / 'sources' / 'ikebana-codex')) / 'flower-data-additions.json'
 DATA = ROOT / 'public' / 'flower-data.json'
 P = '待确认'
 FIELDS = ['season', 'price', 'vaseLife', 'care']

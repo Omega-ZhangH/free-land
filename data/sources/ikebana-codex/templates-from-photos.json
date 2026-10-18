@@ -1,0 +1,1824 @@
+{
+  "meta": {
+    "version": 1,
+    "generated": "2026-10-10",
+    "estimate": true,
+    "disclaimer": "所有数值均为从单张照片目测/像素量取的估计值（estimate），深度方向（前/后）只能由遮挡推断；用于练习参考，不是测量结果。",
+    "visionModel": "gpt-6.1-sol via Codex CLI 0.159.0（-s read-only），并由人工逐图复核修正",
+    "conventions": {
+      "origin": "器皿入口中心（app 中 O=(0, vessel.height, 0)；水盘为剑山针顶）",
+      "axes": "Y 向上；观者在 +Z；+X 为观者右手",
+      "tilt": "枝条弦（入口→枝梢直线）与竖直方向夹角，度；app 限 0–85。tiltActual 给出照片中真实值（>85 表示低于水平下垂）",
+      "rot": "俯视方位角，度：0 朝观者、90 右、180 后、270 左（与 templates.js dirOf 一致：dir=[sin t·sin r, cos t, sin t·cos r]）",
+      "len": "与 templates.js 相同：弦长 / S，S = 器皿 size = 高 + 宽（app 运行时用所选器皿的 v.size 乘回 cm）",
+      "lenH": "弦长 / 器皿高 H（照片估计器皿），lenH = len × S_cm / H_cm",
+      "lenCm": "按照片估计器皿尺寸换算的厘米弦长（实际剪裁长度还需加入水/剑山部分与弯曲余量）",
+      "silhouette": "与 templates.js 相同：正面投影 [x, y]，单位 S，原点为入口中心，可直接被 overlays.js 用 x*S, O.y+y*S 绘制",
+      "silhouetteH": "同一轮廓以器皿高 H 归一化",
+      "tips3D": "主/副/客 + extras 的 3D 端点 = dirOf(tilt,rot)×len（单位 S），可作半透明目标点"
+    },
+    "compat": "stems / silhouette / name / short / desc 字段与 templates.js 的 TEMPLATES 条目完全同构，可直接合并；其余字段为扩展，现有代码会忽略。scoring 为建议（现有 stemScore 使用全局 ANG_TOL=40, LEN_TOL=0.5, W_ANG=0.6, W_LEN=0.4、三角色等权）。"
+  },
+  "templates": {
+    "photo_crescent_goblet": {
+      "name": "照片 · 高脚杯不对称新月形",
+      "short": "新月(杯)",
+      "desc": "尤加利主枝向左上方斜出约 45°，右侧石斛兰平伸并以尤加利下垂收尾，中段玫瑰团块向前，形成开口朝右上的不对称新月。",
+      "stems": [
+        {
+          "tilt": 43,
+          "rot": 265,
+          "len": 1.83
+        },
+        {
+          "tilt": 85,
+          "rot": 95,
+          "len": 0.8
+        },
+        {
+          "tilt": 28,
+          "rot": 10,
+          "len": 0.48
+        }
+      ],
+      "silhouette": [
+        [
+          -1.22,
+          1.36
+        ],
+        [
+          -1.14,
+          1.25
+        ],
+        [
+          -0.97,
+          0.86
+        ],
+        [
+          -0.78,
+          0.76
+        ],
+        [
+          -0.5,
+          0.71
+        ],
+        [
+          -0.28,
+          0.74
+        ],
+        [
+          -0.03,
+          0.74
+        ],
+        [
+          0.24,
+          0.7
+        ],
+        [
+          0.4,
+          0.6
+        ],
+        [
+          0.5,
+          0.44
+        ],
+        [
+          0.6,
+          0.25
+        ],
+        [
+          0.67,
+          0.13
+        ],
+        [
+          0.8,
+          0.01
+        ],
+        [
+          0.75,
+          -0.19
+        ],
+        [
+          0.61,
+          -0.28
+        ],
+        [
+          0.44,
+          -0.35
+        ],
+        [
+          0.33,
+          -0.47
+        ],
+        [
+          0.25,
+          -0.35
+        ],
+        [
+          0.22,
+          -0.06
+        ],
+        [
+          0.14,
+          0.06
+        ],
+        [
+          -0.17,
+          0.06
+        ],
+        [
+          -0.44,
+          0.01
+        ],
+        [
+          -0.6,
+          -0.03
+        ],
+        [
+          -0.71,
+          0.17
+        ],
+        [
+          -0.89,
+          0.36
+        ],
+        [
+          -1.02,
+          0.47
+        ],
+        [
+          -1.18,
+          0.58
+        ],
+        [
+          -1.28,
+          1.11
+        ]
+      ],
+      "estimate": true,
+      "source": {
+        "photo": "/workspace/ikebana-refs/1-crescent-goblet.jpg (EXIF 旋转 90°，已按 EXIF 摆正后量取)",
+        "pixelBasis": "量取图像缩放到 768×1024；入口原点 (480, 780) px，器皿高 248 px，S = 360 px"
+      },
+      "vessel": {
+        "appVessel": "glass",
+        "proposedType": "goblet",
+        "proposedName": "高脚玻璃杯",
+        "H_cm": 20,
+        "mouthD_cm": 8.5,
+        "maxD_cm": 9,
+        "bowlH_cm": 10,
+        "stemH_cm": 8,
+        "footD_cm": 8,
+        "range": "H 17–24 cm；口径 7–11 cm",
+        "basis": "以玫瑰花头直径≈6.5–7 cm 为标尺（照片中约 85–95 px/朵 → ≈12.5 px/cm），杯总高约 248 px；同时与常见 18–22 cm 红酒/水杯高脚杯尺寸吻合。Codex 估 H28/Ø12（它把花头像素宽估小了约 25%，已校正）。",
+        "S_cm": 29,
+        "S_rule": "S = H + 最大宽度",
+        "estimate": true
+      },
+      "stemsDetail": [
+        {
+          "role": "主枝",
+          "material": "尤加利（圆叶桉）",
+          "appPlant": "eucalyptus",
+          "tilt": 43,
+          "rot": 265,
+          "len": 1.83,
+          "lenH": 2.65,
+          "lenCm": 53,
+          "tip3D": [
+            -1.24,
+            1.34,
+            -0.11
+          ],
+          "photoTip2D": [
+            -1.22,
+            1.35
+          ],
+          "projErrS": 0.03,
+          "confidence": "中",
+          "range": "tilt 38–50；rot 250–290；len 1.6–2.0 S",
+          "note": "左上方长臂，决定作品高度与宽度；弦长从杯口中心量到枝梢。比现有模板主枝(1.25–1.5S)更长，保留原作夸张的长臂。",
+          "estimate": true
+        },
+        {
+          "role": "副枝",
+          "material": "石斛兰（Dendrobium）",
+          "appPlant": "orchid",
+          "tilt": 85,
+          "rot": 95,
+          "len": 0.8,
+          "lenH": 1.16,
+          "lenCm": 23,
+          "tiltActual": 92,
+          "tip3D": [
+            0.8,
+            -0.03,
+            -0.07
+          ],
+          "photoTip2D": [
+            0.79,
+            -0.01
+          ],
+          "projErrS": 0.02,
+          "confidence": "中",
+          "range": "tilt 85(实际 88–100)；rot 70–115；len 0.7–0.9 S",
+          "note": "右侧水平略下垂的花枝，构成新月下角。实际略低于水平，app 夹到 85°。",
+          "estimate": true
+        },
+        {
+          "role": "客枝",
+          "material": "玫瑰（焦点团块正中，奶油/粉色）",
+          "appPlant": "rose",
+          "tilt": 28,
+          "rot": 10,
+          "len": 0.48,
+          "lenH": 0.7,
+          "lenCm": 14,
+          "tip3D": [
+            0.04,
+            0.42,
+            0.22
+          ],
+          "photoTip2D": [
+            0.06,
+            0.36
+          ],
+          "projErrS": 0.07,
+          "confidence": "低",
+          "range": "tilt 15–45；rot 330–40；len 0.35–0.6 S",
+          "note": "居中稍前的焦点玫瑰，与现有 crescent 模板客枝 (25°,10°,0.4) 一致；深度靠遮挡关系推断。",
+          "estimate": true
+        }
+      ],
+      "extras": [
+        {
+          "role": "辅助/下垂",
+          "material": "尤加利（下垂收尾）",
+          "appPlant": "eucalyptus",
+          "tilt": 85,
+          "rot": 100,
+          "len": 0.6,
+          "lenH": 0.87,
+          "lenCm": 17,
+          "tiltActual": 140,
+          "tip3D": [
+            0.38,
+            -0.46,
+            -0.07
+          ],
+          "photoTip2D": [
+            0.31,
+            -0.46
+          ],
+          "projErrS": 0.07,
+          "note": "新月下角真正的末端在杯口下方，弦与竖直夹角≈140°；app 限 85°，需要弯枝(bend)或下垂模型才能复现。Codex 给 128°，按像素复核应为 ≈140°。",
+          "weight": 0.5,
+          "estimate": true
+        },
+        {
+          "role": "辅助/填充",
+          "material": "石斛兰（左下）",
+          "appPlant": "orchid",
+          "tilt": 85,
+          "rot": 290,
+          "len": 0.62,
+          "lenH": 0.9,
+          "lenCm": 18,
+          "tip3D": [
+            -0.58,
+            0.05,
+            0.21
+          ],
+          "photoTip2D": [
+            -0.61,
+            0.03
+          ],
+          "projErrS": 0.04,
+          "note": "左下方低伸的小花枝，收住左侧底线。",
+          "weight": 0.5,
+          "estimate": true
+        },
+        {
+          "role": "辅助/填充",
+          "material": "玫瑰（左侧过渡）",
+          "appPlant": "rose",
+          "tilt": 50,
+          "rot": 280,
+          "len": 1.0,
+          "lenH": 1.45,
+          "lenCm": 29,
+          "tip3D": [
+            -0.75,
+            0.64,
+            0.13
+          ],
+          "photoTip2D": [
+            -0.75,
+            0.67
+          ],
+          "projErrS": 0.03,
+          "note": "主枝与玫瑰团之间的过渡花，让新月左臂连续（Codex 把它当副枝）。",
+          "weight": 0.5,
+          "estimate": true
+        },
+        {
+          "role": "辅助/填充",
+          "material": "玫瑰（右侧外缘）",
+          "appPlant": "rose",
+          "tilt": 62,
+          "rot": 70,
+          "len": 0.6,
+          "lenH": 0.87,
+          "lenCm": 17,
+          "tip3D": [
+            0.5,
+            0.28,
+            0.18
+          ],
+          "photoTip2D": [
+            0.5,
+            0.28
+          ],
+          "projErrS": 0.0,
+          "note": "团块右缘。",
+          "weight": 0.5,
+          "estimate": true
+        }
+      ],
+      "silhouetteH": [
+        [
+          -1.77,
+          1.97
+        ],
+        [
+          -1.65,
+          1.81
+        ],
+        [
+          -1.41,
+          1.25
+        ],
+        [
+          -1.13,
+          1.1
+        ],
+        [
+          -0.72,
+          1.03
+        ],
+        [
+          -0.41,
+          1.07
+        ],
+        [
+          -0.04,
+          1.07
+        ],
+        [
+          0.35,
+          1.01
+        ],
+        [
+          0.58,
+          0.87
+        ],
+        [
+          0.72,
+          0.64
+        ],
+        [
+          0.87,
+          0.36
+        ],
+        [
+          0.97,
+          0.19
+        ],
+        [
+          1.16,
+          0.01
+        ],
+        [
+          1.09,
+          -0.28
+        ],
+        [
+          0.88,
+          -0.41
+        ],
+        [
+          0.64,
+          -0.51
+        ],
+        [
+          0.48,
+          -0.68
+        ],
+        [
+          0.36,
+          -0.51
+        ],
+        [
+          0.32,
+          -0.09
+        ],
+        [
+          0.2,
+          0.09
+        ],
+        [
+          -0.25,
+          0.09
+        ],
+        [
+          -0.64,
+          0.01
+        ],
+        [
+          -0.87,
+          -0.04
+        ],
+        [
+          -1.03,
+          0.25
+        ],
+        [
+          -1.29,
+          0.52
+        ],
+        [
+          -1.48,
+          0.68
+        ],
+        [
+          -1.71,
+          0.84
+        ],
+        [
+          -1.86,
+          1.61
+        ]
+      ],
+      "bounds": {
+        "xMin": -1.28,
+        "xMax": 0.8,
+        "yMin": -0.47,
+        "yMax": 1.36,
+        "unit": "S"
+      },
+      "scoring": {
+        "angTol": 30,
+        "lenTol": 0.35,
+        "wAng": 0.6,
+        "wLen": 0.4,
+        "roleWeights": [
+          0.45,
+          0.35,
+          0.2
+        ],
+        "extrasWeight": 0.15,
+        "silhouetteWeight": 0.25,
+        "silhouetteTolS": 0.12,
+        "checks": [
+          {
+            "id": "asym_arms",
+            "desc": "左臂水平伸展 / 右臂水平伸展 ≈ 1.55（左 1.22 S，右 0.80 S）",
+            "target": 1.55,
+            "tol": 0.3
+          },
+          {
+            "id": "open_crescent",
+            "desc": "新月内侧（右上方，杯口上方 0.3–0.9 S、x 0.3–0.9 S 区域）保持留白，不要填成圆团",
+            "maxFill": 0.25
+          },
+          {
+            "id": "lower_horn",
+            "desc": "右下角末端低于杯口 0.3–0.5 S（下垂尤加利）",
+            "target": -0.46,
+            "tol": 0.15
+          },
+          {
+            "id": "mass_center",
+            "desc": "玫瑰团质心位于 x∈[-0.2,0.35] S、y∈[0.25,0.6] S"
+          }
+        ],
+        "note": "angTol/lenTol 对应 templates.js 的 ANG_TOL/LEN_TOL（线性扣到 0）；roleWeights 为主/副/客权重（现有代码等权 1/3）；extrasWeight 为辅助枝合计占比；silhouetteWeight 为轮廓贴合（端点落在轮廓 ±silhouetteTolS 内的比例）占比；checks 为风格项。所有数值为建议估计。"
+      },
+      "uncertainties": [
+        "杯口被苔藓/叶材遮挡，原点 ±10 px（±0.03 S）",
+        "所有 rot 的前后分量（深度）只能从遮挡推断，±25–40°",
+        "比例尺依赖玫瑰花头尺寸假设，cm 绝对值 ±20%；比例值（len/S）不受影响",
+        "弯枝的弦长 < 实际剪裁长度，实际需多留 10–20%"
+      ]
+    },
+    "photo_round_dome": {
+      "name": "照片 · 圆头花束形",
+      "short": "圆头",
+      "desc": "玫瑰与细叶配材从瓶口放射，组成直径约为瓶高 4 倍的半球/圆头，上沿圆润、下沿盖住瓶口，前方一朵大花为焦点。",
+      "stems": [
+        {
+          "tilt": 2,
+          "rot": 270,
+          "len": 1.6
+        },
+        {
+          "tilt": 58,
+          "rot": 270,
+          "len": 0.95
+        },
+        {
+          "tilt": 45,
+          "rot": 350,
+          "len": 0.98
+        }
+      ],
+      "silhouette": [
+        [
+          -0.13,
+          1.95
+        ],
+        [
+          0.21,
+          1.91
+        ],
+        [
+          0.6,
+          1.69
+        ],
+        [
+          0.91,
+          1.46
+        ],
+        [
+          1.1,
+          1.16
+        ],
+        [
+          1.03,
+          0.77
+        ],
+        [
+          1.0,
+          0.39
+        ],
+        [
+          0.75,
+          0.18
+        ],
+        [
+          0.4,
+          -0.08
+        ],
+        [
+          0.13,
+          -0.16
+        ],
+        [
+          -0.25,
+          -0.12
+        ],
+        [
+          -0.56,
+          -0.01
+        ],
+        [
+          -0.83,
+          0.15
+        ],
+        [
+          -1.06,
+          0.38
+        ],
+        [
+          -1.21,
+          0.62
+        ],
+        [
+          -1.17,
+          0.92
+        ],
+        [
+          -0.98,
+          1.23
+        ],
+        [
+          -0.83,
+          1.5
+        ],
+        [
+          -0.56,
+          1.73
+        ],
+        [
+          -0.36,
+          1.88
+        ]
+      ],
+      "estimate": true,
+      "source": {
+        "photo": "/workspace/ikebana-refs/2-round-dome.jpg (EXIF 旋转 90°，已摆正)",
+        "pixelBasis": "量取图像缩放到 768×1024；入口原点 (365, 720) px，器皿高 150 px，S = 260 px"
+      },
+      "vessel": {
+        "appVessel": "ceramic",
+        "proposedType": "small_vase",
+        "proposedName": "小号青瓷花瓶（另有木座）",
+        "H_cm": 13,
+        "mouthD_cm": 7,
+        "maxD_cm": 9.5,
+        "footD_cm": 8,
+        "range": "H 11–17 cm；最大径 8–12 cm（不含木座）",
+        "basis": "瓶口被花遮住：取瓶身可见上沿再往上约 10 px 为瓶口。以大花园玫瑰直径≈10–12 cm、普通玫瑰≈7 cm 为标尺（≈11.5 px/cm），瓶可见高约 150 px。拍摄明显俯视，竖向有压缩。Codex 估 H15/Ø10，接近。",
+        "S_cm": 22.5,
+        "S_rule": "S = H + 最大宽度",
+        "estimate": true
+      },
+      "stemsDetail": [
+        {
+          "role": "主枝",
+          "material": "粉色花园玫瑰（顶部中心）",
+          "appPlant": "rose",
+          "tilt": 2,
+          "rot": 270,
+          "len": 1.6,
+          "lenH": 2.77,
+          "lenCm": 36,
+          "tip3D": [
+            -0.06,
+            1.6,
+            -0.0
+          ],
+          "photoTip2D": [
+            -0.05,
+            1.61
+          ],
+          "projErrS": 0.01,
+          "confidence": "中",
+          "range": "tilt 0–12；rot 不敏感（近直立）；len 1.4–1.8 S",
+          "note": "顶点花定高；细叶配材再高出约 0.3 S（算在轮廓里）。",
+          "estimate": true
+        },
+        {
+          "role": "副枝",
+          "material": "粉色玫瑰（左缘）",
+          "appPlant": "rose",
+          "tilt": 58,
+          "rot": 270,
+          "len": 0.95,
+          "lenH": 1.64,
+          "lenCm": 21,
+          "tip3D": [
+            -0.81,
+            0.5,
+            -0.0
+          ],
+          "photoTip2D": [
+            -0.83,
+            0.52
+          ],
+          "projErrS": 0.03,
+          "confidence": "中",
+          "range": "tilt 50–70；rot 250–290；len 0.8–1.1 S",
+          "note": "左侧水平半径。",
+          "estimate": true
+        },
+        {
+          "role": "客枝",
+          "material": "大朵浅粉花园玫瑰（前方焦点）",
+          "appPlant": "rose",
+          "tilt": 45,
+          "rot": 350,
+          "len": 0.98,
+          "lenH": 1.7,
+          "lenCm": 22,
+          "tip3D": [
+            -0.12,
+            0.69,
+            0.68
+          ],
+          "photoTip2D": [
+            -0.13,
+            0.71
+          ],
+          "projErrS": 0.02,
+          "confidence": "低",
+          "range": "tilt 35–60；rot 330–20；len 0.8–1.15 S",
+          "note": "正面焦点花朝向观者；投影只看到 0.69 S，前伸深度按圆头半径推定。",
+          "estimate": true
+        }
+      ],
+      "extras": [
+        {
+          "role": "辅助/对称",
+          "material": "粉色玫瑰（右缘）",
+          "appPlant": "rose",
+          "tilt": 49,
+          "rot": 90,
+          "len": 1.16,
+          "lenH": 2.01,
+          "lenCm": 26,
+          "tip3D": [
+            0.88,
+            0.76,
+            0.0
+          ],
+          "photoTip2D": [
+            0.87,
+            0.77
+          ],
+          "projErrS": 0.01,
+          "note": "右侧半径，应与副枝基本对称（差 ≤15%）。",
+          "weight": 1.0,
+          "estimate": true
+        },
+        {
+          "role": "辅助/对称",
+          "material": "玫瑰（背面，照片不可见，按对称假设）",
+          "appPlant": "rose",
+          "tilt": 50,
+          "rot": 180,
+          "len": 1.0,
+          "lenH": 1.73,
+          "lenCm": 22,
+          "tip3D": [
+            0.0,
+            0.64,
+            -0.77
+          ],
+          "note": "3D 圆头需要背面；纯假设。",
+          "weight": 0.6,
+          "estimate": true
+        },
+        {
+          "role": "填充",
+          "material": "细针叶配材（疑似松红梅/澳蜡花类）",
+          "appPlant": "gypsophila",
+          "note": "均匀散布在花间并外伸 0.1–0.3 S，形成毛茸茸的外缘；app 中以满天星代理。",
+          "weight": 0.0,
+          "estimate": true
+        },
+        {
+          "role": "填充",
+          "material": "小圆叶尤加利",
+          "appPlant": "eucalyptus",
+          "note": "点缀花间缝隙。",
+          "weight": 0.0,
+          "estimate": true
+        }
+      ],
+      "silhouetteH": [
+        [
+          -0.23,
+          3.38
+        ],
+        [
+          0.36,
+          3.31
+        ],
+        [
+          1.04,
+          2.92
+        ],
+        [
+          1.58,
+          2.53
+        ],
+        [
+          1.9,
+          2.01
+        ],
+        [
+          1.78,
+          1.33
+        ],
+        [
+          1.73,
+          0.68
+        ],
+        [
+          1.3,
+          0.31
+        ],
+        [
+          0.69,
+          -0.14
+        ],
+        [
+          0.23,
+          -0.28
+        ],
+        [
+          -0.43,
+          -0.21
+        ],
+        [
+          -0.97,
+          -0.02
+        ],
+        [
+          -1.44,
+          0.26
+        ],
+        [
+          -1.83,
+          0.66
+        ],
+        [
+          -2.09,
+          1.07
+        ],
+        [
+          -2.02,
+          1.59
+        ],
+        [
+          -1.7,
+          2.13
+        ],
+        [
+          -1.44,
+          2.6
+        ],
+        [
+          -0.97,
+          2.99
+        ],
+        [
+          -0.62,
+          3.25
+        ]
+      ],
+      "bounds": {
+        "xMin": -1.21,
+        "xMax": 1.1,
+        "yMin": -0.16,
+        "yMax": 1.95,
+        "unit": "S"
+      },
+      "scoring": {
+        "angTol": 35,
+        "lenTol": 0.3,
+        "wAng": 0.5,
+        "wLen": 0.5,
+        "roleWeights": [
+          0.4,
+          0.3,
+          0.3
+        ],
+        "extrasWeight": 0.15,
+        "silhouetteWeight": 0.4,
+        "silhouetteTolS": 0.15,
+        "checks": [
+          {
+            "id": "dome_roundness",
+            "desc": "花头端点到拟合球心距离的变异系数（std/mean）≤ 0.15",
+            "max": 0.15
+          },
+          {
+            "id": "lr_symmetry",
+            "desc": "左右最大伸展比 0.85–1.15",
+            "target": 1.0,
+            "tol": 0.15
+          },
+          {
+            "id": "height_width",
+            "desc": "总高（瓶口以上）/ 总宽 ≈ 0.85（俯拍压缩，可放宽到 0.75–1.05）",
+            "target": 0.85,
+            "tol": 0.2
+          },
+          {
+            "id": "rim_cover",
+            "desc": "下沿花朵盖住瓶口，最低花头在瓶口上下 ±0.15 S 内",
+            "target": 0.0,
+            "tol": 0.15
+          },
+          {
+            "id": "density",
+            "desc": "轮廓内无宽度 > 0.25 S 的空洞"
+          }
+        ],
+        "note": "angTol/lenTol 对应 templates.js 的 ANG_TOL/LEN_TOL（线性扣到 0）；roleWeights 为主/副/客权重（现有代码等权 1/3）；extrasWeight 为辅助枝合计占比；silhouetteWeight 为轮廓贴合（端点落在轮廓 ±silhouetteTolS 内的比例）占比；checks 为风格项。所有数值为建议估计。"
+      },
+      "uncertainties": [
+        "瓶口完全被遮挡，原点 ±15 px（±0.06 S），直接影响所有 len",
+        "明显俯拍（约 20–30°）：顶部和后方花在画面中偏高，前方花偏低；竖向尺寸可能被高估 5–10%",
+        "圆头的背面不可见，背面枝为对称假设",
+        "花束可能是手绑后整体放入瓶中（螺旋花脚），不是逐枝插；app 里按放射插法近似"
+      ]
+    },
+    "photo_modern_fan": {
+      "name": "照片 · 现代自由式（蒲葵扇）",
+      "short": "自由式",
+      "desc": "白色卷曲藤条近乎直立冲高，浅绿蕨叶向右上与左侧水平两路伸展；前方右侧一面大蒲葵扇作块面焦点，后方另一扇叶衬底，蝴蝶兰与细碎配材穿插，重心偏右。",
+      "stems": [
+        {
+          "tilt": 9,
+          "rot": 280,
+          "len": 1.4
+        },
+        {
+          "tilt": 8,
+          "rot": 80,
+          "len": 1.12
+        },
+        {
+          "tilt": 70,
+          "rot": 285,
+          "len": 0.78
+        }
+      ],
+      "silhouette": [
+        [
+          -0.19,
+          1.38
+        ],
+        [
+          -0.11,
+          1.31
+        ],
+        [
+          0.13,
+          1.11
+        ],
+        [
+          0.19,
+          1.02
+        ],
+        [
+          0.38,
+          0.89
+        ],
+        [
+          0.49,
+          0.69
+        ],
+        [
+          0.65,
+          0.27
+        ],
+        [
+          0.64,
+          0.07
+        ],
+        [
+          0.63,
+          -0.19
+        ],
+        [
+          0.43,
+          -0.2
+        ],
+        [
+          0.24,
+          -0.01
+        ],
+        [
+          -0.23,
+          -0.01
+        ],
+        [
+          -0.45,
+          0.09
+        ],
+        [
+          -0.59,
+          0.13
+        ],
+        [
+          -0.76,
+          0.26
+        ],
+        [
+          -0.74,
+          0.39
+        ],
+        [
+          -0.62,
+          0.63
+        ],
+        [
+          -0.55,
+          0.83
+        ],
+        [
+          -0.43,
+          0.96
+        ],
+        [
+          -0.26,
+          1.05
+        ],
+        [
+          -0.21,
+          1.2
+        ]
+      ],
+      "estimate": true,
+      "source": {
+        "photo": "/workspace/ikebana-refs/3-modern-fan-free.jpg",
+        "pixelBasis": "量取图像缩放到 768×1024；入口原点 (400, 735) px，器皿高 270 px，S = 529 px"
+      },
+      "vessel": {
+        "appVessel": "glass",
+        "proposedType": "mushroom_bottle",
+        "proposedName": "绿玻璃蘑菇形瓶（上宽球腹 + 窄圆柱座）",
+        "H_cm": 24,
+        "mouthD_cm": 15,
+        "maxD_cm": 23,
+        "footD_cm": 11,
+        "range": "H 20–30 cm；最大径 19–28 cm",
+        "basis": "无已知尺寸参照；以蝴蝶兰单花≈8–10 cm（≈75 px）与修剪蒲葵扇半径≈20–28 cm 交叉估算（≈11 px/cm），瓶高约 270 px、腹宽约 258 px（宽高比≈0.95，较可靠）。Codex 估 H26/Ø25，与本估计同量级。",
+        "S_cm": 47,
+        "S_rule": "S = H + 最大宽度",
+        "estimate": true
+      },
+      "stemsDetail": [
+        {
+          "role": "主枝",
+          "material": "白色漂白卷曲藤（卷枝）",
+          "appPlant": "rattan",
+          "tilt": 9,
+          "rot": 280,
+          "len": 1.4,
+          "lenH": 2.74,
+          "lenCm": 66,
+          "tip3D": [
+            -0.22,
+            1.38,
+            0.04
+          ],
+          "photoTip2D": [
+            -0.19,
+            1.38
+          ],
+          "projErrS": 0.03,
+          "confidence": "中",
+          "range": "tilt 5–18；rot 250–320；len 1.33–1.6 S（顶部被裁切，可能更长）",
+          "note": "最高线条，几乎直立略向左。",
+          "estimate": true
+        },
+        {
+          "role": "副枝",
+          "material": "浅绿蕨叶（疑似高山羊齿/天门冬类叶材，上部）",
+          "appPlant": "orchidleaf",
+          "tilt": 8,
+          "rot": 80,
+          "len": 1.12,
+          "lenH": 2.19,
+          "lenCm": 53,
+          "tip3D": [
+            0.15,
+            1.11,
+            0.03
+          ],
+          "photoTip2D": [
+            0.14,
+            1.11
+          ],
+          "projErrS": 0.01,
+          "confidence": "中",
+          "range": "tilt 5–20；rot 45–130；len 1.0–1.25 S",
+          "note": "从左下弯向右上，弦方向略右；弯曲路径更长。",
+          "estimate": true
+        },
+        {
+          "role": "客枝",
+          "material": "浅绿蕨叶（左侧平伸）",
+          "appPlant": "orchidleaf",
+          "tilt": 70,
+          "rot": 285,
+          "len": 0.78,
+          "lenH": 1.53,
+          "lenCm": 37,
+          "tip3D": [
+            -0.71,
+            0.27,
+            0.19
+          ],
+          "photoTip2D": [
+            -0.75,
+            0.27
+          ],
+          "projErrS": 0.04,
+          "confidence": "中低",
+          "range": "tilt 62–80；rot 260–310；len 0.7–0.85 S",
+          "note": "左侧水平长伸，平衡右侧扇叶块面。",
+          "estimate": true
+        }
+      ],
+      "extras": [
+        {
+          "role": "焦点/块面",
+          "material": "蒲葵扇叶（前，修剪成扇形）",
+          "appPlant": "aspidistra",
+          "tilt": 65,
+          "rot": 75,
+          "len": 0.62,
+          "lenH": 1.21,
+          "lenCm": 29,
+          "tip3D": [
+            0.54,
+            0.26,
+            0.15
+          ],
+          "photoTip2D": [
+            0.55,
+            0.24
+          ],
+          "projErrS": 0.02,
+          "note": "扇面中轴远端为弦端；扇面约 0.5 S 宽 × 0.8 S 高、正对观者。app 无扇叶模型，叶兰仅作宽叶代理，扇面朝向需另行检查。",
+          "weight": 1.5,
+          "estimate": true
+        },
+        {
+          "role": "辅助/衬底",
+          "material": "蒲葵扇叶（后，折扇状）",
+          "appPlant": "aspidistra",
+          "tilt": 5,
+          "rot": 190,
+          "len": 0.8,
+          "lenH": 1.57,
+          "lenCm": 38,
+          "tip3D": [
+            -0.01,
+            0.8,
+            -0.07
+          ],
+          "photoTip2D": [
+            -0.04,
+            0.78
+          ],
+          "projErrS": 0.03,
+          "note": "后方竖立的深色扇面，作背景层次。",
+          "weight": 0.7,
+          "estimate": true
+        },
+        {
+          "role": "辅助/花",
+          "material": "白色蝴蝶兰（右侧，拱起后垂下）",
+          "appPlant": "orchid",
+          "tilt": 66,
+          "rot": 100,
+          "len": 0.7,
+          "lenH": 1.37,
+          "lenCm": 33,
+          "tip3D": [
+            0.63,
+            0.28,
+            -0.11
+          ],
+          "photoTip2D": [
+            0.64,
+            0.27
+          ],
+          "projErrS": 0.02,
+          "note": "花枝先上拱到约 (0.37,0.86) S 再垂下；弦指向末朵花。Codex 取上拱顶点（tilt 25, 0.92 S）。",
+          "weight": 0.8,
+          "estimate": true
+        },
+        {
+          "role": "辅助/花",
+          "material": "新鲜绿莲蓬",
+          "appPlant": "lotus",
+          "tilt": 22,
+          "rot": 285,
+          "len": 0.77,
+          "lenH": 1.51,
+          "lenCm": 36,
+          "tip3D": [
+            -0.28,
+            0.71,
+            0.07
+          ],
+          "photoTip2D": [
+            -0.28,
+            0.71
+          ],
+          "projErrS": 0.0,
+          "note": "左上中景的绿色莲蓬，app 中只有干莲蓬。",
+          "weight": 0.5,
+          "estimate": true
+        },
+        {
+          "role": "填充",
+          "material": "深灰绿细碎花穗（疑似石南/情人草）",
+          "appPlant": "gypsophila",
+          "tilt": 12,
+          "rot": 95,
+          "len": 1.0,
+          "lenH": 1.96,
+          "lenCm": 47,
+          "tip3D": [
+            0.21,
+            0.98,
+            -0.02
+          ],
+          "photoTip2D": [
+            0.19,
+            1.01
+          ],
+          "projErrS": 0.04,
+          "note": "中右上方细线点缀。",
+          "weight": 0.3,
+          "estimate": true
+        },
+        {
+          "role": "辅助/下垂",
+          "material": "浅绿蕨叶（右下垂）",
+          "appPlant": "orchidleaf",
+          "tilt": 85,
+          "rot": 95,
+          "len": 0.65,
+          "lenH": 1.27,
+          "lenCm": 31,
+          "tiltActual": 106,
+          "tip3D": [
+            0.62,
+            -0.18,
+            -0.05
+          ],
+          "photoTip2D": [
+            0.63,
+            -0.18
+          ],
+          "projErrS": 0.01,
+          "note": "右下低于瓶口，app 夹 85°。",
+          "weight": 0.3,
+          "estimate": true
+        }
+      ],
+      "silhouetteH": [
+        [
+          -0.37,
+          2.7
+        ],
+        [
+          -0.22,
+          2.57
+        ],
+        [
+          0.25,
+          2.17
+        ],
+        [
+          0.37,
+          2.0
+        ],
+        [
+          0.74,
+          1.74
+        ],
+        [
+          0.96,
+          1.35
+        ],
+        [
+          1.27,
+          0.53
+        ],
+        [
+          1.25,
+          0.14
+        ],
+        [
+          1.23,
+          -0.37
+        ],
+        [
+          0.84,
+          -0.39
+        ],
+        [
+          0.47,
+          -0.02
+        ],
+        [
+          -0.45,
+          -0.02
+        ],
+        [
+          -0.88,
+          0.18
+        ],
+        [
+          -1.16,
+          0.25
+        ],
+        [
+          -1.49,
+          0.51
+        ],
+        [
+          -1.45,
+          0.76
+        ],
+        [
+          -1.21,
+          1.23
+        ],
+        [
+          -1.08,
+          1.63
+        ],
+        [
+          -0.84,
+          1.88
+        ],
+        [
+          -0.51,
+          2.06
+        ],
+        [
+          -0.41,
+          2.35
+        ]
+      ],
+      "bounds": {
+        "xMin": -0.76,
+        "xMax": 0.65,
+        "yMin": -0.2,
+        "yMax": 1.38,
+        "unit": "S"
+      },
+      "scoring": {
+        "angTol": 35,
+        "lenTol": 0.35,
+        "wAng": 0.6,
+        "wLen": 0.4,
+        "roleWeights": [
+          0.35,
+          0.3,
+          0.35
+        ],
+        "extrasWeight": 0.3,
+        "silhouetteWeight": 0.25,
+        "silhouetteTolS": 0.15,
+        "checks": [
+          {
+            "id": "fan_face",
+            "desc": "前扇面法线与视线(+Z)夹角 ≤ 30°（扇面正对观者）",
+            "maxDeg": 30
+          },
+          {
+            "id": "visual_weight_right",
+            "desc": "视觉重心（叶面积加权）偏右 0.1–0.3 S",
+            "target": 0.2,
+            "tol": 0.1
+          },
+          {
+            "id": "negative_space",
+            "desc": "卷枝与右上蕨叶之间保留宽 ≥ 0.15 S 的留白",
+            "min": 0.15
+          },
+          {
+            "id": "vessel_visible",
+            "desc": "瓶腹与瓶座露出，叶材不遮挡瓶身 > 30%",
+            "maxCover": 0.3
+          }
+        ],
+        "note": "angTol/lenTol 对应 templates.js 的 ANG_TOL/LEN_TOL（线性扣到 0）；roleWeights 为主/副/客权重（现有代码等权 1/3）；extrasWeight 为辅助枝合计占比；silhouetteWeight 为轮廓贴合（端点落在轮廓 ±silhouetteTolS 内的比例）占比；checks 为风格项。所有数值为建议估计。"
+      },
+      "uncertainties": [
+        "顶部卷枝被画面裁切，主枝实际可能更高",
+        "蒲葵扇是面而不是线：len/tilt/rot 只描述叶柄弦，扇面大小与朝向要另外评分",
+        "自由式本无主/副/客定义，三角色是为练习指定的“最长线 / 次长线 / 平衡线”",
+        "蕨叶、蒲葵、莲蓬、卷藤在 app 中均为代理材料"
+      ]
+    },
+    "photo_lotus_suiban": {
+      "name": "照片 · 水盘剑山莲花式",
+      "short": "莲花",
+      "desc": "剑山居中，右侧高卷荷叶（未来）冲高，中央含苞荷花（现在）直立，左上与右下各一片展开荷叶，前低一朵半开浅粉荷花（过去），露出大片水面。",
+      "stems": [
+        {
+          "tilt": 17,
+          "rot": 85,
+          "len": 1.58
+        },
+        {
+          "tilt": 25,
+          "rot": 270,
+          "len": 1.15
+        },
+        {
+          "tilt": 25,
+          "rot": 350,
+          "len": 0.36
+        }
+      ],
+      "silhouette": [
+        [
+          -0.6,
+          1.31
+        ],
+        [
+          -0.44,
+          1.43
+        ],
+        [
+          -0.2,
+          1.43
+        ],
+        [
+          0.03,
+          1.24
+        ],
+        [
+          0.42,
+          1.51
+        ],
+        [
+          0.46,
+          1.47
+        ],
+        [
+          0.42,
+          0.82
+        ],
+        [
+          0.91,
+          0.7
+        ],
+        [
+          0.91,
+          0.63
+        ],
+        [
+          0.79,
+          0.44
+        ],
+        [
+          0.52,
+          0.35
+        ],
+        [
+          0.11,
+          0.0
+        ],
+        [
+          -0.12,
+          0.0
+        ],
+        [
+          -0.47,
+          0.24
+        ],
+        [
+          -0.52,
+          0.44
+        ],
+        [
+          -0.31,
+          0.62
+        ],
+        [
+          -0.79,
+          0.96
+        ],
+        [
+          -0.82,
+          1.1
+        ]
+      ],
+      "estimate": true,
+      "source": {
+        "photo": "/workspace/ikebana-refs/4-lotus-kenzan.png",
+        "pixelBasis": "量取图像缩放到 768×1024；入口原点 (405, 830) px，器皿高 67 px，S = 373 px"
+      },
+      "vessel": {
+        "appVessel": "suiban",
+        "proposedType": "suiban",
+        "proposedName": "青花圆水盘 + 剑山",
+        "H_cm": 7,
+        "mouthD_cm": 31,
+        "maxD_cm": 32,
+        "kenzanD_cm": 8,
+        "range": "Ø28–36 cm；H 5–9 cm",
+        "basis": "假定标准 Ø32 cm 圆水盘（盘宽≈305 px → ≈9.5 px/cm）；盘侧高按前沿到底边约 65 px（俯角约 13°，余弦修正可忽略）→≈7 cm。荷叶直径≈38 cm、荷花苞≈12 cm 与之相符。Codex 估 H10（把后沿也算进了盘高，偏高）。app 水盘 H5/Ø32、S=37；本模板 len 以照片 S=39 归一化，换到 app 时按比例缩放，差约 5%。",
+        "S_cm": 39,
+        "S_rule": "S = H + 最大宽度",
+        "estimate": true
+      },
+      "stemsDetail": [
+        {
+          "role": "主枝",
+          "material": "高卷荷叶（卷叶，代表“未来”）",
+          "appPlant": "lotus",
+          "tilt": 17,
+          "rot": 85,
+          "len": 1.58,
+          "lenH": 8.8,
+          "lenCm": 62,
+          "tip3D": [
+            0.46,
+            1.51,
+            0.04
+          ],
+          "photoTip2D": [
+            0.45,
+            1.51
+          ],
+          "projErrS": 0.01,
+          "confidence": "中",
+          "range": "tilt 10–25；rot 60–120；len 1.45–1.75 S",
+          "note": "全作最高点，右偏。",
+          "estimate": true
+        },
+        {
+          "role": "副枝",
+          "material": "左上展开荷叶（叶心为弦端）",
+          "appPlant": "lotus",
+          "tilt": 25,
+          "rot": 270,
+          "len": 1.15,
+          "lenH": 6.41,
+          "lenCm": 45,
+          "tip3D": [
+            -0.49,
+            1.04,
+            -0.0
+          ],
+          "photoTip2D": [
+            -0.46,
+            1.05
+          ],
+          "projErrS": 0.03,
+          "confidence": "中",
+          "range": "tilt 18–32；rot 240–300；len 1.0–1.3 S",
+          "note": "荷叶为盾状叶，叶柄接在叶心；叶缘再外伸约 0.35 S。",
+          "estimate": true
+        },
+        {
+          "role": "客枝",
+          "material": "前低半开浅粉荷花（代表“过去”）",
+          "appPlant": "lotus",
+          "tilt": 25,
+          "rot": 350,
+          "len": 0.36,
+          "lenH": 2.01,
+          "lenCm": 14,
+          "tip3D": [
+            -0.03,
+            0.33,
+            0.15
+          ],
+          "photoTip2D": [
+            -0.03,
+            0.3
+          ],
+          "projErrS": 0.03,
+          "confidence": "低中",
+          "range": "tilt 10–40；rot 320–30；len 0.28–0.45 S",
+          "note": "低位朝前，压住剑山；深度按遮挡推定。",
+          "estimate": true
+        }
+      ],
+      "extras": [
+        {
+          "role": "焦点",
+          "material": "中央含苞荷花（代表“现在”）",
+          "appPlant": "lotus",
+          "tilt": 3,
+          "rot": 0,
+          "len": 1.02,
+          "lenH": 5.68,
+          "lenCm": 40,
+          "tip3D": [
+            0.0,
+            1.02,
+            0.05
+          ],
+          "photoTip2D": [
+            0.03,
+            1.02
+          ],
+          "projErrS": 0.03,
+          "note": "近直立，rot 不敏感。弦端取花苞中心。",
+          "weight": 1.2,
+          "estimate": true
+        },
+        {
+          "role": "辅助",
+          "material": "左中细卷叶/青苞",
+          "appPlant": "lotus",
+          "tilt": 11,
+          "rot": 275,
+          "len": 1.15,
+          "lenH": 6.41,
+          "lenCm": 45,
+          "tip3D": [
+            -0.22,
+            1.13,
+            0.02
+          ],
+          "photoTip2D": [
+            -0.22,
+            1.12
+          ],
+          "projErrS": 0.01,
+          "note": "与主枝呼应的第二根竖线。",
+          "weight": 0.5,
+          "estimate": true
+        },
+        {
+          "role": "辅助/块面",
+          "material": "右侧大荷叶（叶心）",
+          "appPlant": "lotus",
+          "tilt": 38,
+          "rot": 80,
+          "len": 0.72,
+          "lenH": 4.01,
+          "lenCm": 28,
+          "tip3D": [
+            0.44,
+            0.57,
+            0.08
+          ],
+          "photoTip2D": [
+            0.44,
+            0.58
+          ],
+          "projErrS": 0.01,
+          "note": "叶面近水平略前倾，宽约 1.0 S；叶柄从剑山右下弯出。",
+          "weight": 0.8,
+          "estimate": true
+        },
+        {
+          "role": "辅助/块面",
+          "material": "左下荷叶（在浅粉荷花之后）",
+          "appPlant": "lotus",
+          "tilt": 30,
+          "rot": 255,
+          "len": 0.46,
+          "lenH": 2.56,
+          "lenCm": 18,
+          "tip3D": [
+            -0.22,
+            0.4,
+            -0.06
+          ],
+          "photoTip2D": [
+            -0.23,
+            0.4
+          ],
+          "projErrS": 0.01,
+          "note": "衬在客枝花后方。",
+          "weight": 0.5,
+          "estimate": true
+        },
+        {
+          "role": "辅助",
+          "material": "青莲蓬",
+          "appPlant": "lotus",
+          "tilt": 16,
+          "rot": 120,
+          "len": 0.85,
+          "lenH": 4.74,
+          "lenCm": 33,
+          "tip3D": [
+            0.2,
+            0.82,
+            -0.12
+          ],
+          "photoTip2D": [
+            0.24,
+            0.82
+          ],
+          "projErrS": 0.04,
+          "note": "半藏在右叶后方。",
+          "weight": 0.4,
+          "estimate": true
+        }
+      ],
+      "silhouetteH": [
+        [
+          -3.34,
+          7.3
+        ],
+        [
+          -2.45,
+          7.97
+        ],
+        [
+          -1.11,
+          7.97
+        ],
+        [
+          0.17,
+          6.91
+        ],
+        [
+          2.34,
+          8.41
+        ],
+        [
+          2.56,
+          8.19
+        ],
+        [
+          2.34,
+          4.57
+        ],
+        [
+          5.07,
+          3.9
+        ],
+        [
+          5.07,
+          3.51
+        ],
+        [
+          4.4,
+          2.45
+        ],
+        [
+          2.9,
+          1.95
+        ],
+        [
+          0.61,
+          0.0
+        ],
+        [
+          -0.67,
+          0.0
+        ],
+        [
+          -2.62,
+          1.34
+        ],
+        [
+          -2.9,
+          2.45
+        ],
+        [
+          -1.73,
+          3.45
+        ],
+        [
+          -4.4,
+          5.35
+        ],
+        [
+          -4.57,
+          6.13
+        ]
+      ],
+      "bounds": {
+        "xMin": -0.82,
+        "xMax": 0.91,
+        "yMin": 0.0,
+        "yMax": 1.51,
+        "unit": "S"
+      },
+      "scoring": {
+        "angTol": 30,
+        "lenTol": 0.3,
+        "wAng": 0.6,
+        "wLen": 0.4,
+        "roleWeights": [
+          0.4,
+          0.35,
+          0.25
+        ],
+        "extrasWeight": 0.25,
+        "silhouetteWeight": 0.2,
+        "silhouetteTolS": 0.12,
+        "checks": [
+          {
+            "id": "three_ages",
+            "desc": "高度次序：卷叶(主) > 花苞(焦点) > 展开叶 > 半开花(客)，顺序错一处扣 1/3"
+          },
+          {
+            "id": "water_visible",
+            "desc": "俯视下水面可见比例 35–55%（不要用叶片盖满水盘）",
+            "min": 0.35,
+            "max": 0.55
+          },
+          {
+            "id": "kenzan_hidden",
+            "desc": "剑山被客枝花/叶遮住 ≥ 50%（正面视角）",
+            "min": 0.5
+          },
+          {
+            "id": "single_origin",
+            "desc": "所有枝出自剑山同一点（剑山半径内），整束“水际”收紧，枝脚宽 ≤ 0.15 S",
+            "max": 0.15
+          },
+          {
+            "id": "negative_space",
+            "desc": "左上荷叶与右上卷叶之间保留上部开口"
+          }
+        ],
+        "note": "angTol/lenTol 对应 templates.js 的 ANG_TOL/LEN_TOL（线性扣到 0）；roleWeights 为主/副/客权重（现有代码等权 1/3）；extrasWeight 为辅助枝合计占比；silhouetteWeight 为轮廓贴合（端点落在轮廓 ±silhouetteTolS 内的比例）占比；checks 为风格项。所有数值为建议估计。"
+      },
+      "uncertainties": [
+        "照片疑似 AI 生成/高度修饰的意境图：荷叶尺寸与茎粗比例可能不完全真实",
+        "app 只有“干莲蓬”模型，鲜荷花/荷叶/卷叶都只能代理；建议新增 lotus_leaf / lotus_bud 植物",
+        "荷叶面朝向（俯仰）对观感影响大，但 len/tilt/rot 只描述叶柄弦",
+        "水盘高度 5–9 cm 不确定，但对以 S 归一化的 len 影响 < 5%"
+      ]
+    }
+  }
+}

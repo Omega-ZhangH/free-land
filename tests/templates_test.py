@@ -17,7 +17,7 @@ def attach(pg):
 def slider(E, sel, v): E(f"(()=>{{const e=document.querySelector('{sel}'); e.value={v}; e.dispatchEvent(new Event('input',{{bubbles:true}})); e.dispatchEvent(new Event('change',{{bubbles:true}}));}})()")
 
 with sync_playwright() as p:
-    b=p.chromium.launch(executable_path="/usr/bin/google-chrome", args=ARGS)
+    b=p.chromium.launch(executable_path=os.environ.get('CHROME_PATH') or ("/usr/bin/google-chrome" if os.path.exists("/usr/bin/google-chrome") else None), args=ARGS)
     pg=b.new_page(viewport={"width":1440,"height":900}); errs=attach(pg)
     pg.goto(BASE+"?quality=low"); pg.wait_for_function("window.__ikebana", timeout=90000); pg.wait_for_timeout(600)
     E=pg.evaluate

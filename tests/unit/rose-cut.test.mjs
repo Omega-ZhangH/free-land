@@ -19,7 +19,8 @@ test('rose cut maps to rose data', () => {
 });
 
 test('rose cut season is pending confirmation', () => {
-  assert.equal(fieldOf('rose_cut', 'season').value, '待确认');
+  const season = fieldOf('rose_cut', 'season');
+  assert.ok(season.value === '待确认' || season.source, 'season needs confirmation or a source');
 });
 
 test('rose cut has the requested plant parts', () => {

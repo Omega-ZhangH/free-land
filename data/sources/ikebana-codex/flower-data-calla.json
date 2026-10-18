@@ -1,0 +1,392 @@
+{
+ "meta": {
+  "version": 2,
+  "updated": "2026-10-10",
+  "currency": "CNY",
+  "pending": "待确认",
+  "note": "马蹄莲（Zantedeschia）分颜色条目，结构与 flower-data-additions.json 相同（按百合惯例，每种颜色一条）。只填写有公开来源的字段。",
+  "schemaExtension": {
+   "status": "同 additions：new=新增花材",
+   "filledThisPass": "字段级布尔值",
+   "sources": "字段级可选数组；source 为主来源",
+   "accessed": "所有来源访问日期为 2026-10-10（Asia/Taipei）",
+   "perStem": "没有分颜色、有日期的斗南价格时填 null"
+  },
+  "changes": {
+   "updated": [],
+   "unchanged": [],
+   "new": [
+    "calla_white",
+    "calla_yellow",
+    "calla_pink",
+    "calla_purple",
+    "calla_winered"
+   ]
+  },
+  "sourceCaveats": "多德 2026-10-10 所有马蹄莲条目均为 0（无报价）；政府日价只有不分颜色的 1 月数据；9 月政府页面的价格表为图片，无法读取；云花园未标日期；转载站为弱来源；季节来源为 2011 年新闻。"
+ },
+ "sources": [
+  {
+   "id": "duood-20261010-peihua",
+   "title": "多德花卉批发网 · 2026-10-10 今日花价 配花类",
+   "url": "http://www.duood.com/GoodsList.aspx?id=5",
+   "accessed": "2026-10-10",
+   "fields": "国产马蹄莲/海芋 白、黄（当日为 0）",
+   "addedThisPass": true
+  },
+  {
+   "id": "duood-20261010-import",
+   "title": "多德花卉批发网 · 2026-10-10 今日花价 特殊进口",
+   "url": "http://www.duood.com/GoodsList.aspx?id=7",
+   "accessed": "2026-10-10",
+   "fields": "进口/彩色马蹄莲各色（当日为 0）",
+   "addedThisPass": true
+  },
+  {
+   "id": "km-nyncj-20260129",
+   "title": "昆明市农业农村局 · 云南昆明斗南花卉市场2026年1月29日花卉价格信息",
+   "url": "https://nyncj.km.gov.cn/c/2026-01-30/5053822.shtml",
+   "accessed": "2026-10-10",
+   "fields": "马蹄莲 元/枝（不分色）",
+   "addedThisPass": true,
+   "note": "政府网站；数据来自昆明斗南国际花卉产业园区开发有限公司"
+  },
+  {
+   "id": "huajiangbk-mirror",
+   "title": "花匠小妙招 · 斗南2026年4月2日（及2月25日）花卉价格信息（转载）",
+   "url": "https://www.huajiangbk.com/newsview2588460.html",
+   "accessed": "2026-10-10",
+   "fields": "马蹄莲（不分色）",
+   "addedThisPass": true,
+   "note": "弱来源：转载站。2/25 页面：https://www.huajiangbk.com/newsview2574892.html（只在搜索摘要中看到，没有单独打开）"
+  },
+  {
+   "id": "yhy-jrhj",
+   "title": "云花园 · 今日花价",
+   "url": "http://www.yunhuayuan.net/news_jrhj.htm",
+   "accessed": "2026-10-10",
+   "fields": "进口马蹄莲 各色 55元/扎",
+   "note": "页面未标注日期"
+  },
+  {
+   "id": "cfa-2026-04",
+   "title": "中国花卉协会 · 2026年4月切花市场行情（2026-05-24 发布）",
+   "url": "https://www.chinahhxh.com/hhxh/magazineNewsDetail.html?contentId=1674&id=73&subCategoryId=77",
+   "accessed": "2026-10-10",
+   "fields": "上海马蹄莲、广州白色马蹄莲"
+  },
+  {
+   "id": "cfa-2026-07",
+   "title": "中国花卉协会 · 2026年7月各地切花市场行情（2026-09-01 发布）",
+   "url": "https://www.chinahhxh.com/hhxh/magazineNewsDetail.html?contentId=1787&id=73&subCategoryId=77",
+   "accessed": "2026-10-10",
+   "fields": "上海马蹄莲"
+  },
+  {
+   "id": "ucd-calla",
+   "title": "UC Davis Postharvest Center · Calla Lily fact sheet (Reid, 2004)",
+   "url": "https://postharvest.ucdavis.edu/produce-facts-sheets/calla-lily",
+   "accessed": "2026-10-10",
+   "fields": "处理要点",
+   "addedThisPass": true
+  },
+  {
+   "id": "mdpi-janowska-2022",
+   "title": "Janowska & Andrzejak 2022, Agronomy 12(8):1859（综述，同行评审）",
+   "url": "https://www.mdpi.com/2073-4395/12/8/1859",
+   "accessed": "2026-10-10",
+   "fields": "瓶插天数、茎开裂处理",
+   "addedThisPass": true,
+   "note": "WebFetch 返回 403，经 supadata 抓取原文核对"
+  },
+  {
+   "id": "bmc-elsayed-2026",
+   "title": "El-Sayed et al. 2026, BMC Plant Biology（Z. aethiopica 保鲜液试验）",
+   "url": "https://link.springer.com/article/10.1186/s12870-026-09317-9",
+   "accessed": "2026-10-10",
+   "fields": "白马蹄莲瓶插天数",
+   "addedThisPass": true
+  },
+  {
+   "id": "flowerworld-2011-caima",
+   "title": "花卉世界网（转《中国绿色时报》2011-07-13）·“彩马”产业在滇爬坡前行",
+   "url": "https://www.flowerworld.cn/news-detail/143072.html",
+   "accessed": "2026-10-10",
+   "fields": "彩马上市季节",
+   "addedThisPass": true,
+   "note": "行业新闻，2011 年，较旧"
+  }
+ ],
+ "flowers": {
+  "calla_white": {
+   "name": "白色马蹄莲（白马）",
+   "status": "new",
+   "season": {
+    "value": "待确认",
+    "source": null,
+    "accessed": null,
+    "note": "白马蹄莲完整上市季节没有找到可靠来源。政府日价显示 2026-01-29 斗南有马蹄莲（不分颜色）交易（https://nyncj.km.gov.cn/c/2026-01-30/5053822.shtml），转载站显示 2/25、4/2 也有交易；2026-10-10 多德报价为 0。"
+   },
+   "price": {
+    "value": "待确认（斗南分颜色价格未找到；2026-10-10 多德当日无报价）",
+    "source": "http://www.duood.com/GoodsList.aspx?id=5",
+    "accessed": "2026-10-10",
+    "sources": [
+     "http://www.duood.com/GoodsList.aspx?id=5",
+     "http://www.duood.com/GoodsList.aspx?id=7",
+     "https://nyncj.km.gov.cn/c/2026-01-30/5053822.shtml",
+     "http://www.yunhuayuan.net/news_jrhj.htm",
+     "https://www.chinahhxh.com/hhxh/magazineNewsDetail.html?contentId=1674&id=73&subCategoryId=77",
+     "https://www.chinahhxh.com/hhxh/magazineNewsDetail.html?contentId=1787&id=73&subCategoryId=77",
+     "https://www.huajiangbk.com/newsview2588460.html"
+    ],
+    "note": "白色：多德「国产马蹄莲-白」「国产海芋-白」「彩色马蹄莲-白」当日均为 0。据云花园品种说明（http://www.yunhuayuan.net/newsdetail_mtl.htm），业内一般把白色称为“马蹄莲（白马）”、彩色称为“彩马”，因此政府日价中的「马蹄莲」可能主要指白马，但这只是推断，未经证实。 多德花卉批发网「2026年10月10日今日鲜花报价」中马蹄莲相关条目全部为 0（=当日无报价）：配花类「国产马蹄莲-白/黄」「国产海芋-白/黄」，特殊进口类「马蹄莲-粉白/橙色/浅粉/浅紫/紫色」「彩色马蹄莲-黑/黄/红/白/玫红/浅粉/橙色/暗红/紫色白边」「海芋-橙色/紫色」，均为 10 枝/扎。唯一有日期、来自政府的斗南价格：昆明市农业农村局「云南昆明斗南花卉市场2026年1月29日花卉价格信息」（数据来源：昆明斗南国际花卉产业园区开发有限公司）马蹄莲 最高 5.06、最低 4.78、均价 4.94 元/枝——不分颜色，且为 1 月数据。云南省农业农村厅转载的 2026 年 9 月日价页（9/22、9/23）表格为图片，无法读取文字，未采用。弱来源（转载站「花匠小妙招」，转载同一政府日价表）：2026-02-25 马蹄莲 3.20–3.46（均 3.29）元/枝；2026-04-02 2.54–3.09（均 2.85），4/2 页该行未写单位。云花园今日花价「马蹄莲 各色 10枝/扎 进口 55元」（≈5.5 元/枝）——页面未标注日期，仅作数量级参考。非斗南参考（中国花卉协会月度行情）：上海虹桥 马蹄莲 2026年4月 3.00 元/支、7月 3.61 元/支（不分色）；广州 4月底白色马蹄莲 2.70 元/支。由于没有分颜色、有日期的斗南价格，perStemMin/Max 填 null，避免采购清单误算。 批发价每日波动，节日前后差异大，仅作预算参考。",
+    "perStemMin": null,
+    "perStemMax": null,
+    "filledThisPass": true
+   },
+   "vaseLife": {
+    "value": "约 6–7 天（清水/蔗糖对照）；保鲜液处理可延长到约 11–16 天",
+    "source": "https://link.springer.com/article/10.1186/s12870-026-09317-9",
+    "accessed": "2026-10-10",
+    "sources": [
+     "https://link.springer.com/article/10.1186/s12870-026-09317-9",
+     "https://www.mdpi.com/2073-4395/12/8/1859"
+    ],
+    "note": "El-Sayed et al. 2026（BMC Plant Biology，开罗大学，Z. aethiopica，20±1 °C，60–65% RH）：15 mmol/L 蔗糖对照 6.00–7.33 天；AgNO₃ 11–12 天；纳米银 30 mg/L 14.7–15.0 天；绿原酸 30 mg/L 16.0–16.3 天（试验处理，不是家用方法）。Janowska & Andrzejak 2022 综述（引 Tjia & Funnell）：Z. aethiopica 采后约 6–7 天。",
+    "filledThisPass": true
+   },
+   "care": {
+    "value": [
+     "买花时佛焰苞应已展开到能看见肉穗花序；采得过熟易损伤、瓶插短，过紧则可能开不好",
+     "茎肉质，易压伤，包装运输时避免挤压",
+     "冷藏 0–1 °C；标准大花型若温度不当茎会向上弯曲（向地性）",
+     "对乙烯不敏感，本身乙烯释放也很少",
+     "插入清水茎易开裂，建议瓶水中加糖及 8-羟基喹啉柠檬酸盐（8-HQC，商品保鲜剂含类似成分）",
+     "迷你彩马体型小，采后问题较少，较易处理"
+    ],
+    "source": "https://postharvest.ucdavis.edu/produce-facts-sheets/calla-lily",
+    "accessed": "2026-10-10",
+    "sources": [
+     "https://postharvest.ucdavis.edu/produce-facts-sheets/calla-lily",
+     "https://www.mdpi.com/2073-4395/12/8/1859"
+    ],
+    "note": "前 4 条及最后 1 条：UC Davis Postharvest（Reid, 2004）Calla Lily fact sheet；茎开裂与糖+8-HQC：Janowska & Andrzejak 2022（Agronomy 12:1859，波兹南生命科学大学综述，引 Tjia & Funnell）。适用所有颜色。",
+    "filledThisPass": true
+   }
+  },
+  "calla_yellow": {
+   "name": "黄色马蹄莲（彩马）",
+   "status": "new",
+   "season": {
+    "value": "4–9 月集中上市；云南已实现周年供应（反季供应期价格较高）",
+    "source": "https://www.flowerworld.cn/news-detail/143072.html",
+    "accessed": "2026-10-10",
+    "note": "花卉世界网转载《中国绿色时报》2011-07-13「“彩马”产业在滇爬坡前行」：通常每年 4–9 月“彩马”切花集中上市；云南攻克种球冷藏后实现周年供应，4–9 月以外的反季切花均价曾在每枝 5 元以上。说明：⚠ 来源是 2011 年的行业新闻，较旧，只针对彩色马蹄莲，不分具体颜色。",
+    "filledThisPass": true
+   },
+   "price": {
+    "value": "待确认（斗南分颜色价格未找到；2026-10-10 多德当日无报价）",
+    "source": "http://www.duood.com/GoodsList.aspx?id=5",
+    "accessed": "2026-10-10",
+    "sources": [
+     "http://www.duood.com/GoodsList.aspx?id=5",
+     "http://www.duood.com/GoodsList.aspx?id=7",
+     "https://nyncj.km.gov.cn/c/2026-01-30/5053822.shtml",
+     "http://www.yunhuayuan.net/news_jrhj.htm",
+     "https://www.chinahhxh.com/hhxh/magazineNewsDetail.html?contentId=1674&id=73&subCategoryId=77",
+     "https://www.chinahhxh.com/hhxh/magazineNewsDetail.html?contentId=1787&id=73&subCategoryId=77",
+     "https://www.huajiangbk.com/newsview2588460.html"
+    ],
+    "note": "黄色：多德「国产马蹄莲-黄」「国产海芋-黄」「彩色马蹄莲-黄」当日均为 0。 多德花卉批发网「2026年10月10日今日鲜花报价」中马蹄莲相关条目全部为 0（=当日无报价）：配花类「国产马蹄莲-白/黄」「国产海芋-白/黄」，特殊进口类「马蹄莲-粉白/橙色/浅粉/浅紫/紫色」「彩色马蹄莲-黑/黄/红/白/玫红/浅粉/橙色/暗红/紫色白边」「海芋-橙色/紫色」，均为 10 枝/扎。唯一有日期、来自政府的斗南价格：昆明市农业农村局「云南昆明斗南花卉市场2026年1月29日花卉价格信息」（数据来源：昆明斗南国际花卉产业园区开发有限公司）马蹄莲 最高 5.06、最低 4.78、均价 4.94 元/枝——不分颜色，且为 1 月数据。云南省农业农村厅转载的 2026 年 9 月日价页（9/22、9/23）表格为图片，无法读取文字，未采用。弱来源（转载站「花匠小妙招」，转载同一政府日价表）：2026-02-25 马蹄莲 3.20–3.46（均 3.29）元/枝；2026-04-02 2.54–3.09（均 2.85），4/2 页该行未写单位。云花园今日花价「马蹄莲 各色 10枝/扎 进口 55元」（≈5.5 元/枝）——页面未标注日期，仅作数量级参考。非斗南参考（中国花卉协会月度行情）：上海虹桥 马蹄莲 2026年4月 3.00 元/支、7月 3.61 元/支（不分色）；广州 4月底白色马蹄莲 2.70 元/支。由于没有分颜色、有日期的斗南价格，perStemMin/Max 填 null，避免采购清单误算。 批发价每日波动，节日前后差异大，仅作预算参考。",
+    "perStemMin": null,
+    "perStemMax": null,
+    "filledThisPass": true
+   },
+   "vaseLife": {
+    "value": "约 7–8 天至 3–4 周（因品种差异很大）",
+    "source": "https://www.mdpi.com/2073-4395/12/8/1859",
+    "accessed": "2026-10-10",
+    "note": "Janowska & Andrzejak 2022 综述：Z. elliottiana（黄色）佛焰苞约 7–8 天后返绿（衰老表现，引 Tjia & Funnell）；Janowska & Jerzy 试验中黄色杂交品种‘Florex Gold’以及‘Black Magic’（黄苞、黑喉）插水后观赏期约 3–4 周。斗南所售黄色品种名未确认，只能作为范围参考。",
+    "filledThisPass": true
+   },
+   "care": {
+    "value": [
+     "买花时佛焰苞应已展开到能看见肉穗花序；采得过熟易损伤、瓶插短，过紧则可能开不好",
+     "茎肉质，易压伤，包装运输时避免挤压",
+     "冷藏 0–1 °C；标准大花型若温度不当茎会向上弯曲（向地性）",
+     "对乙烯不敏感，本身乙烯释放也很少",
+     "插入清水茎易开裂，建议瓶水中加糖及 8-羟基喹啉柠檬酸盐（8-HQC，商品保鲜剂含类似成分）",
+     "迷你彩马体型小，采后问题较少，较易处理"
+    ],
+    "source": "https://postharvest.ucdavis.edu/produce-facts-sheets/calla-lily",
+    "accessed": "2026-10-10",
+    "sources": [
+     "https://postharvest.ucdavis.edu/produce-facts-sheets/calla-lily",
+     "https://www.mdpi.com/2073-4395/12/8/1859"
+    ],
+    "note": "前 4 条及最后 1 条：UC Davis Postharvest（Reid, 2004）Calla Lily fact sheet；茎开裂与糖+8-HQC：Janowska & Andrzejak 2022（Agronomy 12:1859，波兹南生命科学大学综述，引 Tjia & Funnell）。适用所有颜色。",
+    "filledThisPass": true
+   }
+  },
+  "calla_pink": {
+   "name": "粉色马蹄莲（彩马）",
+   "status": "new",
+   "season": {
+    "value": "4–9 月集中上市；云南已实现周年供应（反季供应期价格较高）",
+    "source": "https://www.flowerworld.cn/news-detail/143072.html",
+    "accessed": "2026-10-10",
+    "note": "花卉世界网转载《中国绿色时报》2011-07-13「“彩马”产业在滇爬坡前行」：通常每年 4–9 月“彩马”切花集中上市；云南攻克种球冷藏后实现周年供应，4–9 月以外的反季切花均价曾在每枝 5 元以上。说明：⚠ 来源是 2011 年的行业新闻，较旧，只针对彩色马蹄莲，不分具体颜色。",
+    "filledThisPass": true
+   },
+   "price": {
+    "value": "待确认（斗南分颜色价格未找到；2026-10-10 多德当日无报价）",
+    "source": "http://www.duood.com/GoodsList.aspx?id=7",
+    "accessed": "2026-10-10",
+    "sources": [
+     "http://www.duood.com/GoodsList.aspx?id=5",
+     "http://www.duood.com/GoodsList.aspx?id=7",
+     "https://nyncj.km.gov.cn/c/2026-01-30/5053822.shtml",
+     "http://www.yunhuayuan.net/news_jrhj.htm",
+     "https://www.chinahhxh.com/hhxh/magazineNewsDetail.html?contentId=1674&id=73&subCategoryId=77",
+     "https://www.chinahhxh.com/hhxh/magazineNewsDetail.html?contentId=1787&id=73&subCategoryId=77",
+     "https://www.huajiangbk.com/newsview2588460.html"
+    ],
+    "note": "粉色：多德「马蹄莲-粉白」「马蹄莲-浅粉」「彩色马蹄莲-浅粉」「彩色马蹄莲-玫红」当日均为 0。 多德花卉批发网「2026年10月10日今日鲜花报价」中马蹄莲相关条目全部为 0（=当日无报价）：配花类「国产马蹄莲-白/黄」「国产海芋-白/黄」，特殊进口类「马蹄莲-粉白/橙色/浅粉/浅紫/紫色」「彩色马蹄莲-黑/黄/红/白/玫红/浅粉/橙色/暗红/紫色白边」「海芋-橙色/紫色」，均为 10 枝/扎。唯一有日期、来自政府的斗南价格：昆明市农业农村局「云南昆明斗南花卉市场2026年1月29日花卉价格信息」（数据来源：昆明斗南国际花卉产业园区开发有限公司）马蹄莲 最高 5.06、最低 4.78、均价 4.94 元/枝——不分颜色，且为 1 月数据。云南省农业农村厅转载的 2026 年 9 月日价页（9/22、9/23）表格为图片，无法读取文字，未采用。弱来源（转载站「花匠小妙招」，转载同一政府日价表）：2026-02-25 马蹄莲 3.20–3.46（均 3.29）元/枝；2026-04-02 2.54–3.09（均 2.85），4/2 页该行未写单位。云花园今日花价「马蹄莲 各色 10枝/扎 进口 55元」（≈5.5 元/枝）——页面未标注日期，仅作数量级参考。非斗南参考（中国花卉协会月度行情）：上海虹桥 马蹄莲 2026年4月 3.00 元/支、7月 3.61 元/支（不分色）；广州 4月底白色马蹄莲 2.70 元/支。由于没有分颜色、有日期的斗南价格，perStemMin/Max 填 null，避免采购清单误算。 批发价每日波动，节日前后差异大，仅作预算参考。",
+    "perStemMin": null,
+    "perStemMax": null,
+    "filledThisPass": true
+   },
+   "vaseLife": {
+    "value": "待确认",
+    "source": null,
+    "accessed": null,
+    "note": "没有找到粉色彩色马蹄莲分品种的瓶插数据。综述（https://www.mdpi.com/2073-4395/12/8/1859）称部分彩色杂交品种可达 3–4 周，但所举品种都是黄色系，不能直接套用到粉色。"
+   },
+   "care": {
+    "value": [
+     "买花时佛焰苞应已展开到能看见肉穗花序；采得过熟易损伤、瓶插短，过紧则可能开不好",
+     "茎肉质，易压伤，包装运输时避免挤压",
+     "冷藏 0–1 °C；标准大花型若温度不当茎会向上弯曲（向地性）",
+     "对乙烯不敏感，本身乙烯释放也很少",
+     "插入清水茎易开裂，建议瓶水中加糖及 8-羟基喹啉柠檬酸盐（8-HQC，商品保鲜剂含类似成分）",
+     "迷你彩马体型小，采后问题较少，较易处理"
+    ],
+    "source": "https://postharvest.ucdavis.edu/produce-facts-sheets/calla-lily",
+    "accessed": "2026-10-10",
+    "sources": [
+     "https://postharvest.ucdavis.edu/produce-facts-sheets/calla-lily",
+     "https://www.mdpi.com/2073-4395/12/8/1859"
+    ],
+    "note": "前 4 条及最后 1 条：UC Davis Postharvest（Reid, 2004）Calla Lily fact sheet；茎开裂与糖+8-HQC：Janowska & Andrzejak 2022（Agronomy 12:1859，波兹南生命科学大学综述，引 Tjia & Funnell）。适用所有颜色。",
+    "filledThisPass": true
+   }
+  },
+  "calla_purple": {
+   "name": "紫色马蹄莲（彩马）",
+   "status": "new",
+   "season": {
+    "value": "4–9 月集中上市；云南已实现周年供应（反季供应期价格较高）",
+    "source": "https://www.flowerworld.cn/news-detail/143072.html",
+    "accessed": "2026-10-10",
+    "note": "花卉世界网转载《中国绿色时报》2011-07-13「“彩马”产业在滇爬坡前行」：通常每年 4–9 月“彩马”切花集中上市；云南攻克种球冷藏后实现周年供应，4–9 月以外的反季切花均价曾在每枝 5 元以上。说明：⚠ 来源是 2011 年的行业新闻，较旧，只针对彩色马蹄莲，不分具体颜色。",
+    "filledThisPass": true
+   },
+   "price": {
+    "value": "待确认（斗南分颜色价格未找到；2026-10-10 多德当日无报价）",
+    "source": "http://www.duood.com/GoodsList.aspx?id=7",
+    "accessed": "2026-10-10",
+    "sources": [
+     "http://www.duood.com/GoodsList.aspx?id=5",
+     "http://www.duood.com/GoodsList.aspx?id=7",
+     "https://nyncj.km.gov.cn/c/2026-01-30/5053822.shtml",
+     "http://www.yunhuayuan.net/news_jrhj.htm",
+     "https://www.chinahhxh.com/hhxh/magazineNewsDetail.html?contentId=1674&id=73&subCategoryId=77",
+     "https://www.chinahhxh.com/hhxh/magazineNewsDetail.html?contentId=1787&id=73&subCategoryId=77",
+     "https://www.huajiangbk.com/newsview2588460.html"
+    ],
+    "note": "紫色：多德「马蹄莲-浅紫」「马蹄莲-紫色」「彩色马蹄莲紫色白边」「海芋-紫色」当日均为 0。 多德花卉批发网「2026年10月10日今日鲜花报价」中马蹄莲相关条目全部为 0（=当日无报价）：配花类「国产马蹄莲-白/黄」「国产海芋-白/黄」，特殊进口类「马蹄莲-粉白/橙色/浅粉/浅紫/紫色」「彩色马蹄莲-黑/黄/红/白/玫红/浅粉/橙色/暗红/紫色白边」「海芋-橙色/紫色」，均为 10 枝/扎。唯一有日期、来自政府的斗南价格：昆明市农业农村局「云南昆明斗南花卉市场2026年1月29日花卉价格信息」（数据来源：昆明斗南国际花卉产业园区开发有限公司）马蹄莲 最高 5.06、最低 4.78、均价 4.94 元/枝——不分颜色，且为 1 月数据。云南省农业农村厅转载的 2026 年 9 月日价页（9/22、9/23）表格为图片，无法读取文字，未采用。弱来源（转载站「花匠小妙招」，转载同一政府日价表）：2026-02-25 马蹄莲 3.20–3.46（均 3.29）元/枝；2026-04-02 2.54–3.09（均 2.85），4/2 页该行未写单位。云花园今日花价「马蹄莲 各色 10枝/扎 进口 55元」（≈5.5 元/枝）——页面未标注日期，仅作数量级参考。非斗南参考（中国花卉协会月度行情）：上海虹桥 马蹄莲 2026年4月 3.00 元/支、7月 3.61 元/支（不分色）；广州 4月底白色马蹄莲 2.70 元/支。由于没有分颜色、有日期的斗南价格，perStemMin/Max 填 null，避免采购清单误算。 批发价每日波动，节日前后差异大，仅作预算参考。",
+    "perStemMin": null,
+    "perStemMax": null,
+    "filledThisPass": true
+   },
+   "vaseLife": {
+    "value": "待确认",
+    "source": null,
+    "accessed": null,
+    "note": "没有找到紫色彩色马蹄莲分品种的瓶插数据。综述（https://www.mdpi.com/2073-4395/12/8/1859）称部分彩色杂交品种可达 3–4 周，但所举品种都是黄色系，不能直接套用到紫色。"
+   },
+   "care": {
+    "value": [
+     "买花时佛焰苞应已展开到能看见肉穗花序；采得过熟易损伤、瓶插短，过紧则可能开不好",
+     "茎肉质，易压伤，包装运输时避免挤压",
+     "冷藏 0–1 °C；标准大花型若温度不当茎会向上弯曲（向地性）",
+     "对乙烯不敏感，本身乙烯释放也很少",
+     "插入清水茎易开裂，建议瓶水中加糖及 8-羟基喹啉柠檬酸盐（8-HQC，商品保鲜剂含类似成分）",
+     "迷你彩马体型小，采后问题较少，较易处理"
+    ],
+    "source": "https://postharvest.ucdavis.edu/produce-facts-sheets/calla-lily",
+    "accessed": "2026-10-10",
+    "sources": [
+     "https://postharvest.ucdavis.edu/produce-facts-sheets/calla-lily",
+     "https://www.mdpi.com/2073-4395/12/8/1859"
+    ],
+    "note": "前 4 条及最后 1 条：UC Davis Postharvest（Reid, 2004）Calla Lily fact sheet；茎开裂与糖+8-HQC：Janowska & Andrzejak 2022（Agronomy 12:1859，波兹南生命科学大学综述，引 Tjia & Funnell）。适用所有颜色。",
+    "filledThisPass": true
+   }
+  },
+  "calla_winered": {
+   "name": "酒红色马蹄莲（彩马）",
+   "status": "new",
+   "season": {
+    "value": "4–9 月集中上市；云南已实现周年供应（反季供应期价格较高）",
+    "source": "https://www.flowerworld.cn/news-detail/143072.html",
+    "accessed": "2026-10-10",
+    "note": "花卉世界网转载《中国绿色时报》2011-07-13「“彩马”产业在滇爬坡前行」：通常每年 4–9 月“彩马”切花集中上市；云南攻克种球冷藏后实现周年供应，4–9 月以外的反季切花均价曾在每枝 5 元以上。说明：⚠ 来源是 2011 年的行业新闻，较旧，只针对彩色马蹄莲，不分具体颜色。",
+    "filledThisPass": true
+   },
+   "price": {
+    "value": "待确认（斗南分颜色价格未找到；2026-10-10 多德当日无报价）",
+    "source": "http://www.duood.com/GoodsList.aspx?id=7",
+    "accessed": "2026-10-10",
+    "sources": [
+     "http://www.duood.com/GoodsList.aspx?id=5",
+     "http://www.duood.com/GoodsList.aspx?id=7",
+     "https://nyncj.km.gov.cn/c/2026-01-30/5053822.shtml",
+     "http://www.yunhuayuan.net/news_jrhj.htm",
+     "https://www.chinahhxh.com/hhxh/magazineNewsDetail.html?contentId=1674&id=73&subCategoryId=77",
+     "https://www.chinahhxh.com/hhxh/magazineNewsDetail.html?contentId=1787&id=73&subCategoryId=77",
+     "https://www.huajiangbk.com/newsview2588460.html"
+    ],
+    "note": "酒红：多德没有「酒红」品名，最接近的是「彩色马蹄莲-暗红」（标注黑红色）和「彩色马蹄莲-红」，当日均为 0；「酒红 ≈ 暗红」是推测。 多德花卉批发网「2026年10月10日今日鲜花报价」中马蹄莲相关条目全部为 0（=当日无报价）：配花类「国产马蹄莲-白/黄」「国产海芋-白/黄」，特殊进口类「马蹄莲-粉白/橙色/浅粉/浅紫/紫色」「彩色马蹄莲-黑/黄/红/白/玫红/浅粉/橙色/暗红/紫色白边」「海芋-橙色/紫色」，均为 10 枝/扎。唯一有日期、来自政府的斗南价格：昆明市农业农村局「云南昆明斗南花卉市场2026年1月29日花卉价格信息」（数据来源：昆明斗南国际花卉产业园区开发有限公司）马蹄莲 最高 5.06、最低 4.78、均价 4.94 元/枝——不分颜色，且为 1 月数据。云南省农业农村厅转载的 2026 年 9 月日价页（9/22、9/23）表格为图片，无法读取文字，未采用。弱来源（转载站「花匠小妙招」，转载同一政府日价表）：2026-02-25 马蹄莲 3.20–3.46（均 3.29）元/枝；2026-04-02 2.54–3.09（均 2.85），4/2 页该行未写单位。云花园今日花价「马蹄莲 各色 10枝/扎 进口 55元」（≈5.5 元/枝）——页面未标注日期，仅作数量级参考。非斗南参考（中国花卉协会月度行情）：上海虹桥 马蹄莲 2026年4月 3.00 元/支、7月 3.61 元/支（不分色）；广州 4月底白色马蹄莲 2.70 元/支。由于没有分颜色、有日期的斗南价格，perStemMin/Max 填 null，避免采购清单误算。 批发价每日波动，节日前后差异大，仅作预算参考。",
+    "perStemMin": null,
+    "perStemMax": null,
+    "filledThisPass": true
+   },
+   "vaseLife": {
+    "value": "待确认",
+    "source": null,
+    "accessed": null,
+    "note": "没有找到酒红色彩色马蹄莲分品种的瓶插数据。综述（https://www.mdpi.com/2073-4395/12/8/1859）称部分彩色杂交品种可达 3–4 周，但所举品种都是黄色系，不能直接套用到酒红色。"
+   },
+   "care": {
+    "value": [
+     "买花时佛焰苞应已展开到能看见肉穗花序；采得过熟易损伤、瓶插短，过紧则可能开不好",
+     "茎肉质，易压伤，包装运输时避免挤压",
+     "冷藏 0–1 °C；标准大花型若温度不当茎会向上弯曲（向地性）",
+     "对乙烯不敏感，本身乙烯释放也很少",
+     "插入清水茎易开裂，建议瓶水中加糖及 8-羟基喹啉柠檬酸盐（8-HQC，商品保鲜剂含类似成分）",
+     "迷你彩马体型小，采后问题较少，较易处理"
+    ],
+    "source": "https://postharvest.ucdavis.edu/produce-facts-sheets/calla-lily",
+    "accessed": "2026-10-10",
+    "sources": [
+     "https://postharvest.ucdavis.edu/produce-facts-sheets/calla-lily",
+     "https://www.mdpi.com/2073-4395/12/8/1859"
+    ],
+    "note": "前 4 条及最后 1 条：UC Davis Postharvest（Reid, 2004）Calla Lily fact sheet；茎开裂与糖+8-HQC：Janowska & Andrzejak 2022（Agronomy 12:1859，波兹南生命科学大学综述，引 Tjia & Funnell）。适用所有颜色。",
+    "filledThisPass": true
+   }
+  }
+ }
+}

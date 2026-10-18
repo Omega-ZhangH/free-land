@@ -13,7 +13,7 @@
 import json, re, sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
-CODEX = ROOT.parent / 'ikebana-codex'
+CODEX = Path(__import__('os').environ.get('IKB_CODEX_DIR', ROOT / 'data' / 'sources' / 'ikebana-codex'))
 DATA = ROOT / 'public' / 'flower-data.json'
 CALLA = CODEX / 'flower-data-calla.json'
 P = '待确认'
@@ -76,7 +76,9 @@ m['version'] = 3
 m['appAliases'] = ALIASES
 m['appAliasNotes'] = ALIAS_NOTES
 m['mergedV31'] = '2026-10-11：v3.1 新花材接入（马蹄莲分颜色条目、通用 lily / calla、别名 mrose→rose、bird→strelitzia；只取有来源的值）'
-m['fieldExtras'] = (m.get('fieldExtras') or '') + ' appAliases：app 花材 id → 数据条目 id（运行时解析）；appId：数据条目对应的 app 花材 id。'
+extra = 'appAliases：app 花材 id → 数据条目 id（运行时解析）；appId：数据条目对应的 app 花材 id。'
+if extra not in (m.get('fieldExtras') or ''):
+    m['fieldExtras'] = (m.get('fieldExtras') or '') + ' ' + extra
 # 4) Codex 别名定稿（ikebana-codex/alias-decisions.json，P13：13 merge / 16 separate / 3 待确认）——直接采用，不重新判断。
 #    只在花材数据层跨 id 合并；plants.js 的模型 key 不改（eucalyptus 保持 eucalyptus）。
 AD = json.loads((CODEX / 'alias-decisions.json').read_text())

@@ -1,0 +1,692 @@
+{
+  "tulip": {
+    "text": "郁金香先把白色茎基剪掉，剪到绿的地方，放冷水里直立吸水至少半小时。剪后茎还会长，插时留点空间；头一天别和水仙同瓶。",
+    "chars": 57,
+    "sources": [
+      "https://www.bbg.org/article/cut-flower_care",
+      "https://www.umass.edu/agriculture-food-environment/greenhouse-floriculture/fact-sheets/postharvest-handling-tips-for-some-spring-flowering-bulbs",
+      "https://hortscans.ces.ncsu.edu/uploads/p/o/post-har_51bf4693b82f7.pdf"
+    ],
+    "basis": [
+      "care.sections.剪法.items[1] [species] 剪在绿色部分开始处（去掉白色茎基）；用冷水",
+      "care.sections.醒花.items[1] [species] 0–2 °C 洁净冷水中直立吸水至少 30 分钟（茎会保持吸水时的形状）；干藏后紧包花束，在 15–20 cm 深、约 38 °C 温水中复水",
+      "care.sections.其他.items[0] [species] 剪切后茎和花仍继续伸长（最后一节间约占伸长的一半），插花时预留伸长空间",
+      "care.sections.忌讳.items[0] [species] 前 24 小时勿与水仙同瓶（水仙汁液有毒）"
+    ],
+    "flag": null
+  },
+  "lisianthus": {
+    "text": "洋桔梗把下面的叶子摘掉，水里加保鲜剂，勤换水、常回剪，能插两周以上。要一直直立放，横着放茎会弯；它也怕乙烯。",
+    "chars": 54,
+    "sources": [
+      "https://digitalcommons.usu.edu/cgi/viewcontent.cgi?article=3312&context=extension_curall",
+      "https://www.ascfg.org/wp-content/uploads/ASCFG-Dole-Long-term-storage-report-final.pdf",
+      "https://hortscans.ces.ncsu.edu/uploads/p/r/preventi_51cb05fd7dcb8.pdf"
+    ],
+    "basis": [
+      "care.sections.剪法.items[0] [species] 去掉下部叶片，使用保鲜剂",
+      "vaseLife.value [species] 清水约 7 天；保鲜剂+换水+回剪可达 14 天以上",
+      "care.sections.其他.items[2] [species] 向地性强，横放会弯茎，运输存放保持直立",
+      "care.sections.忌讳.items[0] [species] 对乙烯敏感（AFE 乙烯敏感花材表列 Lisianthus）"
+    ],
+    "flag": null
+  },
+  "sunflower": {
+    "text": "向日葵只留顶上两片叶子，其余摘掉。插前在含0.02%洗洁精的清水里泡15到30分钟，免得早蔫；它怕乙烯，久了会掉花瓣。",
+    "chars": 59,
+    "sources": [
+      "https://postharvest.ucdavis.edu/produce-facts-sheets/sunflower"
+    ],
+    "basis": [
+      "care.sections.剪法.items[0] [species] 分枝型会散粉，缩短瓶插期；除顶部 2 片叶外摘除叶片",
+      "care.sections.醒花.items[0] [species] 插前用含 0.02% 洗洁精/吐温的清水处理 15–30 分钟，防止早萎",
+      "care.sections.忌讳.items[0] [species] 长期接触低浓度乙烯会掉花瓣"
+    ],
+    "flag": null
+  },
+  "peony": {
+    "text": "芍药开了以后大约能插5到10天。把下面四分之一的叶子摘掉，在水里剪去1到3厘米，再插进5到8厘米深的预处理液里醒一醒。",
+    "chars": 59,
+    "sources": [
+      "https://mnpeony.org/wp-content/uploads/Cut-Flower-Production-Peonies.pdf",
+      "https://www.bzxz.net/bzxz/190126.html"
+    ],
+    "basis": [
+      "vaseLife.value [species] 开放后约 5–10 天（21 °C）",
+      "care.sections.醒花.items[0] [generic] 去下部约 1/4 叶片；在 5–8 cm 深预处理液中 20 °C 浸 2.5 h 或 10 °C 浸 4 h",
+      "care.sections.剪法.items[0] [generic] 茎基没入水中剪去 1–3 cm；工具用 1000 mg/L 有效氯消毒",
+      "care.sections.水位.items[0] [generic] 预处理液深 5–8 cm"
+    ],
+    "flag": "含通用切花规程（非本种资料）：醒花#0、剪法#0、水位#0"
+  },
+  "treepeony": {
+    "text": "牡丹大约能插5到8天，要看品种：开得快的能全开，但谢得也快；开得慢的放得久，却不一定能完全开。",
+    "chars": 47,
+    "sources": [
+      "https://www.linyekexue.net/CN/10.11707/j.1001-7488.20040416"
+    ],
+    "sourceFixes": [
+      {
+        "replacement": "https://www.linyekexue.net/CN/10.11707/j.1001-7488.20040416",
+        "checked": "2026-10-11",
+        "status": "https",
+        "originalIn": "care-copy/url-fixes.json#rewrite"
+      }
+    ],
+    "basis": [
+      "vaseLife.value [species] 约 5–8 天（因品种而异）",
+      "care.sections.其他.items[0] [species] 品种间开放速度差异大：开放快的品种可完全展开但寿命较短（5–6 天），开放慢的品种寿命长但不一定完全开放"
+    ],
+    "flag": null
+  },
+  "gerbera": {
+    "text": "非洲菊把茎底变硬的那段剪掉，大约10厘米；用宽口瓶，装2厘米左右的浅水就够。茎端变软变色就回剪，也别放在熟水果旁边。",
+    "chars": 58,
+    "sources": [
+      "https://postharvest.ucdavis.edu/produce-facts-sheets/gerbera",
+      "https://extension.sdstate.edu/enjoying-gerbera-daisies-home"
+    ],
+    "basis": [
+      "care.sections.剪法.items[0] [species] 花茎基部木质化部分剪去约 10 cm 再吸水",
+      "care.sections.水位.items[0] [species] 浅水：约 1.9–2.5 cm（¾–1 in），用宽口瓶",
+      "care.sections.剪法.items[1] [species] 茎端变软或变色时回剪",
+      "care.sections.忌讳.items[2] [species] 远离成熟水果"
+    ],
+    "flag": null
+  },
+  "freesia": {
+    "text": "小苍兰清水大约能插8天。回家在水里把茎剪去1到3厘米再插。要留意花苞怕乙烯，已经开了的小花倒是不受影响。",
+    "chars": 52,
+    "sources": [
+      "https://www.ascfg.org/wp-content/uploads/ASCFG-Dole-Long-term-storage-report-final.pdf",
+      "https://www.bzxz.net/bzxz/190126.html",
+      "https://postharvest.ucdavis.edu/produce-facts-sheets/freesia"
+    ],
+    "basis": [
+      "vaseLife.value [species] 清水约 8 天",
+      "care.sections.剪法.items[0] [generic] 茎基没入水中剪去 1–3 cm；工具用 1000 mg/L 有效氯消毒",
+      "care.sections.忌讳.items[0] [species] 花苞对乙烯敏感（已开小花不受影响）；1-MCP/STS 防止小苞败育"
+    ],
+    "flag": "含通用切花规程（非本种资料）：剪法#0"
+  },
+  "anemone": {
+    "text": "银莲花清水大约只能插4天，别拿它当主角。吸水时把茎包起来才挺得直；它怕乙烯会掉瓣，也别和刚剪的水仙同瓶。",
+    "chars": 52,
+    "sources": [
+      "https://www.ascfg.org/wp-content/uploads/ASCFG-Dole-Long-term-storage-report-final.pdf",
+      "https://postharvest.ucdavis.edu/produce-facts-sheets/anemone"
+    ],
+    "basis": [
+      "vaseLife.value [species] 清水约 4 天（较短）",
+      "care.sections.忌讳.items[2] [species] 寿命短，不宜作视觉焦点",
+      "care.sections.醒花.items[0] [species] 补水时包着茎以保持挺直",
+      "care.sections.忌讳.items[0] [species] 乙烯会造成掉瓣；STS/1-MCP 预处理",
+      "care.sections.忌讳.items[1] [species] 不要与刚剪的水仙同瓶"
+    ],
+    "flag": null
+  },
+  "ranunculus": {
+    "text": "花毛茛清水大约能插8天；水里加保鲜剂，勤换水、常回剪，能撑到12天左右。试验里的品种对乙烯都不敏感。",
+    "chars": 50,
+    "sources": [
+      "https://www.ascfg.org/wp-content/uploads/ASCFG-Dole-Long-term-storage-report-final.pdf",
+      "https://digitalcommons.usu.edu/cgi/viewcontent.cgi?article=3354&context=extension_curall",
+      "https://www.cabidigitallibrary.org/doi/10.1079/ejhs.2009/1034241"
+    ],
+    "basis": [
+      "vaseLife.value [species] 清水约 8 天；保鲜剂+换水+回剪可达约 12 天",
+      "care.sections.剪法.items[0] [species] 使用保鲜剂、勤换水、回剪",
+      "care.sections.忌讳.items[0] [species] 试验 10 个品种对乙烯不敏感"
+    ],
+    "flag": null
+  },
+  "gypsophila": {
+    "text": "满天星清水大约插3到4天。它怕缺水也怕强光，不然容易发褐萎缩；对乙烯敏感，太潮还会长灰霉，挑花苞多、没褐点的。",
+    "chars": 55,
+    "sources": [
+      "https://environmentaljournals.org/storage/files/article/6e5bb250-e7f6-4e37-bca4-18097227ae18-RlLqxRSkkWVwYbfQ/1TcjwVGODG8SgM9.pdf",
+      "https://www.ascfg.org/wp-content/uploads/ASCFG-Dole-Long-term-storage-report-final.pdf",
+      "https://postharvest.ucdavis.edu/produce-facts-sheets/babys-breath-gypsophilia"
+    ],
+    "basis": [
+      "vaseLife.value [species] 清水约 3–4 天；STS 预处理约 16–17 天（27 °C、70% RH 条件）",
+      "care.sections.忌讳.items[0] [species] 怕缺水和强光，易发褐萎缩",
+      "care.sections.忌讳.items[1] [species] 对乙烯敏感（开放小花萎蔫）",
+      "care.sections.忌讳.items[2] [species] 潮湿易生灰霉，选花苞多、无褐点的"
+    ],
+    "flag": null
+  },
+  "statice": {
+    "text": "勿忘我斜剪后，先在加了保鲜剂的温水里泡至少1小时。把捆绳拆开、枝子分开透气，少长灰霉；鲜插只有几天，干了能放好多年。",
+    "chars": 58,
+    "sources": [
+      "https://www.bbg.org/article/cut-flower_care",
+      "https://postharvest.ucdavis.edu/produce-facts-sheets/statice-german-statice"
+    ],
+    "basis": [
+      "care.sections.剪法.items[0] [species] 硬茎类：斜剪后在加保鲜剂的温水中至少 1 小时",
+      "care.sections.忌讳.items[0] [species] 拆掉捆扎、分开茎枝以通风，减少灰霉",
+      "vaseLife.value [species] 鲜用只有数天（叶片黄化/灰霉为限制）；干燥后可在干花作品中使用多年"
+    ],
+    "flag": null
+  },
+  "chrysanthemum": {
+    "text": "小菊把茎下面三分之一的叶子去掉，剪在变硬的木质部分上面，带回家后回剪约2.5厘米。瓶里水放3到8厘米就好，能插两周多。",
+    "chars": 59,
+    "sources": [
+      "https://postharvest.ucdavis.edu/produce-facts-sheets/chrysanthemum",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC7820481/"
+    ],
+    "basis": [
+      "care.sections.剪法.items[0] [species] 去掉茎下部约 1/3 的叶片",
+      "care.sections.剪法.items[2] [species] 剪在木质化部分之上，利于吸水",
+      "care.sections.剪法.items[1] [species] 长途运输后回剪约 2.5 cm 再充分吸水",
+      "care.sections.水位.items[0] [species] 瓶液只放 3–8 cm（用 Physan 时茎会变色）",
+      "vaseLife.value [species] 约 17–18 天（多头小菊，蒸馏水，21±1 °C）；精油保鲜液处理可达约 36 天"
+    ],
+    "flag": null
+  },
+  "stock": {
+    "text": "紫罗兰先把发硬起纤维的茎底剪掉。它的茎容易烂、水容易臭，要勤换水、勤回剪；对乙烯也非常敏感。一般能插6到10天。",
+    "chars": 56,
+    "sources": [
+      "https://extension.msstate.edu/publications/stock-matthiola-incana-for-the-farmer-florist",
+      "https://www.ascfg.org/wp-content/uploads/ASCFG-Dole-Long-term-storage-report-final.pdf"
+    ],
+    "basis": [
+      "care.sections.剪法.items[0] [species] 剪掉纤维化的茎基部",
+      "care.sections.忌讳.items[1] [species] 勤回剪、换水（茎易腐、水易臭）",
+      "care.sections.忌讳.items[0] [species] 对乙烯非常敏感，宜 1-MCP/STS 处理",
+      "vaseLife.value [species] 约 6–10 天"
+    ],
+    "flag": null
+  },
+  "larkspur": {
+    "text": "飞燕草回剪前先把茎上的泥沙冲干净；茎是空心的，可以往里灌满水再塞住切口。它很怕乙烯，会整穗掉花。小飞燕能插9天左右。",
+    "chars": 58,
+    "sources": [
+      "https://postharvest.ucdavis.edu/produce-facts-sheets/delphinium",
+      "https://www.bbg.org/article/cut-flower_care",
+      "https://www.ascfg.org/wp-content/uploads/ASCFG-Dole-Long-term-storage-report-final.pdf"
+    ],
+    "basis": [
+      "care.sections.剪法.items[0] [species] 回剪前冲洗茎部泥沙；避开叶片有白粉病的",
+      "care.sections.剪法.items[1] [species] 空心茎：茎内灌水后塞住切口",
+      "care.sections.忌讳.items[0] [species] 对乙烯非常敏感（整穗掉花），宜 STS（比 1-MCP 更有效）或 1-MCP 处理",
+      "vaseLife.value [species] 大飞燕（Delphinium）清水约 13.7 天；小飞燕（larkspur）约 8.7 天"
+    ],
+    "flag": null
+  },
+  "snapdragon": {
+    "text": "金鱼草叶子别摘太多，不然容易掉花；它怕乙烯，也别用自己调的保鲜液。一定要直立放，横放花穗会往上弯。大约能插8天。",
+    "chars": 56,
+    "sources": [
+      "https://postharvest.ucdavis.edu/produce-facts-sheets/snapdragon",
+      "https://exa.ai/library/publication/dwzpmbvx7tz"
+    ],
+    "basis": [
+      "care.sections.忌讳.items[1] [species] 不要摘叶过多，否则促进掉花",
+      "care.sections.忌讳.items[0] [species] 多数品种对乙烯敏感（掉花），宜 1-MCP/STS",
+      "care.sections.忌讳.items[3] [species] 不用自制（家庭配方）保鲜液",
+      "care.sections.其他.items[3] [species] 必须直立存放运输（横放会向上弯）",
+      "vaseLife.value [species] F1 杂交种去离子水约 8.1 天；自交系 2–16 天"
+    ],
+    "flag": null
+  },
+  "limonium_hybrid": {
+    "text": "情人草清水大约插4到5天；瓶水里加约2%的糖，再配上杀菌剂，能插到17天左右。杀菌剂别用8-HQC，茎会变黄。",
+    "chars": 55,
+    "sources": [
+      "https://exa.ai/library/publication/1j7nmy8vwj3"
+    ],
+    "basis": [
+      "vaseLife.value [species] 清水约 4–5 天；2% 蔗糖+杀菌剂约 17 天",
+      "care.sections.醒花.items[0] [species] 瓶水加约 2% 蔗糖并配杀菌剂，促进花蕾开放、延长寿命",
+      "care.sections.忌讳.items[0] [species] 8-HQC 作杀菌剂会使茎变黄；赤霉素无益"
+    ],
+    "flag": "名称：「小米花」是否就是情人草未确认（care-notes.md 名称歧义）。"
+  },
+  "eucalyptus_round": {
+    "text": "圆叶尤加利一定要让它喝足水，缺水时有的会放出乙烯。枝叶发黏，处理时可以戴手套。瓶水加糖别超过5%，不然叶子会变褐。",
+    "chars": 57,
+    "sources": [
+      "https://postharvest.ucdavis.edu/produce-facts-sheets/eucalyptus",
+      "https://exa.ai/library/publication/dztwds5rqll"
+    ],
+    "basis": [
+      "care.sections.忌讳.items[0] [species] 保持充足吸水：缺水时部分品种会释放乙烯",
+      "care.sections.忌讳.items[2] [species] 枝叶发黏，可戴手套处理",
+      "care.sections.忌讳.items[4] [proxy-species] 瓶液蔗糖 >5% 会使叶片褐化"
+    ],
+    "flag": "含近缘种试验：忌讳#4；近缘种为 E. cinerea；圆叶尤加利学名未确认。"
+  },
+  "eucalyptus_silverdollar": {
+    "text": "银元尤加利要保持水分充足，缺水时枝叶会放出乙烯。瓶水加点糖和杀菌剂能多插些天，但糖别超过5%，不然叶子会变褐。",
+    "chars": 55,
+    "sources": [
+      "https://postharvest.ucdavis.edu/produce-facts-sheets/eucalyptus",
+      "https://exa.ai/library/publication/dztwds5rqll"
+    ],
+    "basis": [
+      "care.sections.忌讳.items[2] [generic-genus] 本身对乙烯不敏感，但缺水枝叶会释放乙烯",
+      "care.sections.醒花.items[0] [proxy-species] 瓶液含 8-HQC，加 1–2% 蔗糖可延长瓶插",
+      "care.sections.忌讳.items[3] [proxy-species] 瓶液蔗糖 >5% 会使叶片褐化"
+    ],
+    "flag": "含属级通用资料：忌讳#2；含近缘种试验：醒花#0、忌讳#3；无本种资料（属级+近缘种 E. cinerea）；银元学名未确认。"
+  },
+  "eucalyptus_small": {
+    "text": "小叶尤加利记得让它一直有水喝，缺水时枝叶会放出乙烯。枝叶发黏，处理时可以戴手套；瓶水加糖不要超过5%，叶子会变褐。",
+    "chars": 57,
+    "sources": [
+      "https://postharvest.ucdavis.edu/produce-facts-sheets/eucalyptus",
+      "https://exa.ai/library/publication/dztwds5rqll"
+    ],
+    "basis": [
+      "care.sections.忌讳.items[2] [generic-genus] 本身对乙烯不敏感，但缺水枝叶会释放乙烯",
+      "care.sections.忌讳.items[1] [generic] 枝叶发黏，可戴手套",
+      "care.sections.忌讳.items[3] [proxy-species] 瓶液蔗糖 >5% 会使叶片褐化"
+    ],
+    "flag": "含属级通用资料：忌讳#2；含通用切花规程（非本种资料）：忌讳#1；含近缘种试验：忌讳#3；无本种资料（属级/通用+近缘种 E. cinerea）；小叶尤加利学名未确认。"
+  },
+  "monstera": {
+    "text": "龟背竹叶子大、散水快，一定要让它吸饱水，清水约能插6到7天。试验里剪后第2、4、6天叶面喷2%到4%甘油，能放40多天。",
+    "chars": 60,
+    "sources": [
+      "https://www.internationalscholarsjournals.com/articles/influence-of-some-chemical-compounds-as-antitranspirant-agents-on-vase-life-of-monstera-deliciosa-leaves.pdf"
+    ],
+    "basis": [
+      "care.sections.醒花.items[0] [species] 叶面积大、蒸腾失水快，保持吸水",
+      "vaseLife.value [species] 清水约 6–7 天（23 °C 实验室，对照）",
+      "care.sections.其他.items[0] [species] 试验中叶面喷 2–4% 甘油（剪后第 2/4/6 天）瓶插可延长约 7 倍（44–57 天）"
+    ],
+    "flag": null
+  },
+  "arecapalm": {
+    "text": "散尾葵很耐插，试验里泡在去离子水中能放31天左右。用锋利的刀斜剪约2.5厘米，别用家里的普通剪刀。",
+    "chars": 49,
+    "sources": [
+      "https://exa.ai/library/publication/4cdpskhttz3",
+      "https://www.bbg.org/article/cut-flower_care"
+    ],
+    "basis": [
+      "vaseLife.value [species] 约 31 天（去离子水）",
+      "care.sections.剪法.items[0] [generic] 用锋利刀剪 45° 斜剪约 2.5 cm（1 in），不用家用剪刀"
+    ],
+    "flag": "含通用切花规程（非本种资料）：剪法#0"
+  },
+  "dracaena": {
+    "text": "巴西木叶非常耐插，试验里泡在去离子水中能放120天左右；瓶水里加含糖和杀菌剂的保鲜液，还能再久一点。",
+    "chars": 50,
+    "sources": [
+      "https://exa.ai/library/publication/4cdpskhttz3"
+    ],
+    "basis": [
+      "vaseLife.value [species] 约 120 天（去离子水）",
+      "care.sections.醒花.items[0] [species] 8-HQC+蔗糖保鲜液可略延长"
+    ],
+    "flag": null
+  },
+  "philodendron": {
+    "text": "春羽清水大约能插8到9天，叶柄可以剪到30厘米左右再插。记得每两三天换一次水，顺手回剪一下。",
+    "chars": 46,
+    "sources": [
+      "https://idosi.org/ajps/15(2)22/1.pdf",
+      "https://gardening.ces.ncsu.edu/gardening-plants/flowers-2/selecting-caring-for-cut-flowers/"
+    ],
+    "basis": [
+      "vaseLife.value [proxy-species] 蒸馏水对照约 8–9 天；GA3+8-HQC+蔗糖约 20 天",
+      "care.sections.剪法.items[0] [proxy-species] 试验中叶柄回剪至 30 cm",
+      "care.sections.忌讳.items[1] [generic] 去掉水线以下叶片，每 2–3 天换水回剪，可加漂白水（约 1 茶匙/加仑）抑菌"
+    ],
+    "flag": "含近缘种试验：vaseLife、剪法#0；含通用切花规程（非本种资料）：忌讳#1；春羽≈Philodendron selloum 为推断。"
+  },
+  "asparagus": {
+    "text": "文竹要挑叶子长成熟的，嫩梢容易蔫。缺水会掉叶子，记得常补水；保鲜剂反而可能让它更黄。它也怕乙烯，会落叶。",
+    "chars": 52,
+    "sources": [
+      "https://postharvest.ucdavis.edu/produce-facts-sheets/asparagus-fern-lace-fern"
+    ],
+    "basis": [
+      "care.sections.其他.items[0] [species] 选成熟叶片，嫩梢易萎",
+      "care.sections.忌讳.items[2] [species] 缺水会落叶；保鲜剂可能加重黄化",
+      "care.sections.忌讳.items[1] [species] 对乙烯敏感（落叶），宜 1-MCP/STS"
+    ],
+    "flag": null
+  },
+  "fern": {
+    "text": "蕨叶先拆掉捆扎，茎底斜剪约2.5厘米，插进5到8厘米深的温水里，不用加保鲜剂。叶面可以喷点水，大约能插12到14天。",
+    "chars": 58,
+    "sources": [
+      "https://www.fdacs.gov/Consumer-Resources/Buy-Fresh-From-Florida/Ferns-for-Floral-Arrangements/Leatherleaf-Fern-Leather-Fern",
+      "https://exa.ai/library/publication/4cdpskhttz3"
+    ],
+    "basis": [
+      "care.sections.剪法.items[0] [species] 拆掉捆扎，茎基斜剪约 2.5 cm",
+      "care.sections.水位.items[0] [species] 插入 5–8 cm 温水中，不加花卉保鲜剂",
+      "care.sections.其他.items[0] [species] 叶面喷雾，约 2 °C（36 °F）冷藏",
+      "vaseLife.value [species] 约 12–14 天"
+    ],
+    "flag": "资料针对高山羊齿（Rumohra，革叶蕨），不适用于肾蕨。"
+  },
+  "fatsia": {
+    "text": "八角金盘很耐插，试验里插在蒸馏水中能放30天左右。用锋利的刀斜剪约2.5厘米，每两三天换水、回剪一次。",
+    "chars": 51,
+    "sources": [
+      "https://mail.idosi.org/aejaes/jaes15(3)15/10.pdf",
+      "https://www.bbg.org/article/cut-flower_care",
+      "https://gardening.ces.ncsu.edu/gardening-plants/flowers-2/selecting-caring-for-cut-flowers/"
+    ],
+    "basis": [
+      "vaseLife.value [species] 蒸馏水约 30–31 天（23–25 °C）",
+      "care.sections.剪法.items[0] [generic] 用锋利刀剪 45° 斜剪约 2.5 cm（1 in），不用家用剪刀",
+      "care.sections.忌讳.items[1] [generic] 去掉水线以下叶片，每 2–3 天换水回剪，可加漂白水（约 1 茶匙/加仑）抑菌"
+    ],
+    "flag": "含通用切花规程（非本种资料）：剪法#0、忌讳#1"
+  },
+  "schefflera": {
+    "text": "鹅掌柴叶很耐插，试验里泡去离子水能放35天左右。用锋利的刀斜剪约2.5厘米，水线以下的叶子去掉，两三天换一次水。",
+    "chars": 56,
+    "sources": [
+      "https://exa.ai/library/publication/4cdpskhttz3",
+      "https://www.bbg.org/article/cut-flower_care",
+      "https://gardening.ces.ncsu.edu/gardening-plants/flowers-2/selecting-caring-for-cut-flowers/"
+    ],
+    "basis": [
+      "vaseLife.value [species] 约 35 天（去离子水）",
+      "care.sections.剪法.items[0] [generic] 用锋利刀剪 45° 斜剪约 2.5 cm（1 in），不用家用剪刀",
+      "care.sections.忌讳.items[1] [generic] 去掉水线以下叶片，每 2–3 天换水回剪，可加漂白水（约 1 茶匙/加仑）抑菌"
+    ],
+    "flag": "含通用切花规程（非本种资料）：剪法#0、忌讳#1"
+  },
+  "craspedia": {
+    "text": "黄金球很适合做干花：留15到25厘米的茎，倒挂两三周就干了。鲜插时用锋利的刀斜剪约2.5厘米，别用普通剪刀。",
+    "chars": 54,
+    "sources": [
+      "https://www.uvm.edu/extension/news/experiment-dried-flowers",
+      "https://www.bbg.org/article/cut-flower_care"
+    ],
+    "basis": [
+      "care.sections.其他.items[0] [species] 适合制作干花：保留 15–25 cm（6–10 in）茎，倒挂约 2–3 周风干",
+      "care.sections.剪法.items[0] [generic] 用锋利刀剪 45° 斜剪约 2.5 cm（1 in），不用家用剪刀"
+    ],
+    "flag": "含通用切花规程（非本种资料）：剪法#0；鲜切瓶插期待确认；鲜插养护只有通用规程。"
+  },
+  "aspidistra": {
+    "text": "一叶兰特别耐插，能放三四周到一个多月。斜着45度剪，至少剪掉1.3厘米，水线下的叶子去掉，两三天换水洗瓶再回剪。",
+    "chars": 56,
+    "sources": [
+      "https://extension.msstate.edu/publications/aspidistra-aspidistra-elatior-for-the-farmer-florist",
+      "https://journals.flvc.org/edis/article/download/109074/104213",
+      "https://exa.ai/library/publication/4cdpskhttz3",
+      "https://gardening.ces.ncsu.edu/gardening-plants/flowers-2/selecting-caring-for-cut-flowers/"
+    ],
+    "basis": [
+      "vaseLife.value [species] 约 3–4 周至 1 个月以上",
+      "care.sections.剪法.items[0] [generic] 45° 斜剪，至少剪去约 1.3 cm（½ 英寸）",
+      "care.sections.剪法.items[1] [generic] 去掉水线以下的叶片",
+      "care.sections.剪法.items[2] [generic] 每 2–3 天换水、洗瓶并回剪"
+    ],
+    "flag": "含通用切花规程（非本种资料）：剪法#0、剪法#1、剪法#2"
+  },
+  "curlywillow": {
+    "text": "曲柳很长寿，晾干了能放好多年。插在水里的枝条有时会生根、长出叶子，别奇怪。不插了可以晾干，装箱或装袋收好。",
+    "chars": 53,
+    "sources": [
+      "https://extension.msstate.edu/publications/curly-willow-wreath-salix-matsudana-tortuosa-for-the-farmer-florist"
+    ],
+    "basis": [
+      "vaseLife.value [species] 寿命很长：处理得当可保存多年（干枝）；鲜枝 1–2 °C 水中可贮存 6–10 周",
+      "care.sections.其他.items[0] [species] 插在水中的枝条可能生根、长叶",
+      "care.sections.其他.items[1] [species] 可干燥后装箱或袋保存"
+    ],
+    "flag": null
+  },
+  "pussywillow": {
+    "text": "银柳斜剪成15到46厘米的段，插进约43度、7.6厘米深的温水里，加点保鲜剂，放在半阴处。枝条泡久了可能会生根。",
+    "chars": 56,
+    "sources": [
+      "https://ag.purdue.edu/department/hla/extension/extension-publications-library/ext-pubs/ho-23-w.html"
+    ],
+    "basis": [
+      "care.sections.剪法.items[0] [species] 剪 15–46 cm（6–18 in）枝段，斜剪；冻枝先浸泡",
+      "care.sections.水位.items[0] [species] 插入约 43 °C（110 °F）温水约 7.6 cm（3 in）深，加保鲜剂",
+      "care.sections.其他.items[1] [species] 放 15.6–18.3 °C（60–65 °F）半阴处，花蕾显色后移到光亮处",
+      "care.sections.其他.items[2] [species] 枝条在水中可能生根"
+    ],
+    "flag": "Purdue 资料针对冬季剪鲜枝催花；斗南「银柳」多为染色干枝，银柳与猫柳/银芽柳的关系未核实。"
+  },
+  "pine": {
+    "text": "松枝回剪0.6到1.3厘米，木质茎端劈开2.5到5厘米，先在常温水里泡几小时。泡进水的针叶摘掉，远离暖气，每天喷喷水。",
+    "chars": 59,
+    "sources": [
+      "https://union.ces.ncsu.edu/news/keeping-decorative-greens-fresh/"
+    ],
+    "basis": [
+      "care.sections.剪法.items[0] [species] 回剪 0.6–1.3 cm（¼–½ in）；木质茎端劈开或敲开 2.5–5 cm（1–2 in）",
+      "care.sections.醒花.items[0] [species] 在枝条饱水时（清晨或傍晚）采剪；常温水中浸几小时，每天喷雾",
+      "care.sections.忌讳.items[0] [species] 去掉没入水中的针叶；远离暖气热源"
+    ],
+    "flag": null
+  },
+  "peach": {
+    "text": "桃枝斜剪成15到46厘米的段，插进约43度、7.6厘米深的温水，加保鲜剂，放半阴处，花苞显色再挪到亮处，大约4周开花。",
+    "chars": 59,
+    "sources": [
+      "https://ag.purdue.edu/department/hla/extension/extension-publications-library/ext-pubs/ho-23-w.html"
+    ],
+    "basis": [
+      "care.sections.剪法.items[0] [species] 剪 15–46 cm（6–18 in）枝段，斜剪；冻枝先浸泡",
+      "care.sections.水位.items[0] [species] 插入约 43 °C（110 °F）温水约 7.6 cm（3 in）深，加保鲜剂",
+      "care.sections.其他.items[1] [species] 放 15.6–18.3 °C（60–65 °F）半阴处，花蕾显色后移到光亮处",
+      "care.sections.其他.items[3] [species] 催花约需 4 周（peach）"
+    ],
+    "flag": "资料为冬季剪枝催花（需先经≥8周低温）的做法，不是已开花枝的瓶插养护。"
+  },
+  "cherry": {
+    "text": "樱花枝斜剪成15到46厘米的段，插进约43度、7.6厘米深的温水，加保鲜剂，放半阴处，花苞显色再挪到亮处，大约3周开花。",
+    "chars": 60,
+    "sources": [
+      "https://ag.purdue.edu/department/hla/extension/extension-publications-library/ext-pubs/ho-23-w.html"
+    ],
+    "basis": [
+      "care.sections.剪法.items[0] [species] 剪 15–46 cm（6–18 in）枝段，斜剪；冻枝先浸泡",
+      "care.sections.水位.items[0] [species] 插入约 43 °C（110 °F）温水约 7.6 cm（3 in）深，加保鲜剂",
+      "care.sections.其他.items[1] [species] 放 15.6–18.3 °C（60–65 °F）半阴处，花蕾显色后移到光亮处",
+      "care.sections.其他.items[3] [species] 催花约需 3 周（cherry）"
+    ],
+    "flag": "资料为冬季剪枝催花（需先经≥8周低温）的做法，不是已开花枝的瓶插养护。"
+  },
+  "forsythia": {
+    "text": "连翘斜剪成15到46厘米的段，插进约43度、7.6厘米深的温水，加保鲜剂，放半阴处，花苞显色再挪到亮处，大约2周开花。",
+    "chars": 59,
+    "sources": [
+      "https://ag.purdue.edu/department/hla/extension/extension-publications-library/ext-pubs/ho-23-w.html"
+    ],
+    "basis": [
+      "care.sections.剪法.items[0] [species] 剪 15–46 cm（6–18 in）枝段，斜剪；冻枝先浸泡",
+      "care.sections.水位.items[0] [species] 插入约 43 °C（110 °F）温水约 7.6 cm（3 in）深，加保鲜剂",
+      "care.sections.其他.items[1] [species] 放 15.6–18.3 °C（60–65 °F）半阴处，花蕾显色后移到光亮处",
+      "care.sections.其他.items[3] [species] 催花约需 2 周（forsythia）"
+    ],
+    "flag": "资料为冬季剪枝催花（需先经≥8周低温）的做法，不是已开花枝的瓶插养护。"
+  },
+  "redtwig": {
+    "text": "红瑞木斜剪成15到46厘米的段，插进约43度、7.6厘米深的温水，加保鲜剂，放半阴处；催花约要5周，枝条还可能生根。",
+    "chars": 58,
+    "sources": [
+      "https://ag.purdue.edu/department/hla/extension/extension-publications-library/ext-pubs/ho-23-w.html"
+    ],
+    "basis": [
+      "care.sections.剪法.items[0] [species] 剪 15–46 cm（6–18 in）枝段，斜剪；冻枝先浸泡",
+      "care.sections.水位.items[0] [species] 插入约 43 °C（110 °F）温水约 7.6 cm（3 in）深，加保鲜剂",
+      "care.sections.其他.items[1] [species] 放 15.6–18.3 °C（60–65 °F）半阴处，花蕾显色后移到光亮处",
+      "care.sections.其他.items[3] [species] 催花约需 5 周（redtwig dogwood）",
+      "care.sections.其他.items[2] [species] 枝条在水中可能生根"
+    ],
+    "flag": "资料为冬季剪枝催花的做法；「红端木」可能是红瑞木的笔误（care-notes.md）。"
+  },
+  "catwillow": {
+    "text": "猫柳斜剪成15到46厘米的段，插进约43度、7.6厘米深的温水里并加保鲜剂，先放半阴处，大约两周就能催出花芽。",
+    "chars": 55,
+    "sources": [
+      "https://ag.purdue.edu/department/hla/extension/extension-publications-library/ext-pubs/ho-23-w.html"
+    ],
+    "basis": [
+      "care.sections.剪法.items[0] [species] 剪 15–46 cm（6–18 in）枝段，斜剪；冻枝先浸泡",
+      "care.sections.水位.items[0] [species] 插入约 43 °C（110 °F）温水约 7.6 cm（3 in）深，加保鲜剂",
+      "care.sections.其他.items[1] [species] 放 15.6–18.3 °C（60–65 °F）半阴处，花蕾显色后移到光亮处",
+      "care.sections.其他.items[3] [species] 催花约需 2 周（pussy willow）"
+    ],
+    "flag": "资料为 pussy willow 冬季剪枝催花做法；猫柳与银柳的关系未核实。"
+  },
+  "clematis": {
+    "text": "铁线莲多数品种清水能插6到8天；试验里瓶水加糖和杀菌剂，有10个品种插得更久。有的品种对乙烯敏感，要多留意。",
+    "chars": 54,
+    "sources": [
+      "https://czasopisma.up.lublin.pl/asphc/article/view/2273"
+    ],
+    "basis": [
+      "vaseLife.value [species] 多数品种清水约 6–8 天（54 个分类群范围 3 至 11–12 天）",
+      "care.sections.醒花.items[0] [species] 全开时采切；8-HQC + 蔗糖瓶液改善 10 个品种",
+      "care.sections.忌讳.items[0] [species] 对乙烯敏感（如 'Julka'），STS/1-MCP 有效"
+    ],
+    "flag": null
+  },
+  "winterberry": {
+    "text": "北美冬青果在21度左右的室内能放四五周以上。它怕乙烯，会掉果掉叶；如果包着，别让包装里闷出水汽。",
+    "chars": 48,
+    "sources": [
+      "https://exa.ai/library/publication/3pd6vtt5jp4",
+      "https://yn.yunnan.cn/system/2026/02/02/033854890.shtml",
+      "https://postharvest.ucdavis.edu/produce-facts-sheets/holly-ilex"
+    ],
+    "basis": [
+      "vaseLife.value [species] 室内（21 °C）≥4–5 周",
+      "care.sections.忌讳.items[0] [species] 乙烯致落果落叶，宜 STS/1-MCP 预处理（敏感度因类型而异）",
+      "care.sections.忌讳.items[1] [species] 避免包装内结露"
+    ],
+    "flag": null
+  },
+  "hypericum": {
+    "text": "火龙珠据产区资料最长能插30天以上。用锋利的刀斜剪约2.5厘米，水线以下的叶子去掉，每两三天换水回剪。",
+    "chars": 51,
+    "sources": [
+      "http://www.knowcat.cn/p/20241127/2034033.html",
+      "https://www.bbg.org/article/cut-flower_care",
+      "https://gardening.ces.ncsu.edu/gardening-plants/flowers-2/selecting-caring-for-cut-flowers/"
+    ],
+    "basis": [
+      "vaseLife.value [weak] 最长可达 30 天以上",
+      "care.sections.剪法.items[0] [generic] 用锋利刀剪 45° 斜剪约 2.5 cm（1 in），不用家用剪刀",
+      "care.sections.忌讳.items[1] [generic] 去掉水线以下叶片，每 2–3 天换水回剪，可加漂白水（约 1 茶匙/加仑）抑菌"
+    ],
+    "flag": "含弱来源（转载页）：vaseLife；含通用切花规程（非本种资料）：剪法#0、忌讳#1；瓶插期来源较弱（knowcat.cn 转载的昆明农科院文章，无试验条件）。"
+  },
+  "pinecone": {
+    "text": "松果自然放着就能干透，把里面的种子去掉，免得种子掉下来。",
+    "chars": 28,
+    "sources": [
+      "https://ask.ifas.ufl.edu/publication/EP004"
+    ],
+    "basis": [
+      "care.sections.其他.items[0] [species] 松果可自然干燥",
+      "care.sections.其他.items[1] [species] 去掉种子防止掉落"
+    ],
+    "flag": "短文案（28字，可用资料不足40字）；资料只有干燥与去种两点，凑不够40字，未补写。"
+  },
+  "gomphrena": {
+    "text": "千日红鲜插用清水最好，保鲜剂、补水剂都帮不上忙，大约能插7到14天。它也适合做干花，倒挂在阴凉通风处1到3周就好。",
+    "chars": 57,
+    "sources": [
+      "https://extension.usu.edu/productionhort/research/gomphrena-cut-flower-production-in-utah",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC10962335/",
+      "https://ask.ifas.ufl.edu/publication/EP004"
+    ],
+    "basis": [
+      "care.sections.醒花.items[0] [species] 采后立即放入凉水；保鲜剂/补水剂无益，清水最好",
+      "vaseLife.value [species] 清水约 7.5–10.8 天（随采收月份）；USU：鲜用 7–14 天",
+      "care.sections.其他.items[0] [generic] 适合干燥（UVM 列为好干的花材）",
+      "care.sections.其他.items[2] [generic] 倒挂于阴凉、干燥、通风的房间风干，通常 1–3 周；大花头单独挂"
+    ],
+    "flag": "含通用切花规程（非本种资料）：其他#0、其他#2"
+  },
+  "pepperberry": {
+    "text": "胡椒果清水大约能插8天。用锋利的刀斜剪约2.5厘米，水线以下的叶子去掉，每两三天换水回剪。",
+    "chars": 45,
+    "sources": [
+      "https://ishs.org/ishs-article/1060_17/",
+      "https://www.bbg.org/article/cut-flower_care",
+      "https://gardening.ces.ncsu.edu/gardening-plants/flowers-2/selecting-caring-for-cut-flowers/"
+    ],
+    "basis": [
+      "vaseLife.value [proxy-species] 约 8 天（清水，Schinus molle）",
+      "care.sections.剪法.items[0] [generic] 用锋利刀剪 45° 斜剪约 2.5 cm（1 in），不用家用剪刀",
+      "care.sections.忌讳.items[1] [generic] 去掉水线以下叶片，每 2–3 天换水回剪，可加漂白水（约 1 茶匙/加仑）抑菌"
+    ],
+    "flag": "含近缘种试验：vaseLife；含通用切花规程（非本种资料）：剪法#0、忌讳#1；瓶插期来自 Schinus molle 试验，商品可能是 S. terebinthifolius。"
+  },
+  "dried_hydrangea": {
+    "text": "干绣球怕潮，最好收在加了硅胶的密封盒里；干花容易着火，要远离火源。干燥后颜色会变，粉的转红、蓝的转淡紫。",
+    "chars": 52,
+    "sources": [
+      "https://ask.ifas.ufl.edu/publication/EP004"
+    ],
+    "basis": [
+      "care.sections.忌讳.items[0] [species] 放入加硅胶的密闭盒保存，防潮",
+      "care.sections.忌讳.items[1] [species] 干花易燃，远离火源",
+      "care.sections.其他.items[3] [species] 干后颜色会变：粉→红、红→紫红、蓝→淡紫；黄、橙保持较好"
+    ],
+    "flag": null
+  },
+  "wheat": {
+    "text": "麦穗这类禾草自然放着就能干。",
+    "chars": 14,
+    "sources": [
+      "https://ask.ifas.ufl.edu/publication/EP004"
+    ],
+    "basis": [
+      "care.sections.其他.items[0] [species] 禾草类可自然干燥"
+    ],
+    "flag": "短文案（14字，可用资料不足40字）；资料只有「禾草类可自然干燥」一条，凑不够40字，未补写。"
+  },
+  "craspedia_dried": {
+    "text": "干黄金球怕潮，收的时候放进加了硅胶的密封盒；干花容易着火，记得远离火源。黄色干了以后保持得比较好。",
+    "chars": 49,
+    "sources": [
+      "https://ask.ifas.ufl.edu/publication/EP004"
+    ],
+    "basis": [
+      "care.sections.忌讳.items[0] [species] 放入加硅胶的密闭盒保存，防潮",
+      "care.sections.忌讳.items[1] [species] 干花易燃，远离火源",
+      "care.sections.其他.items[3] [species] 干后颜色会变：粉→红、红→紫红、蓝→淡紫；黄、橙保持较好"
+    ],
+    "flag": null
+  },
+  "waxflower": {
+    "text": "澳洲蜡梅很怕缺水，一缺水花就合上、寿命变短。瓶水加糖配杀菌剂最好，光加杀菌剂没用还伤叶；它也怕乙烯。",
+    "chars": 50,
+    "sources": [
+      "https://exa.ai/library/publication/4p2ryc9h2hh",
+      "https://hortscans.ces.ncsu.edu/uploads/p/r/preventi_51cb05fd7dcb8.pdf"
+    ],
+    "basis": [
+      "care.sections.忌讳.items[0] [species] 对缺水敏感：缺水时花朵闭合、寿命缩短",
+      "care.sections.醒花.items[0] [species] 瓶水用蔗糖+8-HQS（+STS）效果最好；单用 HQS 无效甚至伤叶",
+      "care.sections.忌讳.items[1] [species] 对乙烯敏感（AFE 乙烯敏感花材表列 Waxflower）"
+    ],
+    "flag": "列在干花类，但资料都是鲜花瓶插；干品养护待确认。澳洲蜡梅与市场「腊梅」是否同一商品未确认。"
+  },
+  "dried_rose": {
+    "text": "干玫瑰怕潮，最好收在加了硅胶的密封盒里；干花容易着火，要远离火源。干燥后颜色会变，粉的会转红、红的转紫红。",
+    "chars": 53,
+    "sources": [
+      "https://ask.ifas.ufl.edu/publication/EP004"
+    ],
+    "basis": [
+      "care.sections.忌讳.items[0] [species] 放入加硅胶的密闭盒保存，防潮",
+      "care.sections.忌讳.items[1] [species] 干花易燃，远离火源",
+      "care.sections.其他.items[3] [species] 干后颜色会变：粉→红、红→紫红、蓝→淡紫；黄、橙保持较好"
+    ],
+    "flag": null
+  }
+}
