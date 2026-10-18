@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#e8e1d4" />
   <title>自由兰 Free Land · 3D 插花练习 v3.4</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect x=%222%22 y=%222%22 width=%2228%22 height=%2228%22 rx=%224%22 fill=%22%23f7f3ec%22 stroke=%22%233b352c%22 stroke-width=%222%22/%3E%3Cpath d=%22M16 7v18M11 12h10M11 20h10%22 stroke=%22%237a6a4a%22 stroke-width=%222%22/%3E%3C/svg%3E" />
@@ -38,13 +38,13 @@
         <button data-tab="works">作品</button>
       </nav>
 
-      <section class="sec" data-tab="flowers">
+      <section class="sec" id="vessel-sec" data-tab="flowers">
         <div class="sec-title"><span class="num">01</span> 器皿</div>
         <div class="vgrid" id="vessel-seg"></div>
         <div class="glaze-row hidden" id="glaze-row"><span>釉色</span><div class="seg small" id="glaze-seg" role="group" aria-label="釉色"></div></div>
       </section>
 
-      <section class="sec" data-tab="flowers">
+      <section class="sec" id="flowers-sec" data-tab="flowers">
         <div class="sec-title"><span class="num">02</span> 花材 <small class="hint">点击卡片加入一枝</small></div>
         <div id="challenge-box" class="challenge hidden"></div>
         <div class="tabs" id="cat-tabs"></div>
@@ -61,7 +61,7 @@
             <input type="range" id="s-height" min="0" max="150" step="1" aria-label="高度（cm）" />
             <button id="h-plus" class="btn step" title="升高 1 cm" aria-label="升高 1 cm">+</button>
           </div>
-          <div class="hc-sub"><span id="v-length">枝长 –</span><span id="h-limit" class="warn-text"></span></div>
+          <div class="hc-sub"><span id="v-length">枝长 –</span><button id="btn-natural" class="btn mini hidden" type="button" title="用花材资料里的真实茎长，不按器皿比例修剪">不修剪</button><span id="h-limit" class="warn-text"></span></div>
         </div>
         <label class="slider"><span>倾斜角度 <b id="v-tilt">–</b></span><input type="range" id="s-tilt" min="0" max="85" step="1" disabled /></label>
         <label class="slider"><span>朝向旋转 <b id="v-rot">–</b></span><input type="range" id="s-rot" min="0" max="359" step="1" disabled /></label>
@@ -131,7 +131,7 @@
         <div id="score-box" class="score hidden"></div>
         <div class="row">
           <button id="btn-challenge" class="btn primary">随机花材挑战</button>
-          <button id="btn-fill-guide" class="btn" title="按模板摆出三枝参考">示范三枝</button>
+          <button id="btn-fill-guide" class="btn" type="button" title="需先选模板" disabled>需先选模板</button>
         </div>
       </section>
 
@@ -176,6 +176,7 @@
         <div class="seg small" id="view-seg">
           <button data-view="front">正面</button><button data-view="side">侧面</button><button data-view="top">俯视</button>
         </div>
+        <button id="btn-fit" class="btn ghost" type="button" title="把整束花装进画面">适配作品</button>
         <div class="quick-height hidden" id="quick-height"><span>高度</span><button id="q-minus" title="降低 1 cm">−</button><b id="q-val">–</b><button id="q-plus" title="升高 1 cm">+</button></div>
         <div class="toggles">
           <label class="toggle"><input type="checkbox" id="t-guide" /> <span id="t-guide-label">1.5–2× 参考带</span></label>

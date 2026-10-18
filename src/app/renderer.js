@@ -9,6 +9,7 @@ import { $, $$, D2R, qs, isMobile, isMobileGpu, toast } from './util.js';
 import { settings, saveSettings } from './settings.js';
 import { app, objects, stemById, hooks } from './store.js';
 import { pixelRatioCapFor } from './scene-prefs.js';
+import { frameSpherePose, sphereFromAabb } from './framing.js';
 
 export const stageEl = $('#stage');
 
@@ -204,20 +205,40 @@ controls.addEventListener('change', () => invalidate());
 
 export const view = { current: 'front', tween: null, manual: false };
 export const STUDIO_FOV = 32;
+/** 上次取景时装下的花束最高点（cm）。长高超过它时自动再适配。 */
+export const frameState = { bouquetTop: 0 };
 controls.addEventListener('start', () => { view.manual = true; });
-function frameHeight() { const v = app.vessel; return (v.visualH || v.height) + 1.45 * v.size; }
+const _bounds = new THREE.Box3(), _stemBox = new THREE.Box3();
+/** 整束花（含器皿，以及台面以下一小段）的包围球。工作室和展台共用。 */
+export function arrangementSphere() {
+  const box = _bounds.makeEmpty();
+  const v = app.vessel;
+  if (v?.group) { v.group.updateMatrixWorld(true); box.expandByObject(v.group); }
+  for (const o of objects.values()) {
+    if (!o?.plant || !o.localBox || o.localBox.isEmpty()) continue;
+    o.plant.updateMatrixWorld(true);
+    const b = _stemBox.copy(o.localBox).applyMatrix4(o.plant.matrixWorld);
+    if (!b.isEmpty()) box.union(b);
+  }
+  if (box.isEmpty()) {
+    const h = v?.visualH || v?.height || 24;
+    box.set(new THREE.Vector3(-10, 0, -10), new THREE.Vector3(10, h * 1.7, 10));
+  }
+  box.min.y = Math.min(box.min.y, 0);
+  const base = sceneHook.base?.() || 0;
+  if (base > 0) box.min.y = Math.min(box.min.y, -Math.min(base * 0.45, 14));
+  const sph = sphereFromAabb([box.min.x, box.min.y, box.min.z], [box.max.x, box.max.y, box.max.z], 1.04);
+  sph.maxY = box.max.y;
+  return sph;
+}
 function viewPose(v) {
-  // v3.2：微缩展台用展台的 hero 机位（略俯视的四分之三侧、长焦）
-  const sv = sceneHook.view?.(v, canvas.clientWidth / Math.max(canvas.clientHeight, 1)); if (sv) return sv;
-  // v3.2：微缩展台打开时，取景把台面以下的展台也包进来（器皿仍立在 y = 0 的台面上）
-  const base = sceneHook.base(), FH = frameHeight() + base * 0.85;
   const aspect = canvas.clientWidth / Math.max(canvas.clientHeight, 1);
-  const dist = (FH * 0.62 / Math.tan(16 * D2R)) * Math.max(1, 0.95 / aspect);
-  const target = new THREE.Vector3(0, FH * 0.47 - base * 0.85, 0);
-  if (v === 'top') return { pos: new THREE.Vector3(0, app.vessel.height + dist * 0.8, 0.01), target: new THREE.Vector3(0, app.vessel.height, 0), fov: STUDIO_FOV };
-  const py = FH * 0.6 - base * 0.85;
-  if (v === 'side') return { pos: new THREE.Vector3(dist, py, 0), target, fov: STUDIO_FOV };
-  return { pos: new THREE.Vector3(0, py, dist), target, fov: STUDIO_FOV };
+  // v3.2：微缩展台用展台机位（stage-host 覆盖）；工作室也改用整束花的包围球
+  const sv = sceneHook.view?.(v, aspect); if (sv) return sv;
+  const sph = arrangementSphere();
+  frameState.bouquetTop = sph.maxY;
+  const p = frameSpherePose(v, { center: sph.center, radius: sph.radius, aspect, margin: 0.22, fov: STUDIO_FOV });
+  return { pos: new THREE.Vector3(...p.pos), target: new THREE.Vector3(...p.target), fov: p.fov };
 }
 export function setView(v, instant = false) {
   view.current = v;

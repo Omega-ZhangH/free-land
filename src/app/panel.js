@@ -8,7 +8,8 @@ import { $, $$, clamp, isMobile, toast, rand } from './util.js';
 import { settings, saveSettings } from './settings.js';
 import { app, objects, selected, stemById, nameOf } from './store.js';
 import { applyLight, applyQuality, setView, view, invalidate, resize } from './renderer.js';
-import { mouthLoad, MOUTH_PACK, LEN_MIN, LEN_MAX, lenRange, tipOf, totalHeight, slopeOf, setStemHeight, limitMsg, pinnedVessel, settleTilt, applyTransform, pickPlacement } from './solver.js';
+import { mouthLoad, MOUTH_PACK, LEN_MIN, LEN_MAX, lenRange, tipOf, totalHeight, slopeOf, setStemHeight, limitMsg, pinnedVessel, settleTilt, applyTransform, pickPlacement, ratioBase } from './solver.js';
+import { lengthForProportion } from './stem-length.js';
 import { band, computeStability, updateGizmo } from './overlays.js';
 import { record, undo, redo, beginPending, commitPending, undoStack, updateHistoryButtons } from './history.js';
 import { sync } from './sync.js';
@@ -33,7 +34,11 @@ export function updatePanel() {
     const tip = tipOf(s), o = objects.get(s.id);
     $('#v-height').textContent = `${Math.round(tip)} cm`;
     $('#q-val').textContent = `${Math.round(tip)} cm`;
-    $('#v-length').textContent = `枝长 ${s.length} cm（露出入口）`;
+    const natural = PLANTS[s.type].defLen;
+    $('#v-length').textContent = Math.abs(natural - s.length) >= 2
+      ? `枝长 ${s.length} cm（露出入口）· 真实茎长 ${natural} cm`
+      : `枝长 ${s.length} cm（露出入口）`;
+    $('#btn-natural')?.classList.toggle('hidden', Math.abs(natural - s.length) < 2);
     const LR = lenRange(s); // v3.2：扫描花按真实长度有更窄的范围
     $('#h-minus').disabled = s.length <= LR.min; $('#h-plus').disabled = s.length >= LR.max;
     $('#q-minus').disabled = s.length <= LR.min; $('#q-plus').disabled = s.length >= LR.max;
@@ -70,6 +75,7 @@ export function updatePanel() {
     for (const id of ['#v-height', '#v-tilt', '#v-rot', '#v-bend']) $(id).textContent = '–';
     $('#v-droop').textContent = '自重下垂 –'; $('#v-support').textContent = '';
     $('#v-length').textContent = '枝长 –';
+    $('#btn-natural')?.classList.add('hidden');
     $('#wall-note').classList.add('hidden');
   }
   $('#role-row').classList.toggle('hidden', !app.practice.tpl);
@@ -120,13 +126,27 @@ $('#c-pick').addEventListener('input', e => { const s = selected(); if (!s) retu
 $('#c-pick').addEventListener('change', commitPending);
 $$('#role-seg button').forEach(b => b.onclick = () => { const s = selected(); if (!s) return; record(); s.role = +b.dataset.role; if (s.role < 0) delete s.role; sync(); });
 
+/** 未指定枝长时：按当前器皿把花尖估进 1.5–2× 参考带，再夹进该花材的枝长范围。defLen（真实茎长）不改。 */
+function defaultStemLength(type, tilt) {
+  const p = PLANTS[type];
+  const H = ratioBase();
+  const range = lenRange({ type, tilt });
+  return lengthForProportion({
+    ratioBase: H,
+    entryY: app.vessel?.height ?? H,
+    tiltDeg: tilt,
+    headCm: p.multiHead ? 12 : p.scan ? 2 : 4,
+    min: range.min,
+    max: range.max,
+  });
+}
 /* ---------------- 加花枝 ---------------- */
 export function addStem(type, opts = {}) {
   const p = PLANTS[type];
   if (!p) return null;
   record();
-  const length = opts.length ?? p.defLen;
   const tilt = opts.tilt ?? Math.round(10 + rand() * 30);
+  const length = opts.length ?? defaultStemLength(type, tilt);
   const pl = opts.rot != null ? { x: opts.x ?? 0, z: opts.z ?? 0, rot: opts.rot } : pickPlacement(type, length, tilt);
   // v3.0-C′：种子 / 落点来自会话随机数（测试与 ?seed= 时确定）
   const s = { id: app.nextId++, type, seed: opts.seed ?? (((rand() * 1e9) | 0) || 1), x: +pl.x.toFixed(2), z: +pl.z.toFixed(2), length, tilt, rot: Math.round(pl.rot), color: opts.color || p.colors[0] };
@@ -142,6 +162,13 @@ export function addStem(type, opts = {}) {
   if (opts.tilt == null && !pinnedVessel()) {
     s.tilt = 2; s.tilt = settleTilt(s) ?? tilt; sync();
   }
+  // 倾倒之后倾斜变了，按落定的角度再对齐一次比例（显式传入的枝长不动）
+  if (opts.length == null) {
+    const fitted = defaultStemLength(type, s.tilt);
+    if (fitted !== s.length) { s.length = fitted; sync(); }
+  }
+  // 手机：第一枝放进画面后收起抽屉，画布不再只占上半屏
+  if (isMobile && app.state.stems.length === 1 && !$('#panel').classList.contains('collapsed')) toggleSheet(true);
   return s.id;
 }
 
@@ -293,6 +320,13 @@ export function nudgeHeight(d, id = app.selectedId) {
   return tipOf(s);
 }
 $('#h-minus').onclick = () => nudgeHeight(-1); $('#h-plus').onclick = () => nudgeHeight(1);
+$('#btn-natural').onclick = () => {
+  const s = selected(); if (!s) return;
+  const LR = lenRange(s), L = clamp(PLANTS[s.type].defLen, LR.min, LR.max);
+  if (L === s.length) return;
+  record(); s.length = L; sync();
+  toast(`已恢复真实茎长 ${L} cm`);
+};
 $('#q-minus').onclick = () => nudgeHeight(-1); $('#q-plus').onclick = () => nudgeHeight(1);
 /** 整体升降 ±d cm：每枝花尖都升/降 d cm（一次撤销） */
 export function raiseAll(d) {
@@ -380,6 +414,7 @@ $('#sheet-handle').onclick = () => toggleSheet();
 $$('#light-seg button').forEach(b => b.onclick = () => applyLight(b.dataset.light));
 // v3.2：正面 / 侧面 / 俯视按钮（v3.1 起一直没接上点击）
 $$('#view-seg button').forEach(b => b.onclick = () => setView(b.dataset.view));
+$('#btn-fit').onclick = () => setView(view.current);
 $$('#quality-seg button').forEach(b => b.onclick = () => { app.qualityAuto = false; settings.quality = b.dataset.q; saveSettings(); applyQuality(b.dataset.q); });
 $('#t-wind').onchange = e => { settings.wind = e.target.checked; saveSettings(); invalidate(); };
 $('#t-shadow').onchange = e => { settings.shadow = e.target.checked; saveSettings(); applyQuality(app.quality, { rebuild: false }); };
