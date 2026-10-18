@@ -6,6 +6,8 @@ const VARIANT = {
   tepal: { roughness: 0.45, sheen: 0.35, sheenRoughness: 0.5, sheenLerp: 0.4, emissiveIntensity: 0.045 },
   colors: { fm: 0xb9cf7a, am: 0x5a2a12, amRough: 0.85, bm: 0xc8cf66 },
   leaf: [13, 2.9, 24],
+  pattern: 'pinkOT', // 瓣缘发白 + 中脉深粉 + 浅色花喉
+  filamentLen: 0.85,
   buds: [[1.4, 5, 8.5], [3.6, 3.5, 7]],
 };
 

@@ -15,7 +15,8 @@ const thornBrown = new THREE.MeshStandardMaterial({ color: 0x735b3c, roughness: 
  */
 function rosePetal(phi, k, baseR, baseY, segScale = 1) {
   const S = 32;
-  const len = 4.6 + 0.9 * k;
+  // 高心：内层略长（+10%），花心微微高出外圈，但不长到露出尖刺
+  const len = (4.6 + 0.9 * k) * (k < 0.4 ? 1.1 : 1);
   const a0 = 0.03 + 0.55 * Math.pow(k, 1.6);
   const a1 = 0.08 + 0.95 * Math.pow(k, 3);
   const alpha = (v) => a0 + a1 * Math.pow(v, 1.4);
@@ -41,15 +42,21 @@ function rosePetal(phi, k, baseR, baseY, segScale = 1) {
     (u, v, o) => {
       const s = 2 * edgeWarp(u) - 1;
       const e = Math.abs(s);
-      const shape = Math.pow(Math.sin(Math.PI * (0.12 + 0.68 * Math.pow(v, 0.8))), 0.55); // 顶端钝圆，不尖
+      // 外层（k > 0.45）顶端圆钝：v > 0.72 后宽度按圆弧收窄（以前顶端保留 75% 宽度，近看是方角）。
+      // 内层不收窄，保持包成圆锥的花心（收窄会变成尖刺状）。
+      const q = Math.max(0, (v - 0.72) / 0.28);
+      const round = 0.3 + 0.7 * Math.sqrt(Math.max(0, 1 - q * q));
+      const tipMix = Math.min(1, Math.max(0, (k - 0.45) / 0.2));
+      const shape = Math.pow(Math.sin(Math.PI * (0.12 + 0.68 * Math.pow(v, 0.8))), 0.55) * (1 - tipMix + tipMix * round);
       let r = at(rho, v);
       let y = at(ys, v);
       // 上缘圆钝：两侧比中线略低
       y -= 0.18 * e * e * len * Math.pow(v, 2);
       // 外层：上部边缘向外后卷（高心玫瑰的卷边尖瓣）
       const tip = Math.max(0, (v - 0.55) / 0.45);
-      r += roll * (0.55 * e * e * tip + 0.25 * tip * tip);
-      y -= roll * 0.35 * e * e * tip;
+      // 高心玫瑰外层：瓣缘向外后卷成尖（越靠边、越靠上卷得越多）
+      r += roll * (0.55 * e * e * tip + 0.25 * tip * tip + 0.6 * Math.pow(e, 3) * tip * tip);
+      y -= roll * (0.35 * e * e * tip + 0.3 * Math.pow(e, 3) * tip);
       // 内层：边缘略向内收，花心更紧
       r -= (1 - k) * 0.12 * e * e * v;
       const th = phi + s * halfAng * shape;
@@ -76,7 +83,9 @@ function leaflet() {
     (u, v, o) => {
       const s = (u - 0.5) * 2,
         w = Math.pow(Math.sin(Math.PI * Math.pow(v, 1.2)), 0.7),
-        x = s * w;
+        // 小叶边缘细锯齿（只在靠边处起伏）
+        saw = 1 + 0.05 * Math.abs(Math.sin(v * 30)) * Math.pow(Math.abs(s), 4),
+        x = s * w * saw;
       o.set(x, v * 3.5, Math.abs(x) * 0.18 - 0.12 * v * v);
     },
     8,

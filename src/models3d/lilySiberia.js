@@ -3,8 +3,11 @@
 import { buildLily, buildLilyPlant, OPEN_FLOWERS } from './lily-common.js';
 
 const BASE = {
-  tepal: { roughness: 0.45, sheen: 0.35, sheenRoughness: 0.5, sheenLerp: 0.4, emissiveIntensity: 0.045 },
-  colors: { fm: 0x9fbd62, am: 0xd2401c, amRough: 0.7, bm: 0xdfe8c4 },
+  // 纯白：自发光 0.045 → 0.12、粗糙度 0.55，默认光线下读作白而不是灰
+  tepal: { roughness: 0.55, sheen: 0.35, sheenRoughness: 0.5, sheenLerp: 0.4, emissiveIntensity: 0.12 },
+  colors: { fm: 0x9fbd62, am: 0xd8401a, amRough: 0.7, bm: 0xdfe8c4 },
+  antherRadius: 0.26, // 橙红花药更粗更长（参考照）
+  antherLength: 1.7,
   leaf: [13, 2.6, 26],
   ruffle: 0.12,
   budRuffle: 0.04,

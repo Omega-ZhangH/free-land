@@ -4,8 +4,9 @@ import { buildLily, buildLilyPlant, OPEN_FLOWERS } from './lily-common.js';
 
 const VARIANT = {
   tepal: { roughness: 0.8, specularIntensity: 0.15, sheen: 0.06, sheenRoughness: 0.7, sheenLerp: 0.2, emissiveIntensity: 0.05 }, // 偏哑光：减少白色高光把金黄冲灰
-  colors: { fm: 0xb9cf7a, am: 0x5a2a12, amRough: 0.85, bm: 0xc8cf66 },
+  colors: { fm: 0xb9cf7a, am: 0x6a2414, amRough: 0.85, bm: 0xc8cf66 },
   leaf: [13, 2.6, 26],
+  filamentLen: 0.7, // 花丝较短，深褐红花药（参考照）
   buds: [[1.4, 5, 8.5], [3.6, 3.5, 7]],
   lemon: true,
 };
@@ -15,7 +16,7 @@ export const buildManissa = (L, r, color, detail) => buildLily(L, r, color, VARI
 
 export const MANISSA = {
   manissa: {
-    name: '黄天霸', tag: '精细建模', en: "OT lily 'Manissa' · true 3D", cat: 'main', defLen: 110, colors: ['#e8c20c'], colorNames: ['金黄'],
+    name: '黄天霸', tag: '精细建模', en: "OT lily 'Manissa' · true 3D", cat: 'main', defLen: 110, colors: ['#d9b40a'], colorNames: ['金黄'],
     multiHead: true,
     headCount: OPEN_FLOWERS + VARIANT.buds.length, // 开放花 + 花苞（采购清单按头数取价，P2-4）
     fixedColor: true,
