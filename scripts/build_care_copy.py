@@ -7,7 +7,7 @@ id 对应（保守）：只用 id 完全相同的条目。尤加利（eucalyptus
 import json, re
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
-CODEX = ROOT.parent / 'ikebana-codex'
+CODEX = Path(__import__('os').environ.get('IKB_CODEX_DIR', ROOT / 'data' / 'sources' / 'ikebana-codex'))
 copy = json.loads((CODEX / 'care-copy.json').read_text())
 care = {e['id']: e for e in json.loads((CODEX / 'care-data.json').read_text())}
 app_ids = set(re.findall(r"^\s+(\w+): \{ name: '", (ROOT / 'src' / 'plants.js').read_text(), re.M))

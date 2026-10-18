@@ -8,7 +8,7 @@
     "howToEdit": "直接编辑本文件（build 后为 dist/flower-data.json，可不重新构建直接替换）。perStemMin/perStemMax 为每枝价格（元），采购清单用它计算；没有就写 null。",
     "merged": "2026-10-10：合并 ikebana-codex/flower-data-additions.json（只取有来源的值；新增花材 inApp:false 暂不显示）",
     "sourceCaveats": "云花园报价页未标注日期；多德报价为 2026-10-10 当日；中国花卉协会为月均价。保鲜剂厂商资料（Floralife）与学生资料（NCSU hortscans）为低质量来源。",
-    "fieldExtras": "sources：多来源时的全部网址（source 为主来源）；cardNote：信息卡顶部的品名/口径提醒；inApp：app 中是否已有该花材模型。 appAliases：app 花材 id → 数据条目 id（运行时解析）；appId：数据条目对应的 app 花材 id。 appAliases：app 花材 id → 数据条目 id（运行时解析）；appId：数据条目对应的 app 花材 id。 appAliases：app 花材 id → 数据条目 id（运行时解析）；appId：数据条目对应的 app 花材 id。 appAliases：app 花材 id → 数据条目 id（运行时解析）；appId：数据条目对应的 app 花材 id。",
+    "fieldExtras": "sources：多来源时的全部网址（source 为主来源）；cardNote：信息卡顶部的品名/口径提醒；inApp：app 中是否已有该花材模型。 appAliases：app 花材 id → 数据条目 id（运行时解析）；appId：数据条目对应的 app 花材 id。",
     "appAliases": {
       "mrose": "rose",
       "bird": "strelitzia",

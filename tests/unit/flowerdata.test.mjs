@@ -2,10 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { BASE_PLANTS, FLOWERS } from '../../src/plants.js';
 const read = f => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
 const D = JSON.parse(read('public/flower-data.json'));
-const PLANTS = new Set([...read('src/plants.js').matchAll(/^\s+(\w+): \{ name: '/gm)].map(m => m[1]));
-const NEW = new Set([...read('src/flowers-next.js').matchAll(/^  (\w+): \{\s*(?:\n\s*)?name: '/gm)].map(m => m[1]));
+const PLANTS = new Set(Object.keys(BASE_PLANTS));
+const NEW = new Set(Object.keys(FLOWERS));
 const ALIAS = D.meta.appAliases || {};
 const FIELDS = ['season', 'price', 'vaseLife', 'care'];
 
@@ -60,4 +61,12 @@ test('品名注意事项写进信息卡提醒：勿忘我 = 补血草、雏菊�
 test('CSV 与 JSON 行数一致（每花材 4 行 + 表头）', () => {
   const lines = read('public/flower-data.csv').trim().split(/\r?\n/);
   assert.equal(lines.length, Object.keys(D.flowers).length * 4 + 1);
+});
+test('fieldExtras appAliases sentence occurs once', () => {
+  const sentence = 'appAliases：app 花材 id → 数据条目 id';
+  const extras = D.meta.fieldExtras;
+  const count = Array.isArray(extras)
+    ? extras.filter(x => x.includes(sentence)).length
+    : extras.split(sentence).length - 1;
+  assert.equal(count, 1);
 });

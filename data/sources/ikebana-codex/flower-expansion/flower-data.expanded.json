@@ -1,0 +1,4194 @@
+{
+  "meta": {
+    "version": 4,
+    "updated": "2026-10-12",
+    "currency": "CNY",
+    "pending": "待确认",
+    "note": "只填写有公开来源的字段，并记录来源网址与访问日期；其余为「待确认」。价格是斗南批发参考价，每日变动，不含包装/运费。季节：2026-10-12 按中国植物志/Flora of China（iplant.cn）、Wikipedia、UC Davis 等补充，scope 注明是「自然花期」还是「切花上市期」；切花上市期多数仍待确认。",
+    "howToEdit": "直接编辑本文件（build 后为 dist/flower-data.json，可不重新构建直接替换）。perStemMin/perStemMax 为每枝价格（元），采购清单用它计算；没有就写 null。",
+    "merged": "2026-10-10：合并 ikebana-codex/flower-data-additions.json（只取有来源的值；新增花材 inApp:false 暂不显示）",
+    "sourceCaveats": "云花园报价页未标注日期；多德报价为 2026-10-10 当日；中国花卉协会为月均价。保鲜剂厂商资料（Floralife）与学生资料（NCSU hortscans）为低质量来源。",
+    "fieldExtras": "sources：多来源时的全部网址（source 为主来源）；cardNote：信息卡顶部的品名/口径提醒；inApp：app 中是否已有该花材模型。 appAliases：app 花材 id → 数据条目 id（运行时解析）；appId：数据条目对应的 app 花材 id。 appAliases：app 花材 id → 数据条目 id（运行时解析）；appId：数据条目对应的 app 花材 id。 appAliases：app 花材 id → 数据条目 id（运行时解析）；appId：数据条目对应的 app 花材 id。 appAliases：app 花材 id → 数据条目 id（运行时解析）；appId：数据条目对应的 app 花材 id。 2026-10-12 新增字段：seasonTags（练习课/每周挑战按当季出题用）、sources（本条全部来源）、seasonPrev（替换前的季节值）、scientificName / aliases / colors / form / origin（新条目，均带 source）、group（创意清单分组）、fromPreview（数据取自资料库 merged-preview.json 的 id）。",
+    "appAliases": {
+      "mrose": "rose",
+      "bird": "strelitzia"
+    },
+    "appAliasNotes": {
+      "mrose": "「多色玫瑰」沿用「斗南玫瑰」条目的数据（同为斗南单头切花玫瑰）；双色等特殊品种的价格可能不同，需工作室确认。",
+      "bird": "「鹤望兰」数据条目 id 为 strelitzia（鹤望兰 / 天堂鸟）。"
+    },
+    "mergedV31": "2026-10-11：v3.1 新花材接入（马蹄莲分颜色条目、通用 lily / calla、别名 mrose→rose、bird→strelitzia；只取有来源的值）",
+    "aliasDecisions": {
+      "from": "ikebana-codex/alias-decisions.json（P13 别名冲突定稿，2026-10-11 01:55）",
+      "counts": {
+        "merge": 13,
+        "separate": 16,
+        "待确认": 3
+      },
+      "dataAliases": {
+        "eucalyptus": "eucalyptus_round"
+      },
+      "mergeCrossId": [
+        {
+          "key": "K2",
+          "ids": [
+            "phalaenopsis",
+            "orchid"
+          ],
+          "names": "蝴蝶兰 / 蝴蝶兰",
+          "decision": "merge",
+          "canonicalId": "orchid",
+          "inThisData": true
+        },
+        {
+          "key": "D10",
+          "ids": [
+            "eucalyptus_round",
+            "eucalyptus"
+          ],
+          "names": "尤加利（圆叶） / 尤加利",
+          "decision": "merge",
+          "canonicalId": "eucalyptus_round",
+          "inThisData": true
+        }
+      ],
+      "pending": [
+        {
+          "key": "D08",
+          "ids": [
+            "eucalyptus_round",
+            "eucalyptus_silverdollar"
+          ],
+          "names": "尤加利（圆叶） / 尤加利（银元）",
+          "decision": "待确认",
+          "canonicalId": null,
+          "inThisData": false
+        },
+        {
+          "key": "D12",
+          "ids": [
+            "eucalyptus_silverdollar",
+            "eucalyptus"
+          ],
+          "names": "尤加利（银元） / 尤加利",
+          "decision": "待确认",
+          "canonicalId": null,
+          "inThisData": true
+        },
+        {
+          "key": "D21",
+          "ids": [
+            "pussywillow",
+            "catwillow"
+          ],
+          "names": "银柳 / 猫柳",
+          "decision": "待确认",
+          "canonicalId": null,
+          "inThisData": false
+        }
+      ],
+      "separateCount": 16,
+      "rule": "只在花材数据层合并；模型 key 不改；待确认的不合并，信息卡显示「待确认」。"
+    },
+    "expansion": "2026-10-12 flower-expansion：① 现有 41 条补「季节」（season 换成有来源的新值，原值保留在 seasonPrev），加 seasonTags（春/夏/秋/冬/全年，只按来源里的月份推出；花材按花期，不按果期）与 sources（本条所有来源网址）；② 新增花材（inApp:false）与「资料库已有、网站未有」的请求花材（同样 inApp:false，数据取自 ikebana-codex/merged-preview.json，标 fromPreview）；新条目多 scientificName / aliases / colors / form / origin 字段；③ 价格一律「待确认」（本轮不研究价格；资料库条目原有的价格也不带入）。未查到的值一律「待确认」。研究由 Codex CLI（gpt-6.1-sol，service_tier=fast）完成，脚本 tools/build.py 汇总。"
+  },
+  "sources": [
+    {
+      "id": "duood-20261010",
+      "title": "多德花卉批发网 · 今日花价（2026年10月10日报价，昆明斗南）",
+      "url": "http://www.duood.com/Default.aspx",
+      "url2": "http://www.duood.com/GoodsList.aspx",
+      "accessed": "2026-10-10",
+      "fields": "玫瑰/绣球/小菊/尤加利 参考价格",
+      "note": "批发商每日报价，按 C/B/A 等级；价格每天变动，仅作预算参考"
+    },
+    {
+      "id": "ucd-rose",
+      "title": "UC Davis Postharvest Center · Roses fact sheet (Reid, 2004)",
+      "url": "https://postharvest.ucdavis.edu/produce-facts-sheets/roses-spray-rose-sweetheart-rose",
+      "accessed": "2026-10-10",
+      "fields": "玫瑰 瓶插天数、处理要点"
+    },
+    {
+      "id": "ucd-mum",
+      "title": "UC Davis Postharvest Center · Chrysanthemum fact sheet",
+      "url": "https://postharvest.ucdavis.edu/produce-facts-sheets/chrysanthemum",
+      "accessed": "2026-10-10",
+      "fields": "小菊 处理要点"
+    },
+    {
+      "id": "ucd-gyp",
+      "title": "UC Davis Postharvest Center · Baby's Breath fact sheet",
+      "url": "https://postharvest.ucdavis.edu/produce-facts-sheets/babys-breath-gypsophilia",
+      "accessed": "2026-10-10",
+      "fields": "满天星 处理要点"
+    },
+    {
+      "id": "ucd-euca",
+      "title": "UC Davis Postharvest Center · Eucalyptus fact sheet",
+      "url": "https://postharvest.ucdavis.edu/produce-facts-sheets/eucalyptus",
+      "accessed": "2026-10-10",
+      "fields": "尤加利 处理要点"
+    },
+    {
+      "id": "ucd-orchid",
+      "title": "UC Davis Postharvest Center · Orchids fact sheet",
+      "url": "https://postharvest.ucdavis.edu/produce-facts-sheets/orchids",
+      "accessed": "2026-10-10",
+      "fields": "蝴蝶兰 处理要点"
+    },
+    {
+      "id": "cbg-hydrangea",
+      "title": "Chicago Botanic Garden · The secret to long-lasting cut hydrangeas (2023)",
+      "url": "https://www.chicagobotanic.org/blog/how-to/secret-long-lasting-cut-hydrangeas",
+      "accessed": "2026-10-10",
+      "fields": "绣球 处理要点"
+    },
+    {
+      "id": "msu-p3853",
+      "title": "Mississippi State Univ. Extension P3853 · Professional Florist's Manual",
+      "url": "https://www.accessibility.extension.msstate.edu/sites/default/files/publications/P3853_web.pdf",
+      "accessed": "2026-10-10",
+      "fields": "绣球 明矾处理"
+    },
+    {
+      "id": "ncsu-cut",
+      "title": "NC State Extension · Selecting & Caring for Cut Flowers",
+      "url": "https://gardening.ces.ncsu.edu/gardening-plants/flowers-2/selecting-caring-for-cut-flowers/",
+      "accessed": "2026-10-10",
+      "fields": "山茶/杜鹃枝/叶兰/兰叶/芦苇/竹枝 通用处理要点"
+    },
+    {
+      "id": "duood-20261010-cats",
+      "title": "多德花卉批发网 · 2026-10-10 今日花价分类页（百合/康乃馨/菊花/配花/叶材）",
+      "url": "http://www.duood.com/GoodsList.aspx?id=2",
+      "accessed": "2026-10-10",
+      "fields": "百合、康乃馨、小雏菊、满天星价格；10/10 是否有报价",
+      "note": "分类页 id=2,3,4,5,6；经 supadata 抓取核对"
+    },
+    {
+      "id": "yhy-jrhj",
+      "title": "云花园 · 昆明斗南国际花卉批发市场鲜花报价【今日花价】",
+      "url": "http://www.yunhuayuan.net/news_jrhj.htm",
+      "accessed": "2026-10-10",
+      "fields": "多德无报价品类的价格",
+      "note": "页面未标注日期，仅作数量级参考"
+    },
+    {
+      "id": "cfa-2026-04",
+      "title": "中国花卉协会 · 2026年4月花卉市场行情（2026-05-24 发布）",
+      "url": "https://www.chinahhxh.com/hhxh/magazineNewsDetail.html?contentId=1674&id=73&subCategoryId=77",
+      "accessed": "2026-10-10",
+      "fields": "云南/KIFA 月均价"
+    },
+    {
+      "id": "cfa-2026-07",
+      "title": "中国花卉协会 · 2026年7月花卉市场行情（2026-09-01 发布）",
+      "url": "https://www.chinahhxh.com/hhxh/magazineNewsDetail.html?contentId=1787&id=73&subCategoryId=77",
+      "accessed": "2026-10-10",
+      "fields": "云南/KIFA 月均价",
+      "note": "百合高点与均价、上海鹤望兰涨跌文字有自相矛盾"
+    },
+    {
+      "id": "xinhua-2023-dounan",
+      "title": "新华网 · 斗南二十四小时（2023-08-09）",
+      "url": "http://yn.news.cn/20230809/3e7efe5353784f378d3da74a97d676af/c.html",
+      "accessed": "2026-10-10",
+      "fields": "荷花/莲蓬 8 月在市"
+    },
+    {
+      "id": "cctv-2025-dounan",
+      "title": "央视网（东南网转载）· 芬芳“夜经济”……斗南花市（2025-07-07）",
+      "url": "http://www.fjsen.com/2025-07/07/content_31938756.htm",
+      "accessed": "2026-10-10",
+      "fields": "绣球、荷花夏季应季"
+    },
+    {
+      "id": "umd-lily",
+      "title": "Univ. of Maryland Extension · Production of Hybrid Lilies for Cut Flowers (2022)",
+      "url": "https://dev.extension.umd.edu/resource/production-hybrid-lilies-cut-flowers",
+      "accessed": "2026-10-10",
+      "fields": "百合瓶插、处理"
+    },
+    {
+      "id": "ascfg-2012",
+      "title": "NCSU/ASCFG 2012 Postharvest Report (Dole)",
+      "url": "https://www.ascfg.org/wp-content/uploads/2012-Postharvest-Report-Dole.pdf",
+      "accessed": "2026-10-10",
+      "fields": "黄色 OT 百合瓶插"
+    },
+    {
+      "id": "afe-414",
+      "title": "AFE / Univ. of Florida Report #414 · carnation postproduction",
+      "url": "https://e1.nmcdn.io/assets/afe/wp-content/uploads/imported-files/414postprod.pdf",
+      "accessed": "2026-10-10",
+      "fields": "康乃馨瓶插"
+    },
+    {
+      "id": "ucd-carnation",
+      "title": "UC Davis · Carnation, Miniature Carnation",
+      "url": "https://postharvest.ucdavis.edu/produce-facts-sheets/carnation-miniature-carnation",
+      "accessed": "2026-10-10",
+      "fields": "康乃馨处理"
+    },
+    {
+      "id": "ucd-statice",
+      "title": "UC Davis · Statice (German Statice)",
+      "url": "https://postharvest.ucdavis.edu/produce-facts-sheets/statice-german-statice",
+      "accessed": "2026-10-10",
+      "fields": "勿忘我（补血草）瓶插、处理"
+    },
+    {
+      "id": "ucd-bird",
+      "title": "UC Davis · Bird of Paradise",
+      "url": "https://postharvest.ucdavis.edu/produce-facts-sheets/bird-paradise",
+      "accessed": "2026-10-10",
+      "fields": "鹤望兰处理"
+    },
+    {
+      "id": "ncsu-bird",
+      "title": "NCSU hortscans · Bird-of-paradise（学生资料）",
+      "url": "https://hortscans.ces.ncsu.edu/uploads/b/i/bird-of-_53b4990defded.pdf",
+      "accessed": "2026-10-10",
+      "fields": "鹤望兰瓶插",
+      "note": "低质量来源"
+    },
+    {
+      "id": "sanghamitra-2019",
+      "title": "Sanghamitra et al. 2019, IJCMAS 8(1), doi:10.20546/ijcmas.2019.801.025",
+      "url": "https://mail.ijcmas.com/8-1-2019/M.%20Sanghamitra,%20et%20al.pdf",
+      "accessed": "2026-10-10",
+      "fields": "石斛兰瓶插"
+    },
+    {
+      "id": "tilahun-2024",
+      "title": "Tilahun et al. 2024, doi:10.51847/c7ttgO6DD9",
+      "url": "https://environmentaljournals.org/storage/files/article/6e5bb250-e7f6-4e37-bca4-18097227ae18-RlLqxRSkkWVwYbfQ/1TcjwVGODG8SgM9.pdf",
+      "accessed": "2026-10-10",
+      "fields": "满天星瓶插"
+    },
+    {
+      "id": "aros-2016",
+      "title": "Aros et al. 2016, Cien. Inv. Agr. (SciELO)",
+      "url": "https://scielo.cl/scielo.php?script=sci_arttext&pid=S0718-16202016000300008&lng=en&nrm=iso&tlng=en",
+      "accessed": "2026-10-10",
+      "fields": "绣球瓶插"
+    },
+    {
+      "id": "sunpapao-2019",
+      "title": "Sunpapao et al. 2019, Hort. J. 88(3)",
+      "url": "https://www.jstage.jst.go.jp/article/hortj/88/3/88_UTD-087/_pdf/-char/en",
+      "accessed": "2026-10-10",
+      "fields": "荷花瓶插"
+    },
+    {
+      "id": "floralife-2014",
+      "title": "Floralife Research Update 2014 · Phalaenopsis",
+      "url": "https://floralife.com/wp-content/uploads/2021/09/Efficacy-of-Floralife%C2%AE-Orchid-Food-Clear-300-on-Phalaenopsis-Stems_Sept-2014.pdf",
+      "accessed": "2026-10-10",
+      "fields": "蝴蝶兰瓶插",
+      "note": "厂商资料"
+    },
+    {
+      "id": "elsayed-2021",
+      "title": "El-Sayed & El-Ziat 2021 (PMC7820481)",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7820481/",
+      "accessed": "2026-10-10",
+      "fields": "小菊/小雏菊瓶插"
+    },
+    {
+      "id": "fdacs-leatherleaf",
+      "title": "Florida Dept. of Agriculture & Consumer Services · Leatherleaf Fern",
+      "url": "https://www.fdacs.gov/Consumer-Resources/Buy-Fresh-From-Florida/Ferns-for-Floral-Arrangements/Leatherleaf-Fern-Leather-Fern",
+      "accessed": "2026-10-10",
+      "fields": "蕨叶瓶插、处理"
+    },
+    {
+      "id": "msu-p4138",
+      "title": "MSU Extension P4138 · Aspidistra for the Farmer Florist",
+      "url": "https://extension.msstate.edu/publications/aspidistra-aspidistra-elatior-for-the-farmer-florist",
+      "accessed": "2026-10-10",
+      "fields": "叶兰瓶插"
+    },
+    {
+      "id": "uf-enh890",
+      "title": "UF/IFAS EDIS ENH890 · Aspidistra Production and Use",
+      "url": "https://journals.flvc.org/edis/article/download/109074/104213",
+      "accessed": "2026-10-10",
+      "fields": "叶兰瓶插"
+    },
+    {
+      "id": "msu-p3383",
+      "title": "MSU Extension P3383 · Curly Willow Wreath",
+      "url": "https://extension.msstate.edu/publications/curly-willow-wreath-salix-matsudana-tortuosa-for-the-farmer-florist",
+      "accessed": "2026-10-10",
+      "fields": "曲柳耐久性、处理"
+    },
+    {
+      "id": "duood-20261010-peihua",
+      "title": "多德花卉批发网 · 2026-10-10 今日花价 配花类",
+      "url": "http://www.duood.com/GoodsList.aspx?id=5",
+      "accessed": "2026-10-10",
+      "fields": "国产马蹄莲/海芋 白、黄（当日为 0）"
+    },
+    {
+      "id": "duood-20261010-import",
+      "title": "多德花卉批发网 · 2026-10-10 今日花价 特殊进口",
+      "url": "http://www.duood.com/GoodsList.aspx?id=7",
+      "accessed": "2026-10-10",
+      "fields": "进口/彩色马蹄莲各色（当日为 0）"
+    },
+    {
+      "id": "km-nyncj-20260129",
+      "title": "昆明市农业农村局 · 云南昆明斗南花卉市场2026年1月29日花卉价格信息",
+      "url": "https://nyncj.km.gov.cn/c/2026-01-30/5053822.shtml",
+      "accessed": "2026-10-10",
+      "fields": "马蹄莲 元/枝（不分色）",
+      "note": "政府网站；数据来自昆明斗南国际花卉产业园区开发有限公司"
+    },
+    {
+      "id": "huajiangbk-mirror",
+      "title": "花匠小妙招 · 斗南2026年4月2日（及2月25日）花卉价格信息（转载）",
+      "url": "https://www.huajiangbk.com/newsview2588460.html",
+      "accessed": "2026-10-10",
+      "fields": "马蹄莲（不分色）",
+      "note": "弱来源：转载站。2/25 页面：https://www.huajiangbk.com/newsview2574892.html（只在搜索摘要中看到，没有单独打开）"
+    },
+    {
+      "id": "ucd-calla",
+      "title": "UC Davis Postharvest Center · Calla Lily fact sheet (Reid, 2004)",
+      "url": "https://postharvest.ucdavis.edu/produce-facts-sheets/calla-lily",
+      "accessed": "2026-10-10",
+      "fields": "处理要点"
+    },
+    {
+      "id": "mdpi-janowska-2022",
+      "title": "Janowska & Andrzejak 2022, Agronomy 12(8):1859（综述，同行评审）",
+      "url": "https://www.mdpi.com/2073-4395/12/8/1859",
+      "accessed": "2026-10-10",
+      "fields": "瓶插天数、茎开裂处理",
+      "note": "WebFetch 返回 403，经 supadata 抓取原文核对"
+    },
+    {
+      "id": "bmc-elsayed-2026",
+      "title": "El-Sayed et al. 2026, BMC Plant Biology（Z. aethiopica 保鲜液试验）",
+      "url": "https://link.springer.com/article/10.1186/s12870-026-09317-9",
+      "accessed": "2026-10-10",
+      "fields": "白马蹄莲瓶插天数"
+    },
+    {
+      "id": "flowerworld-2011-caima",
+      "title": "花卉世界网（转《中国绿色时报》2011-07-13）·“彩马”产业在滇爬坡前行",
+      "url": "https://www.flowerworld.cn/news-detail/143072.html",
+      "accessed": "2026-10-10",
+      "fields": "彩马上市季节",
+      "note": "行业新闻，2011 年，较旧"
+    },
+    {
+      "id": "iplant-frps-foc",
+      "title": "植物智 iPlant（中国植物志 FRPS / Flora of China 全文）",
+      "url": "https://www.iplant.cn/",
+      "accessed": "2026-10-12",
+      "fields": "季节（自然花期/果期）、产地"
+    },
+    {
+      "id": "wikipedia",
+      "title": "Wikipedia（zh/en，二手来源）",
+      "url": "https://en.wikipedia.org/",
+      "accessed": "2026-10-12",
+      "fields": "季节、产地、别名、颜色、形态（部分条目）"
+    }
+  ],
+  "flowers": {
+    "rose": {
+      "name": "斗南玫瑰",
+      "season": {
+        "value": "自然花期 4–9月（Rosa chinensis，切花月季亲本参考）；云南晋宁项目鲜切花 365天全年稳定供应",
+        "scope": "自然花期/切花上市期",
+        "source": "https://www.iplant.cn/info/Rosa%20chinensis",
+        "sources": [
+          "https://www.iplant.cn/info/Rosa%20chinensis",
+          "https://nync.yn.gov.cn/html/2026/rgznjnyxdlb_0905/1428675.html"
+        ],
+        "accessed": "2026-10-12",
+        "note": "FRPS《中国植物志》第37卷 (1985) >> 422页记录原种/亲本 Rosa chinensis（月季花）“花期4-9月，果期6-11月”。 应用映射是 Rosa hybrida 切花玫瑰；这里明确把 FRPS 月季花作为亲本参考，不把它当作杂交切花自身的物候。 云南省农业农村厅晋宁花卉智慧产业园页面（项目型、非整个云南市场）写“鲜切花日产量可达50万枝，365天全年稳定供应”，故仅据该项目记录切花周年供应。",
+        "reusedFrom": "site:existing"
+      },
+      "price": {
+        "value": "¥15–60 / 扎（20 枝，单头玫瑰各品种 C–A 级）≈ ¥0.75–3.00 / 枝",
+        "source": "http://www.duood.com/GoodsList.aspx",
+        "accessed": "2026-10-10",
+        "note": "多德花卉批发网「2026年10月10日今日鲜花报价」（昆明斗南批发参考价，C–A 级；不含包装代办费、运费、机场提货费）；取当日有报价的单头玫瑰品种最低 C 级（戴安娜 15 元）与最高 A 级（粉荔枝 60 元）。补充（月均，中国花卉协会《花卉》月度市场行情（2026年4月、7月；云南省花卉技术培训推广中心供稿））：云南玫瑰 2026年4月均价 0.60 元/枝、7月 0.52 元/枝；KIFA 单头玫瑰 4月 0.59、7月 0.52 元/枝。批发价每日波动，节日前后差异大，仅作预算参考。",
+        "perStemMin": 0.75,
+        "perStemMax": 3.0,
+        "sources": [
+          "http://www.duood.com/GoodsList.aspx",
+          "https://www.chinahhxh.com/hhxh/magazineNewsDetail.html?contentId=1674&id=73&subCategoryId=77",
+          "https://www.chinahhxh.com/hhxh/magazineNewsDetail.html?contentId=1787&id=73&subCategoryId=77"
+        ]
+      },
+      "vaseLife": {
+        "value": "约 10 天（商品切花，处理得当时）",
+        "source": "https://postharvest.ucdavis.edu/produce-facts-sheets/roses-spray-rose-sweetheart-rose",
+        "accessed": "2026-10-10",
+        "note": "UC Davis：most commercial-cut roses will easily last in the vase for 10 days"
+      },
+      "care": {
+        "value": [
+          "去掉水线以下的叶片和刺（放入保鲜液时不影响瓶插寿命）",
+          "部分商品品种对乙烯敏感",
+          "花瓣出现褐斑/灰霉（Botrytis）的不要选"
+        ],
+        "source": "https://postharvest.ucdavis.edu/produce-facts-sheets/roses-spray-rose-sweetheart-rose",
+        "accessed": "2026-10-10"
+      },
+      "inApp": true,
+      "seasonPrev": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "2026-10-10 多德斗南报价表中有该品类报价，仅说明当日在市；完整上市季节无可靠公开来源。 新华网 2023-08 报道亦提及斗南 8 月有玫瑰（http://yn.news.cn/20230809/3e7efe5353784f378d3da74a97d676af/c.html），但不足以确定全年季节。"
+      },
+      "seasonTags": [
+        "春",
+        "夏",
+        "秋",
+        "冬",
+        "全年"
+      ],
+      "sources": [
+        "https://www.iplant.cn/info/Rosa%20chinensis",
+        "https://nync.yn.gov.cn/html/2026/rgznjnyxdlb_0905/1428675.html",
+        "https://postharvest.ucdavis.edu/produce-facts-sheets/roses-spray-rose-sweetheart-rose"
+      ]
+    },
+    "camellia": {
+      "name": "山茶",
+      "season": {
+        "value": "自然花期 10月–翌年5月（盛花期 1–3月）",
+        "scope": "自然花期",
+        "source": "https://zh.wikipedia.org/wiki/山茶",
+        "sources": [
+          "https://zh.wikipedia.org/wiki/山茶"
+        ],
+        "accessed": "2026-10-12",
+        "note": "页面载明“花期较长，从10月份到翌年5月份都有开放，盛花期通常在1～3月份”。",
+        "reusedFrom": null
+      },
+      "price": {
+        "value": "¥8–10 / 扎（3–5 枝，「山茶花」A–C 级）≈ ¥1.6–3.3 / 枝",
+        "source": "http://www.yunhuayuan.net/news_jrhj.htm",
+        "accessed": "2026-10-10",
+        "note": "云花园「昆明斗南国际花卉批发市场鲜花报价【今日花价】」（A/B/C 级）——注意：该页面未标注报价日期，仅作数量级参考；按每扎 3–5 枝折算单枝。 批发价每日波动，节日前后差异大，仅作预算参考。",
+        "perStemMin": 1.6,
+        "perStemMax": 3.33
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null
+      },
+      "care": {
+        "value": [
+          "45° 斜剪，至少剪去约 1.3 cm（½ 英寸）",
+          "去掉水线以下的叶片",
+          "每 2–3 天换水、洗瓶并回剪"
+        ],
+        "source": "https://gardening.ces.ncsu.edu/gardening-plants/flowers-2/selecting-caring-for-cut-flowers/",
+        "accessed": "2026-10-10",
+        "note": "通用切花处理要点（NC State Extension），非该花材专属"
+      },
+      "inApp": true,
+      "seasonPrev": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "未找到斗南上市季节的可靠公开来源。"
+      },
+      "seasonTags": [
+        "春",
+        "秋",
+        "冬"
+      ],
+      "sources": [
+        "https://zh.wikipedia.org/wiki/山茶",
+        "https://gardening.ces.ncsu.edu/gardening-plants/flowers-2/selecting-caring-for-cut-flowers/"
+      ]
+    },
+    "orchid": {
+      "name": "蝴蝶兰",
+      "season": {
+        "value": "自然花期 4–6月（Phalaenopsis aphrodite）",
+        "scope": "自然花期",
+        "source": "https://www.iplant.cn/info/Phalaenopsis%20aphrodite",
+        "sources": [
+          "https://www.iplant.cn/info/Phalaenopsis%20aphrodite"
+        ],
+        "accessed": "2026-10-12",
+        "note": "FRPS《中国植物志》第19卷 (1999) >> 374页原文花期句为“花期4-6月”；FOC Vol.25(2009) 同页检索结果为“Fl. Apr-Jun.”。应用蝴蝶兰商品可能是栽培杂交种，月份按该指定物种记录。",
+        "reusedFrom": null
+      },
+      "price": {
+        "value": "¥230 / 盒（10 枝）≈ ¥23 / 枝",
+        "source": "http://www.yunhuayuan.net/news_jrhj.htm",
+        "accessed": "2026-10-10",
+        "note": "云花园「昆明斗南国际花卉批发市场鲜花报价【今日花价】」（A/B/C 级）——注意：该页面未标注报价日期，仅作数量级参考；同时上海市场等非斗南数据未采用。多德 10/10 报价表中「蝴蝶兰」为 0（当日无报价）。 批发价每日波动，节日前后差异大，仅作预算参考。",
+        "perStemMin": 23,
+        "perStemMax": 23
+      },
+      "vaseLife": {
+        "value": "清水中约 8–25 天（因品种而异）；加兰花保鲜剂约 22–24 天",
+        "source": "https://floralife.com/wp-content/uploads/2021/09/Efficacy-of-Floralife%C2%AE-Orchid-Food-Clear-300-on-Phalaenopsis-Stems_Sept-2014.pdf",
+        "accessed": "2026-10-10",
+        "note": "Floralife Research Update（2014）：Phalaenopsis 多品种，清水 8.0–25.4 天，Orchid Food 处理 21.7–24.4 天；文中引 IMAC/Anthura 称品种间 5 天至 6 周不等。注意：来源为保鲜剂厂商的试验报告，非独立同行评审。"
+      },
+      "care": {
+        "value": [
+          "蝴蝶兰对乙烯非常敏感",
+          "整枝至少有两朵开放时再买"
+        ],
+        "source": "https://postharvest.ucdavis.edu/produce-facts-sheets/orchids",
+        "accessed": "2026-10-10",
+        "note": "UC Davis Orchids（含 Phalaenopsis 等属）"
+      },
+      "inApp": true,
+      "seasonPrev": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "未找到斗南上市季节的可靠公开来源。"
+      },
+      "seasonTags": [
+        "春",
+        "夏"
+      ],
+      "sources": [
+        "https://www.iplant.cn/info/Phalaenopsis%20aphrodite",
+        "https://floralife.com/wp-content/uploads/2021/09/Efficacy-of-Floralife%C2%AE-Orchid-Food-Clear-300-on-Phalaenopsis-Stems_Sept-2014.pdf",
+        "https://postharvest.ucdavis.edu/produce-facts-sheets/orchids"
+      ],
+      "origin": {
+        "value": "台湾恒春半岛、兰屿、台东及菲律宾",
+        "source": "https://www.iplant.cn/info/Phalaenopsis%20aphrodite",
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第19卷（1999）：“产台湾（恒春半岛、兰屿、台东）”；并记分布于菲律宾。",
+        "sources": [
+          "https://www.iplant.cn/info/Phalaenopsis%20aphrodite"
+        ]
+      }
+    },
+    "hydrangea": {
+      "name": "绣球",
+      "season": {
+        "value": "夏季为斗南应季主角之一（2026-10-10 仍有报价；完整起止月份待确认）",
+        "scope": "切花上市期",
+        "source": "https://www.fjsen.com/2025-07/07/content_31938756.htm",
+        "sources": [
+          "https://www.fjsen.com/2025-07/07/content_31938756.htm"
+        ],
+        "accessed": "2026-10-12",
+        "note": "央视网（东南网转载，2025-07-07）：「现在正值夏季……绣球花就是夏日鲜花市场的主角之一」；多德 10/10 报价表有绣球报价。仅能证明夏季为主要上市期及 10 月在市，起止月份仍待确认。",
+        "reusedFrom": "site:existing"
+      },
+      "price": {
+        "value": "¥9–16 / 枝（1 枝/扎，各色 C–A 级）",
+        "source": "http://www.duood.com/Default.aspx",
+        "accessed": "2026-10-10",
+        "note": "多德花卉批发网「2026年10月10日今日鲜花报价」（昆明斗南批发参考价，C–A 级；不含包装代办费、运费、机场提货费）。补充（月均，中国花卉协会《花卉》月度市场行情（2026年4月、7月；云南省花卉技术培训推广中心供稿））：云南绣球 2026年4月均价 5.66 元/枝、7月 4.49 元/枝。批发价每日波动，节日前后差异大，仅作预算参考。",
+        "perStemMin": 9,
+        "perStemMax": 16,
+        "sources": [
+          "http://www.duood.com/GoodsList.aspx?id=5",
+          "https://www.chinahhxh.com/hhxh/magazineNewsDetail.html?contentId=1674&id=73&subCategoryId=77",
+          "https://www.chinahhxh.com/hhxh/magazineNewsDetail.html?contentId=1787&id=73&subCategoryId=77"
+        ]
+      },
+      "vaseLife": {
+        "value": "约 18–33 天（品种‘Bela’，去离子水，20 °C，模拟空运后）",
+        "source": "https://scielo.cl/scielo.php?script=sci_arttext&pid=S0718-16202016000300008&lng=en&nrm=iso&tlng=en",
+        "accessed": "2026-10-10",
+        "note": "Aros et al. 2016（Cien. Inv. Agr., SciELO Chile）：鲜花期采收 17.7 天，古董色期（antique）采收 32.7 天。单一品种实验，家庭条件可能更短。"
+      },
+      "care": {
+        "value": [
+          "极易失水：买回/剪下后立刻入水",
+          "花头发蔫时整朵浸入温水约半小时复水",
+          "摘掉叶片减少蒸腾；不要敲碎茎底",
+          "花艺师常把剪口蘸明矾粉帮助吸水"
+        ],
+        "source": "https://www.chicagobotanic.org/blog/how-to/secret-long-lasting-cut-hydrangeas",
+        "accessed": "2026-10-10",
+        "note": "前三条：Chicago Botanic Garden；明矾一条：Mississippi State Univ. Extension P3853（https://www.accessibility.extension.msstate.edu/sites/default/files/publications/P3853_web.pdf）"
+      },
+      "inApp": true,
+      "seasonPrev": {
+        "value": "夏季为斗南应季主角之一（2026-10-10 仍有报价；完整起止月份待确认）",
+        "source": "http://www.fjsen.com/2025-07/07/content_31938756.htm",
+        "accessed": "2026-10-10",
+        "sources": [
+          "http://www.fjsen.com/2025-07/07/content_31938756.htm",
+          "http://www.duood.com/GoodsList.aspx?id=5"
+        ],
+        "note": "央视网（东南网转载，2025-07-07）：「现在正值夏季……绣球花就是夏日鲜花市场的主角之一」；多德 10/10 报价表有绣球报价。仅能证明夏季为主要上市期及 10 月在市，起止月份仍待确认。"
+      },
+      "seasonTags": [
+        "夏"
+      ],
+      "sources": [
+        "https://www.fjsen.com/2025-07/07/content_31938756.htm",
+        "https://scielo.cl/scielo.php?script=sci_arttext&pid=S0718-16202016000300008&lng=en&nrm=iso&tlng=en",
+        "https://www.chicagobotanic.org/blog/how-to/secret-long-lasting-cut-hydrangeas"
+      ]
+    },
+    "chrysanthemum": {
+      "name": "小菊",
+      "season": {
+        "value": "待确认",
+        "scope": "待确认",
+        "source": null,
+        "sources": [
+          "https://www.iplant.cn/info/Chrysanthemum%20morifolium",
+          "https://en.wikipedia.org/w/index.php?title=Chrysanthemum_morifolium&action=raw"
+        ],
+        "accessed": "2026-10-12",
+        "note": "本次实际检索（访问 2026-10-12）：iplant FRPS《中国植物志》第76(1)卷 (1983) >> 035页返回菊花条目但没有花期句，FOC 请求无可用花期；Wikipedia 原始页面仅重定向至 Chrysanthemum × morifolium，未给明确月份。商品切花花期因此保留「待确认」。",
+        "reusedFrom": null
+      },
+      "price": {
+        "value": "¥8–12 / 扎（10 枝，「小雏菊」各色 C–A 级）≈ ¥0.8–1.2 / 枝",
+        "source": "http://www.duood.com/Default.aspx",
+        "accessed": "2026-10-10",
+        "note": "多德花卉批发网「2026年10月10日今日鲜花报价」（昆明斗南批发参考价，C–A 级；不含包装代办费、运费、机场提货费）；报价表中的品名为「小雏菊」，按小菊参考（注：本次核对 10/10 报价表，「小雏菊-三文鱼」为 11–13 元/扎，若计入则上限约 ¥1.3/枝；原值未改。）",
+        "perStemMin": 0.8,
+        "perStemMax": 1.2
+      },
+      "vaseLife": {
+        "value": "约 17–18 天（多头小菊，蒸馏水，21±1 °C）；精油保鲜液处理可达约 36 天",
+        "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7820481/",
+        "accessed": "2026-10-10",
+        "note": "El-Sayed & El-Ziat 2021（PMC7820481）：Chrysanthemum morifolium ‘Arctic Queen White’ 多头型（4–6 花），蒸馏水对照 17.22–18.09 天；百里香精油 500 mg/L 36.5 天。单一品种。"
+      },
+      "care": {
+        "value": [
+          "去掉茎下部约 1/3 的叶片",
+          "长途运输后回剪约 2.5 cm 再充分吸水",
+          "剪在木质化部分之上，利于吸水",
+          "对乙烯不敏感"
+        ],
+        "source": "https://postharvest.ucdavis.edu/produce-facts-sheets/chrysanthemum",
+        "accessed": "2026-10-10"
+      },
+      "inApp": true,
+      "cardNote": "注意：斗南报价里的「小雏菊」（多头小菊）与本条目为同一份报价。",
+      "cardNoteTopic": "price",
+      "seasonPrev": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "2026-10-10 多德斗南报价表中有该品类报价，仅说明当日在市；完整上市季节无可靠公开来源。"
+      },
+      "seasonTags": [],
+      "sources": [
+        "https://www.iplant.cn/info/Chrysanthemum%20morifolium",
+        "https://en.wikipedia.org/w/index.php?title=Chrysanthemum_morifolium&action=raw",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC7820481/",
+        "https://postharvest.ucdavis.edu/produce-facts-sheets/chrysanthemum"
+      ]
+    },
+    "gypsophila": {
+      "name": "满天星",
+      "season": {
+        "value": "自然花期 6–8月；果期 8–9月（Gypsophila paniculata）",
+        "scope": "自然花期/果期",
+        "source": "https://www.iplant.cn/info/Gypsophila%20paniculata",
+        "sources": [
+          "https://www.iplant.cn/info/Gypsophila%20paniculata"
+        ],
+        "accessed": "2026-10-12",
+        "note": "FRPS《中国植物志》第26卷 (1996) >> 442页原文：“花期6-8月，果期8-9月。” FOC Vol.6(2001) 为“Fl. Jun-Aug, fr.”。",
+        "reusedFrom": null
+      },
+      "price": {
+        "value": "¥15–20 / 扎（500 g，白色，C–A 级）",
+        "source": "http://www.duood.com/GoodsList.aspx?id=5",
+        "accessed": "2026-10-10",
+        "sources": [
+          "http://www.duood.com/GoodsList.aspx?id=5",
+          "https://www.chinahhxh.com/hhxh/magazineNewsDetail.html?contentId=1674&id=73&subCategoryId=77",
+          "https://www.chinahhxh.com/hhxh/magazineNewsDetail.html?contentId=1787&id=73&subCategoryId=77"
+        ],
+        "note": "多德花卉批发网「2026年10月10日今日鲜花报价」（昆明斗南批发参考价，C/B/A 级；不含包装代办费、运费、机场提货费）。按重量计价，无法换算单枝价，perStem 为 null。月均（中国花卉协会《花卉》月度市场行情（2026年4月、7月；云南省花卉技术培训推广中心供稿））：云南满天星 4月 14.68 元/kg（A 级 23.19）、7月 10.30 元/kg（A 级 22.17）。 批发价每日波动，节日前后差异大，仅作预算参考。",
+        "perStemMin": null,
+        "perStemMax": null
+      },
+      "vaseLife": {
+        "value": "清水约 3–4 天；STS 预处理约 16–17 天（27 °C、70% RH 条件）",
+        "source": "https://environmentaljournals.org/storage/files/article/6e5bb250-e7f6-4e37-bca4-18097227ae18-RlLqxRSkkWVwYbfQ/1TcjwVGODG8SgM9.pdf",
+        "accessed": "2026-10-10",
+        "note": "Tilahun et al. 2024（埃塞俄比亚，高温试验条件）：蒸馏水 3.0–3.7 天，STS 脉冲处理 16–17 天。高温条件下偏短，凉爽室内可能更长。"
+      },
+      "care": {
+        "value": [
+          "怕缺水和强光，易发褐萎缩",
+          "对乙烯敏感（开放小花萎蔫）",
+          "潮湿易生灰霉，选花苞多、无褐点的"
+        ],
+        "source": "https://postharvest.ucdavis.edu/produce-facts-sheets/babys-breath-gypsophilia",
+        "accessed": "2026-10-10"
+      },
+      "inApp": true,
+      "seasonPrev": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "2026-10-10 多德斗南报价表中有该品类报价，仅说明当日在市；完整上市季节无可靠公开来源。"
+      },
+      "seasonTags": [
+        "夏"
+      ],
+      "sources": [
+        "https://www.iplant.cn/info/Gypsophila%20paniculata",
+        "https://environmentaljournals.org/storage/files/article/6e5bb250-e7f6-4e37-bca4-18097227ae18-RlLqxRSkkWVwYbfQ/1TcjwVGODG8SgM9.pdf",
+        "https://postharvest.ucdavis.edu/produce-facts-sheets/babys-breath-gypsophilia"
+      ]
+    },
+    "azalea": {
+      "name": "杜鹃枝",
+      "season": {
+        "value": "自然花期 4–5月；果期 6–8月（Rhododendron simsii）",
+        "scope": "自然花期/果期",
+        "source": "https://www.iplant.cn/info/Rhododendron%20simsii",
+        "sources": [
+          "https://www.iplant.cn/info/Rhododendron%20simsii"
+        ],
+        "accessed": "2026-10-12",
+        "note": "FRPS《中国植物志》第57(2)卷 (1994) >> 386页原文：“花期4-5月，果期6-8月。” 应用名为杜鹃枝，按指定杜鹃物种记录。",
+        "reusedFrom": null
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null
+      },
+      "care": {
+        "value": [
+          "45° 斜剪，至少剪去约 1.3 cm（½ 英寸）",
+          "去掉水线以下的叶片",
+          "每 2–3 天换水、洗瓶并回剪"
+        ],
+        "source": "https://gardening.ces.ncsu.edu/gardening-plants/flowers-2/selecting-caring-for-cut-flowers/",
+        "accessed": "2026-10-10",
+        "note": "通用切花处理要点（NC State Extension），非该花材专属"
+      },
+      "inApp": true,
+      "seasonPrev": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "未找到斗南上市季节的可靠公开来源。"
+      },
+      "seasonTags": [
+        "春"
+      ],
+      "sources": [
+        "https://www.iplant.cn/info/Rhododendron%20simsii",
+        "https://gardening.ces.ncsu.edu/gardening-plants/flowers-2/selecting-caring-for-cut-flowers/"
+      ]
+    },
+    "eucalyptus": {
+      "name": "尤加利",
+      "season": {
+        "value": "待确认",
+        "scope": "待确认",
+        "source": null,
+        "sources": [
+          "https://en.wikipedia.org/w/index.php?title=Eucalyptus_cinerea&action=raw",
+          "https://en.wikipedia.org/w/index.php?title=Eucalyptus_gunnii&action=raw",
+          "https://www.iplant.cn/info/Eucalyptus%20cinerea",
+          "https://www.iplant.cn/info/Eucalyptus%20gunnii"
+        ],
+        "accessed": "2026-10-12",
+        "note": "应用仅写“尤加利”切叶，未确认物种。本次实际抓取 Wikipedia：Eucalyptus cinerea 写“Flowering occurs between May and November”，Eucalyptus gunnii 写“It flowers in most months”；两者花期不同，不能将任一物种月份转给未定种的商品，故保留「待确认」。iplant 对两种名均未返回可用 FRPS/FOC 花期。",
+        "reusedFrom": null
+      },
+      "price": {
+        "value": "¥7–9 / 枝（「圆叶尤加利」1 枝/扎，C–A 级）",
+        "source": "http://www.duood.com/Default.aspx",
+        "accessed": "2026-10-10",
+        "note": "多德花卉批发网「2026年10月10日今日鲜花报价」（昆明斗南批发参考价，C–A 级；不含包装代办费、运费、机场提货费）；同表另有大叶多枝尤加利 ¥9–12/扎（10 枝）、银水滴尤加利 ¥6–8/扎（10 枝）",
+        "perStemMin": 7,
+        "perStemMax": 9
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "检索到的期刊页面（brill.com）无法打开核实，故保持待确认。UC Davis 页面未给天数。"
+      },
+      "care": {
+        "value": [
+          "保持充足吸水：缺水时部分品种会释放乙烯",
+          "茎尖不要选已萎蔫的",
+          "枝叶发黏，可戴手套处理"
+        ],
+        "source": "https://postharvest.ucdavis.edu/produce-facts-sheets/eucalyptus",
+        "accessed": "2026-10-10"
+      },
+      "inApp": true,
+      "canonicalId": "eucalyptus_round",
+      "aliasNote": "按 Codex 别名定稿，这条数据就是「尤加利（圆叶）」（eucalyptus_round）：原「尤加利」条目实为圆叶尤加利。",
+      "aliasPending": [
+        {
+          "with": "eucalyptus_silverdollar",
+          "name": "尤加利（银元）",
+          "value": "待确认",
+          "key": "D12"
+        }
+      ],
+      "seasonPrev": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "2026-10-10 多德斗南报价表中有该品类报价，仅说明当日在市；完整上市季节无可靠公开来源。"
+      },
+      "seasonTags": [],
+      "sources": [
+        "https://en.wikipedia.org/w/index.php?title=Eucalyptus_cinerea&action=raw",
+        "https://en.wikipedia.org/w/index.php?title=Eucalyptus_gunnii&action=raw",
+        "https://www.iplant.cn/info/Eucalyptus%20cinerea",
+        "https://www.iplant.cn/info/Eucalyptus%20gunnii",
+        "https://www.iplant.cn/info/Eucalyptus",
+        "https://postharvest.ucdavis.edu/produce-facts-sheets/eucalyptus"
+      ],
+      "origin": {
+        "value": "澳大利亚及邻近岛屿为属级主要分布",
+        "source": "https://www.iplant.cn/info/Eucalyptus",
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第53(1)卷（1984）：“约600种，集中于澳大利亚及其附近岛屿……世界各地热带亚热带地区广泛引种栽培。”",
+        "sources": [
+          "https://www.iplant.cn/info/Eucalyptus"
+        ]
+      }
+    },
+    "aspidistra": {
+      "name": "叶兰",
+      "season": {
+        "value": "自然花期 1–4月（Aspidistra elatior）",
+        "scope": "自然花期",
+        "source": "https://www.iplant.cn/info/Aspidistra%20elatior",
+        "sources": [
+          "https://www.iplant.cn/info/Aspidistra%20elatior"
+        ],
+        "accessed": "2026-10-12",
+        "note": "FOC Vol.24(2000) 原文为“Fl. Jan-Apr.”；FRPS《中国植物志》第15卷 (1978) >> 020页未列月份。该应用材料是叶材，花期不等同于叶片上市期。",
+        "reusedFrom": null
+      },
+      "price": {
+        "value": "¥7–9 / 扎（10 枝，「一叶兰」A–C 级）≈ ¥0.7–0.9 / 枝",
+        "source": "http://www.yunhuayuan.net/news_jrhj.htm",
+        "accessed": "2026-10-10",
+        "note": "云花园「昆明斗南国际花卉批发市场鲜花报价【今日花价】」（A/B/C 级）——注意：该页面未标注报价日期，仅作数量级参考；多德 10/10「一兰叶」为 0（无报价）。 批发价每日波动，节日前后差异大，仅作预算参考。",
+        "perStemMin": 0.7,
+        "perStemMax": 0.9
+      },
+      "vaseLife": {
+        "value": "约 3–4 周至 1 个月以上",
+        "source": "https://extension.msstate.edu/publications/aspidistra-aspidistra-elatior-for-the-farmer-florist",
+        "accessed": "2026-10-10",
+        "sources": [
+          "https://extension.msstate.edu/publications/aspidistra-aspidistra-elatior-for-the-farmer-florist",
+          "https://journals.flvc.org/edis/article/download/109074/104213"
+        ],
+        "note": "MSU Extension P4138：瓶插可达 3–4 周，冷藏可保存数月；UF/IFAS EDIS ENH890：通常可在插花中保持 1 个月或更久，‘Milky Way’ 在 30% 遮阴下生产者瓶插 43 天、80% 遮阴下约长 46%。美国生产条件。"
+      },
+      "care": {
+        "value": [
+          "45° 斜剪，至少剪去约 1.3 cm（½ 英寸）",
+          "去掉水线以下的叶片",
+          "每 2–3 天换水、洗瓶并回剪"
+        ],
+        "source": "https://gardening.ces.ncsu.edu/gardening-plants/flowers-2/selecting-caring-for-cut-flowers/",
+        "accessed": "2026-10-10",
+        "note": "通用切花处理要点（NC State Extension），非该花材专属"
+      },
+      "inApp": true,
+      "cardNote": "品名对应：「叶兰」按「一叶兰」报价。",
+      "seasonPrev": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "未找到斗南上市季节的可靠公开来源。 UF/IFAS 称叶兰切叶全年可得（美国佛州产地，非斗南）。"
+      },
+      "seasonTags": [
+        "冬",
+        "春"
+      ],
+      "sources": [
+        "https://www.iplant.cn/info/Aspidistra%20elatior",
+        "https://extension.msstate.edu/publications/aspidistra-aspidistra-elatior-for-the-farmer-florist",
+        "https://journals.flvc.org/edis/article/download/109074/104213",
+        "https://gardening.ces.ncsu.edu/gardening-plants/flowers-2/selecting-caring-for-cut-flowers/"
+      ]
+    },
+    "orchidleaf": {
+      "name": "兰叶",
+      "season": {
+        "value": "待确认",
+        "scope": "待确认",
+        "source": null,
+        "sources": [],
+        "accessed": "2026-10-12",
+        "note": "site-flower-data.json 只把“兰叶”与“春兰叶”报价作推测，未确认具体物种；本次未找到可把该商品身份与月份对应起来的可靠来源，保留「待确认」。",
+        "reusedFrom": null
+      },
+      "price": {
+        "value": "¥5–7 / 扎（10 枝，「春兰叶」A–C 级）≈ ¥0.5–0.7 / 枝",
+        "source": "http://www.yunhuayuan.net/news_jrhj.htm",
+        "accessed": "2026-10-10",
+        "note": "云花园「昆明斗南国际花卉批发市场鲜花报价【今日花价】」（A/B/C 级）——注意：该页面未标注报价日期，仅作数量级参考；「兰叶」与报价品名「春兰叶」的对应为推测，需工作室确认。 批发价每日波动，节日前后差异大，仅作预算参考。",
+        "perStemMin": 0.5,
+        "perStemMax": 0.7
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null
+      },
+      "care": {
+        "value": [
+          "45° 斜剪，至少剪去约 1.3 cm（½ 英寸）",
+          "去掉水线以下的叶片",
+          "每 2–3 天换水、洗瓶并回剪"
+        ],
+        "source": "https://gardening.ces.ncsu.edu/gardening-plants/flowers-2/selecting-caring-for-cut-flowers/",
+        "accessed": "2026-10-10",
+        "note": "通用切花处理要点（NC State Extension），非该花材专属"
+      },
+      "inApp": true,
+      "cardNote": "品名对应：「兰叶」按「春兰叶」报价，属推测，需工作室确认。",
+      "seasonPrev": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "未找到斗南上市季节的可靠公开来源。"
+      },
+      "seasonTags": [],
+      "sources": [
+        "https://gardening.ces.ncsu.edu/gardening-plants/flowers-2/selecting-caring-for-cut-flowers/"
+      ]
+    },
+    "reed": {
+      "name": "芦苇",
+      "season": {
+        "value": "自然花期 夏末；果期（花后形成种子，具体月份待确认）",
+        "scope": "自然花期/果期",
+        "source": "https://en.wikipedia.org/w/index.php?title=Phragmites_australis&action=raw",
+        "sources": [
+          "https://en.wikipedia.org/w/index.php?title=Phragmites_australis&action=raw",
+          "https://www.iplant.cn/info/Phragmites%20australis"
+        ],
+        "accessed": "2026-10-12",
+        "note": "Wikipedia 原文句为“The flowers are produced in late summer in a dense, dark purple panicle, 15–50 cm long.”随后说明花序小穗帮助散布微小种子；iplant FOC Vol.22(2006) 仅给“Fl. and fr.”、未列月份。故按芦苇鲜株记录夏末花期，具体果期月份待确认。",
+        "reusedFrom": null
+      },
+      "price": {
+        "value": "¥11–13 / 扎（若干枝，「芦苇（灰色）」A–C 级）",
+        "source": "http://www.yunhuayuan.net/news_jrhj.htm",
+        "accessed": "2026-10-10",
+        "note": "云花园「昆明斗南国际花卉批发市场鲜花报价【今日花价】」（A/B/C 级）——注意：该页面未标注报价日期，仅作数量级参考；「灰色」可能为干燥/染色芦苇，是否对应鲜芦苇需确认。每扎枝数不定，perStem 为 null。 批发价每日波动，节日前后差异大，仅作预算参考。",
+        "perStemMin": null,
+        "perStemMax": null
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null
+      },
+      "care": {
+        "value": [
+          "45° 斜剪，至少剪去约 1.3 cm（½ 英寸）",
+          "去掉水线以下的叶片",
+          "每 2–3 天换水、洗瓶并回剪"
+        ],
+        "source": "https://gardening.ces.ncsu.edu/gardening-plants/flowers-2/selecting-caring-for-cut-flowers/",
+        "accessed": "2026-10-10",
+        "note": "通用切花处理要点（NC State Extension），非该花材专属"
+      },
+      "inApp": true,
+      "cardNote": "注意：报价品名为「芦苇（灰色）」，可能是干品，需确认鲜/干。",
+      "seasonPrev": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "未找到斗南上市季节的可靠公开来源。"
+      },
+      "seasonTags": [
+        "夏"
+      ],
+      "sources": [
+        "https://en.wikipedia.org/w/index.php?title=Phragmites_australis&action=raw",
+        "https://www.iplant.cn/info/Phragmites%20australis",
+        "https://gardening.ces.ncsu.edu/gardening-plants/flowers-2/selecting-caring-for-cut-flowers/"
+      ]
+    },
+    "rattan": {
+      "name": "藤条",
+      "season": {
+        "value": "待确认",
+        "scope": "待确认",
+        "source": null,
+        "sources": [
+          "https://en.wikipedia.org/w/index.php?title=Rattan&action=raw"
+        ],
+        "accessed": "2026-10-12",
+        "note": "藤条商品未指明物种；Wikipedia 原文说“All other rattan species are pleonanthic, being able to flower and fruit continually.”但没有月份，且属级陈述不能用于本条具体材料，故撤回原先弱的属级季节值。",
+        "reusedFrom": null
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null
+      },
+      "inApp": true,
+      "seasonPrev": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "未找到斗南上市季节的可靠公开来源。"
+      },
+      "seasonTags": [],
+      "sources": [
+        "https://en.wikipedia.org/w/index.php?title=Rattan&action=raw"
+      ]
+    },
+    "bamboo": {
+      "name": "竹枝",
+      "season": {
+        "value": "待确认",
+        "scope": "待确认",
+        "source": null,
+        "sources": [
+          "https://en.wikipedia.org/w/index.php?title=Bamboo&action=raw"
+        ],
+        "accessed": "2026-10-12",
+        "note": "竹枝物种未指明；本次没有找到可对应到具体种及月份的来源，保留「待确认」。",
+        "reusedFrom": null
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "多德 10/10 叶材表「竹」类为 0（无报价）；云花园「富贵竹」为龙血树属，不对应竹枝，未采用。"
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null
+      },
+      "care": {
+        "value": [
+          "45° 斜剪，至少剪去约 1.3 cm（½ 英寸）",
+          "去掉水线以下的叶片",
+          "每 2–3 天换水、洗瓶并回剪"
+        ],
+        "source": "https://gardening.ces.ncsu.edu/gardening-plants/flowers-2/selecting-caring-for-cut-flowers/",
+        "accessed": "2026-10-10",
+        "note": "通用切花处理要点（NC State Extension），非该花材专属"
+      },
+      "inApp": true,
+      "seasonPrev": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "未找到斗南上市季节的可靠公开来源。"
+      },
+      "seasonTags": [],
+      "sources": [
+        "https://en.wikipedia.org/w/index.php?title=Bamboo&action=raw",
+        "https://gardening.ces.ncsu.edu/gardening-plants/flowers-2/selecting-caring-for-cut-flowers/"
+      ]
+    },
+    "branch": {
+      "name": "干枝",
+      "season": {
+        "value": "待确认",
+        "scope": "待确认",
+        "source": null,
+        "sources": [],
+        "accessed": "2026-10-12",
+        "note": "干枝为泛称，未给物种；没有可核实的具体花期或上市月份，保留「待确认」。",
+        "reusedFrom": null
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "干燥花材无「瓶插天数」概念。"
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null
+      },
+      "inApp": true,
+      "seasonPrev": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "未找到斗南上市季节的可靠公开来源。"
+      },
+      "seasonTags": [],
+      "sources": []
+    },
+    "lotus": {
+      "name": "干莲蓬",
+      "season": {
+        "value": "自然花期 夏季；果实（莲蓬）在花后形成",
+        "scope": "自然花期/果期",
+        "source": "https://zh.wikipedia.org/wiki/荷花",
+        "sources": [
+          "https://zh.wikipedia.org/wiki/荷花"
+        ],
+        "accessed": "2026-10-12",
+        "note": "页面载明“花一般盛开于夏季”，并说明花托发育成莲蓬。",
+        "reusedFrom": null
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "多德 10/10 干花表无干莲蓬；未找到斗南干莲蓬公开报价。"
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "干燥花材无「瓶插天数」概念，保持待确认。"
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null
+      },
+      "inApp": true,
+      "seasonPrev": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "鲜莲蓬为夏季（见新条目 lotuspod），干莲蓬为干制品，无季节性来源。"
+      },
+      "seasonTags": [
+        "夏"
+      ],
+      "sources": [
+        "https://zh.wikipedia.org/wiki/荷花"
+      ]
+    },
+    "driedreed": {
+      "name": "干芦苇",
+      "season": {
+        "value": "自然花期 夏末；果期（花后形成种子，具体月份待确认；干材按鲜株物候记录）",
+        "scope": "鲜株自然花期/果期（干材）",
+        "source": "https://en.wikipedia.org/w/index.php?title=Phragmites_australis&action=raw",
+        "sources": [
+          "https://en.wikipedia.org/w/index.php?title=Phragmites_australis&action=raw",
+          "https://www.iplant.cn/info/Phragmites%20australis"
+        ],
+        "accessed": "2026-10-12",
+        "note": "Wikipedia 原文句为“The flowers are produced in late summer in a dense, dark purple panicle, 15–50 cm long.”随后说明花序小穗帮助散布微小种子；iplant FOC Vol.22(2006) 仅给“Fl. and fr.”、未列月份。故按芦苇鲜株记录夏末花期，具体果期月份待确认。本条是干芦苇商品，未把干燥后的存放期误写成植物季节。",
+        "reusedFrom": null
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "多德 10/10 干花表「干花小芦苇」「干花铁杆芦苇」均为 0（无报价）；云花园「芦苇（灰色）」11–13 元/扎可能是干芦苇，已记在 reed 条目，未确认。"
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "干燥花材无「瓶插天数」概念。"
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null
+      },
+      "inApp": true,
+      "seasonPrev": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "未找到斗南上市季节的可靠公开来源。"
+      },
+      "seasonTags": [
+        "夏"
+      ],
+      "sources": [
+        "https://en.wikipedia.org/w/index.php?title=Phragmites_australis&action=raw",
+        "https://www.iplant.cn/info/Phragmites%20australis"
+      ]
+    },
+    "bunnytail": {
+      "name": "兔尾草",
+      "season": {
+        "value": "自然花期 夏季",
+        "scope": "自然花期",
+        "source": "https://en.wikipedia.org/wiki/Lagurus_ovatus",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Lagurus_ovatus"
+        ],
+        "accessed": "2026-10-12",
+        "note": "页面描述花序“all summer long”。",
+        "reusedFrom": null
+      },
+      "price": {
+        "value": "¥11–13 / 扎（若干枝，「兔尾（绿）」鲜切 A–C 级）",
+        "source": "http://www.yunhuayuan.net/news_jrhj.htm",
+        "accessed": "2026-10-10",
+        "note": "云花园「昆明斗南国际花卉批发市场鲜花报价【今日花价】」（A/B/C 级）——注意：该页面未标注报价日期，仅作数量级参考；该报价为鲜切绿色兔尾，干燥兔尾草价格不同；多德 10/10 干花表「兔尾草」为 0。perStem 为 null。 批发价每日波动，节日前后差异大，仅作预算参考。",
+        "perStemMin": null,
+        "perStemMax": null
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null
+      },
+      "inApp": true,
+      "seasonPrev": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "未找到斗南上市季节的可靠公开来源。"
+      },
+      "seasonTags": [
+        "夏"
+      ],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Lagurus_ovatus"
+      ],
+      "origin": {
+        "value": "地中海地区",
+        "source": "https://en.wikipedia.org/wiki/Lagurus_ovatus",
+        "accessed": "2026-10-12",
+        "note": "Wikipedia 称 Lagurus ovatus native to the Mediterranean。",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Lagurus_ovatus"
+        ]
+      }
+    },
+    "lily_yellow": {
+      "name": "黄百合（黄天霸）",
+      "season": {
+        "value": "待确认",
+        "scope": "待确认",
+        "source": null,
+        "sources": [
+          "https://www.iplant.cn/info/Lilium",
+          "https://en.wikipedia.org/wiki/Lilium"
+        ],
+        "accessed": "2026-10-12",
+        "note": "iplant FRPS《中国植物志》第14卷 (1980) >> 116页的 Lilium 属条目及 FOC Vol.24(2000) 均未给属级花期月份；应用是东方/亚洲栽培杂交百合的颜色/商品名，未确认具体品种。本次没有找到可支持该商品切花上市月份的可靠来源，保留「待确认」。",
+        "reusedFrom": null
+      },
+      "price": {
+        "value": "¥18–53 / 扎（10 枝，一头 18–28、二头 28–38、三头 35–45、多头 43–53，A–C 级）≈ ¥1.8–5.3 / 枝",
+        "source": "http://www.yunhuayuan.net/news_jrhj.htm",
+        "accessed": "2026-10-10",
+        "sources": [
+          "http://www.yunhuayuan.net/news_jrhj.htm",
+          "https://www.chinahhxh.com/hhxh/magazineNewsDetail.html?contentId=1787&id=73&subCategoryId=77",
+          "https://www.chinahhxh.com/hhxh/magazineNewsDetail.html?contentId=1674&id=73&subCategoryId=77"
+        ],
+        "note": "云花园「昆明斗南国际花卉批发市场鲜花报价【今日花价】」（A/B/C 级）——注意：该页面未标注报价日期，仅作数量级参考；多德 10/10「黄天霸」为 0（当日无报价）。参考：郑州市场 2026年7月黄天霸 3.58 元/枝（非斗南）。月均（中国花卉协会《花卉》月度市场行情（2026年4月、7月；云南省花卉技术培训推广中心供稿））：云南百合 4月 4.13 元/枝、7月 3.87 元/枝（7月报告正文所写高点 3.37 低于均价，原文自相矛盾）。 批发价每日波动，节日前后差异大，仅作预算参考。",
+        "perStemMin": 1.8,
+        "perStemMax": 5.3
+      },
+      "vaseLife": {
+        "value": "约 9–14 天（新鲜采收，因品种与环境而异）",
+        "source": "https://dev.extension.umd.edu/resource/production-hybrid-lilies-cut-flowers",
+        "accessed": "2026-10-10",
+        "sources": [
+          "https://dev.extension.umd.edu/resource/production-hybrid-lilies-cut-flowers",
+          "https://www.ascfg.org/wp-content/uploads/2012-Postharvest-Report-Dole.pdf"
+        ],
+        "note": "Univ. of Maryland Extension：freshly harvested lilies have a vase life of 9 to 14 days；该文将 ‘Siberia’（白）、‘Sorbonne’（粉）列为东方百合品种。 NCSU/ASCFG 2012 测试报告：黄色 OT 百合 ‘Conca D'or’ 约 13 天（68±4 °F，去离子水）——「黄天霸」具体品种未经来源确认。"
+      },
+      "care": {
+        "value": [
+          "花开后摘除花药，避免花粉污染",
+          "去掉茎下部约 1/3 叶片",
+          "回剪后放入含保鲜剂的水中可延长瓶插",
+          "对乙烯敏感，远离水果、衰老花叶；抗乙烯处理对多数品种有效（亚洲百合尤甚）"
+        ],
+        "source": "https://dev.extension.umd.edu/resource/production-hybrid-lilies-cut-flowers",
+        "accessed": "2026-10-10"
+      },
+      "inApp": false,
+      "cardNote": "品名对应：黄百合按「黄天霸」报价，具体品种未经来源确认。",
+      "seasonPrev": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "未找到斗南上市季节的可靠公开来源。"
+      },
+      "seasonTags": [],
+      "sources": [
+        "https://www.iplant.cn/info/Lilium",
+        "https://en.wikipedia.org/wiki/Lilium",
+        "https://dev.extension.umd.edu/resource/production-hybrid-lilies-cut-flowers",
+        "https://www.ascfg.org/wp-content/uploads/2012-Postharvest-Report-Dole.pdf"
+      ]
+    },
+    "lily_pink": {
+      "name": "粉百合（索尔邦）",
+      "season": {
+        "value": "待确认",
+        "scope": "待确认",
+        "source": null,
+        "sources": [
+          "https://www.iplant.cn/info/Lilium",
+          "https://en.wikipedia.org/wiki/Lilium"
+        ],
+        "accessed": "2026-10-12",
+        "note": "iplant FRPS《中国植物志》第14卷 (1980) >> 116页的 Lilium 属条目及 FOC Vol.24(2000) 均未给属级花期月份；应用是东方/亚洲栽培杂交百合的颜色/商品名，未确认具体品种。本次没有找到可支持该商品切花上市月份的可靠来源，保留「待确认」。",
+        "reusedFrom": null
+      },
+      "price": {
+        "value": "¥20–65 / 扎（10 枝，一头 20–30、二头 30–40、三头 45–55、多头 55–65，C–A 级）≈ ¥2.0–6.5 / 枝",
+        "source": "http://www.duood.com/GoodsList.aspx?id=2",
+        "accessed": "2026-10-10",
+        "sources": [
+          "http://www.duood.com/GoodsList.aspx?id=2",
+          "https://www.chinahhxh.com/hhxh/magazineNewsDetail.html?contentId=1674&id=73&subCategoryId=77",
+          "https://www.chinahhxh.com/hhxh/magazineNewsDetail.html?contentId=1787&id=73&subCategoryId=77"
+        ],
+        "note": "多德花卉批发网「2026年10月10日今日鲜花报价」（昆明斗南批发参考价，C/B/A 级；不含包装代办费、运费、机场提货费）；按头数分级。月均（中国花卉协会《花卉》月度市场行情（2026年4月、7月；云南省花卉技术培训推广中心供稿））：云南百合 4月 4.13 元/枝、7月 3.87 元/枝（7月报告正文所写高点 3.37 低于均价，原文自相矛盾）。 批发价每日波动，节日前后差异大，仅作预算参考。",
+        "perStemMin": 2.0,
+        "perStemMax": 6.5
+      },
+      "vaseLife": {
+        "value": "约 9–14 天（新鲜采收，因品种与环境而异）",
+        "source": "https://dev.extension.umd.edu/resource/production-hybrid-lilies-cut-flowers",
+        "accessed": "2026-10-10",
+        "note": "Univ. of Maryland Extension：freshly harvested lilies have a vase life of 9 to 14 days；该文将 ‘Siberia’（白）、‘Sorbonne’（粉）列为东方百合品种。"
+      },
+      "care": {
+        "value": [
+          "花开后摘除花药，避免花粉污染",
+          "去掉茎下部约 1/3 叶片",
+          "回剪后放入含保鲜剂的水中可延长瓶插",
+          "对乙烯敏感，远离水果、衰老花叶；抗乙烯处理对多数品种有效（亚洲百合尤甚）"
+        ],
+        "source": "https://dev.extension.umd.edu/resource/production-hybrid-lilies-cut-flowers",
+        "accessed": "2026-10-10"
+      },
+      "inApp": false,
+      "seasonPrev": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "2026-10-10 多德斗南报价表中有该品类报价，仅说明当日在市；完整上市季节无可靠公开来源。"
+      },
+      "seasonTags": [],
+      "sources": [
+        "https://www.iplant.cn/info/Lilium",
+        "https://en.wikipedia.org/wiki/Lilium",
+        "https://dev.extension.umd.edu/resource/production-hybrid-lilies-cut-flowers"
+      ]
+    },
+    "lily_white": {
+      "name": "白百合（西伯利亚）",
+      "season": {
+        "value": "待确认",
+        "scope": "待确认",
+        "source": null,
+        "sources": [
+          "https://www.iplant.cn/info/Lilium",
+          "https://en.wikipedia.org/wiki/Lilium"
+        ],
+        "accessed": "2026-10-12",
+        "note": "iplant FRPS《中国植物志》第14卷 (1980) >> 116页的 Lilium 属条目及 FOC Vol.24(2000) 均未给属级花期月份；应用是东方/亚洲栽培杂交百合的颜色/商品名，未确认具体品种。本次没有找到可支持该商品切花上市月份的可靠来源，保留「待确认」。",
+        "reusedFrom": null
+      },
+      "price": {
+        "value": "¥30–80 / 扎（10 枝，一头 30–40、二头 40–50、三头 50–60、多头 65–80，C–A 级）≈ ¥3.0–8.0 / 枝",
+        "source": "http://www.duood.com/GoodsList.aspx?id=2",
+        "accessed": "2026-10-10",
+        "sources": [
+          "http://www.duood.com/GoodsList.aspx?id=2",
+          "https://www.chinahhxh.com/hhxh/magazineNewsDetail.html?contentId=1674&id=73&subCategoryId=77",
+          "https://www.chinahhxh.com/hhxh/magazineNewsDetail.html?contentId=1787&id=73&subCategoryId=77"
+        ],
+        "note": "多德花卉批发网「2026年10月10日今日鲜花报价」（昆明斗南批发参考价，C/B/A 级；不含包装代办费、运费、机场提货费）；按头数分级。月均（中国花卉协会《花卉》月度市场行情（2026年4月、7月；云南省花卉技术培训推广中心供稿））：云南百合 4月 4.13 元/枝、7月 3.87 元/枝（7月报告正文所写高点 3.37 低于均价，原文自相矛盾）。 郑州市场 7月白百合 2.6 元/枝（非斗南）。 批发价每日波动，节日前后差异大，仅作预算参考。",
+        "perStemMin": 3.0,
+        "perStemMax": 8.0
+      },
+      "vaseLife": {
+        "value": "约 9–14 天（新鲜采收，因品种与环境而异）",
+        "source": "https://dev.extension.umd.edu/resource/production-hybrid-lilies-cut-flowers",
+        "accessed": "2026-10-10",
+        "note": "Univ. of Maryland Extension：freshly harvested lilies have a vase life of 9 to 14 days；该文将 ‘Siberia’（白）、‘Sorbonne’（粉）列为东方百合品种。"
+      },
+      "care": {
+        "value": [
+          "花开后摘除花药，避免花粉污染",
+          "去掉茎下部约 1/3 叶片",
+          "回剪后放入含保鲜剂的水中可延长瓶插",
+          "对乙烯敏感，远离水果、衰老花叶；抗乙烯处理对多数品种有效（亚洲百合尤甚）"
+        ],
+        "source": "https://dev.extension.umd.edu/resource/production-hybrid-lilies-cut-flowers",
+        "accessed": "2026-10-10"
+      },
+      "inApp": false,
+      "seasonPrev": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "2026-10-10 多德斗南报价表中有该品类报价，仅说明当日在市；完整上市季节无可靠公开来源。"
+      },
+      "seasonTags": [],
+      "sources": [
+        "https://www.iplant.cn/info/Lilium",
+        "https://en.wikipedia.org/wiki/Lilium",
+        "https://dev.extension.umd.edu/resource/production-hybrid-lilies-cut-flowers"
+      ]
+    },
+    "carnation": {
+      "name": "康乃馨",
+      "season": {
+        "value": "自然花期 5–8月；温室栽培可四季开花（Dianthus caryophyllus）",
+        "scope": "自然花期/温室切花供应",
+        "source": "https://www.iplant.cn/info/Dianthus%20caryophyllus",
+        "sources": [
+          "https://www.iplant.cn/info/Dianthus%20caryophyllus"
+        ],
+        "accessed": "2026-10-12",
+        "note": "FRPS《中国植物志》第26卷 (1996) >> 420页原文：“花期5-8月，果期8-9月。”同一条目又写“温室培养可四季开花”。前者为自然物候，后者为栽培条件下的供花能力。",
+        "reusedFrom": null
+      },
+      "price": {
+        "value": "¥10–15 / 扎（20 枝，单头各色 C–A 级）≈ ¥0.5–0.75 / 枝",
+        "source": "http://www.duood.com/GoodsList.aspx?id=3",
+        "accessed": "2026-10-10",
+        "sources": [
+          "http://www.duood.com/GoodsList.aspx?id=3",
+          "https://www.chinahhxh.com/hhxh/magazineNewsDetail.html?contentId=1674&id=73&subCategoryId=77",
+          "https://www.chinahhxh.com/hhxh/magazineNewsDetail.html?contentId=1787&id=73&subCategoryId=77"
+        ],
+        "note": "多德花卉批发网「2026年10月10日今日鲜花报价」（昆明斗南批发参考价，C/B/A 级；不含包装代办费、运费、机场提货费）；多头康乃馨当日为 0（无报价），云花园（未标日期）多头康 10–14 元/扎。月均（中国花卉协会《花卉》月度市场行情（2026年4月、7月；云南省花卉技术培训推广中心供稿））：云南康乃馨 4月 0.26、7月 0.37 元/枝。 批发价每日波动，节日前后差异大，仅作预算参考。",
+        "perStemMin": 0.5,
+        "perStemMax": 0.75
+      },
+      "vaseLife": {
+        "value": "约 10–34 天（因品种差异极大；70 °F、加保鲜剂）",
+        "source": "https://e1.nmcdn.io/assets/afe/wp-content/uploads/imported-files/414postprod.pdf",
+        "accessed": "2026-10-10",
+        "sources": [
+          "https://e1.nmcdn.io/assets/afe/wp-content/uploads/imported-files/414postprod.pdf",
+          "https://postharvest.ucdavis.edu/produce-facts-sheets/carnation-miniature-carnation"
+        ],
+        "note": "AFE/Univ. of Florida Report #414：24 个品种 10–34 天；UC Davis：STS 处理可使康乃馨瓶插寿命提高 2–3 倍。"
+      },
+      "care": {
+        "value": [
+          "对乙烯敏感（花瓣早萎「睡花」），应选经 1-MCP 或 STS 处理的",
+          "保持充分吸水，失水会严重缩短瓶插期",
+          "标准康乃馨宜购花蕾期，多头康乃馨每枝至少一朵开放时购买",
+          "多头康乃馨对 STS 吸收不均，效果较差"
+        ],
+        "source": "https://postharvest.ucdavis.edu/produce-facts-sheets/carnation-miniature-carnation",
+        "accessed": "2026-10-10"
+      },
+      "inApp": true,
+      "seasonPrev": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "2026-10-10 多德斗南报价表中有该品类报价，仅说明当日在市；完整上市季节无可靠公开来源。"
+      },
+      "seasonTags": [
+        "春",
+        "夏",
+        "全年"
+      ],
+      "sources": [
+        "https://www.iplant.cn/info/Dianthus%20caryophyllus",
+        "https://e1.nmcdn.io/assets/afe/wp-content/uploads/imported-files/414postprod.pdf",
+        "https://postharvest.ucdavis.edu/produce-facts-sheets/carnation-miniature-carnation"
+      ]
+    },
+    "daisy": {
+      "name": "雏菊",
+      "season": {
+        "value": "待确认",
+        "scope": "待确认",
+        "source": null,
+        "sources": [
+          "https://www.iplant.cn/info/Bellis%20perennis",
+          "https://en.wikipedia.org/w/index.php?title=Bellis_perennis&action=raw"
+        ],
+        "accessed": "2026-10-12",
+        "note": "site-flower-data.json 明确说明报价中的“小雏菊”是菊科多头小菊（Chrysanthemum morifolium），不是 Bellis perennis；因此不能沿用 Bellis 的 3–9 月花期。本次应用身份有歧义，保留「待确认」。",
+        "reusedFrom": null
+      },
+      "price": {
+        "value": "¥8–13 / 扎（10 枝，「小雏菊」各色 C–A 级）≈ ¥0.8–1.3 / 枝",
+        "source": "http://www.duood.com/GoodsList.aspx?id=4",
+        "accessed": "2026-10-10",
+        "note": "多德花卉批发网「2026年10月10日今日鲜花报价」（昆明斗南批发参考价，C/B/A 级；不含包装代办费、运费、机场提货费）。重要：斗南报价表的「小雏菊」属菊花科多头小菊（雏菊型），并非植物学雏菊 Bellis perennis；与 chrysanthemum 条目为同一报价来源。 批发价每日波动，节日前后差异大，仅作预算参考。",
+        "perStemMin": 0.8,
+        "perStemMax": 1.3
+      },
+      "vaseLife": {
+        "value": "约 17–18 天（以多头小菊数据参考；蒸馏水，21±1 °C）",
+        "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7820481/",
+        "accessed": "2026-10-10",
+        "note": "El-Sayed & El-Ziat 2021：Chrysanthemum morifolium 多头型对照 17.22–18.09 天。仅适用于「小雏菊」型菊花，不适用于 Bellis。"
+      },
+      "care": {
+        "value": [
+          "去掉茎下部约 1/3 的叶片",
+          "长途运输后回剪约 2.5 cm 再充分吸水",
+          "对乙烯不敏感"
+        ],
+        "source": "https://postharvest.ucdavis.edu/produce-facts-sheets/chrysanthemum",
+        "accessed": "2026-10-10",
+        "note": "借用 UC Davis 菊花处理要点（仅适用菊花型「小雏菊」）"
+      },
+      "inApp": true,
+      "cardNote": "注意：价格用的是斗南报价中的「小雏菊」，即菊花属多头小菊（雏菊型），不是 Bellis 雏菊；与「小菊」条目为同一份报价。",
+      "cardNoteTopic": "price",
+      "seasonPrev": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "2026-10-10 多德斗南报价表中有该品类报价，仅说明当日在市；完整上市季节无可靠公开来源。 注意品名对应问题。"
+      },
+      "seasonTags": [],
+      "sources": [
+        "https://www.iplant.cn/info/Bellis%20perennis",
+        "https://en.wikipedia.org/w/index.php?title=Bellis_perennis&action=raw",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC7820481/",
+        "https://postharvest.ucdavis.edu/produce-facts-sheets/chrysanthemum"
+      ]
+    },
+    "sprayrose": {
+      "name": "多头玫瑰",
+      "season": {
+        "value": "自然花期 4–9月（Rosa chinensis，切花月季亲本参考）；云南晋宁项目鲜切花 365天全年稳定供应",
+        "scope": "自然花期/切花上市期",
+        "source": "https://www.iplant.cn/info/Rosa%20chinensis",
+        "sources": [
+          "https://www.iplant.cn/info/Rosa%20chinensis",
+          "https://nync.yn.gov.cn/html/2026/rgznjnyxdlb_0905/1428675.html"
+        ],
+        "accessed": "2026-10-12",
+        "note": "FRPS《中国植物志》第37卷 (1985) >> 422页记录原种/亲本 Rosa chinensis（月季花）“花期4-9月，果期6-11月”。 应用映射是 Rosa hybrida 切花玫瑰；这里明确把 FRPS 月季花作为亲本参考，不把它当作杂交切花自身的物候。 云南省农业农村厅晋宁花卉智慧产业园页面（项目型、非整个云南市场）写“鲜切花日产量可达50万枝，365天全年稳定供应”，故仅据该项目记录切花周年供应。 应用“多头玫瑰”未给出独立物种/品种，因此沿用玫瑰亲本与该项目供应信息，不能据此推定所有多头品种。",
+        "reusedFrom": "site:existing"
+      },
+      "price": {
+        "value": "¥4–16 / 扎（10 枝，多头蝴蝶、橙色芭比、粉红女郎、狂欢泡泡、波塞尼娜、迷雾泡泡等，A–C 级）≈ ¥0.4–1.6 / 枝",
+        "source": "http://www.yunhuayuan.net/news_jrhj.htm",
+        "accessed": "2026-10-10",
+        "sources": [
+          "http://www.yunhuayuan.net/news_jrhj.htm",
+          "https://www.chinahhxh.com/hhxh/magazineNewsDetail.html?contentId=1674&id=73&subCategoryId=77",
+          "https://www.chinahhxh.com/hhxh/magazineNewsDetail.html?contentId=1787&id=73&subCategoryId=77"
+        ],
+        "note": "云花园「昆明斗南国际花卉批发市场鲜花报价【今日花价】」（A/B/C 级）——注意：该页面未标注报价日期，仅作数量级参考。较权威的月均（中国花卉协会，KIFA 拍卖）：多头玫瑰 2026年4月 0.65 元/枝、7月 0.76 元/枝（高端品种 1.4–2.55 元/枝）。 批发价每日波动，节日前后差异大，仅作预算参考。",
+        "perStemMin": 0.4,
+        "perStemMax": 1.6
+      },
+      "vaseLife": {
+        "value": "约 10 天（商品切花，处理得当时）",
+        "source": "https://postharvest.ucdavis.edu/produce-facts-sheets/roses-spray-rose-sweetheart-rose",
+        "accessed": "2026-10-10",
+        "note": "UC Davis Roses（含 spray rose）：most commercial-cut roses will easily last in the vase for 10 days。未单独给出多头玫瑰数据。"
+      },
+      "care": {
+        "value": [
+          "去掉水线以下的叶片和刺",
+          "部分商品品种对乙烯敏感",
+          "花瓣出现褐斑/灰霉（Botrytis）的不要选"
+        ],
+        "source": "https://postharvest.ucdavis.edu/produce-facts-sheets/roses-spray-rose-sweetheart-rose",
+        "accessed": "2026-10-10"
+      },
+      "inApp": true,
+      "seasonPrev": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "未找到斗南上市季节的可靠公开来源。 多德 10/10 所有多头玫瑰品种均为 0（当日无报价）。"
+      },
+      "seasonTags": [
+        "春",
+        "夏",
+        "秋",
+        "冬",
+        "全年"
+      ],
+      "sources": [
+        "https://www.iplant.cn/info/Rosa%20chinensis",
+        "https://nync.yn.gov.cn/html/2026/rgznjnyxdlb_0905/1428675.html",
+        "https://postharvest.ucdavis.edu/produce-facts-sheets/roses-spray-rose-sweetheart-rose"
+      ]
+    },
+    "strelitzia": {
+      "name": "鹤望兰（天堂鸟）",
+      "season": {
+        "value": "自然花期 冬季（Strelitzia reginae）",
+        "scope": "自然花期",
+        "source": "https://www.iplant.cn/info/Strelitzia%20reginae",
+        "sources": [
+          "https://www.iplant.cn/info/Strelitzia%20reginae"
+        ],
+        "accessed": "2026-10-12",
+        "note": "FRPS《中国植物志》第16(2)卷 (1981) >> 016页原文：“花期：冬。”",
+        "reusedFrom": null
+      },
+      "price": {
+        "value": "¥40–50 / 扎（10 枝，A–C 级）≈ ¥4–5 / 枝",
+        "source": "http://www.yunhuayuan.net/news_jrhj.htm",
+        "accessed": "2026-10-10",
+        "sources": [
+          "http://www.yunhuayuan.net/news_jrhj.htm",
+          "https://www.chinahhxh.com/hhxh/magazineNewsDetail.html?contentId=1674&id=73&subCategoryId=77",
+          "https://www.chinahhxh.com/hhxh/magazineNewsDetail.html?contentId=1787&id=73&subCategoryId=77"
+        ],
+        "note": "云花园「昆明斗南国际花卉批发市场鲜花报价【今日花价】」（A/B/C 级）——注意：该页面未标注报价日期，仅作数量级参考；多德 10/10 为 0（无报价）。参考：上海市场 2026年4月 5.67 元/枝、7月 17.20 元/枝（非斗南；7月报告文字称「下跌」与数字不符）。 批发价每日波动，节日前后差异大，仅作预算参考。",
+        "perStemMin": 4.0,
+        "perStemMax": 5.0
+      },
+      "vaseLife": {
+        "value": "可达约 15 天（低质量来源，仅供参考）",
+        "source": "https://hortscans.ces.ncsu.edu/uploads/b/i/bird-of-_53b4990defded.pdf",
+        "accessed": "2026-10-10",
+        "sources": [
+          "https://hortscans.ces.ncsu.edu/uploads/b/i/bird-of-_53b4990defded.pdf",
+          "https://postharvest.ucdavis.edu/produce-facts-sheets/bird-paradise"
+        ],
+        "note": "NCSU hortscans 资料（学生作业性质）：as a cut flower can last up to 15 days。UC Davis 未给天数，仅称糖液脉冲可大幅延长寿命。"
+      },
+      "care": {
+        "value": [
+          "不耐低温：长期贮藏 6–7 °C，低于此易冷害出现褐斑",
+          "对乙烯不敏感，STS/1-MCP 无效",
+          "10% 蔗糖 + 250 ppm 8-HQC + 150 ppm 柠檬酸脉冲 24–48 小时可显著延长寿命",
+          "佛焰苞内有 4–5 朵花，外露花谢后可轻轻拉出下一朵"
+        ],
+        "source": "https://postharvest.ucdavis.edu/produce-facts-sheets/bird-paradise",
+        "accessed": "2026-10-10"
+      },
+      "inApp": true,
+      "cardNote": "品名对应：「鹤望兰」按「天堂鸟」报价；瓶插数据来自学生资料，质量低。",
+      "appId": "bird",
+      "seasonPrev": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "未找到斗南上市季节的可靠公开来源。 NCSU 学生资料称美国花期 9–5 月，非斗南，未采用。"
+      },
+      "seasonTags": [
+        "冬"
+      ],
+      "sources": [
+        "https://www.iplant.cn/info/Strelitzia%20reginae",
+        "https://hortscans.ces.ncsu.edu/uploads/b/i/bird-of-_53b4990defded.pdf",
+        "https://postharvest.ucdavis.edu/produce-facts-sheets/bird-paradise"
+      ]
+    },
+    "lotusleaf": {
+      "name": "荷叶",
+      "season": {
+        "value": "自然花期 夏季（荷叶来源：Nelumbo nucifera）",
+        "scope": "自然花期",
+        "source": "https://zh.wikipedia.org/wiki/荷花",
+        "sources": [
+          "https://zh.wikipedia.org/wiki/荷花"
+        ],
+        "accessed": "2026-10-12",
+        "note": "页面载明荷花一般盛开于夏季；荷叶为同种植物营养器官。",
+        "reusedFrom": null
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "未找到斗南荷叶公开报价。"
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "未找到采后研究。"
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null
+      },
+      "inApp": false,
+      "seasonPrev": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "未找到斗南上市季节的可靠公开来源。"
+      },
+      "seasonTags": [
+        "夏"
+      ],
+      "sources": [
+        "https://zh.wikipedia.org/wiki/荷花"
+      ]
+    },
+    "lotusflower": {
+      "name": "莲花（荷花）",
+      "season": {
+        "value": "夏季（入夏后热销；2023年8月斗南有售；起止月份待确认）",
+        "scope": "自然花期/切花上市期",
+        "source": "https://www.fjsen.com/2025-07/07/content_31938756.htm",
+        "sources": [
+          "https://www.fjsen.com/2025-07/07/content_31938756.htm"
+        ],
+        "accessed": "2026-10-12",
+        "note": "央视网 2025-07：荷花是「入夏后人气相当红火的销冠」；新华网 2023-08-09《斗南二十四小时》：8 月斗南有荷花、莲蓬零售。",
+        "reusedFrom": "site:existing"
+      },
+      "price": {
+        "value": "¥8–10 / 扎（5 枝，「荷花」A–C 级）≈ ¥1.6–2.0 / 枝",
+        "source": "http://www.yunhuayuan.net/news_jrhj.htm",
+        "accessed": "2026-10-10",
+        "note": "云花园「昆明斗南国际花卉批发市场鲜花报价【今日花价】」（A/B/C 级）——注意：该页面未标注报价日期，仅作数量级参考；多德 10/10「荷花」为 0（当日无报价，符合 10 月已过季的推测，但未证实）。 批发价每日波动，节日前后差异大，仅作预算参考。",
+        "perStemMin": 1.6,
+        "perStemMax": 2.0
+      },
+      "vaseLife": {
+        "value": "约 2.5–3 天（花蕾期采切，27 °C、85–90% RH）；MgO 纳米颗粒处理最多约 3.75 天",
+        "source": "https://www.jstage.jst.go.jp/article/hortj/88/3/88_UTD-087/_pdf/-char/en",
+        "accessed": "2026-10-10",
+        "note": "Sunpapao et al. 2019（Hort. J. 88(3)，泰国）：对照 62.2–64.8 小时，处理最多 90 小时。高温条件，凉爽室内可能稍长。"
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null
+      },
+      "inApp": false,
+      "seasonPrev": {
+        "value": "夏季（入夏后热销；2023年8月斗南有售；起止月份待确认）",
+        "source": "http://www.fjsen.com/2025-07/07/content_31938756.htm",
+        "accessed": "2026-10-10",
+        "sources": [
+          "http://www.fjsen.com/2025-07/07/content_31938756.htm",
+          "http://yn.news.cn/20230809/3e7efe5353784f378d3da74a97d676af/c.html"
+        ],
+        "note": "央视网 2025-07：荷花是「入夏后人气相当红火的销冠」；新华网 2023-08-09《斗南二十四小时》：8 月斗南有荷花、莲蓬零售。"
+      },
+      "seasonTags": [
+        "夏"
+      ],
+      "sources": [
+        "https://www.fjsen.com/2025-07/07/content_31938756.htm",
+        "https://www.jstage.jst.go.jp/article/hortj/88/3/88_UTD-087/_pdf/-char/en"
+      ]
+    },
+    "lotuspod": {
+      "name": "莲蓬（鲜）",
+      "season": {
+        "value": "夏季（2023年8月斗南零售有售；起止月份待确认）",
+        "scope": "自然花期/切花上市期",
+        "source": "https://www.yn.news.cn/20230809/3e7efe5353784f378d3da74a97d676af/c.html",
+        "sources": [
+          "https://www.yn.news.cn/20230809/3e7efe5353784f378d3da74a97d676af/c.html"
+        ],
+        "accessed": "2026-10-12",
+        "note": "新华网 2023-08-09：摊主「将新收来的荷花和莲蓬扎捆摆齐」。",
+        "reusedFrom": "site:existing"
+      },
+      "price": {
+        "value": "¥10–12 / 扎（5 枝，A–C 级）≈ ¥2.0–2.4 / 枝",
+        "source": "http://www.yunhuayuan.net/news_jrhj.htm",
+        "accessed": "2026-10-10",
+        "note": "云花园「昆明斗南国际花卉批发市场鲜花报价【今日花价】」（A/B/C 级）——注意：该页面未标注报价日期，仅作数量级参考；多德 10/10「莲蓬」为 0。 批发价每日波动，节日前后差异大，仅作预算参考。",
+        "perStemMin": 2.0,
+        "perStemMax": 2.4
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "未找到鲜莲蓬采后研究。"
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null
+      },
+      "inApp": false,
+      "seasonPrev": {
+        "value": "夏季（2023年8月斗南零售有售；起止月份待确认）",
+        "source": "http://yn.news.cn/20230809/3e7efe5353784f378d3da74a97d676af/c.html",
+        "accessed": "2026-10-10",
+        "note": "新华网 2023-08-09：摊主「将新收来的荷花和莲蓬扎捆摆齐」。"
+      },
+      "seasonTags": [
+        "夏"
+      ],
+      "sources": [
+        "https://www.yn.news.cn/20230809/3e7efe5353784f378d3da74a97d676af/c.html",
+        "https://www.iplant.cn/info/Nelumbo%20nucifera"
+      ],
+      "origin": {
+        "value": "中国南北各省",
+        "source": "https://www.iplant.cn/info/Nelumbo%20nucifera",
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第27卷（1979）：“产于我国南北各省。”",
+        "sources": [
+          "https://www.iplant.cn/info/Nelumbo%20nucifera"
+        ]
+      }
+    },
+    "palmleaf": {
+      "name": "蒲葵扇叶",
+      "season": {
+        "value": "自然花期 3–5月；果期 9–10月（Livistona chinensis）",
+        "scope": "自然花期/果期",
+        "source": "https://zh.wikipedia.org/wiki/蒲葵",
+        "sources": [
+          "https://zh.wikipedia.org/wiki/蒲葵"
+        ],
+        "accessed": "2026-10-12",
+        "note": "页面载明“花期是3－5月”，果实“9－10月果熟”。",
+        "reusedFrom": null
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "多德 10/10 叶材表「蒲葵」为 0（无报价）；未找到其他斗南公开报价。"
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "未找到采后研究。"
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null
+      },
+      "inApp": false,
+      "seasonPrev": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "未找到斗南上市季节的可靠公开来源。"
+      },
+      "seasonTags": [
+        "春",
+        "秋"
+      ],
+      "sources": [
+        "https://zh.wikipedia.org/wiki/蒲葵"
+      ]
+    },
+    "fern": {
+      "name": "蕨叶（高山羊齿）",
+      "season": {
+        "value": "切叶供应：全年（Rumohra adiantiformis）",
+        "scope": "切叶上市期",
+        "source": "https://postharvest.ucdavis.edu/produce-facts-sheets/leatherleaf-fern",
+        "sources": [
+          "https://postharvest.ucdavis.edu/produce-facts-sheets/leatherleaf-fern"
+        ],
+        "accessed": "2026-10-12",
+        "note": "UC Davis Postharvest Research and Extension Center 页面原文：“Rumohra adiantiformis. By far the most popular cut foliage for use in arrangements, with year-round availability and good display life.”这是一般切叶供应资料（非昆明特定市场），不是开花期；蕨类不以花期展示。",
+        "reusedFrom": null
+      },
+      "price": {
+        "value": "¥4–6 / 扎（10 枝，「高山羊齿」A–C 级）≈ ¥0.4–0.6 / 枝",
+        "source": "http://www.yunhuayuan.net/news_jrhj.htm",
+        "accessed": "2026-10-10",
+        "note": "云花园「昆明斗南国际花卉批发市场鲜花报价【今日花价】」（A/B/C 级）——注意：该页面未标注报价日期，仅作数量级参考；多德 10/10 为 0。「高山羊齿」即革叶蕨 Rumohra adiantiformis（花市通用名）。 批发价每日波动，节日前后差异大，仅作预算参考。",
+        "perStemMin": 0.4,
+        "perStemMax": 0.6
+      },
+      "vaseLife": {
+        "value": "约 12–14 天",
+        "source": "https://www.fdacs.gov/Consumer-Resources/Buy-Fresh-From-Florida/Ferns-for-Floral-Arrangements/Leatherleaf-Fern-Leather-Fern",
+        "accessed": "2026-10-10",
+        "note": "Florida Dept. of Agriculture & Consumer Services（州政府）：Leatherleaf Fern vase life 12 to 14 days。"
+      },
+      "care": {
+        "value": [
+          "拆掉捆扎，茎基斜剪约 2.5 cm",
+          "插入 5–8 cm 温水中，不加花卉保鲜剂",
+          "叶面喷雾，约 2 °C（36 °F）冷藏",
+          "选叶尖无黄化的"
+        ],
+        "source": "https://www.fdacs.gov/Consumer-Resources/Buy-Fresh-From-Florida/Ferns-for-Floral-Arrangements/Leatherleaf-Fern-Leather-Fern",
+        "accessed": "2026-10-10"
+      },
+      "inApp": false,
+      "cardNote": "品名对应：「蕨叶」按「高山羊齿」（革叶蕨 Rumohra）报价。",
+      "seasonPrev": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "未找到斗南上市季节的可靠公开来源。 FDACS 称革叶蕨全年供应（美国佛州产地，非斗南）。"
+      },
+      "seasonTags": [
+        "全年"
+      ],
+      "sources": [
+        "https://postharvest.ucdavis.edu/produce-facts-sheets/leatherleaf-fern",
+        "https://www.fdacs.gov/Consumer-Resources/Buy-Fresh-From-Florida/Ferns-for-Floral-Arrangements/Leatherleaf-Fern-Leather-Fern"
+      ]
+    },
+    "curlywillow": {
+      "name": "曲柳（龙柳）",
+      "season": {
+        "value": "自然花期 4月（Salix matsudana；果期有记录但月份未列）",
+        "scope": "自然花期/果期",
+        "source": "https://www.iplant.cn/info/Salix%20matsudana",
+        "sources": [
+          "https://www.iplant.cn/info/Salix%20matsudana"
+        ],
+        "accessed": "2026-10-12",
+        "note": "FOC Vol.4(1999) 原文为“Fl. Apr, fr.”；FRPS《中国植物志》第20(2)卷 (1984) >> 132页未列可用月份。已修正先前“猫kin”拼写问题；这里不把龙柳商品的干枝耐久性当作花期。",
+        "reusedFrom": null
+      },
+      "price": {
+        "value": "¥14–18 / 扎（10 枝，「龙柳」A–C 级）≈ ¥1.4–1.8 / 枝",
+        "source": "http://www.yunhuayuan.net/news_jrhj.htm",
+        "accessed": "2026-10-10",
+        "note": "云花园「昆明斗南国际花卉批发市场鲜花报价【今日花价】」（A/B/C 级）——注意：该页面未标注报价日期，仅作数量级参考；多德 10/10「龙柳」为 0。 批发价每日波动，节日前后差异大，仅作预算参考。",
+        "perStemMin": 1.4,
+        "perStemMax": 1.8
+      },
+      "vaseLife": {
+        "value": "寿命很长：处理得当可保存多年（干枝）；鲜枝 1–2 °C 水中可贮存 6–10 周",
+        "source": "https://extension.msstate.edu/publications/curly-willow-wreath-salix-matsudana-tortuosa-for-the-farmer-florist",
+        "accessed": "2026-10-10",
+        "note": "MSU Extension P3383（Salix matsudana ‘Tortuosa’）。注意这是贮存/耐用性描述，非标准瓶插试验天数。"
+      },
+      "care": {
+        "value": [
+          "插在水中的枝条可能生根、长叶",
+          "可干燥后装箱或袋保存"
+        ],
+        "source": "https://extension.msstate.edu/publications/curly-willow-wreath-salix-matsudana-tortuosa-for-the-farmer-florist",
+        "accessed": "2026-10-10"
+      },
+      "inApp": false,
+      "cardNote": "品名对应：「曲柳」按「龙柳」（Salix matsudana ‘Tortuosa’）报价；瓶插为贮存/耐久性描述，不是标准瓶插试验。",
+      "seasonPrev": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "未找到斗南上市季节的可靠公开来源。"
+      },
+      "seasonTags": [
+        "春"
+      ],
+      "sources": [
+        "https://www.iplant.cn/info/Salix%20matsudana",
+        "https://extension.msstate.edu/publications/curly-willow-wreath-salix-matsudana-tortuosa-for-the-farmer-florist"
+      ],
+      "origin": {
+        "value": "中国北方等地（物种级；商品变型未确认）",
+        "source": "https://www.iplant.cn/info/Salix%20matsudana",
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第20(2)卷（1984）对应 Salix matsudana；页面未给商品变型分布句。",
+        "sources": [
+          "https://www.iplant.cn/info/Salix%20matsudana"
+        ]
+      }
+    },
+    "dendrobium": {
+      "name": "石斛兰（洋兰）",
+      "season": {
+        "value": "待确认",
+        "scope": "待确认",
+        "source": null,
+        "sources": [
+          "https://www.iplant.cn/info/Dendrobium",
+          "https://www.iplant.cn/info/Dendrobium%20nobile",
+          "https://en.wikipedia.org/wiki/Dendrobium"
+        ],
+        "accessed": "2026-10-12",
+        "note": "iplant FRPS《中国植物志》第19卷 (1999) >> 067页的 Dendrobium 属条目及 FOC Vol.25(2009) 未给属级花期；同次检索 Dendrobium nobile 的 FRPS（第19卷 >> 111页）给出“花期4-5月”，但应用“石斛兰（洋兰）”未确认是该物种还是 Dendrobium Sonia/其他切花杂交种，不能把 D. nobile 月份转给未定杂交种，保留「待确认」。",
+        "reusedFrom": null
+      },
+      "price": {
+        "value": "¥18–22 / 扎（10 枝，紫 18–20、白 20–22，A–C 级）≈ ¥1.8–2.2 / 枝",
+        "source": "http://www.yunhuayuan.net/news_jrhj.htm",
+        "accessed": "2026-10-10",
+        "sources": [
+          "http://www.yunhuayuan.net/news_jrhj.htm",
+          "https://www.chinahhxh.com/hhxh/magazineNewsDetail.html?contentId=1787&id=73&subCategoryId=77"
+        ],
+        "note": "云花园「昆明斗南国际花卉批发市场鲜花报价【今日花价】」（A/B/C 级）——注意：该页面未标注报价日期，仅作数量级参考；报价品名为「洋兰」，按花市惯例指石斛兰，但无来源明确确认。参考：上海市场 2026年7月洋兰 1.90 元/枝（非斗南）。多德 10/10「洋兰」为 0。 批发价每日波动，节日前后差异大，仅作预算参考。",
+        "perStemMin": 1.8,
+        "perStemMax": 2.2
+      },
+      "vaseLife": {
+        "value": "约 16–17 天（清水对照）；8-HQC 300 ppm + 4% 蔗糖可达约 31.5 天",
+        "source": "https://mail.ijcmas.com/8-1-2019/M.%20Sanghamitra,%20et%20al.pdf",
+        "accessed": "2026-10-10",
+        "note": "Sanghamitra et al. 2019（IJCMAS 8(1)，印度）：Dendrobium ‘Sonia’ 对照 15.62–17 天。单一品种，期刊质量一般。"
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null
+      },
+      "inApp": false,
+      "cardNote": "品名对应：报价名为「洋兰」，按花市惯例指石斛兰，但未找到来源明确确认。",
+      "seasonPrev": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "未找到斗南上市季节的可靠公开来源。"
+      },
+      "seasonTags": [],
+      "sources": [
+        "https://www.iplant.cn/info/Dendrobium",
+        "https://www.iplant.cn/info/Dendrobium%20nobile",
+        "https://en.wikipedia.org/wiki/Dendrobium",
+        "https://mail.ijcmas.com/8-1-2019/M.%20Sanghamitra,%20et%20al.pdf"
+      ],
+      "origin": {
+        "value": "亚洲热带/亚热带至大洋洲（属级）",
+        "source": "https://www.iplant.cn/info/Dendrobium",
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第19卷（1999）：“约1000种，广泛分布于亚洲热带和亚热带地区至大洋洲。”",
+        "sources": [
+          "https://www.iplant.cn/info/Dendrobium"
+        ]
+      }
+    },
+    "statice": {
+      "name": "勿忘我（补血草）",
+      "season": {
+        "value": "自然花期 夏季",
+        "scope": "自然花期",
+        "source": "https://en.wikipedia.org/wiki/Limonium_sinuatum",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Limonium_sinuatum"
+        ],
+        "accessed": "2026-10-12",
+        "note": "页面载明“flower stems appear in summer”。",
+        "reusedFrom": null
+      },
+      "price": {
+        "value": "¥9–16 / 扎（1 kg，白 11–13、粉 12–14、紫 13–15、黄 10–12、玫红 9–11、浅紫 14–16，A–C 级）",
+        "source": "https://www.chinahhxh.com/hhxh/magazineNewsDetail.html?contentId=1674&id=73&subCategoryId=77",
+        "accessed": "2026-10-10",
+        "sources": [
+          "https://www.chinahhxh.com/hhxh/magazineNewsDetail.html?contentId=1674&id=73&subCategoryId=77",
+          "https://www.chinahhxh.com/hhxh/magazineNewsDetail.html?contentId=1787&id=73&subCategoryId=77",
+          "http://www.yunhuayuan.net/news_jrhj.htm"
+        ],
+        "note": "月均（中国花卉协会《花卉》月度市场行情（2026年4月、7月；云南省花卉技术培训推广中心供稿））：云南勿忘我 2026年4月 10.13 元/kg、7月 8.98 元/kg（较权威）。分色价格来自云花园「昆明斗南国际花卉批发市场鲜花报价【今日花价】」（A/B/C 级）——注意：该页面未标注报价日期，仅作数量级参考。按重量计价，perStem 为 null。重要：斗南「勿忘我」商品名指补血草 Limonium sinuatum，并非紫草科勿忘我 Myosotis。 批发价每日波动，节日前后差异大，仅作预算参考。",
+        "perStemMin": null,
+        "perStemMax": null
+      },
+      "vaseLife": {
+        "value": "鲜用只有数天（叶片黄化/灰霉为限制）；干燥后可在干花作品中使用多年",
+        "source": "https://postharvest.ucdavis.edu/produce-facts-sheets/statice-german-statice",
+        "accessed": "2026-10-10",
+        "note": "UC Davis Statice：when used as a fresh flower, they may last only a few days before leaf yellowing or Botrytis。定性描述，未给精确天数。"
+      },
+      "care": {
+        "value": [
+          "0–1 °C 干藏，最多约 2 周",
+          "拆掉捆扎、分开茎枝以通风，减少灰霉",
+          "避免茎叶已黄化或有霉的",
+          "杂交补血草经 STS/1-MCP 及 10% 糖液脉冲处理寿命可提高至 3 倍"
+        ],
+        "source": "https://postharvest.ucdavis.edu/produce-facts-sheets/statice-german-statice",
+        "accessed": "2026-10-10"
+      },
+      "inApp": false,
+      "cardNote": "注意：斗南花市的「勿忘我」指补血草（Limonium sinuatum），不是紫草科勿忘我（Myosotis）。",
+      "seasonPrev": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "未找到斗南上市季节的可靠公开来源。"
+      },
+      "seasonTags": [
+        "夏"
+      ],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Limonium_sinuatum",
+        "https://postharvest.ucdavis.edu/produce-facts-sheets/statice-german-statice"
+      ],
+      "origin": {
+        "value": "地中海盆地",
+        "source": "https://en.wikipedia.org/wiki/Limonium_sinuatum",
+        "accessed": "2026-10-12",
+        "note": "页面称 native to the whole Mediterranean Basin。",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Limonium_sinuatum"
+        ]
+      }
+    },
+    "calla_white": {
+      "name": "白色马蹄莲（白马）",
+      "season": {
+        "value": "自然花期 2–3月；果期 8–9月（Zantedeschia aethiopica）",
+        "scope": "自然花期/果期",
+        "source": "https://www.iplant.cn/info/Zantedeschia%20aethiopica",
+        "sources": [
+          "https://www.iplant.cn/info/Zantedeschia%20aethiopica"
+        ],
+        "accessed": "2026-10-12",
+        "note": "FRPS《中国植物志》第13(2)卷 (1979) >> 046页原文：“花期2-3月，果8-9月成熟。”该条目对应 Zantedeschia aethiopica（马蹄莲）；应用白马/泛称马蹄莲按此指定物种记录，彩色马蹄莲的上市期另有条目。",
+        "reusedFrom": null
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "待确认（斗南分颜色价格未找到；2026-10-10 多德当日无报价）；白色：多德「国产马蹄莲-白」「国产海芋-白」「彩色马蹄莲-白」当日均为 0。据云花园品种说明（http://www.yunhuayuan.net/newsdetail_mtl.htm），业内一般把白色称为“马蹄莲（白马）”、彩色称为“彩马”，因此政府日价中的「马蹄莲」可能主要指白马，但这只是推断，未经证实。 多德花卉批发网「2026年10月10日今日鲜花报价」中马蹄莲相关条目全部为 0（=当日无报价）：配花类「国产马蹄莲-白/黄」「国产海芋-白/黄」，特殊进口类「马蹄莲-粉白/橙色/浅粉/浅紫/紫色」「彩色马蹄莲-黑/黄/红/白/玫红/浅粉/橙色/暗红/紫色白边」「海芋-橙色/紫色」，均为 10 枝/扎。唯一有日期、来自政府的斗南价格：昆明市农业农村局「云南昆明斗南花卉市场2026年1月29日花卉价格信息」（数据来源：昆明斗南国际花卉产业园区开发有限公司）马蹄莲 最高 5.06、最低 4.78、均价 4.94 元/枝——不分颜色，且为 1 月数据。云南省农业农村厅转载的 2026 年 9 月日价页（9/22、9/23）表格为图片，无法读取文字，未采用。弱来源（转载站「花匠小妙招」，转载同一政府日价表）：2026-02-25 马蹄莲 3.20–3.46（均 3.29）元/枝；2026-04-02 2.54–3.09（均 2.85），4/2 页该行未写单位。云花园今日花价「马蹄莲 各色 10枝/扎 进口 55元」（≈5.5 元/枝）——页面未标注日期，仅作数量级参考。非斗南参考（中国花卉协会月度行情）：上海虹桥 马蹄莲 2026年4月 3.00 元/支、7月 3.61 元/支（不分色）；广州 4月底白色马蹄莲 2.70 元/支。由于没有分颜色、有日期的斗南价格，perStemMin/Max 填 null，避免采购清单误算。 批发价每日波动，节日前后差异大，仅作预算参考。"
+      },
+      "vaseLife": {
+        "value": "约 6–7 天（清水/蔗糖对照）；保鲜液处理可延长到约 11–16 天",
+        "source": "https://link.springer.com/article/10.1186/s12870-026-09317-9",
+        "accessed": "2026-10-10",
+        "sources": [
+          "https://link.springer.com/article/10.1186/s12870-026-09317-9",
+          "https://www.mdpi.com/2073-4395/12/8/1859"
+        ],
+        "note": "El-Sayed et al. 2026（BMC Plant Biology，开罗大学，Z. aethiopica，20±1 °C，60–65% RH）：15 mmol/L 蔗糖对照 6.00–7.33 天；AgNO₃ 11–12 天；纳米银 30 mg/L 14.7–15.0 天；绿原酸 30 mg/L 16.0–16.3 天（试验处理，不是家用方法）。Janowska & Andrzejak 2022 综述（引 Tjia & Funnell）：Z. aethiopica 采后约 6–7 天。"
+      },
+      "care": {
+        "value": [
+          "买花时佛焰苞应已展开到能看见肉穗花序；采得过熟易损伤、瓶插短，过紧则可能开不好",
+          "茎肉质，易压伤，包装运输时避免挤压",
+          "冷藏 0–1 °C；标准大花型若温度不当茎会向上弯曲（向地性）",
+          "对乙烯不敏感，本身乙烯释放也很少",
+          "插入清水茎易开裂，建议瓶水中加糖及 8-羟基喹啉柠檬酸盐（8-HQC，商品保鲜剂含类似成分）",
+          "迷你彩马体型小，采后问题较少，较易处理"
+        ],
+        "source": "https://postharvest.ucdavis.edu/produce-facts-sheets/calla-lily",
+        "accessed": "2026-10-10",
+        "sources": [
+          "https://postharvest.ucdavis.edu/produce-facts-sheets/calla-lily",
+          "https://www.mdpi.com/2073-4395/12/8/1859"
+        ],
+        "note": "前 4 条及最后 1 条：UC Davis Postharvest（Reid, 2004）Calla Lily fact sheet；茎开裂与糖+8-HQC：Janowska & Andrzejak 2022（Agronomy 12:1859，波兹南生命科学大学综述，引 Tjia & Funnell）。适用所有颜色。"
+      },
+      "inApp": false,
+      "seasonPrev": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "白马蹄莲完整上市季节没有找到可靠来源。政府日价显示 2026-01-29 斗南有马蹄莲（不分颜色）交易（https://nyncj.km.gov.cn/c/2026-01-30/5053822.shtml），转载站显示 2/25、4/2 也有交易；2026-10-10 多德报价为 0。"
+      },
+      "seasonTags": [
+        "冬",
+        "春"
+      ],
+      "sources": [
+        "https://www.iplant.cn/info/Zantedeschia%20aethiopica",
+        "https://link.springer.com/article/10.1186/s12870-026-09317-9",
+        "https://www.mdpi.com/2073-4395/12/8/1859",
+        "https://postharvest.ucdavis.edu/produce-facts-sheets/calla-lily"
+      ]
+    },
+    "calla_yellow": {
+      "name": "黄色马蹄莲（彩马）",
+      "season": {
+        "value": "4–9 月集中上市；云南已实现周年供应（反季供应期价格较高）",
+        "scope": "切花上市期",
+        "source": "https://www.flowerworld.cn/news-detail/143072.html",
+        "sources": [
+          "https://www.flowerworld.cn/news-detail/143072.html"
+        ],
+        "accessed": "2026-10-12",
+        "note": "花卉世界网转载《中国绿色时报》2011-07-13「“彩马”产业在滇爬坡前行」：通常每年 4–9 月“彩马”切花集中上市；云南攻克种球冷藏后实现周年供应，4–9 月以外的反季切花均价曾在每枝 5 元以上。说明：⚠ 来源是 2011 年的行业新闻，较旧，只针对彩色马蹄莲，不分具体颜色。",
+        "reusedFrom": "site:existing"
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "待确认（斗南分颜色价格未找到；2026-10-10 多德当日无报价）；黄色：多德「国产马蹄莲-黄」「国产海芋-黄」「彩色马蹄莲-黄」当日均为 0。 多德花卉批发网「2026年10月10日今日鲜花报价」中马蹄莲相关条目全部为 0（=当日无报价）：配花类「国产马蹄莲-白/黄」「国产海芋-白/黄」，特殊进口类「马蹄莲-粉白/橙色/浅粉/浅紫/紫色」「彩色马蹄莲-黑/黄/红/白/玫红/浅粉/橙色/暗红/紫色白边」「海芋-橙色/紫色」，均为 10 枝/扎。唯一有日期、来自政府的斗南价格：昆明市农业农村局「云南昆明斗南花卉市场2026年1月29日花卉价格信息」（数据来源：昆明斗南国际花卉产业园区开发有限公司）马蹄莲 最高 5.06、最低 4.78、均价 4.94 元/枝——不分颜色，且为 1 月数据。云南省农业农村厅转载的 2026 年 9 月日价页（9/22、9/23）表格为图片，无法读取文字，未采用。弱来源（转载站「花匠小妙招」，转载同一政府日价表）：2026-02-25 马蹄莲 3.20–3.46（均 3.29）元/枝；2026-04-02 2.54–3.09（均 2.85），4/2 页该行未写单位。云花园今日花价「马蹄莲 各色 10枝/扎 进口 55元」（≈5.5 元/枝）——页面未标注日期，仅作数量级参考。非斗南参考（中国花卉协会月度行情）：上海虹桥 马蹄莲 2026年4月 3.00 元/支、7月 3.61 元/支（不分色）；广州 4月底白色马蹄莲 2.70 元/支。由于没有分颜色、有日期的斗南价格，perStemMin/Max 填 null，避免采购清单误算。 批发价每日波动，节日前后差异大，仅作预算参考。"
+      },
+      "vaseLife": {
+        "value": "约 7–8 天至 3–4 周（因品种差异很大）",
+        "source": "https://www.mdpi.com/2073-4395/12/8/1859",
+        "accessed": "2026-10-10",
+        "note": "Janowska & Andrzejak 2022 综述：Z. elliottiana（黄色）佛焰苞约 7–8 天后返绿（衰老表现，引 Tjia & Funnell）；Janowska & Jerzy 试验中黄色杂交品种‘Florex Gold’以及‘Black Magic’（黄苞、黑喉）插水后观赏期约 3–4 周。斗南所售黄色品种名未确认，只能作为范围参考。"
+      },
+      "care": {
+        "value": [
+          "买花时佛焰苞应已展开到能看见肉穗花序；采得过熟易损伤、瓶插短，过紧则可能开不好",
+          "茎肉质，易压伤，包装运输时避免挤压",
+          "冷藏 0–1 °C；标准大花型若温度不当茎会向上弯曲（向地性）",
+          "对乙烯不敏感，本身乙烯释放也很少",
+          "插入清水茎易开裂，建议瓶水中加糖及 8-羟基喹啉柠檬酸盐（8-HQC，商品保鲜剂含类似成分）",
+          "迷你彩马体型小，采后问题较少，较易处理"
+        ],
+        "source": "https://postharvest.ucdavis.edu/produce-facts-sheets/calla-lily",
+        "accessed": "2026-10-10",
+        "sources": [
+          "https://postharvest.ucdavis.edu/produce-facts-sheets/calla-lily",
+          "https://www.mdpi.com/2073-4395/12/8/1859"
+        ],
+        "note": "前 4 条及最后 1 条：UC Davis Postharvest（Reid, 2004）Calla Lily fact sheet；茎开裂与糖+8-HQC：Janowska & Andrzejak 2022（Agronomy 12:1859，波兹南生命科学大学综述，引 Tjia & Funnell）。适用所有颜色。"
+      },
+      "inApp": false,
+      "seasonPrev": {
+        "value": "4–9 月集中上市；云南已实现周年供应（反季供应期价格较高）",
+        "source": "https://www.flowerworld.cn/news-detail/143072.html",
+        "accessed": "2026-10-10",
+        "note": "花卉世界网转载《中国绿色时报》2011-07-13「“彩马”产业在滇爬坡前行」：通常每年 4–9 月“彩马”切花集中上市；云南攻克种球冷藏后实现周年供应，4–9 月以外的反季切花均价曾在每枝 5 元以上。说明：⚠ 来源是 2011 年的行业新闻，较旧，只针对彩色马蹄莲，不分具体颜色。"
+      },
+      "seasonTags": [
+        "春",
+        "夏",
+        "秋",
+        "全年"
+      ],
+      "sources": [
+        "https://www.flowerworld.cn/news-detail/143072.html",
+        "https://www.mdpi.com/2073-4395/12/8/1859",
+        "https://postharvest.ucdavis.edu/produce-facts-sheets/calla-lily"
+      ]
+    },
+    "calla_pink": {
+      "name": "粉色马蹄莲（彩马）",
+      "season": {
+        "value": "4–9 月集中上市；云南已实现周年供应（反季供应期价格较高）",
+        "scope": "切花上市期",
+        "source": "https://www.flowerworld.cn/news-detail/143072.html",
+        "sources": [
+          "https://www.flowerworld.cn/news-detail/143072.html"
+        ],
+        "accessed": "2026-10-12",
+        "note": "花卉世界网转载《中国绿色时报》2011-07-13「“彩马”产业在滇爬坡前行」：通常每年 4–9 月“彩马”切花集中上市；云南攻克种球冷藏后实现周年供应，4–9 月以外的反季切花均价曾在每枝 5 元以上。说明：⚠ 来源是 2011 年的行业新闻，较旧，只针对彩色马蹄莲，不分具体颜色。",
+        "reusedFrom": "site:existing"
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "待确认（斗南分颜色价格未找到；2026-10-10 多德当日无报价）；粉色：多德「马蹄莲-粉白」「马蹄莲-浅粉」「彩色马蹄莲-浅粉」「彩色马蹄莲-玫红」当日均为 0。 多德花卉批发网「2026年10月10日今日鲜花报价」中马蹄莲相关条目全部为 0（=当日无报价）：配花类「国产马蹄莲-白/黄」「国产海芋-白/黄」，特殊进口类「马蹄莲-粉白/橙色/浅粉/浅紫/紫色」「彩色马蹄莲-黑/黄/红/白/玫红/浅粉/橙色/暗红/紫色白边」「海芋-橙色/紫色」，均为 10 枝/扎。唯一有日期、来自政府的斗南价格：昆明市农业农村局「云南昆明斗南花卉市场2026年1月29日花卉价格信息」（数据来源：昆明斗南国际花卉产业园区开发有限公司）马蹄莲 最高 5.06、最低 4.78、均价 4.94 元/枝——不分颜色，且为 1 月数据。云南省农业农村厅转载的 2026 年 9 月日价页（9/22、9/23）表格为图片，无法读取文字，未采用。弱来源（转载站「花匠小妙招」，转载同一政府日价表）：2026-02-25 马蹄莲 3.20–3.46（均 3.29）元/枝；2026-04-02 2.54–3.09（均 2.85），4/2 页该行未写单位。云花园今日花价「马蹄莲 各色 10枝/扎 进口 55元」（≈5.5 元/枝）——页面未标注日期，仅作数量级参考。非斗南参考（中国花卉协会月度行情）：上海虹桥 马蹄莲 2026年4月 3.00 元/支、7月 3.61 元/支（不分色）；广州 4月底白色马蹄莲 2.70 元/支。由于没有分颜色、有日期的斗南价格，perStemMin/Max 填 null，避免采购清单误算。 批发价每日波动，节日前后差异大，仅作预算参考。"
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "没有找到粉色彩色马蹄莲分品种的瓶插数据。综述（https://www.mdpi.com/2073-4395/12/8/1859）称部分彩色杂交品种可达 3–4 周，但所举品种都是黄色系，不能直接套用到粉色。"
+      },
+      "care": {
+        "value": [
+          "买花时佛焰苞应已展开到能看见肉穗花序；采得过熟易损伤、瓶插短，过紧则可能开不好",
+          "茎肉质，易压伤，包装运输时避免挤压",
+          "冷藏 0–1 °C；标准大花型若温度不当茎会向上弯曲（向地性）",
+          "对乙烯不敏感，本身乙烯释放也很少",
+          "插入清水茎易开裂，建议瓶水中加糖及 8-羟基喹啉柠檬酸盐（8-HQC，商品保鲜剂含类似成分）",
+          "迷你彩马体型小，采后问题较少，较易处理"
+        ],
+        "source": "https://postharvest.ucdavis.edu/produce-facts-sheets/calla-lily",
+        "accessed": "2026-10-10",
+        "sources": [
+          "https://postharvest.ucdavis.edu/produce-facts-sheets/calla-lily",
+          "https://www.mdpi.com/2073-4395/12/8/1859"
+        ],
+        "note": "前 4 条及最后 1 条：UC Davis Postharvest（Reid, 2004）Calla Lily fact sheet；茎开裂与糖+8-HQC：Janowska & Andrzejak 2022（Agronomy 12:1859，波兹南生命科学大学综述，引 Tjia & Funnell）。适用所有颜色。"
+      },
+      "inApp": false,
+      "seasonPrev": {
+        "value": "4–9 月集中上市；云南已实现周年供应（反季供应期价格较高）",
+        "source": "https://www.flowerworld.cn/news-detail/143072.html",
+        "accessed": "2026-10-10",
+        "note": "花卉世界网转载《中国绿色时报》2011-07-13「“彩马”产业在滇爬坡前行」：通常每年 4–9 月“彩马”切花集中上市；云南攻克种球冷藏后实现周年供应，4–9 月以外的反季切花均价曾在每枝 5 元以上。说明：⚠ 来源是 2011 年的行业新闻，较旧，只针对彩色马蹄莲，不分具体颜色。"
+      },
+      "seasonTags": [
+        "春",
+        "夏",
+        "秋",
+        "全年"
+      ],
+      "sources": [
+        "https://www.flowerworld.cn/news-detail/143072.html",
+        "https://postharvest.ucdavis.edu/produce-facts-sheets/calla-lily",
+        "https://www.mdpi.com/2073-4395/12/8/1859"
+      ]
+    },
+    "calla_purple": {
+      "name": "紫色马蹄莲（彩马）",
+      "season": {
+        "value": "4–9 月集中上市；云南已实现周年供应（反季供应期价格较高）",
+        "scope": "切花上市期",
+        "source": "https://www.flowerworld.cn/news-detail/143072.html",
+        "sources": [
+          "https://www.flowerworld.cn/news-detail/143072.html"
+        ],
+        "accessed": "2026-10-12",
+        "note": "花卉世界网转载《中国绿色时报》2011-07-13「“彩马”产业在滇爬坡前行」：通常每年 4–9 月“彩马”切花集中上市；云南攻克种球冷藏后实现周年供应，4–9 月以外的反季切花均价曾在每枝 5 元以上。说明：⚠ 来源是 2011 年的行业新闻，较旧，只针对彩色马蹄莲，不分具体颜色。",
+        "reusedFrom": "site:existing"
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "待确认（斗南分颜色价格未找到；2026-10-10 多德当日无报价）；紫色：多德「马蹄莲-浅紫」「马蹄莲-紫色」「彩色马蹄莲紫色白边」「海芋-紫色」当日均为 0。 多德花卉批发网「2026年10月10日今日鲜花报价」中马蹄莲相关条目全部为 0（=当日无报价）：配花类「国产马蹄莲-白/黄」「国产海芋-白/黄」，特殊进口类「马蹄莲-粉白/橙色/浅粉/浅紫/紫色」「彩色马蹄莲-黑/黄/红/白/玫红/浅粉/橙色/暗红/紫色白边」「海芋-橙色/紫色」，均为 10 枝/扎。唯一有日期、来自政府的斗南价格：昆明市农业农村局「云南昆明斗南花卉市场2026年1月29日花卉价格信息」（数据来源：昆明斗南国际花卉产业园区开发有限公司）马蹄莲 最高 5.06、最低 4.78、均价 4.94 元/枝——不分颜色，且为 1 月数据。云南省农业农村厅转载的 2026 年 9 月日价页（9/22、9/23）表格为图片，无法读取文字，未采用。弱来源（转载站「花匠小妙招」，转载同一政府日价表）：2026-02-25 马蹄莲 3.20–3.46（均 3.29）元/枝；2026-04-02 2.54–3.09（均 2.85），4/2 页该行未写单位。云花园今日花价「马蹄莲 各色 10枝/扎 进口 55元」（≈5.5 元/枝）——页面未标注日期，仅作数量级参考。非斗南参考（中国花卉协会月度行情）：上海虹桥 马蹄莲 2026年4月 3.00 元/支、7月 3.61 元/支（不分色）；广州 4月底白色马蹄莲 2.70 元/支。由于没有分颜色、有日期的斗南价格，perStemMin/Max 填 null，避免采购清单误算。 批发价每日波动，节日前后差异大，仅作预算参考。"
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "没有找到紫色彩色马蹄莲分品种的瓶插数据。综述（https://www.mdpi.com/2073-4395/12/8/1859）称部分彩色杂交品种可达 3–4 周，但所举品种都是黄色系，不能直接套用到紫色。"
+      },
+      "care": {
+        "value": [
+          "买花时佛焰苞应已展开到能看见肉穗花序；采得过熟易损伤、瓶插短，过紧则可能开不好",
+          "茎肉质，易压伤，包装运输时避免挤压",
+          "冷藏 0–1 °C；标准大花型若温度不当茎会向上弯曲（向地性）",
+          "对乙烯不敏感，本身乙烯释放也很少",
+          "插入清水茎易开裂，建议瓶水中加糖及 8-羟基喹啉柠檬酸盐（8-HQC，商品保鲜剂含类似成分）",
+          "迷你彩马体型小，采后问题较少，较易处理"
+        ],
+        "source": "https://postharvest.ucdavis.edu/produce-facts-sheets/calla-lily",
+        "accessed": "2026-10-10",
+        "sources": [
+          "https://postharvest.ucdavis.edu/produce-facts-sheets/calla-lily",
+          "https://www.mdpi.com/2073-4395/12/8/1859"
+        ],
+        "note": "前 4 条及最后 1 条：UC Davis Postharvest（Reid, 2004）Calla Lily fact sheet；茎开裂与糖+8-HQC：Janowska & Andrzejak 2022（Agronomy 12:1859，波兹南生命科学大学综述，引 Tjia & Funnell）。适用所有颜色。"
+      },
+      "inApp": false,
+      "seasonPrev": {
+        "value": "4–9 月集中上市；云南已实现周年供应（反季供应期价格较高）",
+        "source": "https://www.flowerworld.cn/news-detail/143072.html",
+        "accessed": "2026-10-10",
+        "note": "花卉世界网转载《中国绿色时报》2011-07-13「“彩马”产业在滇爬坡前行」：通常每年 4–9 月“彩马”切花集中上市；云南攻克种球冷藏后实现周年供应，4–9 月以外的反季切花均价曾在每枝 5 元以上。说明：⚠ 来源是 2011 年的行业新闻，较旧，只针对彩色马蹄莲，不分具体颜色。"
+      },
+      "seasonTags": [
+        "春",
+        "夏",
+        "秋",
+        "全年"
+      ],
+      "sources": [
+        "https://www.flowerworld.cn/news-detail/143072.html",
+        "https://postharvest.ucdavis.edu/produce-facts-sheets/calla-lily",
+        "https://www.mdpi.com/2073-4395/12/8/1859"
+      ]
+    },
+    "calla_winered": {
+      "name": "酒红色马蹄莲（彩马）",
+      "season": {
+        "value": "4–9 月集中上市；云南已实现周年供应（反季供应期价格较高）",
+        "scope": "切花上市期",
+        "source": "https://www.flowerworld.cn/news-detail/143072.html",
+        "sources": [
+          "https://www.flowerworld.cn/news-detail/143072.html"
+        ],
+        "accessed": "2026-10-12",
+        "note": "花卉世界网转载《中国绿色时报》2011-07-13「“彩马”产业在滇爬坡前行」：通常每年 4–9 月“彩马”切花集中上市；云南攻克种球冷藏后实现周年供应，4–9 月以外的反季切花均价曾在每枝 5 元以上。说明：⚠ 来源是 2011 年的行业新闻，较旧，只针对彩色马蹄莲，不分具体颜色。",
+        "reusedFrom": "site:existing"
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "待确认（斗南分颜色价格未找到；2026-10-10 多德当日无报价）；酒红：多德没有「酒红」品名，最接近的是「彩色马蹄莲-暗红」（标注黑红色）和「彩色马蹄莲-红」，当日均为 0；「酒红 ≈ 暗红」是推测。 多德花卉批发网「2026年10月10日今日鲜花报价」中马蹄莲相关条目全部为 0（=当日无报价）：配花类「国产马蹄莲-白/黄」「国产海芋-白/黄」，特殊进口类「马蹄莲-粉白/橙色/浅粉/浅紫/紫色」「彩色马蹄莲-黑/黄/红/白/玫红/浅粉/橙色/暗红/紫色白边」「海芋-橙色/紫色」，均为 10 枝/扎。唯一有日期、来自政府的斗南价格：昆明市农业农村局「云南昆明斗南花卉市场2026年1月29日花卉价格信息」（数据来源：昆明斗南国际花卉产业园区开发有限公司）马蹄莲 最高 5.06、最低 4.78、均价 4.94 元/枝——不分颜色，且为 1 月数据。云南省农业农村厅转载的 2026 年 9 月日价页（9/22、9/23）表格为图片，无法读取文字，未采用。弱来源（转载站「花匠小妙招」，转载同一政府日价表）：2026-02-25 马蹄莲 3.20–3.46（均 3.29）元/枝；2026-04-02 2.54–3.09（均 2.85），4/2 页该行未写单位。云花园今日花价「马蹄莲 各色 10枝/扎 进口 55元」（≈5.5 元/枝）——页面未标注日期，仅作数量级参考。非斗南参考（中国花卉协会月度行情）：上海虹桥 马蹄莲 2026年4月 3.00 元/支、7月 3.61 元/支（不分色）；广州 4月底白色马蹄莲 2.70 元/支。由于没有分颜色、有日期的斗南价格，perStemMin/Max 填 null，避免采购清单误算。 批发价每日波动，节日前后差异大，仅作预算参考。"
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "没有找到酒红色彩色马蹄莲分品种的瓶插数据。综述（https://www.mdpi.com/2073-4395/12/8/1859）称部分彩色杂交品种可达 3–4 周，但所举品种都是黄色系，不能直接套用到酒红色。"
+      },
+      "care": {
+        "value": [
+          "买花时佛焰苞应已展开到能看见肉穗花序；采得过熟易损伤、瓶插短，过紧则可能开不好",
+          "茎肉质，易压伤，包装运输时避免挤压",
+          "冷藏 0–1 °C；标准大花型若温度不当茎会向上弯曲（向地性）",
+          "对乙烯不敏感，本身乙烯释放也很少",
+          "插入清水茎易开裂，建议瓶水中加糖及 8-羟基喹啉柠檬酸盐（8-HQC，商品保鲜剂含类似成分）",
+          "迷你彩马体型小，采后问题较少，较易处理"
+        ],
+        "source": "https://postharvest.ucdavis.edu/produce-facts-sheets/calla-lily",
+        "accessed": "2026-10-10",
+        "sources": [
+          "https://postharvest.ucdavis.edu/produce-facts-sheets/calla-lily",
+          "https://www.mdpi.com/2073-4395/12/8/1859"
+        ],
+        "note": "前 4 条及最后 1 条：UC Davis Postharvest（Reid, 2004）Calla Lily fact sheet；茎开裂与糖+8-HQC：Janowska & Andrzejak 2022（Agronomy 12:1859，波兹南生命科学大学综述，引 Tjia & Funnell）。适用所有颜色。"
+      },
+      "inApp": false,
+      "seasonPrev": {
+        "value": "4–9 月集中上市；云南已实现周年供应（反季供应期价格较高）",
+        "source": "https://www.flowerworld.cn/news-detail/143072.html",
+        "accessed": "2026-10-10",
+        "note": "花卉世界网转载《中国绿色时报》2011-07-13「“彩马”产业在滇爬坡前行」：通常每年 4–9 月“彩马”切花集中上市；云南攻克种球冷藏后实现周年供应，4–9 月以外的反季切花均价曾在每枝 5 元以上。说明：⚠ 来源是 2011 年的行业新闻，较旧，只针对彩色马蹄莲，不分具体颜色。"
+      },
+      "seasonTags": [
+        "春",
+        "夏",
+        "秋",
+        "全年"
+      ],
+      "sources": [
+        "https://www.flowerworld.cn/news-detail/143072.html",
+        "https://postharvest.ucdavis.edu/produce-facts-sheets/calla-lily",
+        "https://www.mdpi.com/2073-4395/12/8/1859"
+      ]
+    },
+    "lily": {
+      "name": "百合",
+      "season": {
+        "value": "待确认",
+        "scope": "待确认",
+        "source": null,
+        "sources": [
+          "https://www.iplant.cn/info/Lilium",
+          "https://zh.wikipedia.org/wiki/百合"
+        ],
+        "accessed": "2026-10-12",
+        "note": "iplant FRPS《中国植物志》第14卷 (1980) >> 116页的 Lilium 属条目及 FOC Vol.24(2000) 均未给属级花期月份；应用是东方/亚洲栽培杂交百合的颜色/商品名，未确认具体品种。本次没有找到可支持该商品切花上市月份的可靠来源，保留「待确认」。",
+        "reusedFrom": null
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "三个百合品种（黄天霸 / 索尔邦 / 西伯利亚）之间不一致或部分缺失（有来源：lily_yellow、lily_pink、lily_white；共 3 条），未合并成一个值；详见 lily_yellow / lily_pink / lily_white。"
+      },
+      "vaseLife": {
+        "value": "约 9–14 天（新鲜采收，因品种与环境而异）",
+        "source": "https://dev.extension.umd.edu/resource/production-hybrid-lilies-cut-flowers",
+        "accessed": "2026-10-10",
+        "sources": [
+          "https://dev.extension.umd.edu/resource/production-hybrid-lilies-cut-flowers",
+          "https://www.ascfg.org/wp-content/uploads/2012-Postharvest-Report-Dole.pdf"
+        ],
+        "note": "Univ. of Maryland Extension：freshly harvested lilies have a vase life of 9 to 14 days；该文将 ‘Siberia’（白）、‘Sorbonne’（粉）列为东方百合品种。 NCSU/ASCFG 2012 测试报告：黄色 OT 百合 ‘Conca D'or’ 约 13 天（68±4 °F，去离子水）——「黄天霸」具体品种未经来源确认。 （三个百合品种（黄天霸 / 索尔邦 / 西伯利亚）各条目此项资料一致：lily_yellow / lily_pink / lily_white）"
+      },
+      "care": {
+        "value": [
+          "花开后摘除花药，避免花粉污染",
+          "去掉茎下部约 1/3 叶片",
+          "回剪后放入含保鲜剂的水中可延长瓶插",
+          "对乙烯敏感，远离水果、衰老花叶；抗乙烯处理对多数品种有效（亚洲百合尤甚）"
+        ],
+        "source": "https://dev.extension.umd.edu/resource/production-hybrid-lilies-cut-flowers",
+        "accessed": "2026-10-10",
+        "note": "（三个百合品种（黄天霸 / 索尔邦 / 西伯利亚）各条目此项资料一致：lily_yellow / lily_pink / lily_white）"
+      },
+      "cardNote": "百合：app 里的「百合」不分品种。三个报价品种（黄天霸 / 索尔邦 / 西伯利亚）资料一致的项才显示，不一致的显示「待确认」。",
+      "inApp": true,
+      "seasonPrev": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "各条目都没有可靠来源；详见 lily_yellow / lily_pink / lily_white。"
+      },
+      "seasonTags": [],
+      "sources": [
+        "https://www.iplant.cn/info/Lilium",
+        "https://zh.wikipedia.org/wiki/百合",
+        "https://dev.extension.umd.edu/resource/production-hybrid-lilies-cut-flowers",
+        "https://www.ascfg.org/wp-content/uploads/2012-Postharvest-Report-Dole.pdf"
+      ]
+    },
+    "calla": {
+      "name": "马蹄莲",
+      "season": {
+        "value": "自然花期 2–3月；果期 8–9月（Zantedeschia aethiopica，泛称马蹄莲按此物种参考）",
+        "scope": "自然花期/果期",
+        "source": "https://www.iplant.cn/info/Zantedeschia%20aethiopica",
+        "sources": [
+          "https://www.iplant.cn/info/Zantedeschia%20aethiopica"
+        ],
+        "accessed": "2026-10-12",
+        "note": "FRPS《中国植物志》第13(2)卷 (1979) >> 046页原文：“花期2-3月，果8-9月成熟。”该条目对应 Zantedeschia aethiopica（马蹄莲）；应用白马/泛称马蹄莲按此指定物种记录，彩色马蹄莲的上市期另有条目。",
+        "reusedFrom": null
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "各条目都没有可靠来源；详见 calla_white / calla_yellow / calla_pink / calla_purple / calla_winered。"
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "五个颜色的马蹄莲之间不一致或部分缺失（有来源：calla_white、calla_yellow；共 5 条），未合并成一个值；详见 calla_white / calla_yellow / calla_pink / calla_purple / calla_winered。"
+      },
+      "care": {
+        "value": [
+          "买花时佛焰苞应已展开到能看见肉穗花序；采得过熟易损伤、瓶插短，过紧则可能开不好",
+          "茎肉质，易压伤，包装运输时避免挤压",
+          "冷藏 0–1 °C；标准大花型若温度不当茎会向上弯曲（向地性）",
+          "对乙烯不敏感，本身乙烯释放也很少",
+          "插入清水茎易开裂，建议瓶水中加糖及 8-羟基喹啉柠檬酸盐（8-HQC，商品保鲜剂含类似成分）",
+          "迷你彩马体型小，采后问题较少，较易处理"
+        ],
+        "source": "https://postharvest.ucdavis.edu/produce-facts-sheets/calla-lily",
+        "accessed": "2026-10-10",
+        "sources": [
+          "https://postharvest.ucdavis.edu/produce-facts-sheets/calla-lily",
+          "https://www.mdpi.com/2073-4395/12/8/1859"
+        ],
+        "note": "前 4 条及最后 1 条：UC Davis Postharvest（Reid, 2004）Calla Lily fact sheet；茎开裂与糖+8-HQC：Janowska & Andrzejak 2022（Agronomy 12:1859，波兹南生命科学大学综述，引 Tjia & Funnell）。适用所有颜色。 （五个颜色的马蹄莲各条目此项资料一致：calla_white / calla_yellow / calla_pink / calla_purple / calla_winered）"
+      },
+      "cardNote": "马蹄莲：app 里的「马蹄莲」颜色只是外观。各颜色资料一致的项才显示；上市季节和瓶插天数各颜色不一致或缺失，显示「待确认」。",
+      "inApp": true,
+      "seasonPrev": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "五个颜色的马蹄莲之间不一致或部分缺失（有来源：calla_yellow、calla_pink、calla_purple、calla_winered；共 5 条），未合并成一个值；详见 calla_white / calla_yellow / calla_pink / calla_purple / calla_winered。"
+      },
+      "seasonTags": [
+        "冬",
+        "春"
+      ],
+      "sources": [
+        "https://www.iplant.cn/info/Zantedeschia%20aethiopica",
+        "https://postharvest.ucdavis.edu/produce-facts-sheets/calla-lily",
+        "https://www.mdpi.com/2073-4395/12/8/1859"
+      ]
+    },
+    "twlily": {
+      "name": "台湾百合（3D 扫描）",
+      "inApp": true,
+      "season": {
+        "value": "自然花期 6–12月（Lilium formosanum）",
+        "scope": "自然花期",
+        "source": "https://en.wikipedia.org/w/index.php?title=Lilium_formosanum&action=raw",
+        "sources": [
+          "https://en.wikipedia.org/w/index.php?title=Lilium_formosanum&action=raw",
+          "https://www.iplant.cn/info/Lilium%20formosanum"
+        ],
+        "accessed": "2026-10-12",
+        "note": "已抓取 Wikipedia 原文并核对：原句为“The plant blooms from June to December with one to five fragrant, funnel-shaped flowers in an umbel.”FRPS《中国植物志》第14卷 (1980) >> 124页补充：低海拔据 Wilson 记载每月开花，海拔2000–3300米为7–8月；应用扫描身份明确为台湾百合，保留 Wikipedia 的 6–12 月表述。",
+        "reusedFrom": null
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "台湾百合切花批发价：待确认（未找到斗南报价）。不要用通用「百合」的价格代替。",
+        "perStemMin": null,
+        "perStemMax": null
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "台湾百合切花瓶插天数：待确认。"
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "台湾百合处理要点：待确认（暂无经核对的养护文案）。"
+      },
+      "seasonPrev": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "v3.2 新增 3D 扫描花材（Lilium formosanum）。台湾百合在昆明斗南是否有切花上市、上市季节：待确认（未找到可靠公开来源）。"
+      },
+      "seasonTags": [
+        "夏",
+        "秋",
+        "冬"
+      ],
+      "sources": [
+        "https://en.wikipedia.org/w/index.php?title=Lilium_formosanum&action=raw",
+        "https://www.iplant.cn/info/Lilium%20formosanum"
+      ]
+    },
+    "cindicum": {
+      "name": "小菊（c-indicum 3D 扫描）",
+      "inApp": true,
+      "season": {
+        "value": "自然花期 8–10月（Chrysanthemum indicum）",
+        "scope": "自然花期",
+        "source": "https://en.wikipedia.org/wiki/Chrysanthemum_indicum",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Chrysanthemum_indicum"
+        ],
+        "accessed": "2026-10-12",
+        "note": "页面载明“usually blooms from August to October”。",
+        "reusedFrom": null
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "价格：待确认（同上，商品对应关系未确认）。",
+        "perStemMin": null,
+        "perStemMax": null
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "瓶插天数：待确认。"
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "处理要点：待确认。"
+      },
+      "seasonPrev": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "v3.2 新增 3D 扫描花材（Chrysanthemum indicum 扫描）。是否与花市「小菊」（多头小菊）同一商品：待确认（alias-decisions.json 无此条），因此不借用小菊 / 菊花的数据。"
+      },
+      "seasonTags": [
+        "夏",
+        "秋"
+      ],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Chrysanthemum_indicum"
+      ]
+    },
+    "plum": {
+      "name": "梅枝",
+      "season": {
+        "value": "自然花期 冬春季",
+        "scope": "自然花期",
+        "source": "https://www.iplant.cn/info/Prunus%20mume",
+        "sources": [
+          "https://www.iplant.cn/info/Prunus%20mume"
+        ],
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第38卷（1986）：“花期冬春季，果期5-6月（在华北果期延至7-8月）。”"
+      },
+      "seasonTags": [
+        "冬",
+        "春"
+      ],
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "本轮不研究价格"
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null
+      },
+      "care": {
+        "value": [
+          "需经历 ≥8 周 <4.4 °C（40 °F）低温后再剪（通常 1 月 1 日后）",
+          "剪 15–46 cm（6–18 in）枝段，斜剪；冻枝先浸泡",
+          "插入约 43 °C（110 °F）温水约 7.6 cm（3 in）深，加保鲜剂",
+          "放 15.6–18.3 °C（60–65 °F）半阴处，花蕾显色后移到光亮处",
+          "枝条在水中可能生根"
+        ],
+        "source": "https://ag.purdue.edu/department/hla/extension/extension-publications-library/ext-pubs/ho-23-w.html",
+        "accessed": "2026-10-10",
+        "note": "Purdue HO-23《Forcing Branches for Winter Color》通用催花方法；该页未单列梅，仅作参考。"
+      },
+      "inApp": false,
+      "aliases": {
+        "value": [
+          "梅枝"
+        ],
+        "source": "merged-preview.json",
+        "note": "别名来自资料库（各别名的来源见 merged-preview.json / alias-decisions.json）"
+      },
+      "colors": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null
+      },
+      "origin": {
+        "value": "中国长江流域以南等地栽培",
+        "source": "https://www.iplant.cn/info/Prunus%20mume",
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第38卷（1986）：“我国各地均有栽培，但以长江流域以南各省最多。”",
+        "sources": [
+          "https://www.iplant.cn/info/Prunus%20mume"
+        ]
+      },
+      "group": "东方枝材",
+      "category": "枝材",
+      "fromPreview": "plum",
+      "requestName": "梅枝",
+      "sources": [
+        "https://www.iplant.cn/info/Prunus%20mume",
+        "https://ag.purdue.edu/department/hla/extension/extension-publications-library/ext-pubs/ho-23-w.html"
+      ]
+    },
+    "pine": {
+      "name": "松枝",
+      "season": {
+        "value": "自然花期 4–5月（Pinus thunbergii 黑松 / P. tabuliformis 油松参照）",
+        "scope": "自然花期",
+        "source": "https://www.iplant.cn/info/Pinus%20thunbergii",
+        "sources": [
+          "https://www.iplant.cn/info/Pinus%20thunbergii",
+          "https://www.iplant.cn/info/Pinus%20tabuliformis"
+        ],
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第7卷（1978）黑松：“花期4-5月”；油松条目同样记录“花期4-5月”。松枝商品具体物种仍待确认。"
+      },
+      "seasonTags": [
+        "春"
+      ],
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "本轮不研究价格"
+      },
+      "vaseLife": {
+        "value": "常绿切枝约 2–3 周或更长；室内约 2 周",
+        "source": "https://union.ces.ncsu.edu/news/keeping-decorative-greens-fresh/",
+        "accessed": "2026-10-11",
+        "note": "N.C. Coop. Ext. Union County：cut greens last 2–3 weeks or longer；Rutgers MG：约 2 周，长针松比铁杉、云杉更耐久。"
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null
+      },
+      "inApp": false,
+      "aliases": {
+        "value": [
+          "松枝"
+        ],
+        "source": "merged-preview.json",
+        "note": "别名来自资料库（各别名的来源见 merged-preview.json / alias-decisions.json）"
+      },
+      "colors": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null
+      },
+      "origin": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "已检索黑松与油松 FRPS；站点松枝未指定物种，原产地不能唯一确定。"
+      },
+      "group": "东方枝材",
+      "category": "枝材",
+      "fromPreview": "pine",
+      "requestName": "松枝",
+      "sources": [
+        "https://www.iplant.cn/info/Pinus%20thunbergii",
+        "https://www.iplant.cn/info/Pinus%20tabuliformis",
+        "https://union.ces.ncsu.edu/news/keeping-decorative-greens-fresh/"
+      ]
+    },
+    "pussywillow": {
+      "name": "银柳",
+      "season": {
+        "value": "自然花期 4月（Salix gracilistyla 参照）",
+        "scope": "自然花期",
+        "source": "https://www.iplant.cn/info/Salix%20gracilistyla",
+        "sources": [
+          "https://www.iplant.cn/info/Salix%20gracilistyla"
+        ],
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第20(2)卷（1984）：“花期4月，果期5月上旬。”；银柳商品种未确认。"
+      },
+      "seasonTags": [
+        "春"
+      ],
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "本轮不研究价格"
+      },
+      "vaseLife": {
+        "value": "干枝可放多年（商户说法）",
+        "source": "https://yn.yunnan.cn/system/2026/02/02/033854890.shtml",
+        "accessed": "2026-10-10",
+        "note": "云南网 2026-02-02：商户称「银柳是干花，能放好多年」。⚠ 非试验数据。"
+      },
+      "care": {
+        "value": [
+          "需经历 ≥8 周 <4.4 °C（40 °F）低温后再剪（通常 1 月 1 日后）",
+          "剪 15–46 cm（6–18 in）枝段，斜剪；冻枝先浸泡",
+          "插入约 43 °C（110 °F）温水约 7.6 cm（3 in）深，加保鲜剂",
+          "放 15.6–18.3 °C（60–65 °F）半阴处，花蕾显色后移到光亮处",
+          "枝条在水中可能生根",
+          "催花约需 2 周（pussy willow）"
+        ],
+        "source": "https://ag.purdue.edu/department/hla/extension/extension-publications-library/ext-pubs/ho-23-w.html",
+        "accessed": "2026-10-10",
+        "note": "Purdue HO-23《Forcing Branches for Winter Color》（美国印第安纳州，户外枝条冬季催花方法；斗南商品枝通常已处理，仅作参考）。英制已换算。"
+      },
+      "inApp": false,
+      "aliases": {
+        "value": [
+          "银柳（多德商品名）",
+          "Pussy willow（英文通用名对应，推断）"
+        ],
+        "source": "merged-preview.json",
+        "note": "别名来自资料库（各别名的来源见 merged-preview.json / alias-decisions.json）"
+      },
+      "colors": {
+        "value": [
+          "红",
+          "绿",
+          "橙",
+          "白"
+        ],
+        "source": "http://www.duood.com/GoodsList.aspx?id=6",
+        "accessed": "2026-10-10"
+      },
+      "origin": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "银柳商品可涉及 Salix gracilistyla 等；本次未找到足以确认商品学名与原产地的单一来源。"
+      },
+      "group": "东方枝材",
+      "category": "枝材",
+      "fromPreview": "pussywillow",
+      "requestName": "银柳",
+      "sources": [
+        "https://www.iplant.cn/info/Salix%20gracilistyla",
+        "https://yn.yunnan.cn/system/2026/02/02/033854890.shtml",
+        "https://ag.purdue.edu/department/hla/extension/extension-publications-library/ext-pubs/ho-23-w.html",
+        "http://www.duood.com/GoodsList.aspx?id=6"
+      ]
+    },
+    "snowwillow": {
+      "name": "雪柳",
+      "season": {
+        "value": "自然花期 4–5月（Spiraea thunbergii 参照）",
+        "scope": "自然花期",
+        "source": "https://www.iplant.cn/info/Spiraea%20thunbergii",
+        "sources": [
+          "https://www.iplant.cn/info/Spiraea%20thunbergii"
+        ],
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第36卷（1974）：“花期4-5月，果期7月。”；FRPS 另有 Fontanesia 相关中文名，商品“雪柳”身份未统一。"
+      },
+      "seasonTags": [
+        "春"
+      ],
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "本轮不研究价格"
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null
+      },
+      "inApp": false,
+      "aliases": {
+        "value": [
+          "雪柳叶、雪柳花、干枝雪柳（多德商品名）",
+          "雪柳花（云花园商品名）"
+        ],
+        "source": "merged-preview.json",
+        "note": "别名来自资料库（各别名的来源见 merged-preview.json / alias-decisions.json）"
+      },
+      "colors": {
+        "value": [
+          "白花绿叶",
+          "粉"
+        ],
+        "source": "http://www.duood.com/GoodsList.aspx?id=6",
+        "accessed": "2026-10-10"
+      },
+      "origin": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "本次检索显示园艺/花市“雪柳”可能指 Spiraea 或 Fontanesia；无法唯一确定原产地。"
+      },
+      "group": "东方枝材",
+      "category": "枝材",
+      "fromPreview": "snowwillow",
+      "requestName": "雪柳",
+      "sources": [
+        "https://www.iplant.cn/info/Spiraea%20thunbergii",
+        "http://www.duood.com/GoodsList.aspx?id=6"
+      ]
+    },
+    "redtwig": {
+      "name": "红瑞木",
+      "season": {
+        "value": "自然花期 6–7月；果期 8–10月",
+        "scope": "自然花期",
+        "source": "https://www.iplant.cn/info/Cornus%20alba",
+        "sources": [
+          "https://www.iplant.cn/info/Cornus%20alba"
+        ],
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第56卷（1990）：“花期6-7月；果期8-10月。”"
+      },
+      "seasonTags": [
+        "夏",
+        "秋"
+      ],
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "本轮不研究价格"
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null
+      },
+      "care": {
+        "value": [
+          "需经历 ≥8 周 <4.4 °C（40 °F）低温后再剪（通常 1 月 1 日后）",
+          "剪 15–46 cm（6–18 in）枝段，斜剪；冻枝先浸泡",
+          "插入约 43 °C（110 °F）温水约 7.6 cm（3 in）深，加保鲜剂",
+          "放 15.6–18.3 °C（60–65 °F）半阴处，花蕾显色后移到光亮处",
+          "枝条在水中可能生根",
+          "催花约需 5 周（redtwig dogwood）"
+        ],
+        "source": "https://ag.purdue.edu/department/hla/extension/extension-publications-library/ext-pubs/ho-23-w.html",
+        "accessed": "2026-10-10",
+        "note": "Purdue HO-23《Forcing Branches for Winter Color》（美国印第安纳州，户外枝条冬季催花方法；斗南商品枝通常已处理，仅作参考）。英制已换算。"
+      },
+      "inApp": false,
+      "aliases": {
+        "value": [
+          "红端木（多德商品名，疑为错字）",
+          "Redtwig dogwood"
+        ],
+        "source": "merged-preview.json",
+        "note": "别名来自资料库（各别名的来源见 merged-preview.json / alias-decisions.json）"
+      },
+      "colors": {
+        "value": [
+          "红（枝条）"
+        ],
+        "source": "http://www.duood.com/GoodsList.aspx?id=6",
+        "accessed": "2026-10-10"
+      },
+      "origin": {
+        "value": "西伯利亚、北中国、朝鲜",
+        "source": "https://en.wikipedia.org/wiki/Cornus_alba",
+        "accessed": "2026-10-12",
+        "note": "Wikipedia 称 Cornus alba native to Siberia, northern China and Korea。",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Cornus_alba"
+        ]
+      },
+      "group": "东方枝材",
+      "category": "枝材",
+      "fromPreview": "redtwig",
+      "requestName": "红瑞木",
+      "sources": [
+        "https://www.iplant.cn/info/Cornus%20alba",
+        "https://ag.purdue.edu/department/hla/extension/extension-publications-library/ext-pubs/ho-23-w.html",
+        "http://www.duood.com/GoodsList.aspx?id=6",
+        "https://en.wikipedia.org/wiki/Cornus_alba"
+      ]
+    },
+    "nandina": {
+      "name": "南天竹",
+      "season": {
+        "value": "自然花期 3–6月；果期 5–11月",
+        "scope": "自然花期",
+        "source": "https://www.iplant.cn/info/Nandina%20domestica",
+        "sources": [
+          "https://www.iplant.cn/info/Nandina%20domestica"
+        ],
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第29卷（2001）：“花期3-6月，果期5-11月。”"
+      },
+      "seasonTags": [
+        "春",
+        "夏",
+        "秋"
+      ],
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "本轮不研究价格"
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null
+      },
+      "inApp": false,
+      "aliases": {
+        "value": [
+          "南天竹（多德/云花园商品名）"
+        ],
+        "source": "merged-preview.json",
+        "note": "别名来自资料库（各别名的来源见 merged-preview.json / alias-decisions.json）"
+      },
+      "colors": {
+        "value": [
+          "红",
+          "绿"
+        ],
+        "source": "http://www.duood.com/GoodsList.aspx?id=6",
+        "accessed": "2026-10-10"
+      },
+      "origin": {
+        "value": "中国多省",
+        "source": "https://www.iplant.cn/info/Nandina%20domestica",
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第29卷（2001）列出福建、浙江、山东、江苏、江西、安徽、湖南、湖北、广西、广东、四川、云南、贵州、陕西、河南。",
+        "sources": [
+          "https://www.iplant.cn/info/Nandina%20domestica"
+        ]
+      },
+      "group": "东方枝材",
+      "category": "枝材",
+      "fromPreview": "nandina",
+      "requestName": "南天竹",
+      "sources": [
+        "https://www.iplant.cn/info/Nandina%20domestica",
+        "http://www.duood.com/GoodsList.aspx?id=6"
+      ]
+    },
+    "peony": {
+      "name": "芍药",
+      "season": {
+        "value": "自然花期 5–6月",
+        "scope": "自然花期",
+        "source": "https://www.iplant.cn/info/Paeonia%20lactiflora",
+        "sources": [
+          "https://www.iplant.cn/info/Paeonia%20lactiflora"
+        ],
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第27卷（1979）：“花期5-6月；果期8月。”"
+      },
+      "seasonTags": [
+        "春",
+        "夏"
+      ],
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "本轮不研究价格"
+      },
+      "vaseLife": {
+        "value": "开放后约 5–10 天（21 °C）",
+        "source": "https://mnpeony.org/wp-content/uploads/Cut-Flower-Production-Peonies.pdf",
+        "accessed": "2026-10-10",
+        "note": "K-State MF1083：vase life 5–10 days after buds open at 70 °F。"
+      },
+      "care": {
+        "value": [
+          "萼片分开、花蕾软如棉花糖时采切",
+          "可横放于 0–2 °C 冷藏，最长约 4 周",
+          "NC State 试验：-0.6 °C 存放可改善长期冷藏后的开花"
+        ],
+        "source": "https://mnpeony.org/wp-content/uploads/Cut-Flower-Production-Peonies.pdf",
+        "accessed": "2026-10-10",
+        "note": "K-State MF1083（32–36 °F）；Dole & Kalinowski 报告转述 Jahnke 等 2020。"
+      },
+      "inApp": false,
+      "aliases": {
+        "value": [
+          "Paeonia lactiflora",
+          "Peony"
+        ],
+        "source": "merged-preview.json",
+        "note": "别名来自资料库（各别名的来源见 merged-preview.json / alias-decisions.json）"
+      },
+      "colors": {
+        "value": [
+          "白",
+          "粉",
+          "玫红",
+          "红",
+          "深红",
+          "黄/奶油"
+        ],
+        "source": "https://mnpeony.org/wp-content/uploads/Cut-Flower-Production-Peonies.pdf",
+        "accessed": "2026-10-10"
+      },
+      "origin": {
+        "value": "中国东北、华北、陕西及甘肃南部",
+        "source": "https://www.iplant.cn/info/Paeonia%20lactiflora",
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第27卷（1979）：“在我国分布于东北、华北、陕西及甘肃南部。”",
+        "sources": [
+          "https://www.iplant.cn/info/Paeonia%20lactiflora"
+        ]
+      },
+      "group": "秋冬应季",
+      "category": "主花",
+      "fromPreview": "peony",
+      "requestName": "芍药",
+      "sources": [
+        "https://www.iplant.cn/info/Paeonia%20lactiflora",
+        "https://mnpeony.org/wp-content/uploads/Cut-Flower-Production-Peonies.pdf"
+      ]
+    },
+    "hypericum": {
+      "name": "火龙珠",
+      "season": {
+        "value": "自然花期 晚春–初夏；果实晚夏成熟（H. androsaemum 参照）",
+        "scope": "自然花期",
+        "source": "https://en.wikipedia.org/wiki/Hypericum_androsaemum",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Hypericum_androsaemum"
+        ],
+        "accessed": "2026-10-12",
+        "note": "页面原文：“They flower ... typically from late spring to early summer, with the fruit ripening by late summer.”；火龙珠商品上市期仍未确认。"
+      },
+      "seasonTags": [
+        "春",
+        "夏"
+      ],
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "本轮不研究价格"
+      },
+      "vaseLife": {
+        "value": "最长可达 30 天以上",
+        "source": "http://www.knowcat.cn/p/20241127/2034033.html",
+        "accessed": "2026-10-11",
+        "note": "昆明市农科院文章：「瓶插期最长可达30 d以上」。⚠ 转载页、无试验条件。"
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null
+      },
+      "inApp": false,
+      "aliases": {
+        "value": [
+          "火龙珠（用户给定）"
+        ],
+        "source": "merged-preview.json",
+        "note": "别名来自资料库（各别名的来源见 merged-preview.json / alias-decisions.json）"
+      },
+      "colors": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null
+      },
+      "origin": {
+        "value": "西欧、北非和中东（H. androsaemum 参照）",
+        "source": "https://en.wikipedia.org/wiki/Hypericum_androsaemum",
+        "accessed": "2026-10-12",
+        "note": "页面称 H. androsaemum native to Western Europe, North Africa and the Middle East；商品具体物种仍待确认。",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Hypericum_androsaemum"
+        ]
+      },
+      "group": "果材和干花",
+      "category": "果材",
+      "fromPreview": "hypericum",
+      "requestName": "金丝桃果",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Hypericum_androsaemum",
+        "http://www.knowcat.cn/p/20241127/2034033.html"
+      ]
+    },
+    "cotton": {
+      "name": "棉花枝",
+      "season": {
+        "value": "自然花期 夏秋季（Gossypium hirsutum）",
+        "scope": "自然花期",
+        "source": "https://www.iplant.cn/info/Gossypium%20hirsutum",
+        "sources": [
+          "https://www.iplant.cn/info/Gossypium%20hirsutum"
+        ],
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第49(2)卷（1984）：“花期夏秋季。”"
+      },
+      "seasonTags": [
+        "夏",
+        "秋"
+      ],
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "本轮不研究价格"
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null
+      },
+      "inApp": false,
+      "aliases": {
+        "value": [
+          "白棉花-八头、彩色棉花-多头（多德干花商品名）",
+          "棉花（云花园商品名）"
+        ],
+        "source": "merged-preview.json",
+        "note": "别名来自资料库（各别名的来源见 merged-preview.json / alias-decisions.json）"
+      },
+      "colors": {
+        "value": [
+          "白",
+          "彩色（染色）"
+        ],
+        "source": "http://www.duood.com/GoodsList.aspx?id=8",
+        "accessed": "2026-10-10"
+      },
+      "origin": {
+        "value": "美洲热带地区原生；中国各产棉区广泛栽培",
+        "source": "https://en.wikipedia.org/wiki/Gossypium_hirsutum",
+        "accessed": "2026-10-12",
+        "note": "Wikipedia 称其 native from Mexico to Ecuador and northeast Brazil；FRPS 记载已广泛栽培于全国各产棉区。",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Gossypium_hirsutum"
+        ]
+      },
+      "group": "果材和干花",
+      "category": "果材",
+      "fromPreview": "cotton",
+      "requestName": "棉花",
+      "sources": [
+        "https://www.iplant.cn/info/Gossypium%20hirsutum",
+        "http://www.duood.com/GoodsList.aspx?id=8",
+        "https://en.wikipedia.org/wiki/Gossypium_hirsutum"
+      ]
+    },
+    "wheat": {
+      "name": "麦穗",
+      "season": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "未找到来源"
+      },
+      "seasonTags": [],
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "本轮不研究价格"
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null
+      },
+      "care": {
+        "value": [
+          "禾草类可自然干燥"
+        ],
+        "source": "https://ask.ifas.ufl.edu/publication/EP004",
+        "accessed": "2026-10-10",
+        "note": "UF/IFAS EDIS EP004。"
+      },
+      "inApp": false,
+      "aliases": {
+        "value": [
+          "永生麦子（多德干花商品名）"
+        ],
+        "source": "merged-preview.json",
+        "note": "别名来自资料库（各别名的来源见 merged-preview.json / alias-decisions.json）"
+      },
+      "colors": {
+        "value": [
+          "黄",
+          "粉",
+          "原色",
+          "紫"
+        ],
+        "source": "http://www.duood.com/GoodsList.aspx?id=8",
+        "accessed": "2026-10-10"
+      },
+      "origin": {
+        "value": "西亚洲起源的栽培作物；中国南北广泛栽培",
+        "source": "https://www.iplant.cn/info/Triticum%20aestivum",
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第9(3)卷（1987）：“我国南北各地广为栽培，品种很多。”",
+        "sources": [
+          "https://www.iplant.cn/info/Triticum%20aestivum"
+        ]
+      },
+      "group": "果材和干花",
+      "category": "干花",
+      "fromPreview": "wheat",
+      "requestName": "麦穗",
+      "sources": [
+        "https://ask.ifas.ufl.edu/publication/EP004",
+        "http://www.duood.com/GoodsList.aspx?id=8",
+        "https://www.iplant.cn/info/Triticum%20aestivum"
+      ]
+    },
+    "oncidium": {
+      "name": "文心兰",
+      "season": {
+        "value": "待确认",
+        "scope": "切花上市期",
+        "source": null,
+        "sources": [],
+        "accessed": null,
+        "note": "已检索 iplant（Oncidium 接口无条目）及 Wikipedia；没有可靠的中国切花上市月份。"
+      },
+      "seasonTags": [],
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "本轮不研究价格"
+      },
+      "vaseLife": {
+        "value": "最长22天（蔗糖 + 8-HQC + AgNO₃处理；Oncidium varicosum ‘Samurai’试验）",
+        "source": "https://www.scielo.br/j/cagro/a/z33Cf8fzcQQpZyBB8CXcP3M/?lang=en",
+        "accessed": "2026-10-12",
+        "note": "SciELO 结果原文：“The inflorescences ... treated with sucrose plus HQC plus AgNO3 ... reached the longest longevity (22 days).”"
+      },
+      "care": {
+        "value": "蔗糖5% + 8-HQC 100 mg/L + 硝酸银50 mg/L保鲜液；试验中每日更换溶液",
+        "source": "https://www.scielo.br/j/cagro/a/z33Cf8fzcQQpZyBB8CXcP3M/?lang=en",
+        "accessed": "2026-10-12",
+        "note": "SciELO 试验材料与方法原文列出 “sucrose (5%) plus 8-HQC (100 mg L−1) plus silver nitrate (50 mg L−1 AgNO3)”；并说明花序置于0.5 L溶液中且 “exchanged on each day of evaluation”。该值是 Oncidium varicosum ‘Samurai’ 切花试验条件。"
+      },
+      "inApp": false,
+      "scientificName": {
+        "value": "Oncidium spp.",
+        "source": "https://en.wikipedia.org/wiki/Oncidium",
+        "accessed": "2026-10-12",
+        "note": "页面描述 Oncidium 属兰科植物，商品为属级切花混合，未据此虚构具体品种。"
+      },
+      "aliases": {
+        "value": "Oncidium；dancing-lady orchid",
+        "source": "https://en.wikipedia.org/wiki/Oncidium",
+        "accessed": "2026-10-12",
+        "note": "页面图注称其 commonly known as dancing-lady orchid。"
+      },
+      "colors": {
+        "value": "黄色（Oncidium varicosum ‘Samurai’试验材料；属级商品色彩仍可能多样）",
+        "source": "https://www.scielo.br/j/cagro/a/z33Cf8fzcQQpZyBB8CXcP3M/?lang=en",
+        "accessed": "2026-10-12",
+        "note": "SciELO 研究介绍试验材料的原文句子：“The orchid Oncidium varicosum is a tropical plant with significant commercial value due to the beauty of its yellow inflorescences.” 该颜色限定为文中 O. varicosum ‘Samurai’ 材料。"
+      },
+      "form": {
+        "value": "花序为圆锥/分枝花序；花唇呈小提琴形并有疣状边缘",
+        "source": "https://en.wikipedia.org/wiki/Oncidium",
+        "accessed": "2026-10-12",
+        "note": "页面原文描述 inflorescences borne in panicles，唇瓣 fiddle-shaped 且有 warty fringe。"
+      },
+      "origin": {
+        "value": "中南美洲等热带美洲（属级；本条为 Oncidium 商品混合）",
+        "source": "https://en.wikipedia.org/wiki/Oncidium",
+        "accessed": "2026-10-12",
+        "note": "页面介绍 Oncidium 属，具体商品杂交种原产范围不能由该页唯一确定。",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Oncidium"
+        ]
+      },
+      "group": "兰科",
+      "category": "主花",
+      "requestName": "文心兰",
+      "sources": [
+        "https://www.scielo.br/j/cagro/a/z33Cf8fzcQQpZyBB8CXcP3M/?lang=en",
+        "https://en.wikipedia.org/wiki/Oncidium"
+      ]
+    },
+    "cymbidium_hybrid": {
+      "name": "大花蕙兰",
+      "season": {
+        "value": "待确认",
+        "scope": "切花上市期",
+        "source": null,
+        "sources": [],
+        "accessed": null,
+        "note": "已检索 Cymbidium FRPS/FOC 与公开资料；自然属级花期不能直接等同中国杂交切花上市期，未找到可靠月份。"
+      },
+      "seasonTags": [],
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "本轮不研究价格"
+      },
+      "vaseLife": {
+        "value": "花葶通常约1个月",
+        "source": "https://postharvest.ucdavis.edu/produce-facts-sheets/orchids",
+        "accessed": "2026-10-12",
+        "note": "UC Davis 兰花资料原文：“Spikes of cymbidiums will often last a month in a vase.”"
+      },
+      "care": {
+        "value": "按品种在0–12.5°C范围采后储存；避免碰落花粉块；可用1-MCP预处理抑制乙烯并延长寿命",
+        "source": "https://postharvest.ucdavis.edu/produce-facts-sheets/orchids",
+        "accessed": "2026-10-12",
+        "note": "UC Davis 原文给出 “Can range from 0 to 12.5ºC depending on cultivar”，提醒不要碰落 pollinia，并称：“Pretreatment with 1-MCP is very effective in preventing the effects of ethylene and increasing the life of orchid flowers and should be standard practice for these flowers.”"
+      },
+      "inApp": false,
+      "scientificName": {
+        "value": "Cymbidium hybrids（杂交大花蕙兰）",
+        "source": "https://en.wikipedia.org/wiki/Cymbidium",
+        "accessed": "2026-10-12",
+        "note": "页面称 Cymbidium 属有许多园艺栽培品种；大花蕙兰为杂交商品群，未指定单一品种。"
+      },
+      "aliases": {
+        "value": "大花蕙兰；boat orchids（属名）",
+        "source": "https://en.wikipedia.org/wiki/Cymbidium",
+        "accessed": "2026-10-12",
+        "note": "页面给出 Cymbidium 通名 boat orchids，并说明已有许多栽培品种。"
+      },
+      "colors": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "已检索 Cymbidium 植物志及 Wikipedia；未找到可把所有大花蕙兰商品归为固定色谱的单一来源。"
+      },
+      "form": {
+        "value": "大型兰花，花序从假鳞茎基部抽出；花瓣/萼片相似，唇瓣三裂",
+        "source": "https://en.wikipedia.org/wiki/Cymbidium",
+        "accessed": "2026-10-12",
+        "note": "页面原文描述花序从假鳞茎基部生出，萼片花瓣相似，唇瓣三裂。"
+      },
+      "origin": {
+        "value": "亚洲热带及亚热带至新几内亚、澳大利亚（Cymbidium 属）",
+        "source": "https://www.iplant.cn/info/Cymbidium",
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第18卷（1999）：“全属约48种，分布于亚洲热带与亚热带地区，向南到达新几内亚岛和澳大利亚。”",
+        "sources": [
+          "https://www.iplant.cn/info/Cymbidium"
+        ]
+      },
+      "group": "兰科",
+      "category": "主花",
+      "requestName": "大花蕙兰",
+      "sources": [
+        "https://postharvest.ucdavis.edu/produce-facts-sheets/orchids",
+        "https://en.wikipedia.org/wiki/Cymbidium",
+        "https://www.iplant.cn/info/Cymbidium"
+      ]
+    },
+    "cymbidium_goeringii": {
+      "name": "春兰",
+      "season": {
+        "value": "自然花期 1–3月",
+        "scope": "自然花期",
+        "source": "https://www.iplant.cn/info/Cymbidium%20goeringii",
+        "sources": [
+          "https://www.iplant.cn/info/Cymbidium%20goeringii"
+        ],
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第18卷（1999）：“花期1-3月。”"
+      },
+      "seasonTags": [
+        "春",
+        "冬"
+      ],
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "本轮不研究价格"
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "已检索公开百科与可访问植物志页面；未找到该商品的可核验瓶插寿命数值，保留「待确认」。"
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "已检索中国植物志/Flora of China 与公开百科页面；未找到可核验的切花养护步骤，保留「待确认」。"
+      },
+      "inApp": false,
+      "scientificName": {
+        "value": "Cymbidium goeringii",
+        "source": "https://www.iplant.cn/info/Cymbidium%20goeringii",
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第18卷（1999）记录拉丁名 Cymbidium goeringii。"
+      },
+      "aliases": {
+        "value": "春兰；chun lan",
+        "source": "https://en.wikipedia.org/wiki/Cymbidium_goeringii",
+        "accessed": "2026-10-12",
+        "note": "页面称其 commonly known as chun lan（春兰）。"
+      },
+      "colors": {
+        "value": "绿色或淡褐黄色，带紫褐色脉纹",
+        "source": "https://www.iplant.cn/info/Cymbidium%20goeringii",
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第18卷（1999）第220页（FRPS）： “花色泽变化较大，通常为绿色或淡褐黄色而有紫褐色脉纹”。"
+      },
+      "form": {
+        "value": "地生兰；花序从假鳞茎基部抽出（属级形态）",
+        "source": "https://en.wikipedia.org/wiki/Cymbidium",
+        "accessed": "2026-10-12",
+        "note": "Cymbidium 页面描述其可为地生/附生，花序从假鳞茎基部抽出。"
+      },
+      "origin": {
+        "value": "中国南部多省、台湾；并见于日本、朝鲜半岛南端",
+        "source": "https://www.iplant.cn/info/Cymbidium%20goeringii",
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第18卷（1999）：“产陕西南部、甘肃南部、江苏、安徽、浙江、江西、福建、台湾、河南南部、湖北、湖南、广东、广西、四川、贵州、云南。”",
+        "sources": [
+          "https://www.iplant.cn/info/Cymbidium%20goeringii"
+        ]
+      },
+      "group": "兰科",
+      "category": "主花",
+      "requestName": "春兰",
+      "sources": [
+        "https://www.iplant.cn/info/Cymbidium%20goeringii",
+        "https://en.wikipedia.org/wiki/Cymbidium_goeringii",
+        "https://en.wikipedia.org/wiki/Cymbidium"
+      ]
+    },
+    "asparagus_setaceus": {
+      "name": "蓬莱松",
+      "season": {
+        "value": "待确认",
+        "scope": "自然花期/切花供应口径未确认",
+        "source": null,
+        "sources": [],
+        "accessed": null,
+        "note": "已检索 Asparagus 相关 FRPS 页面和公开百科；“蓬莱松”商品身份未能唯一确定。"
+      },
+      "seasonTags": [],
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "本轮不研究价格"
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "已检索公开百科与可访问植物志页面；未找到该商品的可核验瓶插寿命数值，保留「待确认」。"
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "已检索中国植物志/Flora of China 与公开百科页面；未找到可核验的切花养护步骤，保留「待确认」。"
+      },
+      "inApp": false,
+      "scientificName": {
+        "value": "Asparagus densiflorus (Kunth) Jessop",
+        "source": "https://www.iplant.cn/info/Asparagus%20densiflorus",
+        "accessed": "2026-10-12",
+        "note": "iPlant 页面在非洲天门冬条目列出拉丁名 Asparagus densiflorus，并把“蓬莱松”列为俗名；因此将商品身份按该可靠中文物种条目记录。"
+      },
+      "aliases": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "商品别名与具体 Asparagus 种未确认。"
+      },
+      "colors": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "身份未确认，无法可靠给出颜色。"
+      },
+      "form": {
+        "value": "半灌木，多少攀援，高可达1米；叶状枝扁平条形、成簇；花白色小花，熟果红色",
+        "source": "https://www.iplant.cn/info/Asparagus%20densiflorus",
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第15卷（1978）第103页（FRPS）原文：“半灌木，多少攀援，高可达1米。茎和分枝有纵稜。叶状枝每3（1-5）枚成簇，扁平，条形，长1-3厘米，宽1.5-2.5毫米，先端具锐尖头；茎上的鳞片状叶基部具长约3-5毫米的硬刺，分枝上的无刺。花白色，直径约3-4毫米。浆果直径8-10毫米，熟时红色，具1-2颗种子。”"
+      },
+      "origin": {
+        "value": "原产非洲南部；现已广泛栽培，中国各地公园常见",
+        "source": "https://www.iplant.cn/info/Asparagus%20densiflorus",
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第15卷（1978）第103页（FRPS）原文：“原产非洲南部，现已被广泛栽培。我国各地公园都很常见，供观赏。”"
+      },
+      "group": "东方枝材",
+      "category": "叶材",
+      "requestName": "蓬莱松",
+      "sources": [
+        "https://www.iplant.cn/info/Asparagus%20densiflorus"
+      ]
+    },
+    "viburnum_macrocephalum": {
+      "name": "木绣球",
+      "season": {
+        "value": "自然花期 4–5月",
+        "scope": "自然花期",
+        "source": "https://www.iplant.cn/info/Viburnum%20macrocephalum",
+        "sources": [
+          "https://www.iplant.cn/info/Viburnum%20macrocephalum"
+        ],
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第72卷（1988）：“花期4-5月。”"
+      },
+      "seasonTags": [
+        "春"
+      ],
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "本轮不研究价格"
+      },
+      "vaseLife": {
+        "value": "5–10天（Viburnum opulus ‘Roseum’雪雪球切花；低质量花艺指南）",
+        "source": "https://lacybird.com/guides/care/viburnum-care/",
+        "accessed": "2026-10-12",
+        "note": "低质量来源（花艺指南）明确写：“Viburnum opulus 'Roseum' — snowball viburnum” 及 “Viburnum: 5-10 days of vase life.” 该数值仅针对该品种，不外推到所有 Viburnum。"
+      },
+      "care": {
+        "value": "清洁花瓶加清水和切花保鲜剂；用锋利清洁刀斜剪3–5 cm并定期补水，避风、直晒、暖气和水果",
+        "source": "https://www.plantsandflowersfoundationholland.org/en/flowerguide/viburnum/",
+        "accessed": "2026-10-12",
+        "note": "Plants & Flowers Foundation Holland 的切花 Viburnum 指南写道：“Place Viburnum in a clean glass vase with clean water”; “Add cut flower food”; “Cut or trim the stems diagonally by 3-5cm”; 并建议避开 draught、full sun、heater、fruit bowl。该页还明确点名 Viburnum opulus ‘Roseum’，所以仅作为雪雪球/木绣球切花商品的护理参考。"
+      },
+      "inApp": false,
+      "scientificName": {
+        "value": "Viburnum macrocephalum f. macrocephalum",
+        "source": "https://en.wikipedia.org/wiki/Viburnum_macrocephalum",
+        "accessed": "2026-10-12",
+        "note": "Wikipedia 将 Viburnum macrocephalum 称为木绣球（tree hydrangea）；FRPS 页面对应绣球荚蒾。变型层级按请求指定。"
+      },
+      "aliases": {
+        "value": "木绣球；绣球荚蒾；Chinese snowball",
+        "source": "https://en.wikipedia.org/wiki/Viburnum_macrocephalum",
+        "accessed": "2026-10-12",
+        "note": "页面列出中文名 绣球荚蒾、木绣球及英文 common name Chinese snowball。"
+      },
+      "colors": {
+        "value": "白色（花冠）",
+        "source": "https://www.iplant.cn/info/Viburnum%20macrocephalum",
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第72卷（1988）第024页（FRPS）原文：“花冠白色，辐状”。"
+      },
+      "form": {
+        "value": "大型球状花序；园艺不孕型常呈白色“雪球”状",
+        "source": "https://en.wikipedia.org/wiki/Viburnum_macrocephalum",
+        "accessed": "2026-10-12",
+        "note": "页面英文名 Chinese snowball，并区分 fertile form；FRPS 记录园艺种。"
+      },
+      "origin": {
+        "value": "中国；园艺种在江苏、浙江、江西、河北有栽培",
+        "source": "https://www.iplant.cn/info/Viburnum%20macrocephalum",
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第72卷（1988）：“园艺种，江苏、浙江、江西和河北等省均见有栽培。”",
+        "sources": [
+          "https://www.iplant.cn/info/Viburnum%20macrocephalum"
+        ]
+      },
+      "group": "秋冬应季",
+      "category": "主花",
+      "requestName": "木绣球",
+      "sources": [
+        "https://www.iplant.cn/info/Viburnum%20macrocephalum",
+        "https://lacybird.com/guides/care/viburnum-care/",
+        "https://www.plantsandflowersfoundationholland.org/en/flowerguide/viburnum/",
+        "https://en.wikipedia.org/wiki/Viburnum_macrocephalum"
+      ]
+    },
+    "protea_cynaroides": {
+      "name": "帝王花",
+      "season": {
+        "value": "4–10月（昆士兰生产/切花供应；高峰6、8、9月）",
+        "scope": "切花上市期（昆士兰生产）",
+        "source": "https://era.dpi.qld.gov.au/3082/6/5wildflower-species.pdf",
+        "sources": [
+          "https://era.dpi.qld.gov.au/3082/6/5wildflower-species.pdf"
+        ],
+        "accessed": "2026-10-12",
+        "note": "昆士兰政府《Cultivated wildflowers for Queensland》PDF第39页将 Protea cynaroides 列为 King Protea，并写 “In Queensland, the season extends from April to October, with peaks in June, August and September.” 这是昆士兰生产/供应季，不是中国自然花期。"
+      },
+      "seasonTags": [],
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "本轮不研究价格"
+      },
+      "vaseLife": {
+        "value": "10–20天",
+        "source": "https://floralife.com/flowers/protea/",
+        "accessed": "2026-10-12",
+        "note": "FloraLife 产品页将物种列为 Protea Cynaroides，并给出 “Vase Life: 10-20 Days”。"
+      },
+      "care": {
+        "value": "0–1°C快速预冷储存，避免叶面凝露/游离水；易黑叶种可室温过夜5%糖液脉冲处理，并配合保鲜液和低温管理",
+        "source": "https://postharvest.ucdavis.edu/produce-facts-sheets/protea",
+        "accessed": "2026-10-12",
+        "note": "UC Davis Proteaceae 采后资料原文：“Flowers and foliage from the Proteaceae should be stored at 0-1°C”; “Rapid pre-cooling ... preventing the leaf blackening”; 易黑叶种可 “pre-treated by pulsing (overnight ... ) with 5% sugar”。"
+      },
+      "inApp": false,
+      "scientificName": {
+        "value": "Protea cynaroides",
+        "source": "https://en.wikipedia.org/wiki/Protea_cynaroides",
+        "accessed": "2026-10-12",
+        "note": "页面标题及正文确认物种名。"
+      },
+      "aliases": {
+        "value": "帝王花；king protea；giant protea；honeypot",
+        "source": "https://en.wikipedia.org/wiki/Protea_cynaroides",
+        "accessed": "2026-10-12",
+        "note": "页面列出 king protea、giant protea、honeypot 等通名。"
+      },
+      "colors": {
+        "value": "奶油白至深绯红；常见柔粉带银色光泽",
+        "source": "https://en.wikipedia.org/wiki/Protea_cynaroides",
+        "accessed": "2026-10-12",
+        "note": "页面描述苞片颜色从 creamy white 到 deep crimson，柔粉银光最受重视。"
+      },
+      "form": {
+        "value": "大型复合头状花序，外围为彩色苞片，直径约120–300 mm",
+        "source": "https://en.wikipedia.org/wiki/Protea_cynaroides",
+        "accessed": "2026-10-12",
+        "note": "页面明确说明花为 composite flower heads，外围大型彩色苞片，直径约120–300 mm。"
+      },
+      "origin": {
+        "value": "南非西开普省西南及南部 fynbos 地区",
+        "source": "https://en.wikipedia.org/wiki/Protea_cynaroides",
+        "accessed": "2026-10-12",
+        "note": "页面称广泛分布于南非西开普西南及南部。",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Protea_cynaroides"
+        ]
+      },
+      "group": "秋冬应季",
+      "category": "主花",
+      "requestName": "帝王花",
+      "sources": [
+        "https://era.dpi.qld.gov.au/3082/6/5wildflower-species.pdf",
+        "https://floralife.com/flowers/protea/",
+        "https://postharvest.ucdavis.edu/produce-facts-sheets/protea",
+        "https://en.wikipedia.org/wiki/Protea_cynaroides"
+      ]
+    },
+    "leucospermum_cordifolium": {
+      "name": "针垫花",
+      "season": {
+        "value": "自然花期 7月中旬–11月底",
+        "scope": "自然花期",
+        "source": "https://en.wikipedia.org/wiki/Leucospermum_cordifolium",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Leucospermum_cordifolium"
+        ],
+        "accessed": "2026-10-12",
+        "note": "页面原文：“It flowers between the middle of July and the end of November.”"
+      },
+      "seasonTags": [
+        "夏",
+        "秋"
+      ],
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "本轮不研究价格"
+      },
+      "vaseLife": {
+        "value": "20–24天（Leucospermum cordifolium为昆士兰主栽种）",
+        "source": "https://era.dpi.qld.gov.au/3082/6/5wildflower-species.pdf",
+        "accessed": "2026-10-12",
+        "note": "昆士兰政府PDF第38页原文将 “Leucospermum species, Pincushion protea” 的主种列为 Leucospermum cordifolium，并写 “Long vase life of 20 to 24 days.”"
+      },
+      "care": {
+        "value": "按Proteaceae切花处理：0–1°C快速预冷，避免叶面凝露/游离水；易黑叶材料可室温过夜5%糖液脉冲",
+        "source": "https://postharvest.ucdavis.edu/produce-facts-sheets/protea",
+        "accessed": "2026-10-12",
+        "note": "UC Davis 资料在同一产品页明确把 Leucospermum 列为 Proteaceae 其他属（“Additional genera are ... Leucospermum”），并给出 Proteaceae 花材0–1°C储存、快速预冷、避免凝露及5%糖液脉冲建议；因此注明为科级护理参考。"
+      },
+      "inApp": false,
+      "scientificName": {
+        "value": "Leucospermum cordifolium",
+        "source": "https://en.wikipedia.org/wiki/Leucospermum_cordifolium",
+        "accessed": "2026-10-12",
+        "note": "页面标题及正文确认物种名。"
+      },
+      "aliases": {
+        "value": "针垫花；ornamental pincushion",
+        "source": "https://en.wikipedia.org/wiki/Leucospermum_cordifolium",
+        "accessed": "2026-10-12",
+        "note": "页面给出 common name ornamental pincushion。"
+      },
+      "colors": {
+        "value": "黄色、橙色或绯红色",
+        "source": "https://en.wikipedia.org/wiki/Leucospermum_cordifolium",
+        "accessed": "2026-10-12",
+        "note": "页面原文：“The perianth is ... yellow, orange or crimson in color.”"
+      },
+      "form": {
+        "value": "扁平球形头状花序，约10–12 cm；花柱外伸似针垫",
+        "source": "https://en.wikipedia.org/wiki/Leucospermum_cordifolium",
+        "accessed": "2026-10-12",
+        "note": "页面描述 flower heads globe-shaped with flattened top，花柱外伸形成 pincushion 外观。"
+      },
+      "origin": {
+        "value": "南非西开普省南海岸",
+        "source": "https://en.wikipedia.org/wiki/Leucospermum_cordifolium",
+        "accessed": "2026-10-12",
+        "note": "页面称其 naturally occurs near the south coast of Western Cape。",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Leucospermum_cordifolium"
+        ]
+      },
+      "group": "秋冬应季",
+      "category": "主花",
+      "requestName": "针垫花",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Leucospermum_cordifolium",
+        "https://era.dpi.qld.gov.au/3082/6/5wildflower-species.pdf",
+        "https://postharvest.ucdavis.edu/produce-facts-sheets/protea"
+      ]
+    },
+    "triadica_sebifera": {
+      "name": "乌桕籽",
+      "season": {
+        "value": "自然花期夏初；果期冬初",
+        "scope": "自然花期",
+        "source": "https://www.iplant.cn/info/Triadica%20sebifera",
+        "sources": [
+          "https://www.iplant.cn/info/Triadica%20sebifera"
+        ],
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第44(3)卷（1997）：“花期夏初，果期冬初。”"
+      },
+      "seasonTags": [
+        "夏",
+        "冬"
+      ],
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "本轮不研究价格"
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "已检索公开百科与可访问植物志页面；未找到该商品的可核验瓶插寿命数值，保留「待确认」。"
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "已检索中国植物志/Flora of China 与公开百科页面；未找到可核验的切花养护步骤，保留「待确认」。"
+      },
+      "inApp": false,
+      "scientificName": {
+        "value": "Triadica sebifera",
+        "source": "https://en.wikipedia.org/wiki/Triadica_sebifera",
+        "accessed": "2026-10-12",
+        "note": "Wikipedia 正文确认 Triadica sebifera；FRPS 接口同时返回旧处理名称 Sapium pleiocarpum，故以当前名记录。"
+      },
+      "aliases": {
+        "value": "乌桕；Chinese tallow；Chinese tallowtree",
+        "source": "https://en.wikipedia.org/wiki/Triadica_sebifera",
+        "accessed": "2026-10-12",
+        "note": "页面列出 Chinese 乌桕及 Chinese tallow 等名称。"
+      },
+      "colors": {
+        "value": "种子白色蜡质外被；成熟蒴果棕黑色",
+        "source": "https://en.wikipedia.org/wiki/Triadica_sebifera",
+        "accessed": "2026-10-12",
+        "note": "页面描述成熟蒴果由绿色变棕黑并释放带白色蜡质覆盖的种子。"
+      },
+      "form": {
+        "value": "三裂三阀蒴果，种子成簇悬挂于枝上",
+        "source": "https://en.wikipedia.org/wiki/Triadica_sebifera",
+        "accessed": "2026-10-12",
+        "note": "页面描述 fruits are three-lobed capsules，种子通常悬挂数周。"
+      },
+      "origin": {
+        "value": "中国东部/东亚；FRPS 条目记录贵州等地分布",
+        "source": "https://en.wikipedia.org/wiki/Triadica_sebifera",
+        "accessed": "2026-10-12",
+        "note": "页面称 tree native to eastern Asia、native to China；FRPS 关联条目记录贵州正安。",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Triadica_sebifera"
+        ]
+      },
+      "group": "果材和干花",
+      "category": "果枝",
+      "requestName": "乌桕籽",
+      "sources": [
+        "https://www.iplant.cn/info/Triadica%20sebifera",
+        "https://en.wikipedia.org/wiki/Triadica_sebifera"
+      ]
+    },
+    "setaria_viridis": {
+      "name": "狗尾草",
+      "season": {
+        "value": "自然花果期 5–10月",
+        "scope": "自然花期",
+        "source": "https://www.iplant.cn/info/Setaria%20viridis",
+        "sources": [
+          "https://www.iplant.cn/info/Setaria%20viridis"
+        ],
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第10(1)卷（1990）：“花果期5-10月。”"
+      },
+      "seasonTags": [
+        "夏",
+        "秋"
+      ],
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "本轮不研究价格"
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "已检索公开百科与可访问植物志页面；未找到该商品的可核验瓶插寿命数值，保留「待确认」。"
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "已检索中国植物志/Flora of China 与公开百科页面；未找到可核验的切花养护步骤，保留「待确认」。"
+      },
+      "inApp": false,
+      "scientificName": {
+        "value": "Setaria viridis",
+        "source": "https://www.iplant.cn/info/Setaria%20viridis",
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第10(1)卷（1990）将狗尾草列为 Setaria viridis。"
+      },
+      "aliases": {
+        "value": "狗尾草；green foxtail；wild foxtail millet",
+        "source": "https://en.wikipedia.org/wiki/Setaria_viridis",
+        "accessed": "2026-10-12",
+        "note": "页面列出 green foxtail、green bristlegrass、wild foxtail millet。"
+      },
+      "colors": {
+        "value": "绿色、褐黄色至紫红色或紫色（刚毛）",
+        "source": "https://www.iplant.cn/info/Setaria%20viridis",
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第10(1)卷（1990）第348页（FRPS）原文：“刚毛……通常绿色或褐黄到紫红或紫色”。"
+      },
+      "form": {
+        "value": "一年生禾草；穗状圆锥花序紧密、直立或顶端下垂",
+        "source": "https://en.wikipedia.org/wiki/Setaria_viridis",
+        "accessed": "2026-10-12",
+        "note": "页面原文描述 annual grass，dense compact spikelike panicle up to 20 cm，erect or nodding。"
+      },
+      "origin": {
+        "value": "中国各地；原产欧亚大陆温带/暖温带",
+        "source": "https://www.iplant.cn/info/Setaria%20viridis",
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第10(1)卷（1990）：“产全国各地……原产欧亚大陆的温带和暖温带地区。”",
+        "sources": [
+          "https://www.iplant.cn/info/Setaria%20viridis"
+        ]
+      },
+      "group": "果材和干花",
+      "category": "穗材",
+      "requestName": "狗尾草",
+      "sources": [
+        "https://www.iplant.cn/info/Setaria%20viridis",
+        "https://en.wikipedia.org/wiki/Setaria_viridis"
+      ]
+    },
+    "pompon_chrysanthemum": {
+      "name": "乒乓菊",
+      "season": {
+        "value": "自然花期秋季（短日照；FRPS称“秋菊”）",
+        "scope": "自然花期",
+        "source": "https://www.iplant.cn/info/Chrysanthemum%20morifolium",
+        "sources": [
+          "https://www.iplant.cn/info/Chrysanthemum%20morifolium"
+        ],
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第76(1)卷（1983）第035页（FRPS）将其称“秋菊”，并写：“菊花是短日照植物。在我国菊艺上，已经根据这一生物学特性提早或延迟秋菊开花。” 这里记录自然季节口径，不等同温室切花供应。"
+      },
+      "seasonTags": [],
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "本轮不研究价格"
+      },
+      "vaseLife": {
+        "value": "较长（妥善处理；该资料未给具体天数）",
+        "source": "https://postharvest.ucdavis.edu/produce-facts-sheets/chrysanthemum",
+        "accessed": "2026-10-12",
+        "note": "UC Davis 产品描述称菊花包含 pompon 形且 “have a long postharvest life when properly handled.” 该页未给统一天数，因此只记录定性描述。"
+      },
+      "care": {
+        "value": "乒乓菊应在最成熟花全开时采收；去除茎下1/3叶，重新剪去约1英寸并置复水液；通常0–1°C储存",
+        "source": "https://postharvest.ucdavis.edu/produce-facts-sheets/chrysanthemum",
+        "accessed": "2026-10-12",
+        "note": "UC Davis 原文说明 pompons 在最成熟花全开时采收，且 “Leaves are removed from the lower third of the stems”; 长途后 “re-cut stems (remove about 1 inch), and place in a good rehydration solution”; 储存温度为0–1°C。"
+      },
+      "inApp": false,
+      "scientificName": {
+        "value": "Chrysanthemum × morifolium（pompon type）",
+        "source": "https://en.wikipedia.org/wiki/Chrysanthemum_%C3%97_morifolium",
+        "accessed": "2026-10-12",
+        "note": "页面将 pompon chrysanthemum 作为栽培菊的 pompon 类型；与喷菊商品形态分列。"
+      },
+      "aliases": {
+        "value": "乒乓菊；pompon chrysanthemum",
+        "source": "https://en.wikipedia.org/wiki/Chrysanthemum_%C3%97_morifolium",
+        "accessed": "2026-10-12",
+        "note": "页面标题为 Pompon chrysanthemum。"
+      },
+      "colors": {
+        "value": "绿色、白色、黄色、粉红至紫色等（栽培品种）",
+        "source": "https://en.wikipedia.org/wiki/Chrysanthemum_%C3%97_morifolium",
+        "accessed": "2026-10-12",
+        "note": "页面原文：“The tongue flowers can have ... colors of green, white, or yellow, pink to purple.”"
+      },
+      "form": {
+        "value": "pompon 形：全重瓣、小型、非常球形",
+        "source": "https://en.wikipedia.org/wiki/Chrysanthemum_%C3%97_morifolium",
+        "accessed": "2026-10-12",
+        "note": "页面原文：“The pompon form is fully double, of small size, and very globular in form.”"
+      },
+      "origin": {
+        "value": "中国（FRPS称我国为菊花故乡）",
+        "source": "https://www.iplant.cn/info/Chrysanthemum%20morifolium",
+        "accessed": "2026-10-12",
+        "note": "《中国植物志》第76(1)卷（1983）第035页（FRPS）原文：“作为菊花故乡的我国……”。"
+      },
+      "group": "秋冬应季",
+      "category": "主花",
+      "requestName": "乒乓菊",
+      "sources": [
+        "https://www.iplant.cn/info/Chrysanthemum%20morifolium",
+        "https://postharvest.ucdavis.edu/produce-facts-sheets/chrysanthemum",
+        "https://en.wikipedia.org/wiki/Chrysanthemum_%C3%97_morifolium"
+      ]
+    },
+    "jacobaea_maritima": {
+      "name": "银叶菊",
+      "season": {
+        "value": "自然花期春季至初夏",
+        "scope": "自然花期",
+        "source": "https://herbarivirtual.uib.es/en/general/952/especie/cenicera-maritima",
+        "sources": [
+          "https://herbarivirtual.uib.es/en/general/952/especie/cenicera-maritima"
+        ],
+        "accessed": "2026-10-12",
+        "note": "巴利阿里群岛大学 Herbari Virtual 条目（同物异名 Senecio cineraria）原文：“Flowers in the spring until the beginning of summer.”"
+      },
+      "seasonTags": [],
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "本轮不研究价格"
+      },
+      "vaseLife": {
+        "value": "7–10天（低质量花艺指南）",
+        "source": "https://lacybird.com/guides/care/dusty-miller-care/",
+        "accessed": "2026-10-12",
+        "note": "低质量来源（花艺指南）给出：“Dusty Miller: 7-10 days of vase life”及妥善处理下7–10天。"
+      },
+      "care": {
+        "value": "斜剪枝条后插入浅层清洁冷水；银灰绒毛叶片保持在水线以上并保持干燥，避免喷雾，置阴凉处",
+        "source": "https://lacybird.com/guides/care/dusty-miller-care/",
+        "accessed": "2026-10-12",
+        "note": "低质量来源（花艺指南）针对 Dusty Miller/Jacobaea maritima 切叶写：“Cut the soft stem on an angle and place it in shallow, clean, cool water”; “Keep the felted leaves above the waterline and dry”; “Avoid misting the foliage”。"
+      },
+      "inApp": false,
+      "scientificName": {
+        "value": "Jacobaea maritima（syn. Senecio cineraria）",
+        "source": "https://en.wikipedia.org/wiki/Jacobaea_maritima",
+        "accessed": "2026-10-12",
+        "note": "页面说明该物种 formerly placed in Senecio，仍常称 Senecio cineraria。"
+      },
+      "aliases": {
+        "value": "银叶菊；silver ragwort；Senecio cineraria",
+        "source": "https://en.wikipedia.org/wiki/Jacobaea_maritima",
+        "accessed": "2026-10-12",
+        "note": "页面给出 silver ragwort，并说明园艺贸易仍广泛使用 Senecio cineraria。"
+      },
+      "colors": {
+        "value": "银灰色叶片/银色绒毛",
+        "source": "https://en.wikipedia.org/wiki/Jacobaea_maritima",
+        "accessed": "2026-10-12",
+        "note": "页面称 widely used in horticulture for its silvery foliage，并描述 silvery tomentum。"
+      },
+      "form": {
+        "value": "多年生草本，叶片银灰、密被绒毛；鲜切叶材",
+        "source": "https://en.wikipedia.org/wiki/Jacobaea_maritima",
+        "accessed": "2026-10-12",
+        "note": "页面描述 perennial plant、silvery foliage 和 dense silvery tomentum。"
+      },
+      "origin": {
+        "value": "地中海西部和中部地区",
+        "source": "https://en.wikipedia.org/wiki/Jacobaea_maritima",
+        "accessed": "2026-10-12",
+        "note": "页面原文：“native to the western and central Mediterranean region”。",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Jacobaea_maritima"
+        ]
+      },
+      "group": "秋冬应季",
+      "category": "叶材",
+      "requestName": "银叶菊",
+      "sources": [
+        "https://herbarivirtual.uib.es/en/general/952/especie/cenicera-maritima",
+        "https://lacybird.com/guides/care/dusty-miller-care/",
+        "https://en.wikipedia.org/wiki/Jacobaea_maritima"
+      ]
+    }
+  }
+}

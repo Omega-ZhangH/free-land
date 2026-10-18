@@ -1,4 +1,4 @@
-// 花材：全部为原创代码程序化生成（无外部模型/贴图）
+// 花材：程序化模型由代码生成；扫描 GLB 模型从 public/scans/ 加载（见 public/scans/LICENSES.md）
 // 单位：厘米。每枝以「入口点」为原点，+Y 向上；入水部分由 main.js 单独绘制。
 import * as THREE from 'three';
 import { Builder, paramSurface, taperTube, naturalCurve, matAlong, matYawPitch, rng, smooth, V3 } from './geom.js';

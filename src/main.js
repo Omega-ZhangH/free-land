@@ -3,6 +3,17 @@
 // · app/history（撤销/重做）· app/sync（编辑后统一刷新）· app/panel · app/practice · app/interaction（UI）
 // · app/works + app/workformat（作品持久化）· app/exporter（高清导出 / 明信片）· app/shop-ui（采购清单界面，数据在 shop.js）
 import * as THREE from 'three';
+import { APP_VERSION, APP_DISPLAY_VERSION, APP_COMMIT, APP_BUILD_TIME } from './version.js';
+
+console.info('[自由兰] v' + APP_VERSION + ' · commit ' + APP_COMMIT + ' · built ' + APP_BUILD_TIME);
+window.__ikebanaVersion = { version: APP_VERSION, commit: APP_COMMIT, buildTime: APP_BUILD_TIME };
+const versionEl = document.getElementById('app-version');
+if (versionEl) {
+  versionEl.textContent = `${APP_DISPLAY_VERSION} · ${APP_COMMIT}`;
+  versionEl.title = `built ${APP_BUILD_TIME}`;
+}
+const buildInfoEl = document.getElementById('build-info');
+if (buildInfoEl) buildInfoEl.textContent = `版本 ${APP_DISPLAY_VERSION} · commit ${APP_COMMIT} · 构建 ${APP_BUILD_TIME}`;
 import { PLANTS, buildPlant } from './plants.js';
 import { TEMPLATES, dirOf } from './templates.js';
 import { droopDeg } from './physics.js';

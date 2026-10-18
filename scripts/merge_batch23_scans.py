@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / 'public' / 'flower-data.json'
-EXP = ROOT.parent / 'ikebana-codex' / 'flower-expansion' / 'flower-data.expanded.json'
+EXP = Path(__import__('os').environ.get('IKB_CODEX_DIR', ROOT / 'data' / 'sources' / 'ikebana-codex')) / 'flower-expansion' / 'flower-data.expanded.json'
 P = '待确认'
 MAP = {'plum': 'plum', 'pine': 'pine', 'snowwillow': 'snowwillow', 'wheat': 'wheat', 'pompon': 'pompon_chrysanthemum', 'foxtail': 'setaria_viridis'}
 ALIASES = {'lotuspod_scan': 'lotuspod', 'statice_scan': 'statice'}

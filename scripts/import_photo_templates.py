@@ -7,7 +7,7 @@
 import json, sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
-SRC = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT.parent / 'ikebana-codex' / 'templates-from-photos.json'
+SRC = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__import__('os').environ.get('IKB_CODEX_DIR', ROOT / 'data' / 'sources' / 'ikebana-codex')) / 'templates-from-photos.json'
 d = json.loads(SRC.read_text())
 # 拟用材料 key（顺序 = stemsDetail 主/副/客；extras 按 JSON 顺序，None = 无方向的填充，跳过）
 SPEC = {
