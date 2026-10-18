@@ -1,11 +1,12 @@
 # v3.0-D 截图：python3 tests/screenshots_v3d.py [base_url] [out_prefix]
-# 默认 base_url=http://localhost:4179/，out_prefix=<项目根>/v3d → v3d-templates.png / v3d-info.png / v3d-shop.png / v3d-mobile.png（价格功能关闭）
+# 默认输出到 artifacts/screenshots/v3d-*.png（不提交）
 from playwright.sync_api import sync_playwright
 from pathlib import Path
-import sys
+import os, sys
 ROOT = Path(__file__).resolve().parents[1]
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:4179/"
-OUT = sys.argv[2] if len(sys.argv) > 2 else str(ROOT / "v3d")
+OUT = sys.argv[2] if len(sys.argv) > 2 else str(ROOT / "artifacts" / "screenshots" / "v3d")
+os.makedirs(os.path.dirname(OUT), exist_ok=True)
 ARGS = ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]
 def ready(pg, url):
     pg.goto(url); pg.wait_for_function("window.__ikebana", timeout=90000); pg.wait_for_timeout(600)

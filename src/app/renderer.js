@@ -4,11 +4,13 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildRoom, setGlassQuality } from '../vessels.js';
 import { setPlantQuality, QUALITY_TYPES } from '../plants.js';
+import { TRIANGLE_BUDGET, triangleBudgetDecision } from '../model-detail.js';
 import { setMaxAnisotropy, onTexturesUpdated } from '../textures.js';
 import { $, $$, D2R, qs, isMobile, isMobileGpu, toast } from './util.js';
 import { settings, saveSettings } from './settings.js';
 import { app, objects, stemById, hooks } from './store.js';
 import { pixelRatioCapFor } from './scene-prefs.js';
+import { frameSpherePose, sphereFromAabb } from './framing.js';
 
 export const stageEl = $('#stage');
 
@@ -19,6 +21,8 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
+// 一帧里阴影和后处理会多次 render()。关掉自动清零，在 renderNow 开头手动清一次，三角形才是整帧合计。
+renderer.info.autoReset = false;
 stageEl.prepend(renderer.domElement);
 export const canvas = renderer.domElement;
 setMaxAnisotropy(renderer.capabilities.getMaxAnisotropy());
@@ -204,20 +208,40 @@ controls.addEventListener('change', () => invalidate());
 
 export const view = { current: 'front', tween: null, manual: false };
 export const STUDIO_FOV = 32;
+/** 上次取景时装下的花束最高点（cm）。长高超过它时自动再适配。 */
+export const frameState = { bouquetTop: 0 };
 controls.addEventListener('start', () => { view.manual = true; });
-function frameHeight() { const v = app.vessel; return (v.visualH || v.height) + 1.45 * v.size; }
+const _bounds = new THREE.Box3(), _stemBox = new THREE.Box3();
+/** 整束花（含器皿，以及台面以下一小段）的包围球。工作室和展台共用。 */
+export function arrangementSphere() {
+  const box = _bounds.makeEmpty();
+  const v = app.vessel;
+  if (v?.group) { v.group.updateMatrixWorld(true); box.expandByObject(v.group); }
+  for (const o of objects.values()) {
+    if (!o?.plant || !o.localBox || o.localBox.isEmpty()) continue;
+    o.plant.updateMatrixWorld(true);
+    const b = _stemBox.copy(o.localBox).applyMatrix4(o.plant.matrixWorld);
+    if (!b.isEmpty()) box.union(b);
+  }
+  if (box.isEmpty()) {
+    const h = v?.visualH || v?.height || 24;
+    box.set(new THREE.Vector3(-10, 0, -10), new THREE.Vector3(10, h * 1.7, 10));
+  }
+  box.min.y = Math.min(box.min.y, 0);
+  const base = sceneHook.base?.() || 0;
+  if (base > 0) box.min.y = Math.min(box.min.y, -Math.min(base * 0.45, 14));
+  const sph = sphereFromAabb([box.min.x, box.min.y, box.min.z], [box.max.x, box.max.y, box.max.z], 1.04);
+  sph.maxY = box.max.y;
+  return sph;
+}
 function viewPose(v) {
-  // v3.2：微缩展台用展台的 hero 机位（略俯视的四分之三侧、长焦）
-  const sv = sceneHook.view?.(v, canvas.clientWidth / Math.max(canvas.clientHeight, 1)); if (sv) return sv;
-  // v3.2：微缩展台打开时，取景把台面以下的展台也包进来（器皿仍立在 y = 0 的台面上）
-  const base = sceneHook.base(), FH = frameHeight() + base * 0.85;
   const aspect = canvas.clientWidth / Math.max(canvas.clientHeight, 1);
-  const dist = (FH * 0.62 / Math.tan(16 * D2R)) * Math.max(1, 0.95 / aspect);
-  const target = new THREE.Vector3(0, FH * 0.47 - base * 0.85, 0);
-  if (v === 'top') return { pos: new THREE.Vector3(0, app.vessel.height + dist * 0.8, 0.01), target: new THREE.Vector3(0, app.vessel.height, 0), fov: STUDIO_FOV };
-  const py = FH * 0.6 - base * 0.85;
-  if (v === 'side') return { pos: new THREE.Vector3(dist, py, 0), target, fov: STUDIO_FOV };
-  return { pos: new THREE.Vector3(0, py, dist), target, fov: STUDIO_FOV };
+  // v3.2：微缩展台用展台机位（stage-host 覆盖）；工作室也改用整束花的包围球
+  const sv = sceneHook.view?.(v, aspect); if (sv) return sv;
+  const sph = arrangementSphere();
+  frameState.bouquetTop = sph.maxY;
+  const p = frameSpherePose(v, { center: sph.center, radius: sph.radius, aspect, margin: 0.22, fov: STUDIO_FOV });
+  return { pos: new THREE.Vector3(...p.pos), target: new THREE.Vector3(...p.target), fov: p.fov };
 }
 export function setView(v, instant = false) {
   view.current = v;
@@ -257,12 +281,32 @@ onTexturesUpdated(() => invalidate(2));
 for (const ev of ['input', 'change', 'click', 'keydown', 'pointerup']) document.addEventListener(ev, () => invalidate(2), true);
 document.addEventListener('visibilitychange', () => { clock.getDelta(); invalidate(2); });
 
+/** 超预算：自动画质降一档；手动画质或已经是低档则只提示一次。低于预算 85% 后允许再次提示。 */
+let budgetWarned = false;
+let budgetStep = '';
+let budgetBusy = false;
+function considerTriangleBudget(triangles) {
+  if (budgetBusy) return;
+  if (triangles < TRIANGLE_BUDGET * 0.85) { budgetWarned = false; budgetStep = ''; return; }
+  const d = triangleBudgetDecision({ triangles, quality: app.quality, qualityAuto: app.qualityAuto, warned: budgetWarned });
+  if (d.action === 'downgrade' && budgetStep !== d.tier) {
+    budgetBusy = true;
+    budgetStep = d.tier;
+    try { applyQuality(d.tier); toast(d.message, 4200); }
+    finally { budgetBusy = false; }
+  } else if (d.action === 'warn') {
+    budgetWarned = true;
+    toast(d.message, 4200);
+  }
+}
 /** 立即渲染一帧（导出 / 测试用） */
 export function renderNow() {
+  renderer.info.reset();
   for (const f of beforeRender) f();
   renderer.render(scene, camera);
   loopStats.rendered++;
   for (const f of afterRender) f();
+  considerTriangleBudget(renderer.info.render.triangles);
 }
 const clock = new THREE.Clock();
 let fpsAcc = 0, fpsFrames = 0, lowStreak = 0, lastRendered = false;

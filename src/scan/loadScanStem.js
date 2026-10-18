@@ -82,6 +82,9 @@ export const scanLoaderConfigured = () => !!gltfLoader;
 export function instantiateScanStem(gltf, opts = {}) {
   const src = gltf.scene.children.find((o) => o.userData?.ikebanaScanStem) || gltf.scene.children[0];
   const meta = src.userData.ikebanaScanStem || {};
+  // 扫描 GLB 是 KHR_materials_unlit，且没有法线。在共享的源网格上转成受光材质并补法线，
+  // 之后的实例共用茎叶材质；花头下面仍逐枝新建材质（换色互不影响）。
+  ensureScanLit(src);
   const root = src.clone(true); // geometry + stem material shared between instances; head materials are per instance
   const group = new THREE.Group();
   group.name = `${meta.slug || src.name}-scan-stem`;
@@ -89,7 +92,7 @@ export function instantiateScanStem(gltf, opts = {}) {
   root.name = meta.slug || root.name;
   const heads = [];
   root.traverse((o) => {
-    if (o.isMesh) { o.castShadow = opts.castShadow ?? true; o.receiveShadow = false; }
+    if (o.isMesh) { o.castShadow = opts.castShadow ?? true; o.receiveShadow = opts.receiveShadow ?? true; }
     if (o.userData?.ikebanaScanStem?.role === 'flower_head') heads.push(o);
   });
   heads.sort((a, b) => a.userData.ikebanaScanStem.index - b.userData.ikebanaScanStem.index);
@@ -102,8 +105,7 @@ export function instantiateScanStem(gltf, opts = {}) {
       if (!o.isMesh) return;
       // fresh material (cloning KTX2-textured glTF materials misbehaved in r169, see florazia-trial/viewer.js)
       const m0 = o.material;
-      const m = new THREE.MeshBasicMaterial({ map: m0.map, side: m0.side, transparent: m0.transparent, alphaTest: m0.alphaTest });
-      m.name = `${m0.name}#${head.name}`;
+      const m = litScanMaterial(m0, `${m0.name}#${head.name}`);
       if (natural && o.geometry.attributes._base_t) { installNaturalTint(m, lumRef, hi.kind); tintMode = 'natural'; } else installTint(m, lumRef);
       o.material = m;
     });
@@ -177,6 +179,51 @@ export function setStripBelow(stem, cm) {
 
 function pick(stem, idx) { const all = stem.userData.heads || []; return idx ? idx.map((i) => all[i]).filter(Boolean) : all; }
 
+const litCache = new WeakMap();
+function makeLitScanMaterial(material, name) {
+  const m = new THREE.MeshStandardMaterial({
+    name: name || material.name || '',
+    map: material.map || null,
+    color: material.color ? material.color.getHex() : 0xffffff,
+    side: material.side,
+    transparent: !!material.transparent,
+    opacity: material.opacity ?? 1,
+    alphaTest: material.alphaTest || 0,
+    depthWrite: material.depthWrite !== false,
+    roughness: 0.92,
+    metalness: 0,
+    envMapIntensity: 1,
+  });
+  m.userData.scanLit = true;
+  m.toneMapped = true;
+  return m;
+}
+/**
+ * 不受光的扫描材质 → 高粗糙度的标准材质，贴图仍当颜色贴图。
+ * 不传 name：同一张源材质只转换一次（茎叶在实例之间共用）。
+ * 传入 name：花头逐枝新建，换色互不影响。
+ */
+export function litScanMaterial(material, name) {
+  if (!material) return material;
+  if (name) return makeLitScanMaterial(material, name);
+  if (material.userData?.scanLit) return material;
+  if (litCache.has(material)) return litCache.get(material);
+  const m = makeLitScanMaterial(material, material.name);
+  litCache.set(material, m);
+  return m;
+}
+
+/** 给缓存里的源场景补法线，并把每个网格的材质换成受光材质（同一次加载只做一遍）。 */
+function ensureScanLit(root) {
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const geo = o.geometry;
+    if (geo && !geo.getAttribute('normal')) geo.computeVertexNormals();
+    const next = litScanMaterial(o.material);
+    if (next && next !== o.material) o.material = next;
+  });
+}
+
 /**
  * Luminance-preserving tint: rgb' = mix(rgb, tint * lum(rgb) / lumRef, strength * (1 - greenMask)).
  * lumRef = mean linear luminance of the head's flower colour (from the converter), so the average petal comes out
@@ -198,7 +245,7 @@ function installTint(material, lumRef) {
         diffuseColor.rgb = mix(c0, tinted, uTintStrength * (1.0 - greenMask));
       }`);
   };
-  material.customProgramCacheKey = () => 'ikebana-scan-stem-tint-v1';
+  material.customProgramCacheKey = () => 'ikebana-scan-stem-tint-v1-lit';
 }
 
 /**
@@ -238,7 +285,7 @@ function installNaturalTint(material, lumRef, kind) {
         diffuseColor.rgb = mix(c0, col, uTintStrength * (1.0 - greenMask) * (1.0 - keep));
       }`);
   };
-  material.customProgramCacheKey = () => 'ikebana-scan-stem-tint-natural-v2';
+  material.customProgramCacheKey = () => 'ikebana-scan-stem-tint-natural-v2-lit';
 }
 
 function countTriangles(obj) {

@@ -5,7 +5,7 @@ from pathlib import Path
 import os as _os, tempfile as _tf
 ROOT=Path(__file__).resolve().parents[1]
 BASE=_os.environ.get("IKB_BASE","http://localhost:4179/")
-D=str(ROOT)+"/"
+D=str(ROOT / "artifacts" / "screenshots")+"/"; _os.makedirs(D, exist_ok=True)
 ARGS=["--no-sandbox","--use-angle=swiftshader","--enable-unsafe-swiftshader","--ignore-gpu-blocklist"]
 which=sys.argv[1:] or ["info","shopping","mobile"]
 NATURAL="""(()=>{const k=__ikebana; k.setVessel('bamboo'); document.querySelector('#btn-clear').click(); k.setWater(0.6);
@@ -14,7 +14,7 @@ NATURAL="""(()=>{const k=__ikebana; k.setVessel('bamboo'); document.querySelecto
  k.settleAll(); k.select(null); k.setView('front',true); return k.state.stems.length;})()"""
 def ready(pg, url):
     pg.goto(url); pg.wait_for_function("window.__ikebana && __ikebana.flowerData()", timeout=90000)
-    pg.wait_for_function("[...document.querySelectorAll('.card img')].every(i=>i.src.startsWith('data:'))", timeout=120000)
+    pg.wait_for_function("window.__ikebana.thumbsReady", timeout=120000)
     pg.evaluate("localStorage.removeItem('zhujian.priceOverride.v1')")
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path="/usr/bin/google-chrome", args=ARGS)

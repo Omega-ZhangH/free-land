@@ -3,11 +3,12 @@
 // 所以把展台根节点整体下移 plinthTopY（台面对齐 y 0），并按器皿占地等比放大底座，
 // 求解、拾取、手柄、导出等全部沿用原来的世界坐标，不需要把器皿挂到 anchor 下。
 // 不跟随指针倾斜（会和拖花枝 / 转视角的手势打架）；展台的风（0.18）跟随 app 的「微风」开关。
-// 机位用展台 hero 机位（heroPose）；光线用展台自己的预设，默认午后（单独存，不改工作室的光线设置）。
+// 机位用整束花的包围球（framing.frameSpherePose），方位仍是四分之三侧；光线用展台自己的预设，默认午后（单独存，不改工作室的光线设置）。
 import * as THREE from 'three';
 import { loadPost } from '../stage/post-loader.js';
 import { createStage, STAGE_ID, STAGE_NAME, PLINTH_IDS, PLINTH_LABELS } from '../stage/index.js';
-import { renderer, scene, camera, room, hostLights, sceneHook, frameHooks, invalidate, setView, view, applyLight, applyQuality } from './renderer.js';
+import { renderer, scene, camera, room, hostLights, sceneHook, frameHooks, invalidate, setView, view, applyLight, applyQuality, arrangementSphere, frameState } from './renderer.js';
+import { frameSpherePose } from './framing.js';
 import { $, $$, qs, toast } from './util.js';
 import { settings } from './settings.js';
 import { app, objects } from './store.js';
@@ -25,8 +26,7 @@ if (STAGE_TIMES.includes(qs.get('light'))) prefs.time = qs.get('light');
 if (prefs.scene === 'miniature' && stageTierFor(app.quality, isMobile) === 'high') loadPost().catch(() => {});
 const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch { /* ignore */ } };
 
-let windOn = false, framedCrown = 0;
-const HEADROOM = 14; // cm
+let windOn = false;
 let stage = null, tier = null, k = 1, footprint = { hw: 10.5, hd: 7.6 }, keyLight = null;
 const rootOf = () => stage?.exhibit.parent;
 
@@ -76,38 +76,39 @@ function bouquetExtent() {
 }
 /** 按器皿放大底座、对齐台面、把主光阴影的正交视锥扩到整束花（原来只按底座 +16 cm，高花枝的上半截会没有阴影） */
 export function fit() {
-  if (!stage) return;
-  const r = rootOf(), vr = vesselRadius();
-  k = Math.max(1, (vr + 1.6) / Math.min(footprint.hw, footprint.hd));
-  r.scale.setScalar(k);
-  r.position.set(0, -stage.plinthTopY * k, 0);
-  r.updateMatrixWorld(true);
-  if (keyLight) {
-    const { top, rad } = bouquetExtent();
-    const reach = Math.max(Math.hypot(footprint.hw, footprint.hd) * k + 16, rad + 12, top * 0.62 + 14);
-    const c = keyLight.shadow.camera;
-    c.left = -reach; c.right = reach; c.top = reach; c.bottom = -reach;
-    c.near = 10; c.far = Math.max(240, 150 * k + top * 1.5 + 40);
-    c.updateProjectionMatrix();
+  if (stage) {
+    const r = rootOf(), vr = vesselRadius();
+    k = Math.max(1, (vr + 1.6) / Math.min(footprint.hw, footprint.hd));
+    r.scale.setScalar(k);
+    r.position.set(0, -stage.plinthTopY * k, 0);
+    r.updateMatrixWorld(true);
+    if (keyLight) {
+      const { top, rad } = bouquetExtent();
+      const reach = Math.max(Math.hypot(footprint.hw, footprint.hd) * k + 16, rad + 12, top * 0.62 + 14);
+      const c = keyLight.shadow.camera;
+      c.left = -reach; c.right = reach; c.top = reach; c.bottom = -reach;
+      c.near = 10; c.far = Math.max(240, 150 * k + top * 1.5 + 40);
+      c.updateProjectionMatrix();
+    }
   }
-  // hero 机位：花束长高到超出当前取景时，自动拉远（用户自己转过视角就不动）
+  // 花束长高到超出当前取景时，用包围球再适配（工作室、展台都算；用户自己转过视角就不动）
   // 拖动花枝 / 高度手柄时不动镜头（否则手柄会从指针下面跑开），松手后再补拉远
-  if (view.current === 'front' && !view.tween && !view.manual && !app.drag && bouquetExtent().top > framedCrown - HEADROOM + 3) setView('front');
+  const topNow = bouquetExtent().top;
+  if (!view.tween && !view.manual && !app.drag && topNow > frameState.bouquetTop + 1) {
+    setView(view.current);
+    if (frameState.bouquetTop < topNow) frameState.bouquetTop = topNow;
+  }
   invalidate(2);
 }
 
-for (const ev of ['pointerup', 'pointercancel']) window.addEventListener(ev, () => setTimeout(() => { if (stage && !app.drag) fit(); }, 0));
+for (const ev of ['pointerup', 'pointercancel']) window.addEventListener(ev, () => setTimeout(() => { if (!app.drag) fit(); }, 0));
 
-/** 展台机位（renderer.viewPose 调用）；工作室场景返回 null */
+/** 展台机位（renderer.viewPose 调用）；工作室场景返回 null。取景用整束花的包围球。 */
 function stageView(v, aspect) {
   if (!stage) return null;
-  const { top, rad } = bouquetExtent();
-  const vh = app.vessel?.visualH || app.vessel?.height || 20;
-  // 空瓶时头顶留出插花的空间（器皿 + 底座约占画面六成、偏下，不压住画布上方的提示）；有花后装下整束
-  // 有花时花尖以上留 HEADROOM：高度手柄（花尖上方）和画布顶部的高度快捷条不能压在一起
-  const crown = Math.max(vh * 1.8, top + HEADROOM); framedCrown = crown;
-  const halfW = Math.max(footprint.hw * k, footprint.hd * k, rad);
-  const p = heroPose(v, { base: stage.plinthTopY * k, crown, halfW, aspect, topY: app.vessel?.height || 20 });
+  const sph = arrangementSphere();
+  frameState.bouquetTop = sph.maxY;
+  const p = frameSpherePose(v, { center: sph.center, radius: sph.radius, aspect, margin: 0.24 });
   return { pos: new THREE.Vector3(...p.pos), target: new THREE.Vector3(...p.target), fov: p.fov };
 }
 

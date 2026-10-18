@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "shots" / "manissa"
+OUT = ROOT / "artifacts" / "screenshots" / "manissa"
 OUT.mkdir(parents=True, exist_ok=True)
 BASE = os.environ.get("IKB_BASE", "http://localhost:4299/")
 ARGS = ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]

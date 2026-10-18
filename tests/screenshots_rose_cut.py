@@ -1,5 +1,5 @@
 # 真 3D 切花玫瑰 rose_cut 截图：桌面 1440×900 / 手机 390×844 × 单枝特写 / 插进器皿（陶瓶）。
-# 输出压缩 JPEG（q82）到 shots/rose-cut/，再拼 contact.jpg。
+# 输出压缩 JPEG（q82）到 artifacts/screenshots/rose-cut/（不提交），再拼 contact.jpg。
 # 用法：npm run build && npx vite preview --port 4321，然后 IKB_BASE=http://localhost:4321/ python3 tests/screenshots_rose_cut.py
 import io, json, os
 from pathlib import Path
@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "shots" / "rose-cut"
+OUT = ROOT / "artifacts" / "screenshots" / "rose-cut"
 OUT.mkdir(parents=True, exist_ok=True)
 BASE = os.environ.get("IKB_BASE", "http://localhost:4321/")
 ARGS = ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]

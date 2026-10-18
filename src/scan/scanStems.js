@@ -188,11 +188,11 @@ export function buildScanPlant(t, L, { cutY, stripCm = null, color = null, headS
     const geo = m.geometry.clone(); deinterleaveGeometry(geo); geo.applyMatrix4(rel);
     geo.computeBoundingSphere();
     const mesh = new THREE.Mesh(geo, m.material);
-    mesh.castShadow = true; mesh.receiveShadow = false;
+    mesh.castShadow = true; mesh.receiveShadow = true;
     mesh.name = name || ''; mesh.userData.scanRole = role;
     if (role === 'head' && idx != null) mesh.userData.scanHead = idx;
     if (role === 'peduncle' && Number.isFinite(idx)) mesh.userData.scanPed = idx;
-    if (m.material) m.material.toneMapped = false; // 扫描贴图自带光照（unlit），与 demo 一样不过色调映射
+    if (m.material) m.material.toneMapped = true;
     if (role === 'head') {
       accent.push(m.material); // 花头材质是这一枝独有的：随枝释放
       if (idx === 0) { geo.computeBoundingBox(); headBox.union(tmp.copy(geo.boundingBox)); headMeshes++; }

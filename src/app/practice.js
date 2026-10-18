@@ -40,6 +40,14 @@ export function updateScore() {
   }
   showRoleBadges(badges);
 }
+function paintDemoButton() {
+  const btn = $('#btn-fill-guide');
+  if (!btn) return;
+  const ready = !!TEMPLATES[app.practice.tpl];
+  btn.disabled = !ready;
+  btn.textContent = ready ? '示范三枝' : '需先选模板';
+  btn.title = ready ? '按模板摆出三枝参考' : '需先选模板';
+}
 export function setTemplate(k) {
   app.practice.tpl = k || '';
   $('#tpl-select').value = app.practice.tpl;
@@ -47,6 +55,7 @@ export function setTemplate(k) {
   buildTemplateGuide();
   updatePanel();
   updateScore();
+  paintDemoButton();
 }
 for (const [k, t] of Object.entries(TEMPLATES)) {
   const o = document.createElement('option'); o.value = k; o.textContent = t.name; $('#tpl-select').appendChild(o);
@@ -94,6 +103,7 @@ export function demoThree() {
   }
 }
 $('#btn-fill-guide').onclick = demoThree;
+paintDemoButton();
 
 export function startChallenge() {
   const keys = Object.keys(PLANTS).filter(k => practiceEligible(k)); // v3.2：扫描花不进随机挑战；试点照片贴图同样排除；精细模型需勾选（默认关，抽签序列不变）
