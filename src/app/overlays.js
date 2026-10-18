@@ -6,6 +6,7 @@ import { $, $$, D2R, clamp, isMobile, toast } from './util.js';
 import { app, objects, hooks, analysis, selected } from './store.js';
 import { scene, camera, labelSprite, clearAndDispose, setSegment, segmentLine, hitMat, exportHidden, beforeRender, invalidate } from './renderer.js';
 import { ratioBase, tipOf, stemBox, computeOverlapData, computeStabilityData } from './solver.js';
+import { physEstimated } from '../physics.js';
 // 手柄 / 标签的屏幕尺寸：按「距离 × tan(半视角)」归一到工作室机位（视角 32°），微缩展台的长焦机位下不会变得很大
 const TAN16 = Math.tan(16 * D2R);
 const knobScale = p => clamp(camera.position.distanceTo(p) * Math.tan(camera.fov * D2R / 2) / TAN16 / 150, 0.6, 2.2);
@@ -104,7 +105,7 @@ const warnTex = (() => {
 const warnMat = new THREE.SpriteMaterial({ map: warnTex, depthTest: false, transparent: true, opacity: 0.85 });
 const warnPool = [];
 export function computeOverlaps() {
-  const { overlaps, G } = computeOverlapData();
+  const { overlaps, G, rings } = computeOverlapData();
   analysis.overlaps = overlaps;
   const ids = new Set();
   for (const [a, b] of overlaps) { ids.add(a); ids.add(b); }
@@ -112,8 +113,9 @@ export function computeOverlaps() {
   for (const g of G) if (ids.has(g.s.id)) {
     let sp = warnPool[n];
     if (!sp) { sp = warnPool[n] = new THREE.Sprite(warnMat); sp.renderOrder = 25; warnGroup.add(sp); }
-    const k = Math.max(3, g.headR * 1.3);
-    sp.scale.set(k, k, 1); sp.position.copy(g.head); sp.visible = true;
+    const ring = rings.get(g.s.id) || { p: g.head, r: g.headR };
+    const k = Math.max(3, ring.r * 1.3);
+    sp.scale.set(k, k, 1); sp.position.copy(ring.p); sp.visible = true;
     n++;
   }
   for (let i = n; i < warnPool.length; i++) warnPool[i].visible = false;
@@ -145,6 +147,10 @@ export function computeStability() {
   $('#v-stab').textContent = label; $('#v-stab').className = 'hc-val ' + cls;
   $('#h-stab').textContent = !n ? '–' : invalid ? '–' : tips ? '会倒' : `${Math.round(m * 100)}%`; $('#h-stab').className = cls;
   $('#hud-stab').classList.toggle('alarm', tips);
+  // P0-4：作品里有物理参数为估计值（est）或缺参数的花材时，「稳定」旁标「估计」
+  const estEl = $('#h-stab-est');
+  estEl.classList.toggle('hidden', !stems.some(s => physEstimated(s.type)));
+  estEl.title = '含估计 / 待确认的物理参数';
   const fill = $('#stab-fill'); fill.style.width = `${clamp(m, 0, 1) * 100}%`; fill.className = cls;
   const msg = $('#stab-msg');
   msg.textContent = !n ? '加入花枝后显示整体重心' : invalid ? '重心无法计算（质量或底座数据异常）' : tips

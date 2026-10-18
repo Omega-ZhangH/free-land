@@ -34,8 +34,8 @@ test('index.html：版本 v3.2，场景面板默认选中微缩展台，四种�
 
 test('扫描花材：台湾百合 + 小菊（c-indicum）可选；程序建模的百合 / 小菊保留并有标签', () => {
   assert.ok(isScanType('twlily') && isScanType('cindicum'));
-  assert.equal(PLANTS.twlily.name, '台湾百合'); assert.equal(PLANTS.twlily.tag, '3D 扫描'); assert.equal(PLANTS.twlily.cat, 'main');
-  assert.equal(PLANTS.cindicum.name, '小菊'); assert.equal(PLANTS.cindicum.tag, '3D 扫描'); assert.equal(PLANTS.cindicum.cat, 'filler');
+  assert.equal(PLANTS.twlily.name, '台湾百合'); assert.equal(PLANTS.twlily.tag, '实物扫描'); assert.equal(PLANTS.twlily.cat, 'main');
+  assert.equal(PLANTS.cindicum.name, '小菊'); assert.equal(PLANTS.cindicum.tag, '实物扫描'); assert.equal(PLANTS.cindicum.cat, 'filler');
   assert.ok(FLOWERS.lily && PLANTS.lily.tag === '程序建模', '程序建模的百合还在');
   assert.ok(BASE_PLANTS.chrysanthemum && PLANTS.chrysanthemum.tag === '程序建模');
   assert.ok(!FLOWERS.twlily && !BASE_PLANTS.twlily, '扫描花不混进 FLOWERS / BASE_PLANTS');

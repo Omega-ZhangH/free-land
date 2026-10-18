@@ -38,7 +38,17 @@ export const PHYS = {
   sprayrose: { w: 0.36, rho: 0.32, head: 14 },
   bird: { w: 0.22, rho: 0.7, head: 30 },
   calla: { w: 0.4, rho: 0.55, head: 18 },
+  // P0-4 新增 3D 花材：估计值，非实测（按花头数 / 茎粗与现有 lily、rose 同口径推算）
+  rose_cut: { w: 0.42, rho: 0.35, head: 14, est: true }, // 单头，与斗南玫瑰同口径
+  manissa: { w: 0.55, rho: 0.6, head: 60, est: true }, // 估计值，非实测（按花头数 / 茎粗与现有 lily、rose 同口径推算）
+  tabledance: { w: 0.55, rho: 0.6, head: 60, est: true }, // 估计值，非实测（按花头数 / 茎粗与现有 lily、rose 同口径推算）
+  siberia: { w: 0.55, rho: 0.6, head: 64, est: true }, // 估计值，非实测（按花头数 / 茎粗与现有 lily、rose 同口径推算）
+  siberia_double: { w: 0.6, rho: 0.6, head: 70, est: true }, // 估计值，非实测（按花头数 / 茎粗与现有 lily、rose 同口径推算）
 };
+/** 没有物理参数、求解器仍用通用默认值（rho 0.4 / head 10）的花材：扫描花。不编造参数，HUD 对它们同样标「估计」。 */
+export const PHYS_PENDING = new Set(['twlily', 'cindicum', 'plum', 'pine', 'snowwillow', 'wheat', 'lotuspod_scan', 'pompon', 'statice_scan', 'foxtail']);
+/** HUD「估计」：参数是估计值（est）或缺失 */
+export const physEstimated = type => !PHYS[type] || !!PHYS[type].est;
 
 /** 自重下垂角（°）：花头越重越垂；越接近水平，重力的横向分量越大 */
 export function droopDeg(type, tilt) {

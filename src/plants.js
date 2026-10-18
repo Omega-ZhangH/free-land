@@ -808,9 +808,9 @@ Object.assign(PLANTS, FLOWERS); // v3.1 新花材（flowers-next.js）
 // colors[0] = 「扫描原色」（不着色）；其余是 scan-stems README 里用过的四种着色（natural 模式）。
 // defLen / 枝长范围按扫描的真实长度：枝长 = 入口到 head_0 花颈，剪口至少留在入口以下约 2 cm（见 solver.scanLenRange）。
 PLANTS.lily.tag = '程序建模';
-PLANTS.twlily = { name: '台湾百合', tag: '3D 扫描', en: 'Lilium formosanum · scan', cat: 'main', defLen: 14, scan: true,
+PLANTS.twlily = { name: '台湾百合', tag: '实物扫描', en: 'Lilium formosanum · scan', cat: 'main', defLen: 14, scan: true,
   colors: ['#f3efe4', '#e87fa8', '#f2c230', '#f0802c', '#8f55c8'], colorNames: ['扫描原色', '粉色', '黄色', '橙色', '紫色'] };
-PLANTS.cindicum = { name: '小菊', tag: '3D 扫描', en: 'Chrysanthemum indicum · scan', cat: 'filler', defLen: 10, scan: true,
+PLANTS.cindicum = { name: '小菊', tag: '实物扫描', en: 'Chrysanthemum indicum · scan', cat: 'filler', defLen: 10, scan: true,
   colors: ['#e9c23c', '#e87fa8', '#f4efe2', '#f0802c', '#8f55c8'], colorNames: ['扫描原色', '粉色', '白色', '橙色', '紫色'] };
 PLANTS.chrysanthemum.tag = '程序建模';
 Object.assign(PLANTS, ROSE_CUT); // 真 3D 切花玫瑰（src/models3d/roseCut.js）；数据经 appAliases 用 rose 条目
@@ -821,21 +821,21 @@ PLANTS.cindicum.thumb = 'scans/cindicum.thumb.png';
 PLANTS.twlily.note = '3D 扫描枝（台湾百合 Lilium formosanum，floraZia 扫描，按 Flora of China 花被片长 13 cm 换算成真实尺寸，全高约 31 cm）。插进器皿后水线以下的叶自动摘除；花头大小、着色可调。上市季节、瓶插天数、处理要点、价格、物理手感参数：待确认（暂无可靠来源，物理按通用默认值）。与程序建模的「百合」不是同一条数据。';
 PLANTS.cindicum.note = '3D 扫描枝（野菊 Chrysanthemum indicum，一段剪枝，9 个头状花序，按头状花序直径 2.5 cm 换算成真实尺寸，全高约 16 cm）。是否与花市「小菊」（多头小菊）同一商品：待确认（Codex 别名定稿里没有这一对），所以不共用「小菊」的数据。上市季节、瓶插天数、处理要点、价格、物理手感参数：待确认。';
 // 花材库第二、三批（batch23）：CC0 扫描整枝，只有扫描原色（colors 只有一项），说明里写明比例依据；季节、价格等见 flower-data.json（无来源 =「待确认」）。
-PLANTS.plum = { name: '梅枝', tag: '3D 扫描', en: 'Prunus mume · scan', cat: 'line', defLen: 17, scan: true, batch23: true, colors: ['#f3ece2'], colorNames: ['扫描原色'],
+PLANTS.plum = { name: '梅枝', tag: '实物扫描', en: 'Prunus mume · scan', cat: 'line', defLen: 17, scan: true, batch23: true, colors: ['#f3ece2'], colorNames: ['扫描原色'],
   thumb: 'scans/plum.thumb.png', note: '3D 扫描枝（梅 Prunus mume，floraZia CC0 扫描，按扫描自带 1 cm 比例块换算，全高约 21 cm）。只有扫描原色，不支持换色 / 花头缩放。上市季节、价格等见数据条目（无来源的为「待确认」）。' };
-PLANTS.pine = { name: '松枝', tag: '3D 扫描', en: 'Pinus densiflora · scan', cat: 'line', defLen: 13, scan: true, batch23: true, colors: ['#3f5a2c'], colorNames: ['扫描原色'],
+PLANTS.pine = { name: '松枝', tag: '实物扫描', en: 'Pinus densiflora · scan', cat: 'line', defLen: 13, scan: true, batch23: true, colors: ['#3f5a2c'], colorNames: ['扫描原色'],
   thumb: 'scans/pine.thumb.png', note: '3D 扫描枝（赤松 Pinus densiflora 代用；花市「松枝」具体种待确认。扫描无比例块，按针叶长约 9 cm 换算，全高约 16 cm）。只有扫描原色，不支持换色 / 花头缩放。上市季节、价格等见数据条目（无来源的为「待确认」）。' };
-PLANTS.snowwillow = { name: '雪柳', tag: '3D 扫描', en: 'Spiraea thunbergii · scan', cat: 'line', defLen: 29, scan: true, batch23: true, colors: ['#f1eee2'], colorNames: ['扫描原色'],
+PLANTS.snowwillow = { name: '雪柳', tag: '实物扫描', en: 'Spiraea thunbergii · scan', cat: 'line', defLen: 29, scan: true, batch23: true, colors: ['#f1eee2'], colorNames: ['扫描原色'],
   thumb: 'scans/snowwillow.thumb.png', note: '3D 扫描枝（珍珠绣线菊 Spiraea thunbergii，即日本花市的「雪柳」；国内商品「雪柳」是否同种待确认。按 1 cm 比例块换算，全长约 36 cm）。只有扫描原色，不支持换色 / 花头缩放。上市季节、价格等见数据条目（无来源的为「待确认」）。' };
-PLANTS.wheat = { name: '麦穗', tag: '3D 扫描', en: 'Triticum aestivum · scan', cat: 'dried', defLen: 35, scan: true, batch23: true, colors: ['#c8b878'], colorNames: ['扫描原色'],
+PLANTS.wheat = { name: '麦穗', tag: '实物扫描', en: 'Triticum aestivum · scan', cat: 'dried', defLen: 35, scan: true, batch23: true, colors: ['#c8b878'], colorNames: ['扫描原色'],
   thumb: 'scans/wheat.thumb.png', note: '3D 扫描（小麦 Triticum aestivum 一株，按 1 cm 比例块换算，全高约 44 cm）。只有扫描原色，不支持换色 / 花头缩放。上市季节、价格等见数据条目（无来源的为「待确认」）。' };
-PLANTS.lotuspod_scan = { name: '莲蓬', tag: '3D 扫描', en: 'Nelumbo nucifera pod · scan', cat: 'dried', defLen: 25, scan: true, batch23: true, colors: ['#b9c27a'], colorNames: ['扫描原色'],
+PLANTS.lotuspod_scan = { name: '莲蓬', tag: '实物扫描', en: 'Nelumbo nucifera pod · scan', cat: 'dried', defLen: 25, scan: true, batch23: true, colors: ['#b9c27a'], colorNames: ['扫描原色'],
   thumb: 'scans/lotuspod_scan.thumb.png', note: '3D 扫描（莲 Nelumbo nucifera 的莲蓬，扫描无比例块，按莲蓬直径约 8 cm 换算，全高约 31 cm）。数据与「莲蓬（鲜）」共用。只有扫描原色，不支持换色 / 花头缩放。上市季节、价格等见数据条目（无来源的为「待确认」）。' };
-PLANTS.pompon = { name: '乒乓菊', tag: '3D 扫描', en: 'Chrysanthemum pompon · scan', cat: 'main', defLen: 28, scan: true, batch23: true, colors: ['#ece4e8'], colorNames: ['扫描原色'],
+PLANTS.pompon = { name: '乒乓菊', tag: '实物扫描', en: 'Chrysanthemum pompon · scan', cat: 'main', defLen: 28, scan: true, batch23: true, colors: ['#ece4e8'], colorNames: ['扫描原色'],
   thumb: 'scans/pompon.thumb.png', note: '3D 扫描枝（菊花 pompon 型，floraZia「イエギク」扫描，按 1 cm 比例块换算，全高约 35 cm）。只有扫描原色，不支持换色 / 花头缩放。上市季节、价格等见数据条目（无来源的为「待确认」）。' };
-PLANTS.statice_scan = { name: '星辰花', tag: '3D 扫描', en: 'Limonium sinuatum · scan', cat: 'filler', defLen: 17, scan: true, batch23: true, colors: ['#9a8ad0'], colorNames: ['扫描原色'],
+PLANTS.statice_scan = { name: '星辰花', tag: '实物扫描', en: 'Limonium sinuatum · scan', cat: 'filler', defLen: 17, scan: true, batch23: true, colors: ['#9a8ad0'], colorNames: ['扫描原色'],
   thumb: 'scans/statice_scan.thumb.png', note: '3D 扫描枝（星辰花 Limonium sinuatum，按 1 cm 比例块换算，全高约 21 cm）。数据与「勿忘我（补血草）」共用。只有扫描原色，不支持换色 / 花头缩放。上市季节、价格等见数据条目（无来源的为「待确认」）。' };
-PLANTS.foxtail = { name: '狗尾草', tag: '3D 扫描', en: 'Setaria · scan', cat: 'line', defLen: 25, scan: true, batch23: true, colors: ['#b8b860'], colorNames: ['扫描原色'],
+PLANTS.foxtail = { name: '狗尾草', tag: '实物扫描', en: 'Setaria · scan', cat: 'line', defLen: 25, scan: true, batch23: true, colors: ['#b8b860'], colorNames: ['扫描原色'],
   thumb: 'scans/foxtail.thumb.png', note: '3D 扫描（大狗尾草 Setaria faberi 代用狗尾草 S. viridis，按 1 cm 比例块换算，全高约 31 cm）。只有扫描原色，不支持换色 / 花头缩放。上市季节、价格等见数据条目（无来源的为「待确认」）。' };
 // P1-5：没有静态图的程序花材用构建时生成的 public/thumbs/<id>.png（扫描花仍用 scans/*.thumb.png）
 for (const [k, p] of Object.entries(PLANTS)) if (!p.thumb) p.thumb = `thumbs/${k}.png`;
@@ -894,6 +894,31 @@ function flattenPlant(g) {
 }
 
 /**
+ * P2-8：所有花材统一的花头缩放。setHeadScale 已经缩放 head / headR（绕花头与茎的连接点）；
+ * 多头百合另有逐朵的 headPoints，这里按同一规则（各自所在花簇的连接点）缩放位置和半径。
+ * 不再删除 userData._legacy（以前只有部分分支删）：它保存原始顶点，保留后再次缩放仍以原形为基准。
+ */
+function applyHeadScale(g, hs) {
+  if (hs === 1) return g;
+  const pts0 = g.userData.headPoints?.map(h => ({ p: h.p.clone(), r: h.r }));
+  setHeadScale(g, hs);
+  if (pts0) {
+    const scale = g.userData.headScale ?? hs; // setHeadScale 会把系数夹到允许范围
+    const clusters = g.userData._legacy?.clusters || [];
+    g.userData.headPoints = pts0.map(({ p, r }) => {
+      let anchor = null, best = Infinity;
+      for (const cl of clusters) {
+        const d = cl.centroid.distanceToSquared(p);
+        if (d < best) { best = d; anchor = cl.attachment; }
+      }
+      const q = anchor ? p.clone().sub(anchor).multiplyScalar(scale).add(anchor) : p;
+      return { p: q, r: r * scale };
+    });
+  }
+  return g;
+}
+
+/**
  * 构建一枝：返回 Group，userData 含 head/headR/stemR/stemMat/accent。
  * headScale（0.5–2，默认 1）只缩放花头，绕花头与茎的连接点，茎长不变；在弯曲变形之前应用。
  */
@@ -903,24 +928,21 @@ function tagModelDetail(g, detail) {
 }
 export function buildPlant(type, length, seed, color, headScale = 1, opts = {}) {
   const hs = Number.isFinite(+headScale) ? +headScale : 1;
-  // 第 5 参是细分描述。模型函数目前不声明它，多出来的参数会被忽略，全细节行为不变。
+  // 第 5 参是细分描述（#13 model-detail.js）；四个 3D 模型都读取它，缺省等于全细节。花头缩放只由 applyHeadScale 做一次。
   const detail = modelDetail(QUALITY);
-  if (ROSE_CUT[type]) { const g = tagModelDetail(buildRoseCutPlant(type, length, seed, color, detail), detail); if (hs !== 1) setHeadScale(g, hs); return g; }
-  if (MANISSA[type]) { const g = tagModelDetail(buildManissaPlant(type, length, seed, color, detail), detail); if (hs !== 1) { setHeadScale(g, hs); delete g.userData._legacy; } return g; }
-  if (TABLEDANCE[type]) { const g = tagModelDetail(buildTabledancePlant(type, length, seed, color, detail), detail); if (hs !== 1) setHeadScale(g, hs); return g; }
-  if (SIBERIA[type]) { const g = tagModelDetail(buildSiberiaPlant(type, length, seed, color, detail), detail); if (hs !== 1) setHeadScale(g, hs); return g; }
+  if (ROSE_CUT[type]) return applyHeadScale(tagModelDetail(buildRoseCutPlant(type, length, seed, color, detail), detail), hs);
+  if (MANISSA[type]) return applyHeadScale(tagModelDetail(buildManissaPlant(type, length, seed, color, detail), detail), hs);
+  if (TABLEDANCE[type]) return applyHeadScale(tagModelDetail(buildTabledancePlant(type, length, seed, color, detail), detail), hs);
+  if (SIBERIA[type]) return applyHeadScale(tagModelDetail(buildSiberiaPlant(type, length, seed, color, detail), detail), hs);
   if (isScanType(type)) {
     // v3.2 扫描花：GLB 懒加载；没下载完时返回占位（并开始下载）
     return buildScanPlant(type, length, { cutY: opts.cutY ?? length - SCAN_SPECS[type].neckY, stripCm: opts.stripCm ?? null, color: scanTintOf(type, color, PLANTS[type].colors), headScale: hs });
   }
   if (FLOWERS[type]) {
     const g = buildFlower(type, length, seed, color || FLOWERS[type].colors[0]);
-    if (hs !== 1) setHeadScale(g, hs);
-    return flattenPlant(g);
+    return flattenPlant(applyHeadScale(g, hs));
   }
-  const g = buildBasePlant(type, length, seed, color);
-  if (hs !== 1) { setHeadScale(g, hs); delete g.userData._legacy; }
-  return g;
+  return applyHeadScale(buildBasePlant(type, length, seed, color), hs);
 }
 export function setPlantColor(g, color) {
   // 双色等预设 id 在构建时已经上色

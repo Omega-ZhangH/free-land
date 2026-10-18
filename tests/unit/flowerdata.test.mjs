@@ -33,7 +33,9 @@ test('17 种现有花材都在且 inApp:true；新增条目 inApp:false（界面
     // 花材库第二、三批扫描花材（batch23）及其共用的条目
     ...Object.keys(D.flowers).filter(k => D.flowers[k].batch23), 'lotuspod', 'statice',
     // 真 3D 黄天霸（app id manissa → 数据 lily_yellow）
-    'lily_yellow', 'lily_white']);
+    'lily_yellow', 'lily_white',
+    // PR-B：Tabledance 与重瓣型单列条目（P2-3）
+    'tabledance', 'siberia_double']);
   const extra = Object.keys(D.flowers).filter(k => !live.has(k));
   assert.ok(extra.length >= 12); // batch23：lotuspod / statice 被扫描版共用后上线
   for (const k of extra) assert.equal(D.flowers[k].inApp, false, k);
@@ -44,7 +46,9 @@ test('v3.1：7 种新花材都有数据条目；别名与 Codex 别名定稿', (
   assert.equal(ALIAS.siberia, 'lily_white');
   assert.equal(ALIAS.rose_cut, 'rose');
   // 通用 lily / calla：品种间不一致的字段为「待确认」
-  assert.equal(D.flowers.lily.price.value, '待确认'); assert.equal(D.flowers.lily.season.value, '待确认');
+  assert.equal(D.flowers.lily.price.value, '待确认');
+  // PR-B：季节补了来源；规则为「待确认，或有来源」
+  assert.ok(D.flowers.lily.season.value === '待确认' || D.flowers.lily.season.source);
   assert.equal(D.flowers.calla.season.value, '待确认'); assert.equal(D.flowers.calla.vaseLife.value, '待确认');
   const ad = D.meta.aliasDecisions;
   assert.deepEqual(ad.counts, { merge: 13, separate: 16, '待确认': 3 });

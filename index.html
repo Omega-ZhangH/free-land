@@ -133,6 +133,7 @@
           <button id="btn-challenge" class="btn primary">随机花材挑战</button>
           <button id="btn-fill-guide" class="btn" type="button" title="需先选模板" disabled>需先选模板</button>
         </div>
+        <label class="toggle plain"><input type="checkbox" id="t-fine-models" /> <span>包含精细模型（3D 百合 / 切花玫瑰）</span></label>
       </section>
 
       <section class="sec" data-tab="scene">
@@ -198,7 +199,7 @@
           <div><span>最高</span><b id="h-tall">–</b></div>
           <div><span id="h-ratio-label">比例</span><b id="h-ratio">–</b></div>
           <div id="hud-score" class="hidden"><span>评分</span><b id="h-score">–</b></div>
-          <div id="hud-stab"><span>稳定</span><b id="h-stab">–</b></div>
+          <div id="hud-stab"><span>稳定</span><b id="h-stab">–</b><small id="h-stab-est" class="hidden">估计</small></div>
           <div id="hud-warn" class="hidden"><span>提示</span><b class="warn" id="h-warn">重叠</b></div>
         </div>
       </div>

@@ -512,6 +512,9 @@ function deformStem(s, o, pose) {
   const r = applyDeform(o.def, spine, pose.tilt * D2R);
   o.tip = r.tip; o.localBox = r.box; o.spine = spine;
   o.headLocal = spine.point(o.plant.userData.head, o.headLocal || new THREE.Vector3());
+  // P1-1：多头花材的逐朵花头点跟花头点一样随弯曲变形
+  const hp = o.plant.userData.headPoints;
+  o.headPointsLocal = hp ? hp.map((h, i) => ({ p: spine.point(h.p, o.headPointsLocal?.[i]?.p || new THREE.Vector3()), r: h.r })) : null;
   deformPositions(o.proxyCyl.geometry, o.proxyP0, spine);
   o.proxyHead.position.copy(o.headLocal);
   if (wDy != null) scanWaterStrip(o.plant, wDy, pose.tilt * D2R, rDy);
@@ -645,6 +648,11 @@ export function stemGeomWorld(s, out) {
   out.base.set(0, 3, 0).applyMatrix4(o.root.matrixWorld);
   out.axis.fromArray(dirOf(pose.tilt, pose.rot));
   out.headR = o.plant.userData.headR; out.sr = o.plant.userData.stemR;
+  // heads：逐朵花头（世界坐标）。单头花材只有一项，等于 head / headR
+  const local = o.headPointsLocal || o.plant.userData.headPoints;
+  out.heads = local
+    ? local.map(h => ({ p: h.p.clone().applyMatrix4(o.plant.matrixWorld), r: h.r }))
+    : [{ p: out.head.clone(), r: out.headR }];
   return out;
 }
 const _d1 = new THREE.Vector3(), _d2 = new THREE.Vector3(), _r = new THREE.Vector3(), _pa = new THREE.Vector3(), _pb = new THREE.Vector3();
@@ -661,20 +669,30 @@ function segDist(p1, q1, p2, q2) {
 const _geomPool = [];
 /** 重叠检测：返回 { overlaps:[[idA,idB,mid|null]], G }（G 为复用的几何缓存） */
 export function computeOverlapData() {
-  const overlaps = [], stems = app.state.stems;
+  const overlaps = [], stems = app.state.stems, rings = new Map();
   while (_geomPool.length < stems.length) _geomPool.push({ head: new THREE.Vector3(), base: new THREE.Vector3(), axis: new THREE.Vector3() });
   const G = stems.map((s, i) => { const g = stemGeomWorld(s, _geomPool[i]); g.s = s; return g; });
   for (let i = 0; i < G.length; i++) for (let j = i + 1; j < G.length; j++) {
     const A = G[i], B = G[j];
-    const hd = A.head.distanceTo(B.head);
+    // P1-1：花头重叠逐朵比较，取相对阈值最近的一对
+    let closest = null;
+    for (const a of A.heads) for (const b of B.heads) {
+      const d = a.p.distanceTo(b.p), k = d / ((a.r + b.r) * 0.5);
+      if (!closest || k < closest.k) closest = { d, k, a, b };
+    }
+    const headHit = closest.k < 1;
     const sd = segDist(A.base, A.head, B.base, B.head);
     // 下半段茎沿入口方向并行贴在一起
     const Lm = Math.min(A.s.length, B.s.length) * 0.5;
     let par = 0;
     for (const k of [0.3, 0.6, 1]) if (_pa.copy(A.base).addScaledVector(A.axis, Lm * k).distanceTo(_pb.copy(B.base).addScaledVector(B.axis, Lm * k)) < A.sr + B.sr + 0.8) par++;
-    if (hd < (A.headR + B.headR) * 0.5 || par >= 2 || (sd.d < A.sr + B.sr + 0.15 && sd.s > 0.2 && sd.t > 0.2)) overlaps.push([A.s.id, B.s.id, hd < (A.headR + B.headR) * 0.5 ? A.head.clone().lerp(B.head, 0.5) : null]);
+    if (headHit || par >= 2 || (sd.d < A.sr + B.sr + 0.15 && sd.s > 0.2 && sd.t > 0.2)) {
+      overlaps.push([A.s.id, B.s.id, headHit ? closest.a.p.clone().lerp(closest.b.p, 0.5) : null]);
+      // 警示圈画在冲突的那朵花上（茎重叠时画在各自的花头点）
+      if (headHit) { rings.set(A.s.id, closest.a); rings.set(B.s.id, closest.b); }
+    }
   }
-  return { overlaps, G };
+  return { overlaps, G, rings };
 }
 
 /* ---------------- 新花枝落点（简单避让） ---------------- */

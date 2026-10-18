@@ -8,7 +8,7 @@ export const app = {
   vessel: null,
   selectedId: null,
   nextId: 1,
-  practice: { tpl: '', challenge: null },
+  practice: { tpl: '', challenge: null, fineModels: false },
   /** 正在进行的指针拖动（拾取/手柄），见 interaction.js */
   drag: null,
   heightSliding: false,

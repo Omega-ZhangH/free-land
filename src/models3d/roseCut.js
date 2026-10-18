@@ -9,7 +9,7 @@ const thornBrown = new THREE.MeshStandardMaterial({ color: 0x735b3c, roughness: 
  * k：0 = 最内层（直立、紧包、形成尖塔状螺旋花心），1 = 最外层（张开、上部外翻、边缘后卷）。
  * 中线按 alpha(v)（与竖直方向夹角）积分得到 (rho, y)；横向用角度 th = phi + s * halfAng * shape(v) 展开。
  */
-function rosePetal(phi, k, baseR, baseY) {
+function rosePetal(phi, k, baseR, baseY, segScale = 1) {
   const S = 32;
   const len = 4.6 + 0.9 * k;
   const a0 = 0.03 + 0.55 * Math.pow(k, 1.6);
@@ -51,8 +51,8 @@ function rosePetal(phi, k, baseR, baseY) {
       const th = phi + s * halfAng * shape;
       o.set(r * Math.cos(th), y, r * Math.sin(th));
     },
-    10,
-    14,
+    Math.max(4, Math.round(10 * segScale)),
+    Math.max(4, Math.round(14 * segScale)),
     {
       thickness: 0.045,
       color: (u, v, back) => {
@@ -114,7 +114,7 @@ function sepal() {
 function thorn() {
   return new THREE.ConeGeometry(0.12, 0.65, 7);
 }
-function bloom(B, top, accent, random) {
+function bloom(B, top, accent, random, segScale = 1) {
   B.add(
     new THREE.CylinderGeometry(0.42, 0.72, 1.2, 14),
     sepalGreen,
@@ -131,13 +131,16 @@ function bloom(B, top, accent, random) {
     const phi = (i * 137.508 * Math.PI) / 180 + (random() - 0.5) * 0.06;
     const baseR = 0.15 + 0.75 * k;
     const baseY = 0.35 - 0.45 * k;
-    const g = rosePetal(phi, k, baseR, baseY);
+    const g = rosePetal(phi, k, baseR, baseY, segScale);
     B.add(g, accent, new THREE.Matrix4().makeTranslation(hipTop.x, hipTop.y, hipTop.z));
     petals++;
   }
   return { petals, sepals: 5 };
 }
-function buildRoseCut(length, random, color) {
+function buildRoseCut(length, random, color, detail) {
+  // detail（PR #13 的 modelDetail() 结果，可缺省）：缺省 = 高档 = 今天的完整细节
+  const ps = detail?.petalScale ?? 1;
+  const ls = detail?.leafScale ?? 1;
   const B = new Builder(),
     stem = new THREE.CatmullRomCurve3([V3(0, -0.4, 0), V3(0.05, length * 0.45, 0), V3(0, length - 4, 0.08)]),
     stemMat = green,
@@ -162,12 +165,12 @@ function buildRoseCut(length, random, color) {
   }
   let leaves = 0;
   let leaflets = 0;
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < Math.round(3 * ls); i++) {
     leaflets += compoundLeaf(B, stem, [0.45, 0.6, 0.72][i], i % 2 ? -1 : 1, i * 2.4 + random() * 0.2);
     leaves++;
   }
   const top = stem.getPointAt(1);
-  const bloomStats = bloom(B, top, accent, random);
+  const bloomStats = bloom(B, top, accent, random, ps);
   return {
     B,
     head: top.clone().add(V3(0, 4, 0)),
@@ -175,6 +178,7 @@ function buildRoseCut(length, random, color) {
     stemR: 0.35,
     stemMat,
     accent: [accent],
+    smallMats: [darkGreen, sepalGreen], // 低档不投阴影的小件
     stats: {
       petals: bloomStats.petals,
       leaves,
@@ -186,7 +190,7 @@ function buildRoseCut(length, random, color) {
 export const ROSE_CUT = {
   rose_cut: {
     name: '切花玫瑰（真 3D）',
-    tag: '3D',
+    tag: '精细建模',
     en: 'Cut rose (hybrid tea) · true 3D',
     cat: 'main',
     defLen: 60,
@@ -196,8 +200,8 @@ export const ROSE_CUT = {
     note: '品种、花期、价格 待确认；数据共用斗南玫瑰条目。',
   },
 };
-export function buildRoseCutPlant(type, length, seed, color) {
-  const r = buildRoseCut(length || 60, rng((seed || 1) >>> 0), color || ROSE_CUT[type].colors[0]),
+export function buildRoseCutPlant(type, length, seed, color, detail) {
+  const r = buildRoseCut(length || 60, rng((seed || 1) >>> 0), color || ROSE_CUT[type].colors[0], detail),
     g = r.B.build();
   g.userData = {
     head: r.head,
@@ -207,6 +211,12 @@ export function buildRoseCutPlant(type, length, seed, color) {
     accent: r.accent,
     type,
     stats: r.stats,
+    detailTier: detail?.tier || 'high',
   };
+  if (detail?.castShadowSmall === false) {
+    g.traverse((o) => {
+      if (o.isMesh && r.smallMats.includes(o.material)) o.castShadow = false;
+    });
+  }
   return g;
 }

@@ -16,6 +16,7 @@ export function headPresetsOf(type) {
   if (Array.isArray(p.palette) && p.palette.length) {
     return p.palette.map((c, i) => ({ id: c.id, label: c.name, color: c.color2 ? [c.color, c.color2] : c.color, ...(i === 0 ? { default: true } : {}) }));
   }
+  if (p.fixedColor) return [{ id: 'c0', label: `${p.colorNames?.[0] || '原色'}（品种固定花色）`, color: p.colors[0].toLowerCase(), default: true }];
   return (p.colors || []).map((c, i) => ({ id: `c${i}`, label: p.colorNames?.[i] || `色${i + 1}`, color: c.toLowerCase(), ...(i === 0 ? { default: true } : {}) }));
 }
 /** stem.color → 面板的 headColor（预设 id 或自定义 #hex） */
@@ -38,7 +39,8 @@ const viewOf = s => ({ id: s.id, type: s.type, name: PLANTS[s.type]?.name || '',
 let panel = null, shownId = null;
 function apply(s, patch) {
   if (patch.headScale != null) { const v = Math.round(Math.min(2, Math.max(0.5, +patch.headScale)) * 20) / 20; if (v === 1) delete s.headScale; else s.headScale = v; }
-  if (patch.headColor != null) s.color = stemColorOf(s.type, patch.headColor);
+  // P2-6：品种固定花色的花材忽略改色（品种名与颜色必须对得上）
+  if (patch.headColor != null && !PLANTS[s.type]?.fixedColor) s.color = stemColorOf(s.type, patch.headColor);
 }
 export function initHeadPanel() {
   const host = $('#head-host');

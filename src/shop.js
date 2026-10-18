@@ -52,6 +52,17 @@ export function fieldOf(type, key) {
   return { ...f, pending: false };
 }
 
+/**
+ * P2-4：按头数分档的每枝价。数据有 price.perStemByHeads（一头 / 二头 / 三头 / multi）且花材有 headCount
+ * （多头模型：开放花 + 花苞总数）时取对应档位；4 头及以上取 multi。没有分档数据时返回 null（沿用整段区间）。
+ */
+export function tierOf(price, plant) {
+  const tiers = price?.perStemByHeads, n = plant?.headCount;
+  if (!tiers || !n) return null;
+  const t = tiers[n >= 4 ? 'multi' : String(n)];
+  return Array.isArray(t) && t.every(Number.isFinite) ? t : null;
+}
+
 /* ---------------- 价格覆盖（localStorage） ---------------- */
 export function loadOverrides() { try { return JSON.parse(localStorage.getItem(PRICE_KEY) || '{}') || {}; } catch { return {}; } }
 function saveOverrides(o) { localStorage.setItem(PRICE_KEY, JSON.stringify(o)); }
@@ -76,6 +87,7 @@ export function shoppingList(stems, PLANTS) {
     const p = data?.flowers?.[dataKeyOf(type)]?.price || {};
     let min = null, max = null, from = 'pending';
     if (ov[type] != null) { min = max = ov[type]; from = 'override'; }
+    else if (tierOf(p, PLANTS[type])) { [min, max] = tierOf(p, PLANTS[type]); from = 'data'; }
     else if (Number.isFinite(p.perStemMin) && Number.isFinite(p.perStemMax)) { min = p.perStemMin; max = p.perStemMax; from = 'data'; }
     rows.push({ type, name: PLANTS[type]?.name || type, count, min, max, from, pending: from === 'pending',
       subMin: min == null ? null : min * count, subMax: max == null ? null : max * count });

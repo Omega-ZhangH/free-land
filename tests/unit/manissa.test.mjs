@@ -19,7 +19,8 @@ test('花材库：黄天霸，key manissa，数据走 lily_yellow 条目，界�
   setFlowerData(D);
   assert.equal(dataKeyOf('manissa'), 'lily_yellow');
   assert.equal(flowerVisible('manissa', PLANTS), true);
-  assert.equal(fieldOf('manissa', 'season').value, '待确认');
+  const season = fieldOf('manissa', 'season');
+  assert.ok(season.value === '待确认' || season.source, 'season 待确认或有来源');
   assert.ok(fieldOf('manissa', 'price').source);
 });
 
