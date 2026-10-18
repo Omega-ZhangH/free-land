@@ -61,13 +61,19 @@ export function templateDesc(t) {
   const note = subNote(keys, PLANTS, VESSELS);
   return `${t.desc} 建议器皿：${VESSELS[vk]?.name || '任意'}。${note ? note + ' ' : ''}（数值由照片估计，仅供练习参考；灰色细线为辅助枝，不计分。）`;
 }
+/** P2-7：练习可用花材。精细模型（多头 3D 百合 / 切花玫瑰）只在勾选「包含精细模型」时加入。 */
+function practiceEligible(k) {
+  const p = PLANTS[k];
+  if (p.scan || p.photo) return false;
+  return app.practice.fineModels || (!p.sample3d && !p.multiHead);
+}
 export function demoThree() {
   const tpl = TEMPLATES[app.practice.tpl];
   if (!tpl) { toast('先选择一个模板'); return; }
   const pool = app.practice.challenge?.types;
   const pick = (cats, i) => {
     if (pool) return pool[i % pool.length];
-    return cats.map(c => Object.keys(PLANTS).filter(k => PLANTS[k].cat === c && !PLANTS[k].scan && !PLANTS[k].photo && !PLANTS[k].sample3d && !PLANTS[k].multiHead)).flat()[0];
+    return cats.map(c => Object.keys(PLANTS).filter(k => PLANTS[k].cat === c && practiceEligible(k))).flat()[0];
   };
   // 照片模板：先换到建议器皿，用模板指定的花材（经替身表映射），并插入辅助枝
   if ((tpl.photo || tpl.vessel) && !pool) {
@@ -90,7 +96,7 @@ export function demoThree() {
 $('#btn-fill-guide').onclick = demoThree;
 
 export function startChallenge() {
-  const keys = Object.keys(PLANTS).filter(k => !PLANTS[k].scan && !PLANTS[k].photo && !PLANTS[k].sample3d && !PLANTS[k].multiHead); // v3.2：扫描花不进随机挑战；试点照片贴图、真 3D 样本（sample3d）同样排除，保持抽签序列不变
+  const keys = Object.keys(PLANTS).filter(k => practiceEligible(k)); // v3.2：扫描花不进随机挑战；试点照片贴图同样排除；精细模型需勾选（默认关，抽签序列不变）
   const need = ['main', 'line', 'foliage'];
   const types = need.map(c => { const ks = keys.filter(k => PLANTS[k].cat === c); return ks[(rand() * ks.length) | 0]; });
   const n = 5 + ((rand() * 2) | 0);
@@ -106,6 +112,7 @@ export function startChallenge() {
   toast(`挑战：${TEMPLATES[tpl].name}，花材 ${types.length} 种`);
   if (isMobile) setPanelTab('flowers');
 }
+$('#t-fine-models').onchange = e => { app.practice.fineModels = e.target.checked; };
 function renderChallenge() {
   const box = $('#challenge-box');
   const ch = app.practice.challenge;

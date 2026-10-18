@@ -49,7 +49,7 @@ export function updatePanel() {
     $('#s-rot').value = s.rot; $('#v-rot').textContent = `${s.rot}°`;
     const pose = o?.pose;
     $('#s-bend').value = s.bend || 0; $('#v-bend').textContent = `${s.bend || 0}°`;
-    $('#v-droop').textContent = pose ? `自重下垂 ${Math.round(pose.thD)}°（${!PHYS[s.type] ? '物理参数待确认，暂用通用默认值' : PHYS[s.type].w >= 0.7 ? '花头重' : PHYS[s.type].w >= 0.35 ? '花头中等' : '较轻'}）` : '自重下垂 –';
+    $('#v-droop').textContent = pose ? `自重下垂 ${Math.round(pose.thD)}°（${!PHYS[s.type] ? '物理参数待确认，暂用通用默认值' : PHYS[s.type].w >= 0.7 ? '花头重' : PHYS[s.type].w >= 0.35 ? '花头中等' : '较轻'}${PHYS[s.type]?.est ? '·估计值' : ''}）` : '自重下垂 –';
     $('#v-support').textContent = supportText(s, pose);
     $('#btn-settle').disabled = pinnedVessel();
     const cur = (s.color || PLANTS[s.type].colors[0]).toLowerCase();
@@ -61,6 +61,10 @@ export function updatePanel() {
       sw.appendChild(b);
     }
     $('#c-pick').value = /^#[0-9a-f]{6}$/.test(cur) ? cur : PLANTS[s.type].colors[0];
+    // P2-6：品种固定花色（黄天霸等）不提供自定义颜色
+    const fixed = !!PLANTS[s.type].fixedColor;
+    $('#c-pick').hidden = fixed;
+    $('#c-pick').title = fixed ? '品种固定花色' : '自定义颜色';
     $$('#role-seg button').forEach(b => b.classList.toggle('active', +b.dataset.role === (s.role ?? -1)));
     const info = objects.get(s.id)?.info || {};
     const note = $('#wall-note');

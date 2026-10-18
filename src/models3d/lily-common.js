@@ -37,7 +37,7 @@ const sub = (B, M) => ({ add: (g, mat, m) => B.add(g, mat, m ? M.clone().multipl
  * 花被片：中线按 alpha(v) 积分；宽度方向切向展开（花苞时绕轴卷合），内凹 + 中脉沟 + 内轮波状边。厚 0.05 cm。
  * ruffle：边缘波浪（西伯利亚）；lemon：黄天霸的柠檬金配色（瓣身中性、蓝分量压低）。
  */
-function tepal({ phi, len, hw, alpha, recurve, wrap, cup, inner, throat, ruffle = 0, lemon = false }) {
+function tepal({ phi, len, hw, alpha, recurve, wrap, cup, inner, throat, ruffle = 0, lemon = false, segScale = 1 }) {
   const S = 40, rho = new Float32Array(S + 1), ys = new Float32Array(S + 1), al = new Float32Array(S + 1);
   rho[0] = 0.55; ys[0] = 0.2;
   const A = v => alpha(v) + recurve * smooth(0.5, 1, v) * (0.6 + 0.4 * v);
@@ -65,7 +65,7 @@ function tepal({ phi, len, hw, alpha, recurve, wrap, cup, inner, throat, ruffle 
       const lat = s * w;
       o.set(rr * cp - sp * lat, yy, rr * sp + cp * lat);
     }
-  }, 8, 14, { thickness: 0.05, color: (u, v, back) => {
+  }, Math.max(4, Math.round(8 * segScale)), Math.max(4, Math.round(14 * segScale)), { thickness: 0.05, color: (u, v, back) => {
     // 花喉略浅、带一点乳绿；中段最深；尖端略淡
     const throatG = 1 - smooth(0.02, 0.4, v);
     const tipG = smooth(0.7, 1, v);
@@ -102,7 +102,7 @@ function leafGeo(len, wid) {
 }
 
 /** 重瓣花（西伯利亚重瓣型）：三轮花被片，phi 随花的随机数偏转（不缓存）。 */
-function doubleFlower(H, pm, gm, seed) {
+function doubleFlower(H, pm, gm, seed, segScale = 1) {
   const whorls = [
     { len: 10.5, hw: 3.6, alpha: v => 0.7 + 0.9 * v, recurve: 1.35, rot: 0, cup: 0.08 },
     { len: 8.5, hw: 3.2, alpha: v => 0.35 + 0.35 * v, recurve: 0.35, rot: Math.PI / 6, cup: 0.05 },
@@ -112,7 +112,7 @@ function doubleFlower(H, pm, gm, seed) {
     for (let i = 0; i < 6; i++) {
       H.add(tepal({
         phi: w.rot + i * Math.PI / 3 + seed * 0.03 * (q + 1), len: w.len, hw: w.hw, alpha: w.alpha, recurve: w.recurve,
-        wrap: 0, cup: w.cup, inner: q === 2, throat: [0.02, 0.04, 0.12], ruffle: 0.35,
+        wrap: 0, cup: w.cup, inner: q === 2, throat: [0.02, 0.04, 0.12], ruffle: 0.35, segScale,
       }), pm);
     }
   });
@@ -121,15 +121,15 @@ function doubleFlower(H, pm, gm, seed) {
 }
 
 /** 一朵开放的单瓣花：花头坐标花轴 +Y。浅碗状大开（星状），非窄喇叭；内轮更宽，尖端后卷。 */
-function singleFlower(H, pm, { fm, am, gm }, v) {
+function singleFlower(H, pm, { fm, am, gm }, v, segScale = 1) {
   const len = 11.0;
   for (let i = 0; i < 6; i++) {
     const inner = i % 2 === 1;
-    const geo = cachedGeo(`open|${v.ruffle}|${v.lemon}|${i}`, () => tepal({
+    const geo = cachedGeo(`open|${v.ruffle}|${v.lemon}|${segScale}|${i}`, () => tepal({
       phi: i * Math.PI / 3, len: len * (inner ? 1 : 0.95), hw: inner ? 3.8 : 3.15,
       // 早外展、中段近水平、尖端 recurve → 浅碗 OT，不是细长喇叭
       alpha: t => 0.78 + 0.72 * Math.pow(t, 0.6), recurve: inner ? 1.1 : 1.3, wrap: 0, cup: 0.08, inner,
-      throat: [0.02, 0.04, 0.14], ruffle: v.ruffle, lemon: v.lemon,
+      throat: [0.02, 0.04, 0.14], ruffle: v.ruffle, lemon: v.lemon, segScale,
     }));
     H.add(geo, pm);
   }
@@ -158,11 +158,11 @@ function singleFlower(H, pm, { fm, am, gm }, v) {
 }
 
 /** 花苞：6 枚花被片绕轴合成棒状（不随换色）。 */
-function bud(H, bm, len, ruffle, lemon) {
+function bud(H, bm, len, ruffle, lemon, segScale = 1) {
   for (let i = 0; i < 6; i++) {
-    const geo = cachedGeo(`bud|${len}|${ruffle}|${lemon}|${i}`, () => tepal({
+    const geo = cachedGeo(`bud|${len}|${ruffle}|${lemon}|${segScale}|${i}`, () => tepal({
       phi: i * Math.PI / 3, len, hw: i % 2 ? 1.05 : 0.9, alpha: v => 0.1 + 0.14 * Math.sin(Math.PI * v) - 0.3 * v * v,
-      recurve: 0, wrap: 1, cup: 0.08, inner: false, throat: [0.05, 0, 0.1], ruffle, lemon,
+      recurve: 0, wrap: 1, cup: 0.08, inner: false, throat: [0.05, 0, 0.1], ruffle, lemon, segScale,
     }));
     H.add(geo, bm);
   }
@@ -176,6 +176,8 @@ function pedicel(p, out, dir, len) {
   return new THREE.CatmullRomCurve3([p, a, b, c]);
 }
 
+/** 每枝开放花朵数（OPEN 的长度） */
+export const OPEN_FLOWERS = 3;
 const OPEN = [
   { t: 0.86, yaw: 0.4, plen: 11, up: 0.05 },
   { t: 0.9, yaw: 2.5, plen: 9.5, up: 0.12 },
@@ -188,7 +190,10 @@ const OPEN = [
  *   leaf: [长, 宽, 片数]；buds: [[yaw, 花梗长, 花苞长], …]；ruffle / budRuffle：波浪边；
  *   lemon：柠檬金配色；flowerSeed：每朵开放花多取一个随机数（西伯利亚）；double：重瓣。
  */
-export function buildLily(L, r, color, v) {
+export function buildLily(L, r, color, v, detail) {
+  // detail（PR #13 的 modelDetail() 结果，可缺省）：缺省 = 高档 = 今天的完整细节
+  const ps = detail?.petalScale ?? 1; // 花被片两条边的段数系数
+  const ls = detail?.leafScale ?? 1; // 散生叶片数系数
   const B = new Builder();
   const pm = tepalMat(color, v.tepal);
   const sm = std(0x4f6e2c, 0.55), lm = std(0x2f4f22, 0.42), gm = std(0x86a04a, 0.6);
@@ -202,7 +207,7 @@ export function buildLily(L, r, color, v) {
   // 散生叶：下部大、上部小，花序以下 ~80% 段
   const [leafLen, leafWid, nl] = v.leaf;
   const leaf = leafGeo(leafLen, leafWid);
-  for (let i = 0; i < nl; i++) {
+  for (let i = 0; i < Math.round(nl * ls); i++) {
     const t = 0.18 + (i / nl) * 0.66, p = stem.getPointAt(t);
     const s = 1.05 - 0.4 * (i / nl);
     B.add(leaf, lm, matYawPitch(p, i * 2.4 + r() * 0.5, 0.5 + r() * 0.3, 0, s));
@@ -220,8 +225,8 @@ export function buildLily(L, r, color, v) {
     const end = pc.getPointAt(1), tg = pc.getTangentAt(1);
     const H = sub(B, matAlong(end, tg, r() * 6.28));
     const seed = v.flowerSeed ? r() : 0;
-    if (v.double) doubleFlower(H, pm, gm, seed);
-    else singleFlower(H, pm, { fm, am, gm }, v);
+    if (v.double) doubleFlower(H, pm, gm, seed, ps);
+    else singleFlower(H, pm, { fm, am, gm }, v, ps);
     heads.push(end.clone().addScaledVector(tg, 5));
   }
   for (const [yaw, plen, blen] of v.buds) {
@@ -231,18 +236,38 @@ export function buildLily(L, r, color, v) {
     const pc = new THREE.CatmullRomCurve3([p, p.clone().add(V3(0, plen * 0.5, 0)).addScaledVector(out, plen * 0.3), p.clone().addScaledVector(dir, plen)]);
     B.add(taperTube(pc, t => 0.2 - 0.05 * t, 10, 6), sm);
     const end = pc.getPointAt(1), tg = pc.getTangentAt(1);
-    bud(sub(B, matAlong(end, tg, r() * 6.28)), bm, blen, v.budRuffle || 0, !!v.lemon);
+    bud(sub(B, matAlong(end, tg, r() * 6.28)), bm, blen, v.budRuffle || 0, !!v.lemon, ps);
   }
   B.add(taperTube(new THREE.CatmullRomCurve3([top, top.clone().add(V3(0, 1.5, 0))]), t => 0.35 - 0.2 * t, 2, 6), sm);
-  const head = heads.reduce((a, b) => a.clone().add(b), V3()).multiplyScalar(1 / heads.length);
-  return { B, head, headR: 16, stemR: 0.6, stemMat: sm, accent: [pm] };
+  // P1-1：逐朵记录花头点。单瓣花被片长 11 cm、浅碗状外展（中段近水平），花冠半径约 8 cm；
+  // 重瓣外轮 10.5 cm 且后卷更多，取 7.5 cm。花心沿花梗切向外移 5 cm（与原来的花头点同口径）。
+  const flowerR = v.double ? 7.5 : 8;
+  const headPoints = heads.map(p => ({ p, r: flowerR }));
+  // 花头点 = 最高的一朵开放花（不再取三朵平均：三朵朝向相隔约 120°，平均会落在主茎上）
+  const highest = heads.reduce((a, b) => (b.y > a.y ? b : a));
+  return {
+    B, head: highest.clone(), headR: flowerR, headPoints, stemR: 0.6, stemMat: sm, accent: [pm],
+    stats: { open: heads.length, buds: v.buds.length },
+    smallMats: [lm],
+  };
 }
 
 /** 品种字典 + 构建入口：返回 Group，userData 与其他花材同口径。 */
-export function buildLilyPlant(defs, variantOf, type, length, seed, color) {
+export function buildLilyPlant(defs, variantOf, type, length, seed, color, detail) {
   const def = defs[type];
-  const res = buildLily(length || def.defLen, rng((seed || 1) >>> 0), color || def.colors[0], variantOf(type));
+  const res = buildLily(length || def.defLen, rng((seed || 1) >>> 0), color || def.colors[0], variantOf(type), detail);
   const g = res.B.build();
-  g.userData = { head: res.head, headR: res.headR, stemR: res.stemR, stemMat: res.stemMat, accent: res.accent, type };
+  // headPoints：[{ p: 花心（花枝局部坐标）, r: 花冠半径 }]。不叫 userData.heads：
+  // flowers-next.js 与扫描花已用 heads 存花头节点（Object3D / 索引），语义不同。
+  g.userData = {
+    head: res.head, headR: res.headR, headPoints: res.headPoints, stemR: res.stemR, stemMat: res.stemMat,
+    accent: res.accent, type, stats: res.stats, detailTier: detail?.tier || 'high',
+  };
+  // 低档：小叶 / 苞片不投阴影（仍接收阴影）。Builder 按材质合并，所以按材质判断。
+  if (detail?.castShadowSmall === false) {
+    g.traverse(o => {
+      if (o.isMesh && res.smallMats.includes(o.material)) o.castShadow = false;
+    });
+  }
   return g;
 }

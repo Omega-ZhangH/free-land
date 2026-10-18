@@ -14,7 +14,7 @@ test('8 种扫描花材：注册为扫描类型、在花材库分类里、GLB �
   for (const t of NEW) {
     assert.ok(isScanType(t), t);
     const p = PLANTS[t];
-    assert.equal(p.tag, '3D 扫描', t); assert.ok(p.scan && cats.has(p.cat), t);
+    assert.equal(p.tag, '实物扫描', t); assert.ok(p.scan && cats.has(p.cat), t);
     assert.deepEqual(p.colorNames, ['扫描原色'], t);
     const sp = SCAN_SPECS[t];
     assert.ok(sp.neckY > 5 && sp.neckY < 60, t);
