@@ -1,5 +1,5 @@
 # 真 3D 百合批次截图：tabledance / siberia / siberia_double × 桌面 1440×900 / 手机 390×844 × 单枝特写 / 插进器皿。
-# 输出压缩 JPEG（q82）到 shots/lily3d-batch/，再拼 contact.jpg。每枝重新加载页面，互不干扰。
+# 输出压缩 JPEG（q82）到 artifacts/screenshots/lily3d-batch/（不提交），再拼 contact.jpg。
 # 用法：npm run build && npx vite preview --port 4311，然后 IKB_BASE=http://localhost:4311/ python3 tests/screenshots_lily3d_batch.py
 import io, json, os
 from pathlib import Path
@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "shots" / "lily3d-batch"
+OUT = ROOT / "artifacts" / "screenshots" / "lily3d-batch"
 OUT.mkdir(parents=True, exist_ok=True)
 BASE = os.environ.get("IKB_BASE", "http://localhost:4311/")
 ARGS = ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]
