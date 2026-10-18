@@ -63,8 +63,9 @@ test('不显示价格：showPrices=false 时信息卡与采购清单都没有价
   const html = NEW.map(k => shop.infoHTML(k, PLANTS)).join('');
   assert.doesNotMatch(html, /参考价|¥|元\/枝|data-field="price"/);
 });
-test('养护文案：原文与来源原样（与 ikebana-codex/care-copy.json 一致）', () => {
-  const src = JSON.parse(readFileSync('/workspace/ikebana-codex/care-copy.json', 'utf8'));
+test('养护文案：原文与来源原样（与仓库内 ikebana-codex 快照 care-copy.json 一致）', () => {
+  // 读仓库内快照（scripts/build_care_copy.py 的默认输入），不依赖仓库外的 /workspace/ikebana-codex
+  const src = JSON.parse(read('data/sources/ikebana-codex/care-copy.json'));
   const C = JSON.parse(read('public/care-copy.json'));
   for (const [k, e] of Object.entries(C.entries)) {
     assert.equal(e.text, src[e.copyId].text, k); assert.equal(e.flag, src[e.copyId].flag, k);

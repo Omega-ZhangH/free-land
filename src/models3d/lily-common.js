@@ -5,6 +5,7 @@
 // 与随机数无关的几何（叶片、单瓣花被片、花苞花被片）按参数缓存：Builder.add 会 clone，共享安全。
 import * as THREE from 'three';
 import { Builder, paramSurface, taperTube, matAlong, matYawPitch, V3, smooth, rng } from '../geom.js';
+import { applyOrganMaps, addBacklight } from './petal-material.js';
 
 const mats = new Map();
 const cached = (k, f) => mats.get(k) || (mats.set(k, f()), mats.get(k));
@@ -29,15 +30,21 @@ function tepalMat(color, m) {
     sheenColor: c.clone().lerp(new THREE.Color(0xffffff), m.sheenLerp), emissive: c.clone(), emissiveIntensity: m.emissiveIntensity,
   };
   if (m.specularIntensity !== undefined) opts.specularIntensity = m.specularIntensity;
-  return new THREE.MeshPhysicalMaterial(opts);
+  const mat = new THREE.MeshPhysicalMaterial(opts);
+  // P1-2：花瓣贴图 + 法线 + 背光透射。自发光保持原值：降低会让黄天霸 #e8c20c 看起来发暗
+  applyOrganMaps(mat, 'petal', 0.3);
+  addBacklight(mat, 0.35);
+  return mat;
 }
 const sub = (B, M) => ({ add: (g, mat, m) => B.add(g, mat, m ? M.clone().multiply(m) : M) });
+// P1-2：宽度方向的采样点向两侧边缘加密（同样的列数，轮廓更圆滑）。u ∈ [0,1] → [0,1]，两端不动。
+const edgeWarp = u => 0.6 * (0.5 - 0.5 * Math.cos(Math.PI * u)) + 0.4 * u;
 
 /**
  * 花被片：中线按 alpha(v) 积分；宽度方向切向展开（花苞时绕轴卷合），内凹 + 中脉沟 + 内轮波状边。厚 0.05 cm。
  * ruffle：边缘波浪（西伯利亚）；lemon：黄天霸的柠檬金配色（瓣身中性、蓝分量压低）。
  */
-function tepal({ phi, len, hw, alpha, recurve, wrap, cup, inner, throat, ruffle = 0, lemon = false, segScale = 1 }) {
+function tepal({ phi, len, hw, alpha, recurve, wrap, cup, inner, throat, ruffle = 0, lemon = false, segScale = 1, fine = !wrap }) {
   const S = 40, rho = new Float32Array(S + 1), ys = new Float32Array(S + 1), al = new Float32Array(S + 1);
   rho[0] = 0.55; ys[0] = 0.2;
   const A = v => alpha(v) + recurve * smooth(0.5, 1, v) * (0.6 + 0.4 * v);
@@ -49,7 +56,7 @@ function tepal({ phi, len, hw, alpha, recurve, wrap, cup, inner, throat, ruffle 
   const at = (arr, v) => { const f = v * S, i = Math.min(S - 1, Math.floor(f)), t = f - i; return arr[i] * (1 - t) + arr[i + 1] * t; };
   const cp = Math.cos(phi), sp = Math.sin(phi);
   return paramSurface((u, v, o) => {
-    const s = 2 * u - 1, e = Math.abs(s);
+    const s = 2 * edgeWarp(u) - 1, e = Math.abs(s);
     const w = hw * Math.pow(Math.sin(Math.PI * Math.min(1, 0.18 + 0.82 * Math.pow(v, 0.55))), 0.75) * (1 - 0.06 * v);
     const r = at(rho, v), y = at(ys, v), a = at(al, v);
     const nr = -Math.cos(a), ny = Math.sin(a);
@@ -65,7 +72,8 @@ function tepal({ phi, len, hw, alpha, recurve, wrap, cup, inner, throat, ruffle 
       const lat = s * w;
       o.set(rr * cp - sp * lat, yy, rr * sp + cp * lat);
     }
-  }, Math.max(4, Math.round(8 * segScale)), Math.max(4, Math.round(14 * segScale)), { thickness: 0.05, color: (u, v, back) => {
+  // P1-2：开放花 10×18（fine）；花苞和重瓣最内轮（基本被挡住）保持 8×14；都随 detail.petalScale 缩放
+  }, Math.max(4, Math.round((fine ? 10 : 8) * segScale)), Math.max(4, Math.round((fine ? 18 : 14) * segScale)), { thickness: 0.05, color: (u, v, back) => {
     // 花喉略浅、带一点乳绿；中段最深；尖端略淡
     const throatG = 1 - smooth(0.02, 0.4, v);
     const tipG = smooth(0.7, 1, v);
@@ -89,6 +97,10 @@ function tepal({ phi, len, hw, alpha, recurve, wrap, cup, inner, throat, ruffle 
         (mid - throat[2] * throatG) * lift,
       ];
     }
+    // P1-2：瓣基压暗模拟遮蔽；中脉一条略亮
+    const ao = 0.82 + 0.18 * smooth(0, 0.35, v);
+    const midrib = Math.abs(2 * edgeWarp(u) - 1) < 0.12 ? 1.04 : 1;
+    c = c.map(x => x * ao * midrib);
     return back ? c.map(x => x * 0.9) : c;
   } });
 }
@@ -112,7 +124,7 @@ function doubleFlower(H, pm, gm, seed, segScale = 1) {
     for (let i = 0; i < 6; i++) {
       H.add(tepal({
         phi: w.rot + i * Math.PI / 3 + seed * 0.03 * (q + 1), len: w.len, hw: w.hw, alpha: w.alpha, recurve: w.recurve,
-        wrap: 0, cup: w.cup, inner: q === 2, throat: [0.02, 0.04, 0.12], ruffle: 0.35, segScale,
+        wrap: 0, cup: w.cup, inner: q === 2, throat: [0.02, 0.04, 0.12], ruffle: 0.35, segScale, fine: q !== 2,
       }), pm);
     }
   });
@@ -196,8 +208,11 @@ export function buildLily(L, r, color, v, detail) {
   const ls = detail?.leafScale ?? 1; // 散生叶片数系数
   const B = new Builder();
   const pm = tepalMat(color, v.tepal);
-  const sm = std(0x4f6e2c, 0.55), lm = std(0x2f4f22, 0.42), gm = std(0x86a04a, 0.6);
-  const fm = std(v.colors.fm, 0.5), am = std(v.colors.am, v.colors.amRough), bm = std(v.colors.bm, 0.5);
+  const sm = std(0x4f6e2c, 0.55), gm = std(0x86a04a, 0.6);
+  // P1-2：叶片、花苞用专属材质（加叶 / 花瓣贴图），不与花丝、花药等共用 std() 缓存
+  const lm = cached('leaf-tex', () => applyOrganMaps(new THREE.MeshStandardMaterial({ color: 0x2f4f22, roughness: 0.42, vertexColors: true }), 'leaf', 0.6));
+  const bm = cached('bud-tex' + v.colors.bm, () => applyOrganMaps(new THREE.MeshStandardMaterial({ color: v.colors.bm, roughness: 0.5, vertexColors: true }), 'petal', 0.3));
+  const fm = std(v.colors.fm, 0.5), am = std(v.colors.am, v.colors.amRough);
   // 主茎：几乎直立
   const sway = (r() - 0.5) * 1.2;
   const pts = [];
