@@ -1,4 +1,5 @@
 from playwright.sync_api import sync_playwright
+from flower_cards import click_flower_card
 import json, time, struct, os
 from pathlib import Path
 import os as _os, tempfile as _tf
@@ -24,7 +25,7 @@ with sync_playwright() as p:
     pg.evaluate("localStorage.clear()")
     E=lambda s: pg.evaluate(s)
     # 1 add stems via UI cards
-    pg.click('#cat-tabs button[data-cat="main"]'); pg.click('.card[data-type="rose"]')
+    pg.click('#cat-tabs button[data-cat="main"]'); click_flower_card(pg, "rose")
     pg.click('#cat-tabs button[data-cat="line"]'); pg.click('.card[data-type="reed"]')
     pg.click('#cat-tabs button[data-cat="foliage"]'); pg.click('.card[data-type="eucalyptus"]')
     n=E("__ikebana.state.stems.length"); ok("add_stems_ui", n==3, n)
@@ -147,7 +148,7 @@ with sync_playwright() as p:
     pg.goto(BASE); pg.wait_for_function("window.__ikebana", timeout=90000); pg.wait_for_timeout(1500)
     E=lambda s: pg.evaluate(s)
     ok("mobile_auto_quality", E("__ikebana.quality") in ("medium","low"), E("__ikebana.quality"))
-    pg.tap('.card[data-type="rose"]'); pg.tap('#cat-tabs button[data-cat="filler"]'); pg.tap('.card[data-type="chrysanthemum"]')
+    click_flower_card(pg, "rose", tap=True); pg.tap('#cat-tabs button[data-cat="filler"]'); pg.tap('.card[data-type="chrysanthemum"]')
     ok("mobile_add", E("__ikebana.state.stems.length")==2)
     pg.tap('#panel-nav button[data-tab="adjust"]'); ok("mobile_tab_adjust", E("getComputedStyle(document.querySelector('#adjust')).display")!="none")
     pg.tap('#swatches button:nth-child(3)')
