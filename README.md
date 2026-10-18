@@ -40,7 +40,7 @@ npm run test:insert
 npm run test:templates
 ```
 
-`npm run test:templates` 需要 `IKB_BASE` 指向正在运行的 preview 地址，例如 `IKB_BASE=http://localhost:4179/`。设置 `IKB_CODEX_DIR` 可启用应用引用的 Codex 数据快照 sha 校验；不设置时跳过该校验。CI 配置位于 `ci/github-actions-ci.yml（需由有 workflow 权限的账号复制到 .github/workflows/ci.yml 才会生效）`。
+`npm run test:templates` 需要 `IKB_BASE` 指向正在运行的 preview 地址，例如 `IKB_BASE=http://localhost:4179/`。设置 `IKB_CODEX_DIR` 可启用应用引用的 Codex 数据快照 sha 校验；不设置时跳过该校验。CI 配置位于 `ci/github-actions-ci.yml`（需由有 workflow 权限的账号复制到 `.github/workflows/ci.yml` 才会生效）。
 
 ## 目录结构
 
