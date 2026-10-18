@@ -1,7 +1,11 @@
 import * as THREE from 'three';
 import { Builder, paramSurface, taperTube, matAlong, matYawPitch, V3, rng } from '../geom.js';
+import { applyOrganMaps, addBacklight } from './petal-material.js';
+// P1-2：宽度方向采样点向两侧边缘加密（同列数，轮廓更圆滑）
+const edgeWarp = (u) => 0.6 * (0.5 - 0.5 * Math.cos(Math.PI * u)) + 0.4 * u;
 const green = new THREE.MeshStandardMaterial({ color: 0x3d6333, roughness: 0.5, vertexColors: true });
 const darkGreen = new THREE.MeshStandardMaterial({ color: 0x294b29, roughness: 0.42, vertexColors: true });
+applyOrganMaps(darkGreen, 'leaf', 0.6); // P1-2：小叶加叶片贴图与法线
 const sepalGreen = new THREE.MeshStandardMaterial({ color: 0x52763d, roughness: 0.55, vertexColors: true });
 const thornBrown = new THREE.MeshStandardMaterial({ color: 0x735b3c, roughness: 0.7, vertexColors: true });
 /**
@@ -35,7 +39,7 @@ function rosePetal(phi, k, baseR, baseY, segScale = 1) {
   const roll = k > 0.62 ? (k - 0.62) / 0.38 : 0;
   return paramSurface(
     (u, v, o) => {
-      const s = 2 * u - 1;
+      const s = 2 * edgeWarp(u) - 1;
       const e = Math.abs(s);
       const shape = Math.pow(Math.sin(Math.PI * (0.12 + 0.68 * Math.pow(v, 0.8))), 0.55); // 顶端钝圆，不尖
       let r = at(rho, v);
@@ -51,14 +55,17 @@ function rosePetal(phi, k, baseR, baseY, segScale = 1) {
       const th = phi + s * halfAng * shape;
       o.set(r * Math.cos(th), y, r * Math.sin(th));
     },
-    Math.max(4, Math.round(10 * segScale)),
-    Math.max(4, Math.round(14 * segScale)),
+    // P1-2：外层（看得见轮廓的）12×18，内层保持 10×14；都随 detail.petalScale 缩放
+    Math.max(4, Math.round((k > 0.5 ? 12 : 10) * segScale)),
+    Math.max(4, Math.round((k > 0.5 ? 18 : 14) * segScale)),
     {
       thickness: 0.045,
       color: (u, v, back) => {
         const g = 1 - Math.min(1, v / 0.3);
         // 瓣身略暗、瓣基略亮带暖
-        const c = [0.8 + 0.2 * g, 0.76 + 0.18 * g, 0.76 + 0.06 * g];
+        // P1-2：越靠内层越暗（模拟花心遮蔽），代替原来统一的暗红
+        const depth = 0.55 + 0.45 * k;
+        const c = [0.8 + 0.2 * g, 0.76 + 0.18 * g, 0.76 + 0.06 * g].map((x) => x * depth);
         return back ? c.map((x) => x * 0.82) : c;
       },
     },
@@ -151,8 +158,10 @@ function buildRoseCut(length, random, color, detail) {
       roughness: 0.55,
       sheen: 0.12,
       emissive: new THREE.Color(color),
-      emissiveIntensity: 0.05,
+      emissiveIntensity: 0.03,
     });
+  applyOrganMaps(accent, 'petal', 0.3);
+  addBacklight(accent, 0.3);
   B.add(
     taperTube(stem, (t) => 0.35 - 0.07 * t, 48, 10),
     stemMat,
