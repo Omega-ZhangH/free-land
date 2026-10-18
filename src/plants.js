@@ -6,6 +6,7 @@ import { leafTextures, petalTextures, barkTextures, fuzzTextures } from './textu
 // v3.1：新花材（百合 / 多色玫瑰 / 康乃馨 / 雏菊 / 多头玫瑰 / 鹤望兰 / 马蹄莲）与花头大小 API
 import { isScanType, buildScanPlant, setScanColor, scanTintOf, SCAN_SPECS } from './scan/scanStems.js';
 import { FLOWERS, buildFlower, setFlowerQuality, setHeadScale, setHeadColor, toHex, QUALITY_TYPES as FLOWER_QUALITY, HEAD_SCALE_MIN, HEAD_SCALE_MAX } from './flowers-next.js';
+import { MANISSA, buildManissaPlant } from './models3d/lilyManissa.js'; // 真 3D 黄天霸（一枝多头）
 /* ---------------- 材质 ---------------- */
 const mc = new Map();
 const cached = (k, f) => mc.get(k) || (mc.set(k, f()), mc.get(k));
@@ -808,6 +809,7 @@ PLANTS.twlily = { name: '台湾百合', tag: '3D 扫描', en: 'Lilium formosanum
 PLANTS.cindicum = { name: '小菊', tag: '3D 扫描', en: 'Chrysanthemum indicum · scan', cat: 'filler', defLen: 10, scan: true,
   colors: ['#e9c23c', '#e87fa8', '#f4efe2', '#f0802c', '#8f55c8'], colorNames: ['扫描原色', '粉色', '白色', '橙色', '紫色'] };
 PLANTS.chrysanthemum.tag = '程序建模';
+Object.assign(PLANTS, MANISSA); // 真 3D 黄百合「黄天霸」（src/models3d/lilyManissa.js）；数据经 appAliases 用 lily_yellow 条目
 PLANTS.twlily.thumb = 'scans/twlily.thumb.png'; // 静态缩略图（不为卡片提前下载模型）
 PLANTS.cindicum.thumb = 'scans/cindicum.thumb.png';
 PLANTS.twlily.note = '3D 扫描枝（台湾百合 Lilium formosanum，floraZia 扫描，按 Flora of China 花被片长 13 cm 换算成真实尺寸，全高约 31 cm）。插进器皿后水线以下的叶自动摘除；花头大小、着色可调。上市季节、瓶插天数、处理要点、价格、物理手感参数：待确认（暂无可靠来源，物理按通用默认值）。与程序建模的「百合」不是同一条数据。';
@@ -889,6 +891,7 @@ function flattenPlant(g) {
  */
 export function buildPlant(type, length, seed, color, headScale = 1, opts = {}) {
   const hs = Number.isFinite(+headScale) ? +headScale : 1;
+  if (MANISSA[type]) { const g = buildManissaPlant(type, length, seed, color); if (hs !== 1) { setHeadScale(g, hs); delete g.userData._legacy; } return g; }
   if (isScanType(type)) {
     // v3.2 扫描花：GLB 懒加载；没下载完时返回占位（并开始下载）
     return buildScanPlant(type, length, { cutY: opts.cutY ?? length - SCAN_SPECS[type].neckY, stripCm: opts.stripCm ?? null, color: scanTintOf(type, color, PLANTS[type].colors), headScale: hs });
