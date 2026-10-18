@@ -3,11 +3,19 @@
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { request } from 'node:http';
-import { readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { listTestFiles } from './node-test-files.mjs';
+
+// 直接用 node 跑 vite CLI（不经 npx），这样拿到的 pid 就是 vite 本身
+const viteCli = fileURLToPath(new URL('../node_modules/vite/bin/vite.js', import.meta.url));
+// 正在运行的前台子进程（node --test / build / python），收到信号时一并结束
+const children = new Set();
 
 function run(cmd, args, { env = process.env, capture = false } = {}) {
   return new Promise((resolve, reject) => {
     const child = spawn(cmd, args, { env, stdio: capture ? ['ignore', 'pipe', 'inherit'] : 'inherit' });
+    children.add(child);
+    child.on('exit', () => children.delete(child));
     let out = '';
     if (capture) {
       child.stdout.on('data', chunk => {
@@ -51,36 +59,66 @@ function waitHttp(url, timeoutMs = 60000) {
   });
 }
 
-const testFiles = ['tests/unit', 'tests/insert-point'].flatMap(dir =>
-  readdirSync(dir)
-    .filter(f => f.endsWith('.mjs'))
-    .sort()
-    .map(f => `${dir}/${f}`),
-);
+const testFiles = listTestFiles(['tests/unit', 'tests/insert-point']);
 
 let preview;
-const stopPreview = () => {
-  if (preview && preview.exitCode === null) preview.kill('SIGTERM');
+// preview 用 detached 启动，自成进程组；结束时对整个进程组发信号，vite 派生的子进程也一起退出。
+const killPreview = signal => {
+  if (!preview || preview.exitCode !== null || preview.signalCode !== null) return;
+  try {
+    process.kill(-preview.pid, signal);
+  } catch {
+    try { preview.kill(signal); } catch {}
+  }
 };
-process.on('SIGINT', () => {
-  stopPreview();
-  process.exit(130);
-});
+// 先 SIGTERM，最多等 3 秒，还没退出就 SIGKILL。
+const stopPreview = () =>
+  new Promise(resolve => {
+    if (!preview || preview.exitCode !== null || preview.signalCode !== null) return resolve();
+    const timer = setTimeout(() => {
+      killPreview('SIGKILL');
+      resolve();
+    }, 3000);
+    preview.once('exit', () => {
+      clearTimeout(timer);
+      resolve();
+    });
+    killPreview('SIGTERM');
+  });
+// 兜底：无论从哪条路径退出（含未捕获异常），同步杀掉 preview 进程组
+process.on('exit', () => killPreview('SIGKILL'));
+
+let stopping = false;
+const handleSignal = async (signal, code) => {
+  if (stopping) return;
+  stopping = true;
+  for (const c of children) {
+    try { c.kill(signal); } catch {}
+  }
+  await stopPreview();
+  process.exit(code);
+};
+process.on('SIGINT', () => handleSignal('SIGINT', 130));
+process.on('SIGTERM', () => handleSignal('SIGTERM', 143));
+process.on('SIGHUP', () => handleSignal('SIGHUP', 129));
 
 let failed = false;
 try {
   console.log('\n== node --test (unit + insert-point) ==');
-  if ((await run('node', ['--test', ...testFiles])).code) throw new Error('node tests failed');
+  if ((await run(process.execPath, ['--test', ...testFiles])).code) throw new Error('node tests failed');
 
   if (process.env.SKIP_BUILD !== '1') {
     console.log('\n== vite build ==');
-    if ((await run('npx', ['vite', 'build'])).code) throw new Error('vite build failed');
+    if ((await run(process.execPath, [viteCli, 'build'])).code) throw new Error('vite build failed');
   }
 
   const port = await freePort();
   const base = `http://localhost:${port}/`;
   console.log(`\n== vite preview on ${base} ==`);
-  preview = spawn('npx', ['vite', 'preview', '--port', String(port), '--strictPort'], { stdio: 'inherit' });
+  preview = spawn(process.execPath, [viteCli, 'preview', '--port', String(port), '--strictPort'], {
+    stdio: 'inherit',
+    detached: true,
+  });
   await waitHttp(base);
 
   console.log('\n== tests/templates_test.py ==');
@@ -97,6 +135,6 @@ try {
   failed = true;
   console.error(`\nFAILED: ${err.message}`);
 } finally {
-  stopPreview();
+  await stopPreview();
 }
 process.exit(failed ? 1 : 0);
