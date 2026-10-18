@@ -4,7 +4,8 @@ import { GLAZES } from '../porcelain.js';
 import { PHYS, maxTiltFor, TILT_MAX } from '../physics.js';
 import { FEATURES } from '../features.js';
 import { PLANTS, CATS } from '../plants.js';
-import { $, $$, clamp, isMobile, toast, rand } from './util.js';
+import { $, $$, clamp, escapeHtml, isMobile, toast, rand } from './util.js';
+import { libraryItems } from './library-groups.js';
 import { settings, saveSettings } from './settings.js';
 import { app, objects, selected, stemById, nameOf } from './store.js';
 import { applyLight, applyQuality, setView, view, invalidate, resize } from './renderer.js';
@@ -226,6 +227,7 @@ export function renderGlazes() {
 }
 
 let currentCat = 'main';
+const openFamilies = new Set();
 export const thumbCache = {};
 export function renderCats() {
   const el = $('#cat-tabs'); el.innerHTML = '';
@@ -238,18 +240,59 @@ export function renderCats() {
     el.appendChild(b);
   }
 }
+function plantCard(k, dealt) {
+  const p = PLANTS[k];
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'card' + (dealt.has(k) ? ' dealt' : '');
+  b.dataset.type = k;
+  if (p.tag) b.classList.add(p.scan ? 'is-scan' : p.photo ? 'is-photo' : 'is-proc');
+  const tag = p.tag ? `<span class="tag">${escapeHtml(p.tag)}</span>` : '';
+  const infoTitle = `花材信息：季节 / ${FEATURES.showPrices ? '参考价 / ' : ''}瓶插天数 / 处理要点`;
+  b.innerHTML = `<span class="plus">+</span><span class="info-btn" role="button" tabindex="0" data-info="${k}" title="${infoTitle}" aria-label="${escapeHtml(p.name)} 花材信息">ⓘ</span><span class="thumb"><img alt="${escapeHtml(p.name)}" src="${thumbCache[k] || p.thumb || ''}"/></span>${tag}<div class="nm">${escapeHtml(p.name)}</div><div class="en">${escapeHtml(p.en || '')}</div>`;
+  b.onclick = e => { if (e.target.closest('.info-btn')) { e.stopPropagation(); openInfo(k); return; } addStem(k); };
+  return b;
+}
+function familyCard(item, dealt) {
+  const open = openFamilies.has(item.id);
+  const hit = item.ids.some(id => dealt.has(id));
+  const wrap = document.createElement('div');
+  wrap.className = 'card-group' + (open ? ' is-open' : '') + (hit ? ' dealt' : '');
+  wrap.dataset.group = item.id;
+  const rep = item.ids[0];
+  const face = document.createElement('button');
+  face.type = 'button';
+  face.className = 'card card-family' + (hit ? ' dealt' : '');
+  face.setAttribute('aria-expanded', open ? 'true' : 'false');
+  face.setAttribute('aria-controls', `family-${item.id}`);
+  const sub = `${item.ids.length} 个品种 · ${open ? '收起' : '点开选择'}`;
+  face.setAttribute('aria-label', `${item.name}，${sub}`);
+  face.innerHTML = `<span class="thumb"><img alt="" src="${thumbCache[rep] || PLANTS[rep].thumb || ''}"/><span class="count">${item.ids.length} 种</span></span><div class="nm">${escapeHtml(item.name)}</div><div class="sub">${sub}</div>`;
+  const box = document.createElement('div');
+  box.className = 'card-variants' + (open ? '' : ' hidden');
+  box.id = `family-${item.id}`;
+  const fill = () => { if (!box.childElementCount) for (const id of item.ids) box.appendChild(plantCard(id, dealt)); };
+  if (open) fill();
+  face.onclick = () => {
+    const willOpen = !openFamilies.has(item.id);
+    if (willOpen) openFamilies.add(item.id); else openFamilies.delete(item.id);
+    wrap.classList.toggle('is-open', willOpen);
+    face.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    const next = `${item.ids.length} 个品种 · ${willOpen ? '收起' : '点开选择'}`;
+    face.setAttribute('aria-label', `${item.name}，${next}`);
+    face.querySelector('.sub').textContent = next;
+    box.classList.toggle('hidden', !willOpen);
+    if (willOpen) { fill(); box.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  };
+  wrap.appendChild(face);
+  wrap.appendChild(box);
+  return wrap;
+}
 export function renderCards() {
   const el = $('#cards'); el.innerHTML = '';
   const dealt = new Set(app.practice.challenge?.types || []);
-  for (const [k, p] of Object.entries(PLANTS)) {
-    if (p.cat !== currentCat) continue;
-    const b = document.createElement('button');
-    b.className = 'card' + (dealt.has(k) ? ' dealt' : '');
-    b.dataset.type = k;
-    if (p.tag) b.classList.add(p.scan ? 'is-scan' : p.photo ? 'is-photo' : 'is-proc');
-    b.innerHTML = `<span class="plus">+</span><span class="info-btn" role="button" tabindex="0" data-info="${k}" title="花材信息：季节 / ${FEATURES.showPrices ? '参考价 / ' : ''}瓶插天数 / 处理要点" aria-label="${p.name} 花材信息">ⓘ</span>${p.tag ? `<span class="tag">${p.tag}</span>` : ''}<img alt="${p.name}" src="${thumbCache[k] || p.thumb || ''}"/><div class="nm">${p.name}</div><div class="en">${p.en}</div>`;
-    b.onclick = e => { if (e.target.closest('.info-btn')) { e.stopPropagation(); openInfo(k); return; } addStem(k); };
-    el.appendChild(b);
+  for (const item of libraryItems(PLANTS, currentCat)) {
+    el.appendChild(item.kind === 'group' ? familyCard(item, dealt) : plantCard(item.id, dealt));
   }
 }
 export function renderVessels() {
