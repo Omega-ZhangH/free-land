@@ -11,8 +11,8 @@ const std = (hex, rough) => cached('m' + hex + rough, () => new THREE.MeshStanda
 function tepalMat(color) {
   const c = new THREE.Color(color);
   return new THREE.MeshPhysicalMaterial({
-    color: c, vertexColors: true, roughness: 0.45, sheen: 0.35, sheenRoughness: 0.5,
-    sheenColor: c.clone().lerp(new THREE.Color(0xffffff), 0.4), emissive: c.clone(), emissiveIntensity: 0.045,
+    color: c, vertexColors: true, roughness: 0.8, specularIntensity: 0.15, sheen: 0.06, sheenRoughness: 0.7, // 偏哑光：减少白色高光把金黄冲灰
+    sheenColor: c.clone().lerp(new THREE.Color(0xffffff), 0.2), emissive: c.clone(), emissiveIntensity: 0.05,
   });
 }
 const sub = (B, M) => ({ add: (g, mat, m) => B.add(g, mat, m ? M.clone().multiply(m) : M) });
@@ -51,11 +51,16 @@ function tepal({ phi, len, hw, alpha, recurve, wrap, cup, inner, throat }) {
     const tipG = smooth(0.7, 1, v);
     const mid = 1.0;
     const lift = 1 + 0.1 * throatG - 0.06 * tipG;
+    // Keep the blade's base colour neutral so the lemon-gold hue is not
+    // pushed toward orange; only the throat adds its cream/green tint.
+    const blade = mid * lift;
     const c = [
-      (mid - throat[0] * throatG * 0.35) * lift,
-      (mid - throat[1] * throatG * 0.15) * lift,
-      (mid - throat[2] * throatG) * lift,
+      blade - throat[0] * throatG * 0.35 * lift,
+      blade - throat[1] * throatG * 0.15 * lift,
+      blade - throat[2] * throatG * lift,
     ];
+    // 柠檬金：瓣身蓝分量压低，抵消灯光 / sheen 带来的发灰（色相基本不变，饱和度上升）
+    c[2] *= 0.5 + 0.35 * throatG;
     return back ? c.map(x => x * 0.9) : c;
   } });
 }
@@ -178,7 +183,7 @@ export function buildManissa(L, r, color) {
 
 export const MANISSA = {
   manissa: {
-    name: '黄天霸', tag: '3D', en: "OT lily 'Manissa' · true 3D", cat: 'main', defLen: 110, colors: ['#c9920c'], colorNames: ['金黄'],
+    name: '黄天霸', tag: '3D', en: "OT lily 'Manissa' · true 3D", cat: 'main', defLen: 110, colors: ['#e8c20c'], colorNames: ['金黄'],
     multiHead: true,
     note: "黄百合「黄天霸」：一枝 3 朵开放花 + 2 个花苞。建模参照 OT 百合 'Manissa'（花朝侧面、无斑点、花药深褐）；花市「黄天霸」是否就是 Manissa：待确认。实物茎长约 120–130 cm，app 枝长上限 110 cm。",
   },
