@@ -24,7 +24,8 @@ test('新花材经宿主 buildPlant：网格全部直接挂在根上（形变只
     const g1 = buildPlant(k, FLOWERS[k].defLen, 3, FLOWERS[k].colors[0], 1);
     const g2 = buildPlant(k, FLOWERS[k].defLen, 3, FLOWERS[k].colors[0], 1.6);
     for (const g of [g1, g2]) {
-      assert.ok(g.userData.flattened, k);
+      // 百合改由精细 3D 百合构建（Builder 直接产出根下网格，同 manissa），不经 flattenPlant，所以没有 flattened 标记；网格在根上仍逐项检查
+      if (k !== 'lily') assert.ok(g.userData.flattened, k);
       g.traverse(o => { if (o.isMesh) assert.equal(o.parent, g, `${k}: 网格不在根上`); });
       g.traverse(o => { if (o.isMesh) for (const v of o.geometry.attributes.position.array) assert.ok(Number.isFinite(v), k); });
       assert.ok(g.userData.head && Number.isFinite(g.userData.headR), k);
