@@ -10,6 +10,9 @@ import { ROSE_CUT, buildRoseCutPlant } from './models3d/roseCut.js'; // 真 3D �
 import { MANISSA, buildManissaPlant } from './models3d/lilyManissa.js'; // 真 3D 黄天霸（一枝多头）
 import { TABLEDANCE, buildTabledancePlant } from './models3d/lilyTabledance.js';
 import { SIBERIA, buildSiberiaPlant } from './models3d/lilySiberia.js';
+import { DAISY } from './models3d/daisy.js';
+import { GYPSOPHILA } from './models3d/gypsophila.js';
+import { AZALEA } from './models3d/azalea.js';
 import { modelDetail, MODEL3D_TYPES } from './model-detail.js';
 /* ---------------- 材质 ---------------- */
 const mc = new Map();
@@ -814,6 +817,10 @@ PLANTS.cindicum = { name: '小菊', tag: '实物扫描', en: 'Chrysanthemum indi
   colors: ['#e9c23c', '#e87fa8', '#f4efe2', '#f0802c', '#8f55c8'], colorNames: ['扫描原色', '粉色', '白色', '橙色', '紫色'] };
 PLANTS.chrysanthemum.tag = '程序建模';
 Object.assign(PLANTS, ROSE_CUT); // 真 3D 切花玫瑰（src/models3d/roseCut.js）；数据经 appAliases 用 rose 条目
+// K4 配花精细模型。雏菊与 FLOWERS.daisy、满天星/杜鹃与 BASE_PLANTS 是同一对象，就地覆盖 build，旧 id 仍走原来的构建入口。
+Object.assign(PLANTS.daisy, DAISY.daisy);
+Object.assign(PLANTS.gypsophila, GYPSOPHILA.gypsophila);
+Object.assign(PLANTS.azalea, AZALEA.azalea);
 Object.assign(PLANTS, MANISSA); // 真 3D 黄百合「黄天霸」（src/models3d/lilyManissa.js）；数据经 appAliases 用 lily_yellow 条目
 Object.assign(PLANTS, TABLEDANCE, SIBERIA);
 PLANTS.twlily.thumb = 'scans/twlily.thumb.png'; // 静态缩略图（不为卡片提前下载模型）
@@ -852,7 +859,7 @@ let QUALITY = 1;
 /** 设置花材细节档位；返回是否发生变化（v3.0-C′：画质切换只重建受影响的花材） */
 export function setPlantQuality(q) { const ch = q !== QUALITY; QUALITY = q; setFlowerQuality(q); return ch; }
 /** 受画质档位影响（build 时用到 q）的花材 */
-export const QUALITY_TYPES = new Set(['hydrangea', 'gypsophila', ...FLOWER_QUALITY, ...MODEL3D_TYPES]);
+export const QUALITY_TYPES = new Set(['hydrangea', 'gypsophila', 'azalea', ...FLOWER_QUALITY, ...MODEL3D_TYPES]);
 
 /** 原有花材的构建（v3.0 行为不变） */
 export function buildBasePlant(type, length, seed, color) {
@@ -861,6 +868,11 @@ export function buildBasePlant(type, length, seed, color) {
   const res = def.build(length, r, color || def.colors[0], QUALITY);
   const g = res.B.build();
   g.userData = { head: res.head, headR: res.headR, stemR: res.stemR, stemMat: res.stemMat, accent: res.accent };
+  if (res.smallMats && !modelDetail(QUALITY).castShadowSmall) {
+    g.traverse((o) => {
+      if (o.isMesh && res.smallMats.includes(o.material)) o.castShadow = false;
+    });
+  }
   return g;
 }
 /**
