@@ -12,7 +12,7 @@ function culmRadius(len, spacing) {
     const f = ((y % spacing) + spacing) % spacing / spacing;
     const ring = Math.exp(-(f * f) / 0.0007);
     const swell = Math.exp(-((f - 0.08) ** 2) / 0.003);
-    return (0.36 - 0.14 * t) * (1 + 0.38 * ring + 0.05 * swell);
+    return (0.36 - 0.14 * t) * (1 + 0.55 * ring + 0.16 * swell);
   };
 }
 
@@ -44,7 +44,7 @@ export function buildBamboo(length, random, color, detail) {
     const p = curve.getPointAt(t);
     const tg = curve.getTangentAt(t);
     const r = culmRadius(L, spacing)(t);
-    const ring = new THREE.TorusGeometry(r * 1.22, r * 0.16, seg(5, ps, 3), seg(12, ps, 8));
+    const ring = new THREE.TorusGeometry(r * 1.18, r * 0.28, seg(6, ps, 4), seg(16, ps, 10));
     ring.rotateX(Math.PI / 2);
     B.add(ring, ringMat, matAlong(p, tg));
   }

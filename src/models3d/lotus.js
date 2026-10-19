@@ -6,23 +6,25 @@ import { seg, sampleCurve, polyTube, toneMat, finishPlant } from './k6-kit.js';
 const COLORS = ['#6e5a44', '#8c7a62', '#4a3f34', '#c9a050'];
 
 function holeRings(spin) {
-  const holes = [{ x: 0, z: 0, r: 0.4, depth: 0.72 }];
+  const holes = [{ x: 0, z: 0, r: 0.42, depth: 1.22 }];
   for (let i = 0; i < 6; i++) {
     const a = spin + i * (Math.PI / 3);
-    holes.push({ x: Math.cos(a) * 1.15, z: Math.sin(a) * 1.15, r: 0.36, depth: 0.66 });
+    holes.push({ x: Math.cos(a) * 1.12, z: Math.sin(a) * 1.12, r: 0.38, depth: 1.12 });
   }
-  for (let i = 0; i < 11; i++) {
-    const a = spin + 0.22 + i * (Math.PI * 2 / 11);
-    holes.push({ x: Math.cos(a) * 2.2, z: Math.sin(a) * 2.2, r: 0.32, depth: 0.6 });
+  for (let i = 0; i < 12; i++) {
+    const a = spin + 0.18 + i * (Math.PI * 2 / 12);
+    holes.push({ x: Math.cos(a) * 2.18, z: Math.sin(a) * 2.18, r: 0.34, depth: 1.02 });
   }
   return holes;
 }
 
 function pit(x, z, holes) {
-  let d = 0.04 + 0.1 * (x * x + z * z) / 10;
+  let d = 0.02;
   for (const h of holes) {
     const dist = Math.hypot(x - h.x, z - h.z) / h.r;
-    if (dist < 2.4) d = Math.max(d, Math.exp(-dist * dist * 1.05) * h.depth);
+    if (dist >= 1.28) continue;
+    const wall = dist < 0.55 ? 1 : Math.pow(Math.max(0, (1.28 - dist) / 0.73), 1.7);
+    d = Math.max(d, wall * h.depth);
   }
   return d;
 }
@@ -45,7 +47,7 @@ function podTop(holes, nu, nv) {
       const x = Math.cos(ang) * rad;
       const z = Math.sin(ang) * rad;
       const d = pit(x, z, holes);
-      const k = 1 - Math.min(0.84, d * 1.2);
+      const k = 1 - Math.min(0.93, d * 0.78);
       return [k, k * 0.96, k * 0.86];
     },
   });
@@ -94,7 +96,7 @@ export function buildLotus(length, random, color, detail) {
   const lathe = new THREE.LatheGeometry(profile.map(([x, y]) => new THREE.Vector2(x, y)), seg(48, ps, 18));
   B.add(lathe, accent, M);
   const holes = holeRings(random() * 0.4);
-  B.add(podTop(holes, seg(64, ps, 24), seg(28, ps, 12)), accent, M);
+  B.add(podTop(holes, seg(80, ps, 28), seg(36, ps, 14)), accent, M);
   const head = top.clone().addScaledVector(axis, 2.2);
   return {
     B, head, headR: 3.8, stemR: 0.34, stemMat,

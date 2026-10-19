@@ -38,8 +38,8 @@ export function buildBranch(length, random, color, detail) {
       const k2 = Math.exp(-((t - 0.7) ** 2) / 0.003);
       return rad * (1 - 0.58 * t) * (1 + 0.22 * k1 + 0.16 * k2);
     };
-    B.add(polyTube(pts, knots, seg(9, ps, 6), {
-      groove: 0.1, ridges: 5, noise: depth === maxDepth ? 0.05 : 0.08,
+    B.add(polyTube(pts, knots, seg(10, ps, 6), {
+      groove: 0.18, ridges: 7, noise: depth === maxDepth ? 0.07 : 0.11,
       color: (t, a, amp) => barkColor(t, a, amp),
     }), accent);
     const tip = pts[pts.length - 1];

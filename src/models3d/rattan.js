@@ -29,11 +29,11 @@ function canePoints(L, random) {
 function tendrilPoints(origin, tangent, random) {
   const side = randPerp(tangent, random);
   const bin = V3().crossVectors(tangent, side).normalize();
-  const len = 4.2 + random() * 2.4;
-  const coils = 2.4 + random() * 1.4;
-  const rad0 = 0.85 + random() * 0.45;
+  const len = 6.2 + random() * 2.2;
+  const coils = 3.4 + random() * 1.3;
+  const rad0 = 1.25 + random() * 0.45;
   const pts = [];
-  const n = 48;
+  const n = 64;
   for (let i = 0; i <= n; i++) {
     const s = i / n;
     const ang = s * coils * Math.PI * 2;
@@ -62,7 +62,7 @@ export function buildRattan(length, random, color, detail) {
       return [k, k * 0.94, k * 0.82];
     },
   }), accent);
-  const nTendril = Math.max(2, Math.round(4 * ls));
+  const nTendril = Math.max(3, Math.round(5 * ls));
   for (let k = 0; k < nTendril; k++) {
     const t = 0.28 + k * (0.58 / nTendril);
     const i = Math.round(t * (pts.length - 1));
