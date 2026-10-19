@@ -96,17 +96,18 @@ test('K7 能构建，花径、下垂和花心符合匙管大菊', () => {
     assert.equal(ext.nan, 0);
     assert.ok(ext.diameter >= 15 && ext.diameter <= 21, `${id} diameter ${ext.diameter}`);
     assert.ok(ext.drop >= 12, `${id} drop ${ext.drop}`);
-    assert.ok(ext.rise >= 4 && ext.rise <= 9, `${id} rise ${ext.rise}`);
-    assert.ok(ext.lowFrac < 0.22, `${id} 下垂瓣占比 ${ext.lowFrac}`);
+    const ratio = ext.rise / ext.diameter;
+    assert.ok(ratio >= 0.48 && ratio <= 0.62, `${id} 半球高/径 ${ratio} rise ${ext.rise} d ${ext.diameter}`);
+    assert.ok(ext.lowFrac < 0.4, `${id} 下垂瓣占比 ${ext.lowFrac}`);
     assert.equal(ext.eye, 0, `${id} 花心被瓣挡住`);
     assert.ok(g.userData.stats.petals >= 70);
-    assert.ok(g.userData.stats.droop >= 8 && g.userData.stats.droop <= 12);
+    assert.ok(g.userData.stats.droop >= 16 && g.userData.stats.droop <= 24);
     assert.ok(g.userData.stats.longPetals >= 3);
+    assert.equal(g.userData.stats.leaves, 4);
+    assert.ok(g.userData.stats.topLeafGap >= 8 && g.userData.stats.topLeafGap <= 12, `${id} topLeaf ${g.userData.stats.topLeafGap}`);
     const count = tris(g);
     assert.ok(count > 15000 && count < 120000 && count < TRIANGLE_BUDGET, String(count));
   }
-  assert.equal(buildPlant('ruiyundian_white', 70, 4).userData.stats.leaves, 0);
-  assert.equal(buildPlant('ruiyundian_pink', 70, 4).userData.stats.leaves, 4);
 });
 
 test('K7 画质分档：低 < 中 < 高，低档小叶和苞片不投影', () => {
