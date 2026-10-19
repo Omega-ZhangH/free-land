@@ -1,5 +1,6 @@
 // 大花绣球（Hydrangea macrophylla）切花，真 3D。
-// 花头是半球：几十到上百朵四瓣小花贴在穹顶表面，中间留缝，能看见花梗，不是实心球。
+// 花头是密实半球（头径约 17 cm）：一两百朵四瓣小花铺满球面，彼此叠压，只留细缝。
+// 花梗是藏在小花下面的短桩，不从一点放射成伞骨。下面是粗而直的茎，对生大卵形锯齿叶。
 // 花瓣有厚度；边缘用顶点色把「提白」编进 R 通道（>1），着色器里据此变浅并做哈希透光。
 // 小花用 InstancedMesh，三角形随 modelDetail().petalScale / leafScale 分档。
 import * as THREE from 'three';
@@ -11,10 +12,10 @@ const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 const UP = new THREE.Vector3(0, 1, 0);
 const AXIS_X = new THREE.Vector3(1, 0, 0);
 
-// 小花中心所在球面半径（cm）。切花大花绣球头径常见 15–18 cm。
-const DOME_R = 7.8;
-const DOME_Y_MIN = 0.02;
-const SEPAL_LEN = 0.88;
+// 小花中心所在球面半径（cm）。加上萼片后，视觉头径约 17 cm（花市常见 15–20 cm）。
+const DOME_R = 7.15;
+const DOME_Y_MIN = -0.2;
+const SEPAL_LEN = 1.58;
 
 const geoCache = new Map();
 const cached = (key, build) => geoCache.get(key) || (geoCache.set(key, build()), geoCache.get(key));
@@ -97,10 +98,10 @@ function floretGeometry(nu, nv) {
   return cached(`floret-${nu}x${nv}`, () => {
     const parts = [];
     const specs = [
-      [0, SEPAL_LEN, 0.4],
-      [Math.PI / 2, SEPAL_LEN * 0.94, 0.37],
-      [Math.PI, SEPAL_LEN * 0.97, 0.39],
-      [Math.PI * 1.5, SEPAL_LEN * 0.9, 0.36],
+      [0, SEPAL_LEN, SEPAL_LEN * 0.5],
+      [Math.PI / 2, SEPAL_LEN * 0.94, SEPAL_LEN * 0.46],
+      [Math.PI, SEPAL_LEN * 0.97, SEPAL_LEN * 0.48],
+      [Math.PI * 1.5, SEPAL_LEN * 0.91, SEPAL_LEN * 0.44],
     ];
     for (const [yaw, len, halfW] of specs) {
       const g = sepalGeometry(nu, nv, len, halfW);
@@ -123,24 +124,28 @@ function floretGeometry(nu, nv) {
 }
 
 function leafGeometry(seg) {
-  const nu = Math.max(4, Math.round(8 * seg));
-  const nv = Math.max(6, Math.round(12 * seg));
+  const nu = Math.max(5, Math.round(10 * seg));
+  const nv = Math.max(8, Math.round(16 * seg));
   return cached(`leaf-${nu}x${nv}`, () => paramSurface((u, v, out) => {
     const s = u * 2 - 1;
-    let w = Math.pow(Math.sin(Math.PI * Math.pow(v, 0.78)), 0.72);
-    const teeth = Math.pow(Math.abs(Math.sin(v * Math.PI * 8)), 0.85);
-    w *= (1 - 0.07 * teeth * Math.min(1, v * 5) * (1 - v * v)) * (0.22 + 0.78 * Math.min(1, v * 7));
-    const x = s * 3.15 * w;
-    const y = v * 10.2;
-    const fold = Math.abs(x) * 0.16;
-    const droop = 1.15 * v * v;
-    out.set(x, y, fold - droop);
+    // 大卵形：中下部最宽，先端渐尖，基部圆，边缘有锯齿。
+    const ovate = Math.pow(Math.sin(Math.PI * Math.pow(Math.min(1, v), 0.62)), 0.78);
+    const base = Math.min(1, v / 0.1);
+    let w = ovate * (0.42 + 0.58 * Math.sqrt(base));
+    const teeth = Math.pow(Math.abs(Math.sin(v * Math.PI * 13)), 0.45);
+    w *= 1 - 0.11 * teeth * Math.min(1, v * 5) * (1 - Math.pow(v, 1.35));
+    const x = s * 4.7 * w;
+    const y = v * 13.4;
+    const fold = Math.abs(x) * 0.11;
+    const midrib = (1 - s * s) * 0.18 * (1 - v * 0.3);
+    const droop = 0.85 * v * v;
+    out.set(x, y, fold - droop - midrib);
   }, nu, nv, {
-    thickness: 0.055,
+    thickness: 0.06,
     color: (u, v, back) => {
       const vein = Math.exp(-(((u - 0.5) * 10) ** 2)) * 0.08;
-      const k = (0.82 + 0.16 * v) - vein;
-      return back ? [0.78, 0.88, 0.7] : [k * 0.9, k, k * 0.78];
+      const k = (0.8 + 0.18 * v) - vein;
+      return back ? [0.76, 0.86, 0.68] : [k * 0.88, k, k * 0.76];
     },
   }));
 }
@@ -218,9 +223,9 @@ function segmentsFor(petalScale, leafScale) {
   const ps = petalScale > 0 ? petalScale : 1;
   const ls = leafScale > 0 ? leafScale : 1;
   return {
-    nu: Math.max(3, Math.round(4 * ps)),
-    nv: Math.max(3, Math.round(5 * ps)),
-    florets: ps >= 0.95 ? 72 : ps >= 0.75 ? 56 : 42,
+    nu: ps >= 0.95 ? 4 : 3,
+    nv: ps >= 0.95 ? 4 : ps >= 0.75 ? 4 : 3,
+    florets: ps >= 0.95 ? 210 : ps >= 0.75 ? 140 : 90,
     // 叶对生。高档两对，中低档一对。
     leaves: ls >= 0.9 ? 4 : 2,
   };
@@ -244,15 +249,15 @@ function buildHydrangea(length, random, color, detail) {
   const ls = detail?.leafScale ?? 1;
   const seg = segmentsFor(ps, ls);
   const L = Math.max(8, length || 24);
-  const stemLen = Math.max(8, L - 5.2);
+  const stemLen = Math.max(12, L - 2.4);
   const B = new Builder();
-  const curve = naturalCurve(stemLen, random, { bend: 0.028, wobble: 0.012 });
-  const tubeSeg = Math.max(16, Math.round(32 * ps));
-  B.add(taperTube(curve, (t) => 0.42 - 0.16 * t, tubeSeg, 8, { color: stemTint }), stemMat);
+  const curve = naturalCurve(stemLen, random, { bend: 0.004, wobble: 0.002 });
+  const tubeSeg = Math.max(16, Math.round(28 * ps));
+  B.add(taperTube(curve, (t) => 0.64 - 0.14 * t, tubeSeg, 8, { color: stemTint }), stemMat);
 
   const leafSlots = seg.leaves >= 4
-    ? [[0.46, 0.92], [0.68, 1.02]]
-    : [[0.64, 1.0]];
+    ? [[0.58, 1.05], [0.8, 1.12]]
+    : [[0.74, 1.08]];
   let leaves = 0;
   leafSlots.forEach(([t, scale], pair) => {
     const yaw = random() * Math.PI * 2;
@@ -267,10 +272,10 @@ function buildHydrangea(length, random, color, detail) {
   const headX = new THREE.Vector3();
   const headZ = new THREE.Vector3();
   basisAround(dir, headX, headZ);
-  const receptacle = top.clone().addScaledVector(dir, 0.45);
-  const center = top.clone().addScaledVector(dir, 1.7);
-  const knob = coloredPrimitive(new THREE.IcosahedronGeometry(0.62, 1), [0.86, 0.94, 0.76]);
-  B.add(knob, pedicelMat, new THREE.Matrix4().makeTranslation(receptacle.x, receptacle.y, receptacle.z));
+  // 花心只比茎顶高一点，圆顶坐在茎上，下缘小花包住接口。
+  const center = top.clone().addScaledVector(dir, 1.2);
+  const knob = coloredPrimitive(new THREE.IcosahedronGeometry(0.85, 1), [0.78, 0.88, 0.62]);
+  B.add(knob, pedicelMat, new THREE.Matrix4().makeTranslation(top.x, top.y, top.z).multiply(new THREE.Matrix4().makeTranslation(dir.x * 0.2, dir.y * 0.2, dir.z * 0.2)));
   knob.dispose();
 
   const accent = new THREE.MeshPhysicalMaterial({
@@ -293,24 +298,31 @@ function buildHydrangea(length, random, color, detail) {
   const pedicelMats = [];
   const colors = [];
   const nWorld = new THREE.Vector3();
+  const tangent = new THREE.Vector3();
+  const bitangent = new THREE.Vector3();
+  let pedicelMax = 0;
   normals.forEach((nl) => {
     nWorld.copy(headX).multiplyScalar(nl.x).addScaledVector(dir, nl.y).addScaledVector(headZ, nl.z).normalize();
-    const immature = nl.y < 0.22 && random() < 0.55;
-    const s = (immature ? 0.78 : 0.92) + random() * (immature ? 0.1 : 0.12);
-    const rad = DOME_R * (0.985 + random() * 0.03);
+    const helper = Math.abs(nWorld.dot(dir)) > 0.92 ? headX : dir;
+    tangent.crossVectors(helper, nWorld).normalize();
+    bitangent.crossVectors(nWorld, tangent);
+    nWorld.addScaledVector(tangent, (random() - 0.5) * 0.1).addScaledVector(bitangent, (random() - 0.5) * 0.1).normalize();
+    const inner = random() < 0.3;
+    const immature = nl.y < 0.05 && random() < 0.7;
+    const s = (inner ? 0.78 : 0.9) + random() * 0.28;
+    const rad = DOME_R * (inner ? 0.84 + random() * 0.06 : 0.98 + random() * 0.05);
     const pos = center.clone().addScaledVector(nWorld, rad);
     const roll = random() * Math.PI * 2;
     floretMats.push(matAlong(pos, nWorld, roll, s));
     const c = new THREE.Color(1, 1, 1);
-    c.offsetHSL((random() - 0.5) * 0.035, (random() - 0.5) * 0.06, -random() * 0.05);
-    if (immature || random() < 0.1) c.lerp(new THREE.Color(0x8eaa78), 0.38);
+    c.offsetHSL((random() - 0.5) * 0.05, (random() - 0.5) * 0.1, (random() - 0.55) * 0.08);
+    if (immature || random() < 0.08) c.lerp(new THREE.Color(0x8eaa78), immature ? 0.42 : 0.2);
     colors.push(c);
 
-    const to = pos.clone().sub(receptacle);
-    const dist = to.length();
-    const pedDir = to.multiplyScalar(1 / Math.max(1e-4, dist));
-    const pedLen = Math.max(0.35, dist - 0.55);
-    pedicelMats.push(matAlong(receptacle.clone().addScaledVector(pedDir, 0.28), pedDir, 0, new THREE.Vector3(1, pedLen, 1)));
+    const pedLen = 0.26 + random() * 0.2;
+    pedicelMax = Math.max(pedicelMax, pedLen);
+    const pedPos = pos.clone().addScaledVector(nWorld, -0.08);
+    pedicelMats.push(matAlong(pedPos, nWorld.clone().negate(), 0, new THREE.Vector3(0.85, pedLen, 0.85)));
   });
 
   const florets = new THREE.InstancedMesh(floretGeometry(seg.nu, seg.nv).clone(), accent, floretMats.length);
@@ -338,7 +350,7 @@ function buildHydrangea(length, random, color, detail) {
     B,
     head,
     headR: DOME_R + SEPAL_LEN,
-    stemR: 0.42,
+    stemR: 0.64,
     stemMat,
     accent: [accent],
     smallMats: [pedicelMat],
@@ -347,8 +359,9 @@ function buildHydrangea(length, random, color, detail) {
       petals: floretMats.length * 4,
       leaves,
       pedicels: pedicelMats.length,
-      // 单朵小花在切平面上的半径（含最大实例缩放），用来核对花与花之间的缝
-      span: SEPAL_LEN * 1.06,
+      // 单朵小花的大致直径（cm）。邻花距离应明显小于它，花与花才会叠住。
+      span: SEPAL_LEN * 1.9,
+      pedicelMax,
       hollow: true,
     },
   };
@@ -363,7 +376,7 @@ export const HYDRANGEA = {
     defLen: 24,
     colors: ['#8fa6d6', '#b7a6d6', '#e6eef0', '#d97fa6', '#a6c48a'],
     colorNames: ['蓝', '淡紫', '白', '粉', '绿'],
-    note: '大花绣球切花：半球花头由四瓣小花拼成，小花之间留缝，花瓣边缘略透光。不是实心球。花期与价格仍用绣球数据条目。',
+    note: '大花绣球切花：密实半球花头，四瓣小花层层叠满球面，只留细缝和叠压阴影。花梗很短，藏在小花下面。花瓣边缘略透光。茎粗而直，对生大卵形锯齿叶。花期与价格仍用绣球数据条目。',
   },
 };
 

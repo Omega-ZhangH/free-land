@@ -55,19 +55,22 @@ test('绣球注册为精细建模，沿用原来的 id 和五色', () => {
   assert.equal(p.colorNames.length, COLORS.length);
 });
 
-test('能构建：半球小花留缝，不是实心球，三角形在预算内', () => {
+test('能构建：密实半球、小花叠压只留细缝，不是实心球，三角形在预算内', () => {
   const g = buildPlant('hydrangea', 24, 3, COLORS[0]);
   assert.equal(g.userData.modelDetail.tier, 'high');
   assert.equal(g.userData.detailTier, 'high');
   assert.equal(g.userData.stats.hollow, true);
   const n = g.userData.stats.florets;
-  assert.ok(n >= 40 && n <= 120, String(n));
+  assert.ok(n >= 150 && n <= 250, String(n));
   assert.equal(g.userData.stats.petals, n * 4);
   assert.ok(g.userData.stats.leaves >= 2);
   assert.ok(g.userData.head && Number.isFinite(g.userData.headR));
+  assert.ok(g.userData.headR >= 7.5 && g.userData.headR <= 11, String(g.userData.headR));
+  assert.ok(g.userData.stemR >= 0.55);
+  assert.ok(g.userData.stats.pedicelMax < 1.05, String(g.userData.stats.pedicelMax));
 
   const tris = renderedTris(g);
-  assert.ok(tris > 8000 && tris < 50000 && tris < TRIANGLE_BUDGET, String(tris));
+  assert.ok(tris > 20000 && tris < 200000 && tris < TRIANGLE_BUDGET, String(tris));
 
   const florets = named(g, 'hydrangea-florets');
   assert.ok(florets?.isInstancedMesh);
@@ -75,12 +78,13 @@ test('能构建：半球小花留缝，不是实心球，三角形在预算内',
   florets.geometry.computeBoundingBox();
   const size = florets.geometry.boundingBox.getSize(new THREE.Vector3());
   const span = Math.max(size.x, size.z);
-  assert.ok(span > 1.4, `小花展开 ${span}`);
+  assert.ok(span > 2.2, `小花展开 ${span}`);
   assert.ok(size.y > 0.02 && size.y < 1.2, `小花厚度方向 ${size.y}`);
 
   const pts = instancePoints(florets);
   const gap = minPairDistance(pts);
-  assert.ok(gap > g.userData.stats.span * 2, `最近小花 ${gap}，单朵直径约 ${g.userData.stats.span * 2}`);
+  assert.ok(gap < span * 0.75, `小花太疏 ${gap}，单朵直径约 ${span}`);
+  assert.ok(gap > 0.35, `小花叠在同一点 ${gap}`);
 
   const head = g.userData.head;
   let minDy = Infinity;
@@ -91,14 +95,14 @@ test('能构建：半球小花留缝，不是实心球，三角形在预算内',
     maxDy = Math.max(maxDy, dy);
   }
   assert.ok(maxDy > g.userData.headR * 0.55, `穹顶不够高 ${maxDy}`);
-  assert.ok(minDy > -g.userData.headR * 0.35, `小花掉到下半球了 ${minDy}`);
+  assert.ok(minDy > -g.userData.headR * 0.45, `小花掉到下半球了 ${minDy}`);
 
   g.traverse((o) => {
     if (!o.isMesh || o.isInstancedMesh) return;
     if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
     const sphere = o.geometry.boundingSphere;
-    const nearHead = sphere.center.distanceTo(head) < g.userData.headR * 0.75;
-    assert.ok(!(nearHead && sphere.radius > 2.5), `花心有实心块 r=${sphere.radius}`);
+    const d = sphere.center.distanceTo(head);
+    assert.ok(!(d < 2.5 && sphere.radius > 3), `花心有实心块 r=${sphere.radius} d=${d}`);
   });
 
   assert.equal(florets.material.userData.edgeTranslucent, true);
