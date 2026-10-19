@@ -23,15 +23,6 @@ bractMat.userData.role = 'bract';
 bractMat.userData.shared = true;
 applyOrganMaps(bractMat, 'leaf', 0.32);
 
-const sheathMat = new THREE.MeshStandardMaterial({
-  color: 0xffffff,
-  vertexColors: true,
-  roughness: 0.5,
-});
-sheathMat.userData.role = 'sheath';
-sheathMat.userData.shared = true;
-applyOrganMaps(sheathMat, 'leaf', 0.25);
-
 const sepalMat = new THREE.MeshPhysicalMaterial({
   color: 0xff7424,
   vertexColors: true,
@@ -63,61 +54,74 @@ const stemMat = new THREE.MeshStandardMaterial({
 stemMat.userData.role = 'stem';
 stemMat.userData.shared = true;
 
-/** 船形佛焰苞：局部 +Y 沿水平喙尖，+Z 朝上（背侧开口）。船体基本水平，尖端略上翘，唇缘紫红。 */
-function spatheGeo(ps) {
-  const nu = seg(ps, 24, 8);
-  const nv = seg(ps, 44, 14);
-  const len = 16.8;
-  return geo('bird-spathe5-' + nu + 'x' + nv, () => paramSurface((u, v, out) => {
-    const s = (u - 0.5) * 2;
-    const open = Math.sin(Math.PI * Math.min(v, 0.999));
-    const pointed = Math.pow(1 - v, 0.42);
-    const base = smooth(0.02, 0.16, v);
-    const belly = open * Math.pow(pointed, 0.55) * (0.42 + 0.58 * base);
-    const halfW = 0.18 + 2.15 * belly;
-    const depth = 0.06 + 1.85 * belly;
-    const bowl = Math.pow(Math.max(0, 1 - s * s), 0.78);
-    const lip = smooth(0.72, 1, Math.abs(s));
-    const tipUp = Math.pow(v, 2.6) * 0.65;
-    const x = s * halfW * (1 + lip * 0.05);
-    const y = v * len;
-    const z = 0.22 + tipUp - bowl * depth + lip * 0.12;
-    out.set(x, y, z);
-  }, nu, nv, {
-    thickness: 0.14,
-    color: (u, v, back) => {
-      const edge = Math.abs(u - 0.5) * 2;
-      const rim = smooth(0.72, 0.98, edge);
-      const along = smooth(0.05, 0.32, v) * (1 - smooth(0.88, 1, v) * 0.25);
-      const beak = smooth(0.78, 1, v) * 0.45;
-      let k = Math.min(1, rim * (0.4 + 0.6 * along) + beak * (1 - rim * 0.45));
-      if (back) k *= 0.75;
-      const vein = 1 - 0.05 * Math.pow(Math.max(0, Math.cos((u - 0.5) * Math.PI * 2)), 6) * (back ? 0.4 : 1);
-      const shade = (0.92 + 0.08 * smooth(0.2, 0.75, v)) * vein;
-      const body = back
-        ? [0.24 * shade, 0.46 * shade, 0.16 * shade]
-        : [0.46 * shade, 0.78 * shade, 0.28 * shade];
-      const wine = [0.72, 0.1, 0.36];
-      return [0, 1, 2].map((i) => body[i] * (1 - k) + wine[i] * k);
-    },
-  }));
+// 颈弯：茎端切线先微微前倾，再沿圆弧转到约 85°（相对直立茎），苞身随之近乎横伸。
+const NECK_LEAN = 0.22;
+const NECK_ARC = 1.26;
+const NECK_R = 3.35;
+const NECK_V = 0.32;
+const BEAK_LEN = 11.4;
+
+function spatheSpine(v) {
+  const phiEnd = NECK_LEAN + NECK_ARC;
+  const yNeck = NECK_R * (Math.cos(NECK_LEAN) - Math.cos(phiEnd));
+  const zNeck = NECK_R * (Math.sin(phiEnd) - Math.sin(NECK_LEAN));
+  const tyE = Math.sin(phiEnd);
+  const tzE = Math.cos(phiEnd);
+  // 管口沿茎的切线退回一点，套住茎端，不留直角缝。
+  const sleeve = 0.9;
+  const y0 = -Math.sin(NECK_LEAN) * sleeve;
+  const z0 = -Math.cos(NECK_LEAN) * sleeve;
+  if (v <= NECK_V) {
+    const phi = NECK_LEAN + (v / NECK_V) * NECK_ARC;
+    return {
+      y: y0 + NECK_R * (Math.cos(NECK_LEAN) - Math.cos(phi)),
+      z: z0 + NECK_R * (Math.sin(phi) - Math.sin(NECK_LEAN)),
+      ty: Math.sin(phi),
+      tz: Math.cos(phi),
+    };
+  }
+  const t = (v - NECK_V) / (1 - NECK_V);
+  return {
+    y: y0 + yNeck + tyE * BEAK_LEN * t,
+    z: z0 + zNeck + tzE * BEAK_LEN * t,
+    ty: tyE,
+    tz: tzE,
+  };
 }
 
-/** 茎和苞片交接的短鞘：沿局部 -Z（顺着直立的茎）包一小段，拐角留在外面。 */
-function sheathGeo(ps) {
-  const nu = seg(ps, 16, 6);
-  const nv = seg(ps, 10, 4);
-  return geo('bird-sheath5-' + nu + 'x' + nv, () => paramSurface((u, v, out) => {
-    const ang = Math.PI * 0.35 + u * Math.PI * 1.7;
-    const flare = 1 + 0.55 * (1 - v);
-    const r = 0.72 * flare;
-    out.set(Math.cos(ang) * r, Math.sin(ang) * r * 0.55 + 0.15 * (1 - v), 0.05 - v * 3.1);
+/** 船形佛焰苞。局部 +Y 向前，+Z 朝上。根部是圆管，沿圆弧长成船，尾端收尖。 */
+function spatheGeo(ps) {
+  const nu = seg(ps, 24, 8);
+  const nv = seg(ps, 48, 16);
+  return geo('bird-spathe8-' + nu + 'x' + nv, () => paramSurface((u, v, out) => {
+    const s = (u - 0.5) * 2;
+    const sp = spatheSpine(v);
+    const open = smooth(NECK_V, NECK_V + 0.22, v);
+    const tipT = smooth(0.68, 1, v);
+    const shrink = 1 - Math.pow(tipT, 1.35);
+    const radW = (0.58 + open * 1.28) * shrink + 0.012;
+    const radD = (0.58 + open * 1.42) * shrink + 0.012;
+    const angSpan = Math.PI * (0.97 - 0.36 * open);
+    const ang = Math.abs(s) * angSpan;
+    const x = Math.sign(s) * Math.sin(ang) * radW;
+    const nOff = -Math.cos(ang) * radD;
+    out.set(x, sp.y - sp.tz * nOff, sp.z + sp.ty * nOff);
   }, nu, nv, {
-    thickness: 0.08,
+    thickness: 0.24,
     color: (u, v, back) => {
-      const k = back ? 0.85 : 1;
-      const fade = 0.78 + 0.22 * (1 - v);
-      return [0.3 * k * fade, 0.55 * k * fade, 0.22 * k * fade];
+      const edge = Math.abs(u - 0.5) * 2;
+      const rim = smooth(0.62, 0.96, edge);
+      const stemG = [0.2, 0.39, 0.16];
+      const leaf = back ? [0.22, 0.44, 0.15] : [0.4, 0.7, 0.25];
+      const grown = smooth(0.12, 0.42, v);
+      const body = [0, 1, 2].map((i) => stemG[i] * (1 - grown) + leaf[i] * grown);
+      const wine = [0.7, 0.1, 0.34];
+      const elbow = smooth(0.04, 0.2, v) * (1 - smooth(0.34, 0.52, v));
+      let k = elbow * (0.55 + 0.45 * rim) + rim * smooth(0.16, 0.46, v) * 0.82;
+      k = Math.min(1, k);
+      if (back) k *= 0.8;
+      const vein = 1 - 0.04 * Math.pow(Math.max(0, Math.cos((u - 0.5) * Math.PI * 2)), 6);
+      return [0, 1, 2].map((i) => (body[i] * vein) * (1 - k) + wine[i] * k);
     },
   }));
 }
@@ -360,11 +364,15 @@ function buildBird(length, random, hex, detail) {
   const lean = (random() - 0.5) * 0.35;
   const yaw = (random() - 0.5) * 0.16;
   const spread = 0.94 + random() * 0.1;
+  const dirx = Math.sin(yaw);
+  const dirz = Math.cos(yaw);
+  const fwd = 0.7;
   const stem = new THREE.CatmullRomCurve3([
     V3(0, -0.45, 0),
-    V3(lean * 0.15, L * 0.34, lean * 0.05),
-    V3(lean * 0.55, L * 0.68, lean * 0.12),
-    V3(lean, L - 1.1, lean * 0.2),
+    V3(lean * 0.12, L * 0.42, lean * 0.04),
+    V3(lean * 0.28, L * 0.78, lean * 0.08),
+    V3(lean * 0.4 + dirx * fwd * 0.22, L - 3.1, lean * 0.1 + dirz * fwd * 0.22),
+    V3(lean * 0.5 + dirx * fwd, L - 0.15, lean * 0.12 + dirz * fwd),
   ]);
   const stemGeo = ridgeStem(taperTube(
     stem,
@@ -383,8 +391,8 @@ function buildBird(length, random, hex, detail) {
   root.add(stemGeo, stemMat);
   const group = root.build();
   const top = stem.getPointAt(1);
-  // 喙水平横伸，和直立的茎成拐角，不往下垂。
-  const forward = V3(Math.sin(yaw), 0, Math.cos(yaw)).normalize();
+  // 喙从微微前倾的茎端以圆弧转出，约与茎呈 85°，不做成直角接头。
+  const forward = V3(dirx, 0, dirz).normalize();
   const head = placeBasis(group, top, forward, V3(0, 1, 0));
   const petal = petalMaterial(hex);
   const parts = {
@@ -395,10 +403,14 @@ function buildBird(length, random, hex, detail) {
   };
   const H = new Builder();
   H.add(spatheGeo(ps), bractMat);
-  H.add(sheathGeo(ps), sheathMat);
-  // 一朵从船的中后段、背侧开口里冒出来：冠羽在后上方，箭头伸向前上方。
+  const mouth = spatheSpine(0.5);
   const primary = addBloom(H, parts, {
-    x: 0, y: 6.4, z: 0.85, scale: 1, openness: 1, spread,
+    x: 0,
+    y: mouth.y - mouth.tz * 0.2,
+    z: mouth.z + mouth.ty * 0.45,
+    scale: 1,
+    openness: 1,
+    spread,
     anthers: ps > 0.7 && ls > 0.6 ? 3 : 2,
   });
   commit(H, head);
