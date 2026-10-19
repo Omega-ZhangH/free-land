@@ -7,10 +7,10 @@ import { applyOrganMaps, addBacklight } from './petal-material.js';
  * 返回值与 flowers-next 的花材 build 约定一致（{ group, heads, accent, stemMat, headR, stemR, preset }），
  * 仍走 buildFlower → setHeadColor / setHeadScale / 双色预设 / 序列化，行为与原来相同。
  * 花瓣、小叶、萼片的造型抄自 roseCut.js（只读，复制而非 import）。
- * 单位 cm：主茎 ≈ 0.7·L，顶端分出 5 个花梗：2 朵开放（≈3.5 / 3 cm）、1 朵半开、2 个花苞，高低错落、朝外朝上。
+ * 单位 cm：主茎 ≈ 0.7·L，顶端分出 5 个花梗：2 朵开放（≈4.5–5 cm）、1 朵半开（≈3.5 cm）、2 个花苞（≈2 cm），绕主轴均匀分方位，高低错落、朝外朝上。
  */
 const green = new THREE.MeshStandardMaterial({ color: 0x55723b, roughness: 0.52, vertexColors: true });
-const leafMat = new THREE.MeshStandardMaterial({ color: 0x35582f, roughness: 0.42, vertexColors: true });
+const leafMat = new THREE.MeshPhysicalMaterial({ color: 0x5b8a45, roughness: 0.55, sheen: 0.3, sheenRoughness: 0.65, vertexColors: true });
 applyOrganMaps(leafMat, 'leaf', 0.6);
 const sepalMat = new THREE.MeshStandardMaterial({ color: 0x52763d, roughness: 0.55, vertexColors: true });
 const thornMat = new THREE.MeshStandardMaterial({ color: 0x735b3c, roughness: 0.7, vertexColors: true });
@@ -31,7 +31,8 @@ function rosePetal(phi, k, baseR, baseY, segScale, tint) {
     ys[i] = ys[i - 1] + (Math.cos(a) * len) / S;
   }
   const at = (arr, v) => { const f = v * S, i = Math.min(S - 1, Math.floor(f)), t = f - i; return arr[i] * (1 - t) + arr[i + 1] * t; };
-  const halfAng = 1.4 - 0.8 * Math.pow(k, 0.8);
+  // Broad overlapping petals give the open head a rounded, cupped silhouette.
+  const halfAng = 1.5 - 0.75 * Math.pow(k, 0.8);
   const roll = k > 0.62 ? (k - 0.62) / 0.38 : 0;
   return paramSurface(
     (u, v, o) => {
@@ -49,8 +50,8 @@ function rosePetal(phi, k, baseR, baseY, segScale, tint) {
       const th = phi + s * halfAng * shape;
       o.set(r * Math.cos(th), y, r * Math.sin(th));
     },
-    Math.max(4, Math.round((k > 0.5 ? 12 : 10) * segScale)),
-    Math.max(5, Math.round((k > 0.5 ? 18 : 14) * segScale)),
+    Math.max(4, Math.round((k > 0.5 ? 11 : 9) * segScale)),
+    Math.max(5, Math.round((k > 0.5 ? 16 : 13) * segScale)),
     {
       thickness: 0.045,
       color: (u, v, back) => {
@@ -71,10 +72,12 @@ function rosePetal(phi, k, baseR, baseY, segScale, tint) {
 /** 复制自 roseCut.js leaflet：小叶边缘细锯齿 */
 function leaflet() {
   return paramSurface((u, v, o) => {
-    const s = (u - 0.5) * 2, w = Math.pow(Math.sin(Math.PI * Math.pow(v, 1.2)), 0.7);
-    const saw = 1 + 0.07 * Math.abs(Math.sin(v * 30)) * Math.pow(Math.abs(s), 4);
+    const s = (u - 0.5) * 2;
+    const w = Math.pow(Math.sin(Math.PI * Math.pow(v, 1.2)), 0.72) * (0.82 + 0.18 * (1 - v));
+    const saw = 1 + 0.09 * Math.abs(Math.sin(v * 34)) * Math.pow(Math.abs(s), 3);
     const x = s * w * saw;
-    o.set(x, v * 3.5, Math.abs(x) * 0.18 - 0.12 * v * v);
+    // Fold the ovate blade along its midrib for a visible V cross-section.
+    o.set(x, v * 3.5, Math.abs(x) * 0.34 - 0.12 * v * v);
   }, 8, 12, { thickness: 0.03, color: (u, v, b) => (b ? [0.95, 1, 0.9] : [0.88, 0.96, 0.84]) });
 }
 /** 复制自 roseCut.js compoundLeaf：叶轴 + 5 片小叶（顶生 1 + 两对侧生） */
@@ -84,16 +87,21 @@ function compoundLeaf(B, stem, t, side, yaw, blade, scale = 1) {
   B.add(taperTube(curve, (x) => 0.09 - x * 0.035, 10, 5), green, M);
   const add = (at, spread, sc = 1) => {
     const q = curve.getPointAt(at), d = V3(Math.sin(side * spread) * 2.5, 3, Math.cos(side * spread) * 0.7);
-    B.add(blade, leafMat, M.clone().multiply(matAlong(q, d, side * 0.12, sc * scale)));
+    const roll = side * (0.12 + 0.08 * Math.sin(yaw + at * 5.1));
+    // Short petiolule makes each leaflet visibly separate from the rachis.
+    const tip = q.clone().add(d.clone().normalize().multiplyScalar(0.42 * sc * scale));
+    B.add(taperTube(new THREE.LineCurve3(q, tip), (x) => 0.045 - x * 0.018, 4, 3), green, M);
+    B.add(blade, leafMat, M.clone().multiply(matAlong(q, d, roll, sc * scale)));
   };
   add(1, 0);
-  for (const at of [0.4, 0.75]) { add(at, 0.95, 0.9); add(at, -0.95, 0.9); }
+  for (const at of [0.34, 0.65]) { add(at, 0.95, 0.9); add(at, -0.95, 0.9); }
   return 5;
 }
 function sepal() {
   return paramSurface((u, v, o) => {
     const s = (u - 0.5) * 2, w = 0.12 + 0.88 * Math.sin(Math.PI * v) ** 0.65;
-    o.set(s * 0.25 * w, v * 2.5, -0.42 * v * v);
+    // Long, narrow sepals converge over the bud and finish in a point.
+    o.set(s * 0.22 * w * (1 - 0.35 * v), v * 3.15, -0.58 * v * v);
   }, 5, 8, { thickness: 0.03, color: () => [0.48, 0.66, 0.36] });
 }
 function petalMaterial(hex, emissiveIntensity = 0.04) {
@@ -121,10 +129,11 @@ function buildHead(group, pos, dir, kind, baseScale, mats, segScale, random, sep
   h.scale.setScalar(baseScale);
   const B = new Builder();
   B.add(new THREE.CylinderGeometry(0.42, 0.72, 1.2, 12), sepalMat, new THREE.Matrix4().makeTranslation(0, 0.6, 0));
-  const sepPitch = kind === 'bud' ? 0.32 : kind === 'half' ? -0.5 : -1.15;
+  const sepPitch = kind === 'bud' ? 0.22 : kind === 'half' ? -0.5 : -1.15;
   for (let i = 0; i < 5; i++) B.add(sepalGeo, sepalMat, matYawPitch(V3(0, 1.05, 0), (i * Math.PI * 2) / 5 + 0.3, sepPitch));
-  const kMax = kind === 'bud' ? 0.22 : kind === 'half' ? 0.6 : 1;
-  const N = kind === 'bud' ? 7 : kind === 'half' ? 14 : 20;
+  const kMax = kind === 'bud' ? 0.34 : kind === 'half' ? 0.6 : 1;
+  // 低档少几片内瓣控制三角形（外形不变）
+  const N = Math.round((kind === 'bud' ? 10 : kind === 'half' ? 18 : 26) * (segScale < 0.35 ? 0.85 : 1));
   const bi = mats.length > 1;
   let petals = 0;
   for (let i = 0; i < N; i++) {
@@ -146,16 +155,16 @@ function buildHead(group, pos, dir, kind, baseScale, mats, segScale, random, sep
 }
 // [kind, 方位角, 分枝点（主茎参数 t）, 花梗高出主茎顶 cm, 离轴 cm, baseScale]：分枝点上下错开，大小不一、高低错落
 const SPECS = [
-  ['open', -1.25, 0.86, 2.6, 3.0, 0.36],
-  ['open', 1.0, 0.91, 3.8, 2.6, 0.3],
-  ['half', 2.75, 0.95, 5.2, 2.0, 0.32],
-  ['bud', 4.1, 1.0, 6.6, 0.9, 0.34],
-  ['bud', -2.9, 0.93, 4.8, 2.9, 0.3],
+  ['open', 0, 0.86, 2.6, 4.4, 0.42],
+  ['bud', 0, 1.0, 7.2, 3.2, 0.3],
+  ['half', 0, 0.95, 5.4, 4.2, 0.52],
+  ['open', 0, 0.91, 4.0, 4.8, 0.4],
+  ['bud', 0, 0.93, 5.0, 4.6, 0.28],
 ];
 export function buildRoseSpray(L, r, accent, q = 1) {
   const preset = accent && typeof accent === 'object' && accent.color ? accent : { id: 'solid', color: typeof accent === 'string' ? accent : '#e8879a' };
   const d = modelDetail(q);
-  const segScale = 0.5 * d.petalScale;
+  const segScale = 0.42 * d.petalScale;
   const B = new Builder();
   const stemLen = Math.max(16, (L || 38) * 0.7);
   const stem = new THREE.CatmullRomCurve3([V3(0, -0.4, 0), V3(0.12, stemLen * 0.4, 0.05), V3(-0.05, stemLen * 0.75, 0.1), V3(0, stemLen, 0.12)]);
@@ -168,14 +177,15 @@ export function buildRoseSpray(L, r, accent, q = 1) {
   const mats = [petalMaterial(preset.color)];
   if (preset.color2) mats.push(petalMaterial(preset.color2, 0.02));
   const top = stem.getPointAt(1);
-  const placed = SPECS.map(([kind, a0, t0, up, out, sc]) => {
-    const a = a0 + (r() - 0.5) * 0.3;
+  const placed = SPECS.map(([kind, a0, t0, up, out, sc], i) => {
+    const a = a0 + i * (Math.PI * 2 / SPECS.length) + (r() - 0.5) * 0.12;
     const start = stem.getPointAt(t0);
     const end = top.clone().add(V3(Math.cos(a) * out, up + (r() - 0.5) * 0.6, Math.sin(a) * out));
     const mid = start.clone().lerp(end, 0.45).add(V3(Math.cos(a) * out * 0.12, 0, Math.sin(a) * out * 0.12));
     B.add(taperTube(new THREE.CatmullRomCurve3([start, mid, end]), (t) => 0.12 - 0.04 * t, 12, 5), green);
     // 朝外朝上：外偏量随离轴距离增加
-    const dir = V3(Math.cos(a) * (0.25 + out * 0.12), 1, Math.sin(a) * (0.25 + out * 0.12)).normalize();
+    const lean = kind === 'bud' ? 0.3 : 0.58; // 开放花约 30° 朝外，正面能看到花心螺旋
+    const dir = V3(Math.cos(a) * lean, 1, Math.sin(a) * lean).normalize();
     return { kind, end, dir, s: sc };
   });
   // 分枝节上一片小复叶（多头玫瑰花序下常见）

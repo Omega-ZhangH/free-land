@@ -85,3 +85,19 @@ test('花头缩放只放大花头', () => {
   setHeadScale(g, 1.5);
   g.userData.heads.forEach((h, i) => assert.ok(Math.abs(h.scale.x - s0[i] * 1.5) < 1e-6));
 });
+
+test('v2：5 个花头绕主轴分开方位、互不重叠；尺寸 开放 4–5.5 / 半开 ~3.5 / 花苞 ~2 cm', () => {
+  for (const seed of [1, 3, 7]) {
+    const g = buildFlower('sprayrose', 38, seed, '#e8879a');
+    g.updateWorldMatrix(true, true);
+    const hs = g.userData.heads.map((h) => ({ c: h.localToWorld(h.userData.localCenter.clone()), r: h.userData.localRadius * h.userData.baseScale, k: h.userData.kind }));
+    for (let i = 0; i < hs.length; i++) for (let j = i + 1; j < hs.length; j++) {
+      const d = hs[i].c.distanceTo(hs[j].c);
+      assert.ok(d > (hs[i].r + hs[j].r) * 0.9, `seed ${seed} 花头 ${i}/${j} 重叠：${d.toFixed(2)}`);
+    }
+    const dia = (k) => hs.filter((h) => h.k === k).map((h) => 2 * h.r);
+    for (const x of dia('open')) assert.ok(x >= 4 && x <= 5.5, 'open ' + x);
+    for (const x of dia('half')) assert.ok(x >= 3 && x <= 4, 'half ' + x);
+    for (const x of dia('bud')) assert.ok(x >= 1.5 && x <= 2.5, 'bud ' + x);
+  }
+});
