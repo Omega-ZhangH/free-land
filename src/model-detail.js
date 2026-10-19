@@ -9,6 +9,9 @@ export const MODEL3D_TYPES = Object.freeze([
   'tabledance',
   'siberia',
   'siberia_double',
+  'eucalyptus',
+  'aspidistra',
+  'orchidleaf',
 ]);
 
 /**
