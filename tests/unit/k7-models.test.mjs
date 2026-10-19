@@ -40,9 +40,18 @@ function petalExtent(g) {
     drop = Math.max(drop, head.y - y);
     rise = Math.max(rise, y - head.y);
     if (y < head.y - 4) low++;
-    if (r < 0.65 && y > head.y - 0.2) eye++;
+    // 只检查花盘高度附近的中心柱。穹顶高处的短管可以靠近轴心，把平顶填上。
+    if (r < 0.7 && y > head.y - 0.15 && y < head.y + 2.4) eye++;
   }
-  return { diameter: rUpper * 2, drop, rise, eye, nan, lowFrac: low / pos.count };
+  let apexR = Infinity, outerHigh = -Infinity;
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i);
+    const r = Math.hypot(pos.getX(i) - head.x, pos.getZ(i) - head.z);
+    const dy = y - head.y;
+    if (dy > rise - 0.5) apexR = Math.min(apexR, r);
+    if (r > rUpper * 0.62) outerHigh = Math.max(outerHigh, dy);
+  }
+  return { diameter: rUpper * 2, drop, rise, eye, nan, lowFrac: low / pos.count, apexR, outerHigh };
 }
 
 function colorSpan(g) {
@@ -100,6 +109,8 @@ test('K7 能构建，花径、下垂和花心符合匙管大菊', () => {
     assert.ok(ratio >= 0.48 && ratio <= 0.62, `${id} 半球高/径 ${ratio} rise ${ext.rise} d ${ext.diameter}`);
     assert.ok(ext.lowFrac < 0.4, `${id} 下垂瓣占比 ${ext.lowFrac}`);
     assert.equal(ext.eye, 0, `${id} 花心被瓣挡住`);
+    assert.ok(ext.apexR < 1.45, `${id} 穹顶中心仍空 apexR ${ext.apexR}`);
+    assert.ok(ext.outerHigh < ext.rise * 0.88, `${id} 侧面不是半圆 outer ${ext.outerHigh} rise ${ext.rise}`);
     assert.ok(g.userData.stats.petals >= 70);
     assert.ok(g.userData.stats.droop >= 16 && g.userData.stats.droop <= 24);
     assert.ok(g.userData.stats.longPetals >= 3);
