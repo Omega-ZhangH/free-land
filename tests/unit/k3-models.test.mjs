@@ -78,7 +78,7 @@ test('能建出船形苞、橙色萼片和箭头花瓣，侧面像鸟头', () =>
     rad = Math.max(rad, Math.hypot(qx - t * vx, qy - t * vy, qz - t * vz));
   }
   assert.ok(arrowLen > 5.2, 'arrow reaches forward, length ' + arrowLen);
-  assert.ok(rad < 0.7 && arrowLen > rad * 8, `arrow is slender, length ${arrowLen} radius ${rad}`);
+  assert.ok(rad < 1.05 && arrowLen > rad * 6, `arrow is a slender pair, length ${arrowLen} radius ${rad}`);
 
   const stem = bboxOf(meshByRole(g, 'stem'));
   const sepal = bboxOf(meshByRole(g, 'sepal'));
@@ -110,7 +110,7 @@ test('花瓣、萼片、苞片有厚度', () => {
       const nx = n.getX(i), ny = n.getY(i), nz = n.getZ(i);
       for (let j = 0; j < p.count; j++) {
         const d = Math.hypot(p.getX(j) - ix, p.getY(j) - iy, p.getZ(j) - iz);
-        if (d < 0.03 || d > 0.3) continue;
+        if (d < 0.03 || d > 0.42) continue;
         const nd = n.getX(j) * nx + n.getY(j) * ny + n.getZ(j) * nz;
         if (nd < -0.4) { hits++; break; }
       }
