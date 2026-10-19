@@ -87,7 +87,7 @@ export function carnationPetal(o) {
     const cup = (0.18 + 0.25 * (1 - o.k)) * e * e * o.wid * 0.35 * smooth(0.2, 1, v);
     // 外圈瓣端下垂
     const droop = o.k > 0.7 ? (o.k - 0.7) / 0.3 : 0;
-    y -= droop * 0.8 * Math.pow(smooth(0.5, 1, v), 2);
+    y -= droop * 0.5 * Math.pow(smooth(0.5, 1, v), 2);
     r += nR * (crinkle - cup);
     y += nY * (crinkle - cup);
     // 宽度沿圆周方向展开（角度 = 弧长 / 半径），内圈最多包住约 ±70°
@@ -142,7 +142,7 @@ const RINGS = [
   [9, 2.9, 0.18, 0.55, 2.1, 7, 0.3, 2.3, 0.22, 2.55],
   [10, 3.15, 0.45, 1.02, 2.6, 8, 0.34, 1.9, 0.3, 2.62],
   [10, 3.45, 0.8, 1.42, 3.0, 9, 0.38, 1.7, 0.38, 2.68],
-  [10, 3.7, 1.1, 1.78, 3.3, 10, 0.4, 1.5, 0.44, 2.72],
+  [10, 3.7, 1.1, 1.66, 3.3, 10, 0.4, 1.5, 0.44, 2.72],
 ];
 
 function addHeadPetals(B, mat, H, random, ps) {
@@ -223,7 +223,7 @@ function epicalyxBract(phi, r0, len, halfAng, y0) {
     },
     5,
     5,
-    { thickness: 0.035, color: (u, v, back) => (back ? [0.75, 0.8, 0.72] : [0.82 + 0.1 * v, 0.88, 0.78]) },
+    { thickness: 0.035, color: (u, v, back) => (back ? [0.9, 0.95, 0.88] : [0.92 + 0.08 * v, 0.97, 0.9]) },
   );
 }
 
