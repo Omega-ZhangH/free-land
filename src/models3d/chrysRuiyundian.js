@@ -1,6 +1,6 @@
 // 瑞云殿：单头大菊，匙管瓣。白、粉两个 id，不覆盖小菊 / 乒乓菊 / 扫描菊。
-// 1 unit = 1 cm。花径约 16–18 cm；内层瓣向心抱合成杯，露出小花心；外层长瓣下垂，瓣尖钩或螺旋。
-// 花瓣形状各不相同，按材质合并成少量网格；段数跟 modelDetail().petalScale，叶数跟 leafScale。
+// 1 unit = 1 cm。花头是半球：中上部是圆管 / C 形管，瓣尖收成小圈或钩；只有外圈约 10 片长瓣下垂。
+// 花瓣按材质合并；段数跟 modelDetail().petalScale，叶数跟 leafScale。
 import * as THREE from 'three';
 import { Builder, paramSurface, taperTube, matYawPitch, V3, rng, smooth } from '../geom.js';
 import { applyOrganMaps, addBacklight, addPaleMix, paleColor } from './petal-material.js';
@@ -17,106 +17,116 @@ function h01(n) {
 }
 const mix = (ab, t) => ab[0] + (ab[1] - ab[0]) * t;
 
-// 四层：眼圈（抱住花心）、穹顶、肩、下垂。n 是高档瓣数；段数另乘 petalScale。
+// 三层拱成半球，最外只留约 10 片下垂。sweep 是管壁张角（弧度），5 左右是圆管或深 C。
 const LAYERS = [
   {
-    name: 'eye', n: 26,
-    reach: [1.6, 2.6], rise: [1.4, 2.2], drop: [0.1, 0.45],
-    riseAt: 0.78, dropAt: 0.7, dropPow: 1.2, reachPow: 0.8, flare: [0, 0.06],
-    half: [0.32, 0.46], cup0: 1.4, cup1: 0.9,
-    turns: [1.05, 1.7], curl0: 0.46, curlR: [0.5, 0.85], plane: [0.12, 0.45], curlUp: [0.7, 1.15],
-    yaw: 0.42, rho0: [0.95, 1.1], y0: 0.28,
-    nu: 6, nv: 16, samples: 44, thick: 0.07, wave: 0.03,
+    name: 'eye', n: 18, kind: 'arch',
+    len: [2.6, 3.6], a0: [0.18, 0.32], a1: [0.62, 0.82],
+    rho0: [1.35, 1.6], y0: 0.18,
+    tube: [0.28, 0.38], sweep: [5.35, 5.75],
+    turns: [0.7, 1.05], curl0: 0.64, curlR: [0.42, 0.62],
+    hookUp: [0.85, 1], hookIn: [0.05, 0.2], hookSide: [-0.25, 0.25],
+    nu: 8, nv: 14, samples: 40, thick: 0.075,
   },
   {
-    name: 'dome', n: 32,
-    reach: [3.3, 5.0], rise: [2.0, 3.0], drop: [0.35, 1.4],
-    riseAt: 0.6, dropAt: 0.52, dropPow: 1.1, reachPow: 0.7, flare: [0, 0.16],
-    half: [0.42, 0.58], cup0: 1.25, cup1: 0.5,
-    turns: [0.85, 1.55], curl0: 0.52, curlR: [0.6, 1.05], plane: [0.35, 0.8], curlUp: [0.25, 0.7],
-    yaw: 0.18, rho0: [1.02, 1.16], y0: 0.16,
-    nu: 6, nv: 18, samples: 48, thick: 0.066, wave: 0.04,
+    name: 'dome', n: 34, kind: 'arch',
+    len: [5.2, 7.2], a0: [0.12, 0.28], a1: [0.92, 1.18],
+    rho0: [1.4, 1.7], y0: 0.22,
+    tube: [0.34, 0.48], sweep: [5.15, 5.65],
+    turns: [0.82, 1.15], curl0: 0.6, curlR: [0.55, 0.88],
+    hookUp: [0.62, 0.95], hookIn: [0.05, 0.25], hookSide: [-0.85, 0.85],
+    nu: 8, nv: 18, samples: 48, thick: 0.07,
   },
   {
-    name: 'shoulder', n: 18,
-    reach: [5.2, 6.5], rise: [1.15, 2.0], drop: [2.6, 5.4],
-    riseAt: 0.38, dropAt: 0.28, dropPow: 1.05, reachPow: 0.58, flare: [0.1, 0.4],
-    half: [0.48, 0.68], cup0: 1.12, cup1: 0.38,
-    turns: [0.8, 1.55], curl0: 0.54, curlR: [0.85, 1.35], plane: [0.45, 0.92], curlUp: [-0.05, 0.4],
-    yaw: 0.1, rho0: [1.06, 1.16], y0: 0.08,
-    nu: 6, nv: 24, samples: 56, thick: 0.06, wave: 0.05,
+    name: 'mantle', n: 20, kind: 'arch',
+    len: [6.8, 8.4], a0: [0.28, 0.48], a1: [1.12, 1.38],
+    rho0: [1.45, 1.75], y0: 0.12,
+    tube: [0.36, 0.5], sweep: [5.0, 5.5],
+    turns: [0.7, 1.05], curl0: 0.62, curlR: [0.5, 0.78],
+    hookUp: [0.4, 0.8], hookIn: [0.1, 0.35], hookSide: [-0.6, 0.6],
+    nu: 8, nv: 20, samples: 52, thick: 0.065,
   },
   {
-    name: 'cascade', n: 16,
-    reach: [5.0, 6.2], rise: [0.7, 1.35], drop: [6.5, 10.5],
-    riseAt: 0.28, dropAt: 0.2, dropPow: 1.02, reachPow: 0.52, flare: [0.25, 0.7],
-    half: [0.5, 0.72], cup0: 1.02, cup1: 0.3,
-    turns: [1.0, 1.75], curl0: 0.5, curlR: [1.05, 1.65], plane: [0.55, 0.98], curlUp: [-0.15, 0.35],
-    yaw: 0.06, rho0: [1.08, 1.18], y0: 0.05,
-    nu: 6, nv: 36, samples: 80, thick: 0.058, wave: 0.05,
-    // 少数特别长，垂到花头下方很远，瓣尖多绕一圈
-    longDrop: [13.5, 17.5], longTurns: [1.55, 2.25], longAt: 0.72,
+    name: 'tail', n: 10, kind: 'tail',
+    reach: [6.6, 8.0], rise: [1.6, 2.6], drop: [8.5, 13],
+    longDrop: [15.5, 19], longAt: 0.6,
+    rho0: [1.35, 1.6], y0: 0.08,
+    tube: [0.34, 0.46], sweep: [5.05, 5.55],
+    turns: [0.55, 0.85], curl0: 0.86, curlR: [0.4, 0.62],
+    hookUp: [0.25, 0.55], hookIn: [0.75, 1], hookSide: [-0.2, 0.2],
+    nu: 8, nv: 26, samples: 64, thick: 0.06,
   },
 ];
 
 function specsOf(seed) {
   const specs = [];
   let i = 0;
+  let droop = 0;
   for (const layer of LAYERS) {
     for (let k = 0; k < layer.n; k++, i++) {
       const a = h01(i * 17 + 3 + (seed % 997) * 13);
       const b = h01(i * 29 + 7 + (seed % 991) * 3);
       const c = h01(i * 41 + 11);
       const spin = a < 0.5 ? 1 : -1;
-      const long = layer.longDrop && c > layer.longAt;
+      const long = layer.kind === 'tail' && c > layer.longAt;
+      if (layer.kind === 'tail') droop++;
+      const side = mix(layer.hookSide, b);
       specs.push({
         layer: layer.name,
+        kind: layer.kind,
         long,
-        phi: i * GOLDEN + (a - 0.5) * 0.22,
-        reach: mix(layer.reach, b),
-        rise: mix(layer.rise, a),
-        drop: long ? mix(layer.longDrop, b) : mix(layer.drop, c),
-        riseAt: layer.riseAt,
-        dropAt: layer.dropAt,
-        dropPow: layer.dropPow,
-        reachPow: layer.reachPow,
-        flare: mix(layer.flare, a),
-        half: mix(layer.half, c),
-        cup0: layer.cup0,
-        cup1: layer.cup1,
-        turns: spin * (long ? mix(layer.longTurns, a) : mix(layer.turns, b)),
-        curl0: layer.curl0,
-        curlR: long ? mix(layer.curlR, b) + 0.08 : mix(layer.curlR, c),
-        plane: mix(layer.plane, a),
-        curlUp: mix(layer.curlUp, b),
-        yaw: spin * layer.yaw * (0.45 + a),
+        droop: layer.kind === 'tail',
+        phi: i * GOLDEN + (a - 0.5) * 0.18,
+        len: layer.len ? mix(layer.len, b) : 0,
+        a0: layer.a0 ? mix(layer.a0, a) : 0,
+        a1: layer.a1 ? mix(layer.a1, c) : 0,
+        reach: layer.reach ? mix(layer.reach, b) : 0,
+        rise: layer.rise ? mix(layer.rise, a) : 0,
+        drop: long ? mix(layer.longDrop, b) : (layer.drop ? mix(layer.drop, c) : 0),
         rho0: mix(layer.rho0, c),
         y0: layer.y0,
+        tubeR: mix(layer.tube, a),
+        sweep: mix(layer.sweep, c),
+        turns: mix(layer.turns, b),
+        curl0: layer.curl0,
+        curlR: mix(layer.curlR, c),
+        hookUp: mix(layer.hookUp, a),
+        hookIn: mix(layer.hookIn, b),
+        hookSide: spin * Math.abs(side),
+        yaw: spin * 0.06 * (0.4 + a),
         nu: layer.nu,
         nv: layer.nv,
         samples: layer.samples,
         thick: layer.thick,
-        wave: layer.wave,
-        phase: b * Math.PI * 2,
-        roll0: (c - 0.5) * 0.45,
-        rollGain: 0.16,
-        rollCurl: 0.42,
       });
     }
   }
+  specs.droop = droop;
   return specs;
 }
 
+function clamp01(t) { return t < 0 ? 0 : t > 1 ? 1 : t; }
+
 function axisPoint(t, spec) {
-  const u = t < 0 ? 0 : t > 1 ? 1 : t;
-  const grow = Math.sin(Math.PI * 0.5 * Math.pow(u, spec.reachPow));
-  const arch = Math.sin(Math.PI * Math.min(1, u / spec.riseAt));
-  const fallT = Math.max(0, (u - spec.dropAt) / (1 - spec.dropAt));
-  const fall = Math.pow(fallT, spec.dropPow);
-  const rho = spec.rho0 + spec.reach * grow + spec.flare * fall;
-  const y = spec.y0 + spec.rise * arch - spec.drop * fall;
-  const theta = spec.phi + spec.yaw * u + spec.wave * Math.sin(Math.PI * 2 * u + spec.phase);
-  return { rho, y, theta };
+  const u = clamp01(t);
+  if (spec.kind === 'tail') {
+    const out = Math.sin(Math.PI * 0.5 * Math.min(1, u / 0.48));
+    const rise = Math.sin(Math.PI * Math.min(1, u / 0.36));
+    const fall = Math.pow(Math.max(0, (u - 0.34) / 0.66), 1.12);
+    return {
+      rho: spec.rho0 + spec.reach * out,
+      y: spec.y0 + spec.rise * rise - spec.drop * fall,
+      theta: spec.phi + spec.yaw * u,
+    };
+  }
+  const grow = Math.pow(u, 0.48);
+  const a = spec.a0 + (spec.a1 - spec.a0) * Math.pow(u, 1.25);
+  const R = spec.len * grow;
+  return {
+    rho: spec.rho0 + R * Math.sin(a),
+    y: spec.y0 + R * Math.cos(a),
+    theta: spec.phi + spec.yaw * u,
+  };
 }
 
 function bakeCurve(spec) {
@@ -124,32 +134,38 @@ function bakeCurve(spec) {
   const px = new Float32Array(S + 1);
   const py = new Float32Array(S + 1);
   const pz = new Float32Array(S + 1);
+  const base = [];
   for (let i = 0; i <= S; i++) {
-    const t = i / S;
-    const a = axisPoint(t, spec);
-    let x = a.rho * Math.cos(a.theta);
-    let y = a.y;
-    let z = a.rho * Math.sin(a.theta);
-    if (t > spec.curl0 && spec.turns) {
-      const u = (t - spec.curl0) / (1 - spec.curl0);
-      const ang = spec.turns * Math.PI * 2 * Math.pow(u, 0.9);
-      const rad = spec.curlR * Math.min(1, u / 0.16);
-      const c = Math.cos(ang);
-      const s = Math.sin(ang);
-      const ox = Math.cos(a.theta);
-      const oz = Math.sin(a.theta);
-      const sx = -oz;
-      const sz = ox;
-      const p = spec.plane;
-      // 垂直面里的蕨卷（fiddlehead）和水平面里的螺旋按 plane 混合
-      const fy = rad * (1 - c) * spec.curlUp;
-      x += (1 - p) * (ox * rad * s) + p * (sx * rad * s + ox * rad * (1 - c) * 0.35);
-      y += (1 - p) * fy + p * (rad * (1 - c) * 0.08);
-      z += (1 - p) * (oz * rad * s) + p * (sz * rad * s + oz * rad * (1 - c) * 0.35);
-    }
-    px[i] = x;
-    py[i] = y;
-    pz[i] = z;
+    const a = axisPoint(i / S, spec);
+    base.push([a.rho * Math.cos(a.theta), a.y, a.rho * Math.sin(a.theta)]);
+  }
+  const i0 = Math.max(2, Math.min(S - 3, Math.round(spec.curl0 * S)));
+  for (let i = 0; i <= i0; i++) {
+    px[i] = base[i][0]; py[i] = base[i][1]; pz[i] = base[i][2];
+  }
+  let tx = base[i0][0] - base[i0 - 2][0];
+  let ty = base[i0][1] - base[i0 - 2][1];
+  let tz = base[i0][2] - base[i0 - 2][2];
+  let tl = Math.hypot(tx, ty, tz) || 1;
+  tx /= tl; ty /= tl; tz /= tl;
+  const ox = Math.cos(spec.phi);
+  const oz = Math.sin(spec.phi);
+  let bx = -ox * spec.hookIn - oz * spec.hookSide;
+  let by = spec.hookUp;
+  let bz = -oz * spec.hookIn + ox * spec.hookSide;
+  const dot = bx * tx + by * ty + bz * tz;
+  bx -= tx * dot; by -= ty * dot; bz -= tz * dot;
+  const bl = Math.hypot(bx, by, bz) || 1;
+  bx /= bl; by /= bl; bz /= bl;
+  const R = spec.curlR;
+  const turns = spec.turns;
+  const p0 = base[i0];
+  for (let i = i0 + 1; i <= S; i++) {
+    const u = (i - i0) / (S - i0);
+    const ang = turns * Math.PI * 2 * Math.pow(u, 0.9);
+    px[i] = p0[0] + tx * R * Math.sin(ang) + bx * R * (1 - Math.cos(ang));
+    py[i] = p0[1] + ty * R * Math.sin(ang) + by * R * (1 - Math.cos(ang));
+    pz[i] = p0[2] + tz * R * Math.sin(ang) + bz * R * (1 - Math.cos(ang));
   }
   return { px, py, pz, S };
 }
@@ -163,7 +179,7 @@ function sampleAt(cl, t, out) {
   out[2] = cl.pz[i] * (1 - u) + cl.pz[i + 1] * u;
 }
 
-function frameAt(cl, t, roll, s) {
+function frameAt(cl, t, s) {
   const e = 0.5 / cl.S;
   sampleAt(cl, Math.max(0, t - e), s.a);
   sampleAt(cl, Math.min(1, t + e), s.b);
@@ -175,64 +191,42 @@ function frameAt(cl, t, roll, s) {
   let hx = s.p[0], hz = s.p[2];
   const hl = Math.hypot(hx, hz) || 1;
   hx /= hl; hz /= hl;
-  const wr = ty * ty;
-  let ix = hx * wr, iy = 1 - wr, iz = hz * wr;
-  const il = Math.hypot(ix, iy, iz) || 1;
+  // 圆背朝外，管缝朝花心，沿长度几乎不扭转
+  let ix = hx, iy = 0.35, iz = hz;
+  const id = ix * tx + iy * ty + iz * tz;
+  ix -= tx * id; iy -= ty * id; iz -= tz * id;
+  let il = Math.hypot(ix, iy, iz);
+  if (il < 1e-5) { ix = 0; iy = 1; iz = 0; il = 1; }
   ix /= il; iy /= il; iz /= il;
   let bx = ty * iz - tz * iy;
   let by = tz * ix - tx * iz;
   let bz = tx * iy - ty * ix;
-  let bl = Math.hypot(bx, by, bz);
-  if (bl < 1e-5) { bx = 1; by = 0; bz = 0; bl = 1; }
+  const bl = Math.hypot(bx, by, bz) || 1;
   bx /= bl; by /= bl; bz /= bl;
-  let nx = by * tz - bz * ty;
-  let ny = bz * tx - bx * tz;
-  let nz = bx * ty - by * tx;
-  if (nx * ix + ny * iy + nz * iz < 0) {
-    nx = -nx; ny = -ny; nz = -nz;
-    bx = -bx; by = -by; bz = -bz;
-  }
-  if (roll) {
-    const c = Math.cos(roll), sn = Math.sin(roll);
-    const nx2 = nx * c + bx * sn;
-    const ny2 = ny * c + by * sn;
-    const nz2 = nz * c + bz * sn;
-    const bx2 = bx * c - nx * sn;
-    const by2 = by * c - ny * sn;
-    const bz2 = bz * c - nz * sn;
-    nx = nx2; ny = ny2; nz = nz2;
-    bx = bx2; by = by2; bz = bz2;
-  }
-  s.N[0] = nx; s.N[1] = ny; s.N[2] = nz;
+  s.N[0] = ix; s.N[1] = iy; s.N[2] = iz;
   s.B[0] = bx; s.B[1] = by; s.B[2] = bz;
 }
 
-function gutter(spec, v) {
-  const open = smooth(0.04, 0.32, v);
-  // 基部收成管，中段展开成浅槽飘带；尖端保持宽度，卷进钩或螺旋，不收成针尖
-  const half = spec.half * (0.46 + 0.54 * smooth(0.02, 0.2, v)) * (1 - 0.06 * smooth(0.92, 1, v));
-  const cup = spec.cup0 + (spec.cup1 - spec.cup0) * open;
-  return { half: Math.max(0.12, half), cup };
+function tubeAt(spec, v) {
+  const belly = 0.78 + 0.22 * smooth(0.04, 0.22, v);
+  const tip = 1 - 0.08 * smooth(0.9, 1, v);
+  return { rad: Math.max(0.16, spec.tubeR * belly * tip), sweep: spec.sweep };
 }
 
 function petalGeo(spec, seg, paint) {
   const cl = bakeCurve(spec);
-  const nu = Math.max(4, Math.round(spec.nu * seg));
-  const nv = Math.max(6, Math.round(spec.nv * seg));
+  const nu = Math.max(6, Math.round(spec.nu * seg));
+  const nv = Math.max(8, Math.round(spec.nv * seg));
   const s = {
     a: [0, 0, 0], b: [0, 0, 0], p: [0, 0, 0],
     N: [0, 0, 0], B: [0, 1, 0],
   };
   return paramSurface((u, v, o) => {
-    const { half, cup } = gutter(spec, v);
-    const arc = Math.min(2.05, Math.max(0.18, cup));
-    const rad = half / Math.sin(arc);
-    const ang = (u - 0.5) * 2 * arc;
+    const { rad, sweep } = tubeAt(spec, v);
+    const ang = (u - 0.5) * sweep;
     const across = Math.sin(ang) * rad;
-    const lift = (1 - Math.cos(ang)) * rad;
-    const curlU = v > spec.curl0 ? (v - spec.curl0) / (1 - spec.curl0) : 0;
-    const roll = spec.roll0 + spec.rollGain * v + curlU * spec.turns * spec.rollCurl;
-    frameAt(cl, v, roll, s);
+    const lift = Math.cos(ang) * rad;
+    frameAt(cl, v, s);
     o.set(
       s.p[0] + s.B[0] * across + s.N[0] * lift,
       s.p[1] + s.B[1] * across + s.N[1] * lift,
@@ -417,7 +411,7 @@ function buildRuiyundian(type, length, random, color, detail) {
     stemMat,
     accent: [petalMat, discMat, bractMat],
     smallMats: [leafMat, bractMat],
-    stats: { petals: list.length, leaves: leafN, bracts: bractN, longPetals },
+    stats: { petals: list.length, leaves: leafN, bracts: bractN, longPetals, droop: list.droop },
   };
 }
 

@@ -31,7 +31,7 @@ function petalMesh(g) {
 function petalExtent(g) {
   const head = g.userData.head;
   const pos = petalMesh(g).geometry.attributes.position;
-  let rUpper = 0, drop = 0, rise = -Infinity, eye = 0, nan = 0;
+  let rUpper = 0, drop = 0, rise = -Infinity, eye = 0, nan = 0, low = 0;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
     if (!Number.isFinite(x + y + z)) nan++;
@@ -39,9 +39,10 @@ function petalExtent(g) {
     if (y > head.y - 6) rUpper = Math.max(rUpper, r);
     drop = Math.max(drop, head.y - y);
     rise = Math.max(rise, y - head.y);
+    if (y < head.y - 4) low++;
     if (r < 0.65 && y > head.y - 0.2) eye++;
   }
-  return { diameter: rUpper * 2, drop, rise, eye, nan };
+  return { diameter: rUpper * 2, drop, rise, eye, nan, lowFrac: low / pos.count };
 }
 
 function colorSpan(g) {
@@ -71,14 +72,11 @@ test('K7 两个 id 登记为精细建模主花，能选，不进练习随机池'
   assert.ok(!MODEL3D_TYPES.includes('ruiyundian_white') && !MODEL3D_TYPES.includes('ruiyundian_pink'));
 });
 
-test('K7 花材库收成「菊」组，乒乓菊仍是单张卡片', () => {
+test('K7 两款在主花里能单独选，不进菊组，乒乓菊仍是单张', () => {
   const items = libraryItems(PLANTS, 'main');
-  const chrys = items.find(i => i.kind === 'group' && i.id === 'chrys');
-  assert.ok(chrys);
-  assert.equal(chrys.name, '菊');
-  assert.deepEqual(chrys.ids, IDS);
+  assert.ok(!items.some(i => i.kind === 'group' && i.id === 'chrys'));
+  for (const id of IDS) assert.ok(items.some(i => i.kind === 'single' && i.id === id), id);
   assert.ok(items.some(i => i.kind === 'single' && i.id === 'pompon'));
-  assert.ok(!items.some(i => i.kind === 'single' && IDS.includes(i.id)));
 });
 
 test('K7 不覆盖程序小菊、扫描小菊、乒乓菊', () => {
@@ -97,10 +95,12 @@ test('K7 能构建，花径、下垂和花心符合匙管大菊', () => {
     const ext = petalExtent(g);
     assert.equal(ext.nan, 0);
     assert.ok(ext.diameter >= 15 && ext.diameter <= 21, `${id} diameter ${ext.diameter}`);
-    assert.ok(ext.drop >= 13, `${id} drop ${ext.drop}`);
-    assert.ok(ext.rise < 4.5, `${id} rise ${ext.rise}`);
+    assert.ok(ext.drop >= 12, `${id} drop ${ext.drop}`);
+    assert.ok(ext.rise >= 4 && ext.rise <= 9, `${id} rise ${ext.rise}`);
+    assert.ok(ext.lowFrac < 0.22, `${id} 下垂瓣占比 ${ext.lowFrac}`);
     assert.equal(ext.eye, 0, `${id} 花心被瓣挡住`);
     assert.ok(g.userData.stats.petals >= 70);
+    assert.ok(g.userData.stats.droop >= 8 && g.userData.stats.droop <= 12);
     assert.ok(g.userData.stats.longPetals >= 3);
     const count = tris(g);
     assert.ok(count > 15000 && count < 120000 && count < TRIANGLE_BUDGET, String(count));
