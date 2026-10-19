@@ -75,15 +75,6 @@ function petalMaterial(color) {
   return m;
 }
 
-function tint(geo, rgb) {
-  const g = geo.clone();
-  const n = g.attributes.position.count;
-  const col = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) col.set(rgb, i * 3);
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  return g;
-}
-
 /** 舌状花瓣：基部窄、中部宽、先端圆钝并有浅缺刻，近水平展开。 */
 function rayGeo(ps, inner) {
   const nu = segs(inner ? 4 : 6, ps);
@@ -145,22 +136,50 @@ function leafGeo(ps) {
   }));
 }
 
-/** 凸起的黄色花盘：穹顶 + 表面小突起（管状小花）。 */
+/** 盘面上按黄金角排一圈管状小花的高度。边缘收到 0，避免把圆边挤出棱。 */
+function floretBump(x, z, R) {
+  const n = 86;
+  const golden = Math.PI * (3 - Math.sqrt(5));
+  const rad = Math.hypot(x, z);
+  const fade = 1 - smooth(0.78, 0.94, rad / R);
+  if (fade <= 0) return 0;
+  let h = 0;
+  for (let i = 0; i < n; i++) {
+    const t = (i + 0.5) / n;
+    const r = Math.sqrt(t) * R * 0.9;
+    const th = i * golden;
+    const dx = x - Math.cos(th) * r;
+    const dz = z - Math.sin(th) * r;
+    const sigma = 0.048 + 0.018 * t;
+    h += Math.exp(-(dx * dx + dz * dz) / (2 * sigma * sigma));
+  }
+  return Math.min(1, h) * 0.04 * fade;
+}
+
+/**
+ * 扁平微鼓的圆盘。直径 1.8 cm，连圆边厚度约直径的 1/5。
+ * 边缘是圆角，表面是细密的管状花颗粒，中心颜色更深。
+ */
 function discDome(ps) {
-  const steps = segs(8, ps);
-  const radial = segs(18, ps);
-  return cachedGeo(`dome-${steps}x${radial}`, () => {
-    const H = 0.82;
-    const R = 0.82;
+  const steps = Math.max(16, segs(24, ps));
+  const radial = Math.max(48, segs(80, ps));
+  const lipSteps = 6;
+  return cachedGeo(`disc-floret-${steps}x${radial}`, () => {
+    const R = 0.9;
+    const H = 0.26;
+    const lip = 0.06;
     const pts = [];
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;
-      const dome = Math.sin(Math.pow(t, 0.65) * Math.PI * 0.5);
-      const rad = t === 0 ? 0.001 : R * (0.25 + 0.75 * dome) * (1 - Math.pow(Math.max(0, t - 0.82) / 0.18, 2) * 0.15);
-      const y = -0.06 + t * H;
-      pts.push(new THREE.Vector2(Math.max(0.001, rad * (t > 0.92 ? (1 - t) / 0.08 : 1)), y));
+      const rad = Math.max(0.001, R * Math.sin(t * Math.PI * 0.5));
+      const y = H * Math.cos(t * Math.PI * 0.5);
+      pts.push(new THREE.Vector2(rad, y));
     }
-    pts[0] = new THREE.Vector2(0.001, -0.06);
+    for (let i = 1; i <= lipSteps; i++) {
+      const a = (i / lipSteps) * Math.PI * 0.5;
+      pts.push(new THREE.Vector2((R - lip) + lip * Math.cos(a), -lip * Math.sin(a)));
+    }
+    pts.push(new THREE.Vector2(0.001, -lip));
     const g = new THREE.LatheGeometry(pts, radial);
     const p = g.attributes.position;
     const col = new Float32Array(p.count * 3);
@@ -168,21 +187,21 @@ function discDome(ps) {
       const x = p.getX(i);
       const y = p.getY(i);
       const z = p.getZ(i);
-      const th = Math.atan2(z, x);
-      const bump = 1 + 0.055 * Math.sin(th * 17 + y * 11) * Math.sin(th * 9);
-      p.setXYZ(i, x * bump, y + 0.012 * Math.sin(th * 17), z * bump);
-      const k = smooth(-0.06, 0.46, y);
-      const n = 0.92 + 0.08 * Math.sin(th * 13 + y * 8);
-      col.set([(0.98 - k * 0.06) * n, (0.72 - k * 0.12) * n, (0.12 + k * 0.05) * n], i * 3);
+      const rad = Math.hypot(x, z) / R;
+      const bump = y > 0.02 ? floretBump(x, z, R) : 0;
+      p.setXYZ(i, x, y + bump, z);
+      const center = 1 - smooth(0.02, 0.7, rad);
+      const grain = bump / 0.04;
+      const n = 0.94 + 0.06 * grain;
+      const rr = (0.98 - center * 0.08) * n;
+      const gg = (0.78 - center * 0.22) * n;
+      const bb = (0.12 + center * 0.05) * (0.96 + 0.04 * grain);
+      col.set([rr, gg, bb], i * 3);
     }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     g.computeVertexNormals();
     return g;
   });
-}
-
-function floretDot() {
-  return cachedGeo('dot', () => new THREE.IcosahedronGeometry(0.055, 0));
 }
 
 function finishHead(head) {
@@ -219,7 +238,7 @@ function addHead(parent, spec, pm, discM, bractM, detail, random) {
   for (let i = 0; i < nOut; i++) {
     const yaw = (i / nOut) * Math.PI * 2;
     H.add(outer, pm, matYawPitch(
-      V3(-Math.sin(yaw) * 0.46, 0.02, -Math.cos(yaw) * 0.46),
+      V3(-Math.sin(yaw) * 0.84, 0.06, -Math.cos(yaw) * 0.84),
       yaw,
       1.34 + (random() - 0.5) * 0.03,
       (random() - 0.5) * 0.06,
@@ -228,7 +247,7 @@ function addHead(parent, spec, pm, discM, bractM, detail, random) {
   for (let i = 0; i < nIn; i++) {
     const yaw = (i / nIn) * Math.PI * 2 + Math.PI / nIn;
     H.add(inner, pm, matYawPitch(
-      V3(-Math.sin(yaw) * 0.34, 0.08, -Math.cos(yaw) * 0.34),
+      V3(-Math.sin(yaw) * 0.72, 0.08, -Math.cos(yaw) * 0.72),
       yaw,
       1.08,
       (random() - 0.5) * 0.05,
@@ -239,18 +258,7 @@ function addHead(parent, spec, pm, discM, bractM, detail, random) {
   for (let i = 0; i < nBr; i++) {
     H.add(bract, bractM, matYawPitch(V3(0, -0.02, 0), (i / nBr) * Math.PI * 2 + 0.2, 1.72, 0, 0.95));
   }
-  H.add(discDome(ps), discM, new THREE.Matrix4().makeTranslation(0, 0.08, 0));
-  const nDot = high ? 26 : mid ? 16 : 8;
-  const dot = floretDot();
-  for (let i = 0; i < nDot; i++) {
-    const k = (i + 0.5) / nDot;
-    const rr = Math.sqrt(k) * 0.7;
-    const a = i * 2.399963;
-    const y = 0.1 + Math.sqrt(Math.max(0, 0.72 * 0.72 - rr * rr)) * 0.7;
-    const orange = k < 0.45;
-    const rgb = orange ? [0.96, 0.58, 0.1] : [0.98, 0.78, 0.16];
-    H.add(tint(dot, rgb), discM, new THREE.Matrix4().makeTranslation(Math.cos(a) * rr, y, Math.sin(a) * rr));
-  }
+  H.add(discDome(ps), discM, new THREE.Matrix4().makeTranslation(0, 0.02, 0));
   const neck = cachedGeo('neck', () => new THREE.SphereGeometry(0.28, 8, 6));
   H.add(neck, bractM, new THREE.Matrix4().makeTranslation(0, -0.08, 0).multiply(new THREE.Matrix4().makeScale(1.15, 0.7, 1.15)));
   const tmp = H.build();
@@ -328,7 +336,7 @@ export function buildDaisy(L, random, accent, q = 1) {
     });
   }
   group.userData.modelDetail = detail;
-  return { group, heads, accent: [pm], stemMat: sm, headR: 2.9, stemR: 0.18, preset: accent };
+  return { group, heads, accent: [pm], stemMat: sm, headR: 3.4, stemR: 0.18, preset: accent };
 }
 
 export const DAISY = {

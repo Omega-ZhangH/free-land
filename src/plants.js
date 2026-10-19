@@ -868,6 +868,8 @@ export function buildBasePlant(type, length, seed, color) {
   const res = def.build(length, r, color || def.colors[0], QUALITY);
   const g = res.B.build();
   g.userData = { head: res.head, headR: res.headR, stemR: res.stemR, stemMat: res.stemMat, accent: res.accent };
+  if (res.focus) g.userData.focus = res.focus;
+  if (res.focusDir) g.userData.focusDir = res.focusDir;
   if (res.smallMats && !modelDetail(QUALITY).castShadowSmall) {
     g.traverse((o) => {
       if (o.isMesh && res.smallMats.includes(o.material)) o.castShadow = false;
