@@ -1,33 +1,42 @@
 // 大花绣球（Hydrangea macrophylla）切花，真 3D。
-// 花头是密实半球（头径约 17 cm）：一两百朵四瓣小花铺满球面，彼此叠压，只留细缝。
-// 花梗是藏在小花下面的短桩，不从一点放射成伞骨。下面是粗而直的茎，对生大卵形锯齿叶。
-// 花瓣有厚度；边缘用顶点色把「提白」编进 R 通道（>1），着色器里据此变浅并做哈希透光。
+// 花头是扁半球：高度大约是直径的 0.6–0.7，边缘有几朵小花探出轮廓。
+// 每朵四片带厚度、微微卷翘的瓣，有的上翻、有的下垂，花心一颗小蕊。
+// 花梗是藏在小花下面的短桩。叶 1–2 对，对生，紧贴花头下方。茎粗，褐绿，带树皮。
+// 花瓣边缘略透光；从花心到边缘按所选颜色做轻微色相偏移（换色仍改材质色）。
 // 小花用 InstancedMesh，三角形随 modelDetail().petalScale / leafScale 分档。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Builder, paramSurface, taperTube, naturalCurve, matAlong, matYawPitch, rng, V3 } from '../geom.js';
 import { applyOrganMaps } from './petal-material.js';
+import { barkTextures } from '../textures.js';
 
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 const UP = new THREE.Vector3(0, 1, 0);
 const AXIS_X = new THREE.Vector3(1, 0, 0);
 
-// 小花中心所在球面半径（cm）。加上萼片后，视觉头径约 17 cm（花市常见 15–20 cm）。
-const DOME_R = 7.15;
-const DOME_Y_MIN = -0.2;
-const SEPAL_LEN = 1.58;
+// 扁椭球：中心面的高 / 直径 ≈ DOME_RY / (2 * DOME_RX) ≈ 0.65。
+const DOME_RX = 7.4;
+const DOME_RY = 12.4;
+const DOME_Y_MIN = 0.05;
+const SEPAL_LEN = 1.5;
 
 const geoCache = new Map();
 const cached = (key, build) => geoCache.get(key) || (geoCache.set(key, build()), geoCache.get(key));
 
-const stemMat = new THREE.MeshStandardMaterial({ color: 0x5e7844, roughness: 0.72, vertexColors: true });
-const leafMaterial = new THREE.MeshStandardMaterial({ color: 0x3c5a30, roughness: 0.58, vertexColors: true });
+const stemMat = new THREE.MeshStandardMaterial({ color: 0x6a6244, roughness: 0.9, metalness: 0, vertexColors: true });
+if (typeof document !== 'undefined') {
+  const bark = barkTextures();
+  stemMat.map = bark.map;
+  stemMat.normalMap = bark.normal;
+  stemMat.normalScale = new THREE.Vector2(0.9, 0.9);
+}
+const leafMaterial = new THREE.MeshStandardMaterial({ name: 'hydrangea-leaf', color: 0x3c5a30, roughness: 0.58, vertexColors: true });
 applyOrganMaps(leafMaterial, 'leaf', 0.65);
-const pedicelMat = new THREE.MeshStandardMaterial({ color: 0x6d8a46, roughness: 0.66, vertexColors: true });
+const pedicelMat = new THREE.MeshStandardMaterial({ color: 0x6a6840, roughness: 0.78, vertexColors: true });
 
 const stemTint = (t) => {
-  const k = 0.78 + 0.22 * t;
-  return [k, k * 1.02, k * 0.9];
+  const k = 0.7 + 0.22 * t;
+  return [k * 1.08, k * 0.96, k * 0.68];
 };
 
 /** 倒卵圆形萼片轮廓：基部爪状收窄，中上部最宽，先端圆弧。返回 0–1。 */
@@ -50,18 +59,19 @@ function edgeColor(body, pale, back) {
   return c;
 }
 
-function sepalGeometry(nu, nv, len, halfW) {
+function sepalGeometry(nu, nv, len, halfW, curl) {
   return paramSurface((u, v, out) => {
     const s = u * 2 - 1;
     const profile = sepalProfile(v);
     const x = s * halfW * profile;
-    const z = 0.05 + v * len;
-    const cup = 0.07 * s * s * (0.25 + 0.75 * v);
-    const reflex = Math.pow(Math.max(0, (v - 0.76) / 0.24), 2) * 0.06;
-    const y = 0.03 - cup - reflex;
-    out.set(x, y, z);
+    const z = 0.05 + v * len * (1 - 0.05 * v);
+    const side = s * s;
+    const lift = curl * Math.pow(v, 1.12) * len * 0.7;
+    const cup = (0.14 + 0.2 * Math.abs(curl)) * side * v;
+    const y = 0.02 + lift - cup;
+    out.set(x * (1 - 0.06 * v * v), y, z);
   }, nu, nv, {
-    thickness: 0.028,
+    thickness: 0.036,
     color: (u, v, back) => {
       const across = Math.abs(u - 0.5) * 2;
       const tip = Math.pow(v, 1.2);
@@ -94,25 +104,42 @@ function coloredPrimitive(geo, rgb) {
   return ensureIndex(geo);
 }
 
-function floretGeometry(nu, nv) {
-  return cached(`floret-${nu}x${nv}`, () => {
+function pistilParts() {
+  const parts = [];
+  const eye = coloredPrimitive(new THREE.SphereGeometry(0.11, 6, 5), [0.98, 0.88, 0.38]);
+  eye.translate(0, 0.1, 0);
+  parts.push(eye);
+  for (let i = 0; i < 5; i++) {
+    const anther = coloredPrimitive(new THREE.SphereGeometry(0.04, 4, 3), [0.96, 0.78, 0.28]);
+    const ang = i * Math.PI * 2 / 5;
+    anther.translate(Math.cos(ang) * 0.09, 0.16, Math.sin(ang) * 0.09);
+    parts.push(anther);
+  }
+  return parts;
+}
+
+function floretGeometry(nu, nv, style) {
+  return cached(`floret-${nu}x${nv}-${style}`, () => {
+    const curls = style === 'down'
+      ? [-0.42, -0.55, -0.3, -0.48]
+      : style === 'mix'
+        ? [0.5, -0.4, 0.32, -0.52]
+        : [0.48, 0.3, 0.58, 0.24];
     const parts = [];
     const specs = [
-      [0, SEPAL_LEN, SEPAL_LEN * 0.5],
-      [Math.PI / 2, SEPAL_LEN * 0.94, SEPAL_LEN * 0.46],
-      [Math.PI, SEPAL_LEN * 0.97, SEPAL_LEN * 0.48],
-      [Math.PI * 1.5, SEPAL_LEN * 0.91, SEPAL_LEN * 0.44],
+      [0, SEPAL_LEN, SEPAL_LEN * 0.5, curls[0]],
+      [Math.PI / 2, SEPAL_LEN * 0.94, SEPAL_LEN * 0.46, curls[1]],
+      [Math.PI, SEPAL_LEN * 0.97, SEPAL_LEN * 0.48, curls[2]],
+      [Math.PI * 1.5, SEPAL_LEN * 0.91, SEPAL_LEN * 0.44, curls[3]],
     ];
-    for (const [yaw, len, halfW] of specs) {
-      const g = sepalGeometry(nu, nv, len, halfW);
+    for (const [yaw, len, halfW, curl] of specs) {
+      const g = sepalGeometry(nu, nv, len, halfW, curl);
       g.applyMatrix4(new THREE.Matrix4().makeRotationY(yaw));
       parts.push(g);
     }
-    const eye = coloredPrimitive(new THREE.IcosahedronGeometry(0.1, 0), [0.62, 0.7, 0.38]);
-    eye.translate(0, 0.07, 0);
-    parts.push(eye);
-    const neck = coloredPrimitive(new THREE.CylinderGeometry(0.04, 0.065, 0.38, 5, 1, true), [0.72, 0.8, 0.5]);
-    neck.translate(0, -0.2, 0);
+    parts.push(...pistilParts());
+    const neck = coloredPrimitive(new THREE.CylinderGeometry(0.045, 0.07, 0.28, 5, 1, true), [0.72, 0.78, 0.48]);
+    neck.translate(0, -0.16, 0);
     parts.push(neck);
     const merged = mergeGeometries(parts.map(ensureIndex), false);
     parts.forEach((g) => g.dispose());
@@ -168,20 +195,43 @@ function addEdgeTranslucency(material) {
   material.transparent = false;
   material.depthWrite = true;
   material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <color_fragment>',
-      `#if defined( USE_COLOR )
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nattribute float floretRim;\nvarying float vFloretRim;',
+      )
+      .replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvFloretRim = floretRim;',
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nvarying float vFloretRim;',
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#if defined( USE_COLOR )
   float edgePale = clamp(max(max(vColor.r, vColor.g), vColor.b) - 1.0, 0.0, 1.0);
   diffuseColor.rgb *= min(vColor.rgb, vec3(1.0));
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), edgePale);
   diffuseColor.a *= mix(1.0, 0.5, smoothstep(0.2, 1.0, edgePale));
+  float rim = clamp(vFloretRim, 0.0, 1.0);
+  float cool = smoothstep(-0.02, 0.18, diffuse.b - diffuse.r);
+  float warm = smoothstep(-0.02, 0.18, diffuse.r - diffuse.b);
+  vec3 towardPurple = vec3(diffuse.r * 0.7 + 0.24, diffuse.g * 0.76, min(1.0, diffuse.b * 0.92 + 0.14));
+  vec3 towardPinkGreen = vec3(diffuse.r * 0.8, min(1.0, diffuse.g * 1.02 + 0.18), diffuse.b * 0.58);
+  vec3 towardPale = vec3(min(1.0, diffuse.r * 0.88 + 0.1), min(1.0, diffuse.g + 0.12), diffuse.b * 0.86);
+  vec3 edgeTint = mix(towardPinkGreen, towardPurple, cool);
+  edgeTint = mix(edgeTint, towardPale, 1.0 - max(cool, warm));
+  diffuseColor.rgb = mix(diffuseColor.rgb, edgeTint * min(vColor.rgb, vec3(1.0)), rim * rim * 0.5);
 #elif defined( USE_COLOR_ALPHA )
   diffuseColor *= vColor;
 #endif`,
-    );
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <lights_fragment_end>',
-      `#if NUM_DIR_LIGHTS > 0
+      )
+      .replace(
+        '#include <lights_fragment_end>',
+        `#if NUM_DIR_LIGHTS > 0
   float edgeLit = 0.0;
   #if defined( USE_COLOR )
     edgeLit = clamp(max(max(vColor.r, vColor.g), vColor.b) - 1.0, 0.0, 1.0);
@@ -191,10 +241,11 @@ function addEdgeTranslucency(material) {
   reflectedLight.indirectDiffuse += diffuseColor.rgb * transmit * 0.18;
 #endif
 #include <lights_fragment_end>`,
-    );
+      );
   };
-  material.customProgramCacheKey = () => 'hydrangea-edge-v1';
+  material.customProgramCacheKey = () => 'hydrangea-edge-v2';
   material.userData.edgeTranslucent = true;
+  material.userData.rimGradient = true;
   return material;
 }
 
@@ -225,8 +276,8 @@ function segmentsFor(petalScale, leafScale) {
   return {
     nu: ps >= 0.95 ? 4 : 3,
     nv: ps >= 0.95 ? 4 : ps >= 0.75 ? 4 : 3,
-    florets: ps >= 0.95 ? 210 : ps >= 0.75 ? 140 : 90,
-    // 叶对生。高档两对，中低档一对。
+    florets: ps >= 0.95 ? 200 : ps >= 0.75 ? 132 : 88,
+    // 叶对生，紧贴花头。高档两对，中低档一对。
     leaves: ls >= 0.9 ? 4 : 2,
   };
 }
@@ -253,18 +304,21 @@ function buildHydrangea(length, random, color, detail) {
   const B = new Builder();
   const curve = naturalCurve(stemLen, random, { bend: 0.004, wobble: 0.002 });
   const tubeSeg = Math.max(16, Math.round(28 * ps));
-  B.add(taperTube(curve, (t) => 0.64 - 0.14 * t, tubeSeg, 8, { color: stemTint }), stemMat);
+  B.add(taperTube(curve, (t) => 0.95 - 0.16 * t, tubeSeg, 10, { color: stemTint }), stemMat);
 
   const leafSlots = seg.leaves >= 4
-    ? [[0.58, 1.05], [0.8, 1.12]]
-    : [[0.74, 1.08]];
+    ? [[1 - 2.3 / stemLen, 0.52], [1 - 0.75 / stemLen, 0.46]]
+    : [[1 - 1.15 / stemLen, 0.5]];
   let leaves = 0;
+  let leafBelow = 0;
   leafSlots.forEach(([t, scale], pair) => {
     const yaw = random() * Math.PI * 2;
+    const tt = Math.min(0.985, Math.max(0.82, t));
     for (const side of [0, 1]) {
-      addLeaf(B, curve, t, yaw + side * Math.PI + pair * 0.4, 1.12 + random() * 0.12, scale, ps, random);
+      addLeaf(B, curve, tt, yaw + side * Math.PI + pair * 0.55, 1.32 + random() * 0.08, scale, ps, random);
       leaves++;
     }
+    leafBelow = Math.max(leafBelow, curve.getPointAt(tt).distanceTo(curve.getPointAt(1)));
   });
 
   const top = curve.getPointAt(1);
@@ -272,9 +326,9 @@ function buildHydrangea(length, random, color, detail) {
   const headX = new THREE.Vector3();
   const headZ = new THREE.Vector3();
   basisAround(dir, headX, headZ);
-  // 花心只比茎顶高一点，圆顶坐在茎上，下缘小花包住接口。
-  const center = top.clone().addScaledVector(dir, 1.2);
-  const knob = coloredPrimitive(new THREE.IcosahedronGeometry(0.85, 1), [0.78, 0.88, 0.62]);
+  // 扁半球的底面中心贴在茎顶上。
+  const center = top.clone().addScaledVector(dir, 0.35);
+  const knob = coloredPrimitive(new THREE.IcosahedronGeometry(0.9, 1), [0.62, 0.6, 0.4]);
   B.add(knob, pedicelMat, new THREE.Matrix4().makeTranslation(top.x, top.y, top.z).multiply(new THREE.Matrix4().makeTranslation(dir.x * 0.2, dir.y * 0.2, dir.z * 0.2)));
   knob.dispose();
 
@@ -294,47 +348,70 @@ function buildHydrangea(length, random, color, detail) {
   addEdgeTranslucency(accent);
 
   const normals = domeNormals(seg.florets, DOME_Y_MIN);
-  const floretMats = [];
+  const groups = { up: [], down: [], mix: [] };
   const pedicelMats = [];
-  const colors = [];
-  const nWorld = new THREE.Vector3();
   const tangent = new THREE.Vector3();
-  const bitangent = new THREE.Vector3();
   let pedicelMax = 0;
+  let protrude = 0;
   normals.forEach((nl) => {
-    nWorld.copy(headX).multiplyScalar(nl.x).addScaledVector(dir, nl.y).addScaledVector(headZ, nl.z).normalize();
-    const helper = Math.abs(nWorld.dot(dir)) > 0.92 ? headX : dir;
-    tangent.crossVectors(helper, nWorld).normalize();
-    bitangent.crossVectors(nWorld, tangent);
-    nWorld.addScaledVector(tangent, (random() - 0.5) * 0.1).addScaledVector(bitangent, (random() - 0.5) * 0.1).normalize();
-    const inner = random() < 0.3;
-    const immature = nl.y < 0.05 && random() < 0.7;
-    const s = (inner ? 0.78 : 0.9) + random() * 0.28;
-    const rad = DOME_R * (inner ? 0.84 + random() * 0.06 : 0.98 + random() * 0.05);
-    const pos = center.clone().addScaledVector(nWorld, rad);
+    const style = random() < 0.4 ? 'up' : random() < 0.62 ? 'down' : 'mix';
+    const horiz = Math.hypot(nl.x, nl.z);
+    let rx = DOME_RX * (0.94 + random() * 0.08);
+    const ry = DOME_RY * (0.96 + random() * 0.06);
+    const poke = horiz > 0.58 && random() < 0.4;
+    if (poke) {
+      rx *= 1.1 + random() * 0.14;
+      protrude++;
+    }
+    const localY = Math.max(0, nl.y) * ry * (poke ? 0.9 : 1);
+    const pos = center.clone()
+      .addScaledVector(headX, nl.x * rx)
+      .addScaledVector(dir, localY)
+      .addScaledVector(headZ, nl.z * rx);
+    const face = headX.clone().multiplyScalar(nl.x / DOME_RX)
+      .addScaledVector(dir, nl.y / DOME_RY)
+      .addScaledVector(headZ, nl.z / DOME_RX);
+    if (face.lengthSq() < 1e-6) face.copy(dir);
+    face.normalize();
+    const helper = Math.abs(face.dot(dir)) > 0.92 ? headX : dir;
+    tangent.crossVectors(helper, face).normalize();
+    const lift = style === 'up' ? 0.55 : style === 'down' ? -0.42 : (random() - 0.35) * 0.7;
+    face.addScaledVector(dir, lift).addScaledVector(tangent, (random() - 0.5) * 0.55).normalize();
+    const s = (0.82 + random() * 0.32) * (poke ? 0.92 : 1);
     const roll = random() * Math.PI * 2;
-    floretMats.push(matAlong(pos, nWorld, roll, s));
+    const rim = Math.min(1, horiz / 0.78 + (poke ? 0.25 : 0));
     const c = new THREE.Color(1, 1, 1);
-    c.offsetHSL((random() - 0.5) * 0.05, (random() - 0.5) * 0.1, (random() - 0.55) * 0.08);
-    if (immature || random() < 0.08) c.lerp(new THREE.Color(0x8eaa78), immature ? 0.42 : 0.2);
-    colors.push(c);
+    c.offsetHSL((random() - 0.5) * 0.02, (random() - 0.5) * 0.04, (random() - 0.5) * 0.04);
+    groups[style].push({ matrix: matAlong(pos, face, roll, s), rim, color: c });
 
-    const pedLen = 0.26 + random() * 0.2;
+    const pedLen = 0.22 + random() * 0.16;
     pedicelMax = Math.max(pedicelMax, pedLen);
-    const pedPos = pos.clone().addScaledVector(nWorld, -0.08);
-    pedicelMats.push(matAlong(pedPos, nWorld.clone().negate(), 0, new THREE.Vector3(0.85, pedLen, 0.85)));
+    const pedPos = pos.clone().addScaledVector(face, -0.06);
+    pedicelMats.push(matAlong(pedPos, face.clone().negate(), 0, new THREE.Vector3(0.8, pedLen, 0.8)));
   });
 
-  const florets = new THREE.InstancedMesh(floretGeometry(seg.nu, seg.nv).clone(), accent, floretMats.length);
-  florets.name = 'hydrangea-florets';
-  floretMats.forEach((m, i) => florets.setMatrixAt(i, m));
-  colors.forEach((c, i) => florets.setColorAt(i, c));
-  florets.instanceMatrix.needsUpdate = true;
-  if (florets.instanceColor) florets.instanceColor.needsUpdate = true;
-  florets.castShadow = true;
-  florets.receiveShadow = true;
-  florets.computeBoundingSphere();
-  B.addObject(florets);
+  let floretCount = 0;
+  for (const style of ['up', 'down', 'mix']) {
+    const items = groups[style];
+    if (!items.length) continue;
+    const geo = floretGeometry(seg.nu, seg.nv, style).clone();
+    const rims = new Float32Array(items.length);
+    items.forEach((item, i) => { rims[i] = item.rim; });
+    geo.setAttribute('floretRim', new THREE.InstancedBufferAttribute(rims, 1));
+    const florets = new THREE.InstancedMesh(geo, accent, items.length);
+    florets.name = 'hydrangea-florets';
+    items.forEach((item, i) => {
+      florets.setMatrixAt(i, item.matrix);
+      florets.setColorAt(i, item.color);
+    });
+    florets.instanceMatrix.needsUpdate = true;
+    if (florets.instanceColor) florets.instanceColor.needsUpdate = true;
+    florets.castShadow = true;
+    florets.receiveShadow = true;
+    florets.computeBoundingSphere();
+    B.addObject(florets);
+    floretCount += items.length;
+  }
 
   const pedicels = new THREE.InstancedMesh(pedicelGeometry().clone(), pedicelMat, pedicelMats.length);
   pedicels.name = 'hydrangea-pedicels';
@@ -349,19 +426,21 @@ function buildHydrangea(length, random, color, detail) {
   return {
     B,
     head,
-    headR: DOME_R + SEPAL_LEN,
-    stemR: 0.64,
+    headR: DOME_RX + SEPAL_LEN,
+    stemR: 0.95,
     stemMat,
     accent: [accent],
     smallMats: [pedicelMat],
     stats: {
-      florets: floretMats.length,
-      petals: floretMats.length * 4,
+      florets: floretCount,
+      petals: floretCount * 4,
       leaves,
       pedicels: pedicelMats.length,
-      // 单朵小花的大致直径（cm）。邻花距离应明显小于它，花与花才会叠住。
       span: SEPAL_LEN * 1.9,
       pedicelMax,
+      protrude,
+      leafBelow,
+      aspect: DOME_RY / (2 * DOME_RX),
       hollow: true,
     },
   };
@@ -376,7 +455,7 @@ export const HYDRANGEA = {
     defLen: 24,
     colors: ['#8fa6d6', '#b7a6d6', '#e6eef0', '#d97fa6', '#a6c48a'],
     colorNames: ['蓝', '淡紫', '白', '粉', '绿'],
-    note: '大花绣球切花：密实半球花头，四瓣小花层层叠满球面，只留细缝和叠压阴影。花梗很短，藏在小花下面。花瓣边缘略透光。茎粗而直，对生大卵形锯齿叶。花期与价格仍用绣球数据条目。',
+    note: '大花绣球切花：扁半球花头，四瓣小花微微卷翘，有的上翻有的下垂，边缘有几朵探出去。花心到边缘有一点深浅变化。叶对生，就在花头下面。茎粗，褐绿，像木质。花期与价格仍用绣球数据条目。',
   },
 };
 

@@ -26,6 +26,12 @@ function named(group, name) {
   return found;
 }
 
+function floretMeshes(group) {
+  const list = [];
+  group.traverse((o) => { if (o.isInstancedMesh && o.name === 'hydrangea-florets') list.push(o); });
+  return list;
+}
+
 function instancePoints(mesh) {
   const m = new THREE.Matrix4();
   const p = new THREE.Vector3();
@@ -55,7 +61,7 @@ test('绣球注册为精细建模，沿用原来的 id 和五色', () => {
   assert.equal(p.colorNames.length, COLORS.length);
 });
 
-test('能构建：密实半球、小花叠压只留细缝，不是实心球，三角形在预算内', () => {
+test('能构建：扁半球、边缘探出、瓣片卷翘，三角形在预算内', () => {
   const g = buildPlant('hydrangea', 24, 3, COLORS[0]);
   assert.equal(g.userData.modelDetail.tier, 'high');
   assert.equal(g.userData.detailTier, 'high');
@@ -63,51 +69,63 @@ test('能构建：密实半球、小花叠压只留细缝，不是实心球，�
   const n = g.userData.stats.florets;
   assert.ok(n >= 150 && n <= 250, String(n));
   assert.equal(g.userData.stats.petals, n * 4);
-  assert.ok(g.userData.stats.leaves >= 2);
+  assert.ok(g.userData.stats.leaves >= 2 && g.userData.stats.leaves <= 4);
+  assert.ok(g.userData.stats.leafBelow < 4.5, `叶离花头 ${g.userData.stats.leafBelow}`);
+  assert.ok(g.userData.stats.protrude >= 8, `探出的小花 ${g.userData.stats.protrude}`);
   assert.ok(g.userData.head && Number.isFinite(g.userData.headR));
   assert.ok(g.userData.headR >= 7.5 && g.userData.headR <= 11, String(g.userData.headR));
-  assert.ok(g.userData.stemR >= 0.55);
+  assert.ok(g.userData.stemR >= 0.8, String(g.userData.stemR));
+  const stemCol = g.userData.stemMat.color;
+  assert.ok(stemCol.r > stemCol.b && stemCol.g > stemCol.b, '茎要偏褐绿');
   assert.ok(g.userData.stats.pedicelMax < 1.05, String(g.userData.stats.pedicelMax));
 
   const tris = renderedTris(g);
-  assert.ok(tris > 20000 && tris < 200000 && tris < TRIANGLE_BUDGET, String(tris));
+  assert.ok(tris > 20000 && tris < 220000 && tris < TRIANGLE_BUDGET, String(tris));
 
-  const florets = named(g, 'hydrangea-florets');
-  assert.ok(florets?.isInstancedMesh);
-  assert.equal(florets.count, n);
+  const meshes = floretMeshes(g);
+  assert.ok(meshes.length >= 2);
+  const counted = meshes.reduce((s, m) => s + m.count, 0);
+  assert.equal(counted, n);
+  const florets = meshes[0];
   florets.geometry.computeBoundingBox();
   const size = florets.geometry.boundingBox.getSize(new THREE.Vector3());
   const span = Math.max(size.x, size.z);
   assert.ok(span > 2.2, `小花展开 ${span}`);
-  assert.ok(size.y > 0.02 && size.y < 1.2, `小花厚度方向 ${size.y}`);
+  assert.ok(size.y > 0.12 && size.y < span, `瓣片卷翘 ${size.y}`);
+  assert.ok(florets.geometry.getAttribute('floretRim'), '缺边缘渐变');
 
-  const pts = instancePoints(florets);
+  const pts = meshes.flatMap(instancePoints);
   const gap = minPairDistance(pts);
-  assert.ok(gap < span * 0.75, `小花太疏 ${gap}，单朵直径约 ${span}`);
-  assert.ok(gap > 0.35, `小花叠在同一点 ${gap}`);
+  assert.ok(gap < span * 0.85, `小花太疏 ${gap}，单朵直径约 ${span}`);
+  assert.ok(gap > 0.3, `小花叠在同一点 ${gap}`);
 
   const head = g.userData.head;
   let minDy = Infinity;
   let maxDy = -Infinity;
+  let maxH = 0;
   for (const p of pts) {
     const dy = p.y - head.y;
     minDy = Math.min(minDy, dy);
     maxDy = Math.max(maxDy, dy);
+    maxH = Math.max(maxH, Math.hypot(p.x - head.x, p.z - head.z));
   }
-  assert.ok(maxDy > g.userData.headR * 0.55, `穹顶不够高 ${maxDy}`);
-  assert.ok(minDy > -g.userData.headR * 0.45, `小花掉到下半球了 ${minDy}`);
+  const aspect = maxDy / (2 * maxH);
+  assert.ok(aspect > 0.55 && aspect < 0.78, `高/直径 ${aspect}`);
+  assert.ok(minDy > -g.userData.headR * 0.35, `小花掉到下半球了 ${minDy}`);
 
   g.traverse((o) => {
     if (!o.isMesh || o.isInstancedMesh) return;
     if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
     const sphere = o.geometry.boundingSphere;
+    if (o.material?.name === 'hydrangea-leaf') return;
     const d = sphere.center.distanceTo(head);
     assert.ok(!(d < 2.5 && sphere.radius > 3), `花心有实心块 r=${sphere.radius} d=${d}`);
   });
 
   assert.equal(florets.material.userData.edgeTranslucent, true);
+  assert.equal(florets.material.userData.rimGradient, true);
   assert.equal(florets.material.alphaHash, true);
-  assert.match(florets.material.customProgramCacheKey(), /hydrangea-edge/);
+  assert.match(florets.material.customProgramCacheKey(), /hydrangea-edge-v2/);
 });
 
 test('换色只改花瓣，茎和五色预设都生效', () => {
@@ -127,7 +145,7 @@ test('换色只改花瓣，茎和五色预设都生效', () => {
 
 test('花头缩放放大实例，茎顶点不动；同一种子稳定', () => {
   const g = buildPlant('hydrangea', 24, 4, COLORS[2]);
-  const florets = named(g, 'hydrangea-florets');
+  const florets = floretMeshes(g)[0];
   const stem = g.userData.stemMat;
   let stemPos = null;
   g.traverse((o) => {
