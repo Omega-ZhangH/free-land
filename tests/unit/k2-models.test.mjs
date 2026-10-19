@@ -61,7 +61,15 @@ test('绣球注册为精细建模，沿用原来的 id 和五色', () => {
   assert.equal(p.colorNames.length, COLORS.length);
 });
 
-test('能构建：扁半球、边缘探出、瓣片卷翘，三角形在预算内', () => {
+function leafMeshOf(group) {
+  let found = null;
+  group.traverse((o) => {
+    if (o.isMesh && !o.isInstancedMesh && o.material?.name === 'hydrangea-leaf') found = o;
+  });
+  return found;
+}
+
+test('能构建：圆头向下包、对生大叶，三角形在预算内', () => {
   const g = buildPlant('hydrangea', 24, 3, COLORS[0]);
   assert.equal(g.userData.modelDetail.tier, 'high');
   assert.equal(g.userData.detailTier, 'high');
@@ -69,11 +77,26 @@ test('能构建：扁半球、边缘探出、瓣片卷翘，三角形在预算�
   const n = g.userData.stats.florets;
   assert.ok(n >= 150 && n <= 250, String(n));
   assert.equal(g.userData.stats.petals, n * 4);
-  assert.ok(g.userData.stats.leaves >= 2 && g.userData.stats.leaves <= 4);
-  assert.ok(g.userData.stats.leafBelow < 4.5, `叶离花头 ${g.userData.stats.leafBelow}`);
+  assert.equal(g.userData.stats.leaves, 4);
+  assert.ok(g.userData.stats.leafGaps.length === 2);
+  for (const gap of g.userData.stats.leafGaps) {
+    assert.ok(gap >= 2 && gap <= 5, `叶节离花头 ${gap}`);
+  }
   assert.ok(g.userData.stats.protrude >= 8, `探出的小花 ${g.userData.stats.protrude}`);
   assert.ok(g.userData.head && Number.isFinite(g.userData.headR));
-  assert.ok(g.userData.headR >= 7.5 && g.userData.headR <= 11, String(g.userData.headR));
+  const diam = g.userData.stats.headDiam;
+  assert.ok(diam >= 15 && diam <= 20, `花头直径 ${diam}`);
+  assert.ok(Math.abs(g.userData.headR * 2 - diam) < 0.2);
+  assert.ok(diam / (g.userData.stemR * 2) >= 7, `花头/茎 ${diam / (g.userData.stemR * 2)}`);
+  for (const len of g.userData.stats.leafLens) {
+    const ratio = len / diam;
+    assert.ok(ratio >= 0.6 && ratio <= 0.8, `叶/花头 ${ratio}`);
+  }
+  const pairs = g.userData.stats.leafPairs;
+  assert.equal(pairs.length, 2);
+  let yawSep = Math.abs(pairs[0].yaw - pairs[1].yaw) % Math.PI;
+  if (yawSep > Math.PI / 2) yawSep = Math.PI - yawSep;
+  assert.ok(Math.abs(yawSep - Math.PI / 2) < 0.25, `两对叶夹角 ${yawSep}`);
   assert.ok(g.userData.stemR >= 0.8, String(g.userData.stemR));
   const stemCol = g.userData.stemMat.color;
   assert.ok(stemCol.r > stemCol.b && stemCol.g > stemCol.b, '茎要偏褐绿');
@@ -109,9 +132,25 @@ test('能构建：扁半球、边缘探出、瓣片卷翘，三角形在预算�
     maxDy = Math.max(maxDy, dy);
     maxH = Math.max(maxH, Math.hypot(p.x - head.x, p.z - head.z));
   }
-  const aspect = maxDy / (2 * maxH);
-  assert.ok(aspect > 0.55 && aspect < 0.78, `高/直径 ${aspect}`);
-  assert.ok(minDy > -g.userData.headR * 0.35, `小花掉到下半球了 ${minDy}`);
+  const upper = maxDy / (2 * maxH);
+  assert.ok(upper < 0.55, `穹顶太高 ${upper}`);
+  const full = (maxDy - minDy) / (2 * maxH);
+  assert.ok(full > 0.4 && full < 0.9, `整体高/直径 ${full}`);
+  assert.ok(minDy < -1.2, `底部没有小花包下来 ${minDy}`);
+  assert.ok(minDy > -g.userData.headR * 0.6, `小花掉得太低 ${minDy}`);
+
+  const leaf = leafMeshOf(g);
+  assert.ok(leaf, '没有叶片');
+  const lp = leaf.geometry.attributes.position;
+  let maxLeafR = 0;
+  let bladeBelow = 0;
+  for (let i = 0; i < lp.count; i++) {
+    const r = Math.hypot(lp.getX(i) - head.x, lp.getZ(i) - head.z);
+    maxLeafR = Math.max(maxLeafR, r);
+    if (lp.getY(i) < head.y - 1.5 && r > g.userData.headR * 0.45) bladeBelow++;
+  }
+  assert.ok(maxLeafR > g.userData.headR, `叶尖没有伸出花头 ${maxLeafR} vs ${g.userData.headR}`);
+  assert.ok(bladeBelow > 40, `花头下方看不见叶片 ${bladeBelow}`);
 
   g.traverse((o) => {
     if (!o.isMesh || o.isInstancedMesh) return;

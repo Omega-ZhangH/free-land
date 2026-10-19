@@ -1,12 +1,12 @@
 // 大花绣球（Hydrangea macrophylla）切花，真 3D。
-// 花头是扁半球：高度大约是直径的 0.6–0.7，边缘有几朵小花探出轮廓。
+// 花头是圆头，直径大约 15–20 cm（茎粗的很多倍）。底部边缘也铺满小花，向下包一点，不是平切的穹顶。
 // 每朵四片带厚度、微微卷翘的瓣，有的上翻、有的下垂，花心一颗小蕊。
-// 花梗是藏在小花下面的短桩。叶 1–2 对，对生，紧贴花头下方。茎粗，褐绿，带树皮。
-// 花瓣边缘略透光；从花心到边缘按所选颜色做轻微色相偏移（换色仍改材质色）。
+// 花梗是藏在小花下面的短桩。叶 1–2 对，对生，卵形锯齿，从花头下方 2–5 cm 的节上斜向外伸出。
+// 茎粗，褐绿，带树皮。花瓣边缘略透光；从花心到边缘按所选颜色做轻微色相偏移（换色仍改材质色）。
 // 小花用 InstancedMesh，三角形随 modelDetail().petalScale / leafScale 分档。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { Builder, paramSurface, taperTube, naturalCurve, matAlong, matYawPitch, rng, V3 } from '../geom.js';
+import { Builder, paramSurface, taperTube, naturalCurve, matAlong, rng, V3 } from '../geom.js';
 import { applyOrganMaps } from './petal-material.js';
 import { barkTextures } from '../textures.js';
 
@@ -14,11 +14,14 @@ const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 const UP = new THREE.Vector3(0, 1, 0);
 const AXIS_X = new THREE.Vector3(1, 0, 0);
 
-// 扁椭球：中心面的高 / 直径 ≈ DOME_RY / (2 * DOME_RX) ≈ 0.65。
-const DOME_RX = 7.4;
-const DOME_RY = 12.4;
-const DOME_Y_MIN = 0.05;
-const SEPAL_LEN = 1.5;
+// 略扁的圆头。水平半径约 7.6 cm，竖向不再拉成高穹顶。
+// yMin < 0：采样过赤道，底部小花向下包。视觉直径 ≈ 2 * (RX + 瓣长)。
+const DOME_RX = 7.6;
+const DOME_RY = 6.6;
+const DOME_Y_MIN = -0.38;
+const SEPAL_LEN = 1.52;
+const LEAF_LEN = 13.4;
+const LEAF_HALF_W = 4.7;
 
 const geoCache = new Map();
 const cached = (key, build) => geoCache.get(key) || (geoCache.set(key, build()), geoCache.get(key));
@@ -161,8 +164,8 @@ function leafGeometry(seg) {
     let w = ovate * (0.42 + 0.58 * Math.sqrt(base));
     const teeth = Math.pow(Math.abs(Math.sin(v * Math.PI * 13)), 0.45);
     w *= 1 - 0.11 * teeth * Math.min(1, v * 5) * (1 - Math.pow(v, 1.35));
-    const x = s * 4.7 * w;
-    const y = v * 13.4;
+    const x = s * LEAF_HALF_W * w;
+    const y = v * LEAF_LEN;
     const fold = Math.abs(x) * 0.11;
     const midrib = (1 - s * s) * 0.18 * (1 - v * 0.3);
     const droop = 0.85 * v * v;
@@ -255,7 +258,7 @@ function basisAround(dir, xAxis, zAxis) {
   zAxis.crossVectors(dir, xAxis).normalize();
 }
 
-/** 穹顶上的单位法线。yMin 接近 0：只要上半球，底面敞开。 */
+/** 单位球上的采样。yMin 为负时底部越过赤道，花头下缘包下来。 */
 function domeNormals(count, yMin) {
   const frac = Math.max(0.2, (1 - yMin) / 2);
   const samples = Math.ceil(count / frac) + 6;
@@ -276,21 +279,30 @@ function segmentsFor(petalScale, leafScale) {
   return {
     nu: ps >= 0.95 ? 4 : 3,
     nv: ps >= 0.95 ? 4 : ps >= 0.75 ? 4 : 3,
-    florets: ps >= 0.95 ? 200 : ps >= 0.75 ? 132 : 88,
-    // 叶对生，紧贴花头。高档两对，中低档一对。
+    florets: ps >= 0.95 ? 230 : ps >= 0.75 ? 150 : 96,
+    // 叶对生。高档两对（正面、侧面各看清一对），中低档一对。
     leaves: ls >= 0.9 ? 4 : 2,
   };
 }
 
-function addLeaf(B, curve, t, yaw, pitch, scale, seg, random) {
-  const p = curve.getPointAt(Math.min(0.96, Math.max(0.08, t)));
-  const M = matYawPitch(p, yaw, pitch, (random() - 0.5) * 0.15, 1);
-  const petLen = 1.15 * scale;
-  const pet = new THREE.CatmullRomCurve3([V3(0, 0, 0), V3(0, petLen * 0.55, 0.04), V3(0, petLen, 0.01)]);
-  B.add(taperTube(pet, (u) => 0.11 * scale - 0.04 * scale * u, 6, 5, { color: stemTint }), stemMat, M);
+/** 叶面朝水平方向，尖端斜向外。正面镜头看见一对的整片叶，侧面看见另一对。 */
+function leafBasis(pos, yaw, pitch, roll) {
+  const q = new THREE.Quaternion()
+    .multiply(new THREE.Quaternion().setFromAxisAngle(UP, yaw))
+    .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), pitch))
+    .multiply(new THREE.Quaternion().setFromAxisAngle(UP, roll));
+  return new THREE.Matrix4().compose(pos, q, new THREE.Vector3(1, 1, 1));
+}
+
+function addLeaf(B, curve, t, yaw, pitch, roll, scale, seg) {
+  const p = curve.getPointAt(Math.min(0.97, Math.max(0.08, t)));
+  const M = leafBasis(p, yaw, pitch, roll);
+  const petLen = 1.8;
+  const pet = new THREE.CatmullRomCurve3([V3(0, 0, 0), V3(0, petLen * 0.55, 0.05), V3(0, petLen, 0.02)]);
+  B.add(taperTube(pet, (u) => 0.16 - 0.05 * u, 6, 5, { color: stemTint }), stemMat, M);
   const leafM = M.clone()
-    .multiply(new THREE.Matrix4().makeTranslation(0, petLen * 0.92, 0))
-    .multiply(new THREE.Matrix4().makeRotationX(0.18))
+    .multiply(new THREE.Matrix4().makeTranslation(0, petLen * 0.96, 0))
+    .multiply(new THREE.Matrix4().makeRotationX(0.1))
     .multiply(new THREE.Matrix4().makeScale(scale, scale, scale));
   B.add(leafGeometry(seg), leafMaterial, leafM);
 }
@@ -306,27 +318,12 @@ function buildHydrangea(length, random, color, detail) {
   const tubeSeg = Math.max(16, Math.round(28 * ps));
   B.add(taperTube(curve, (t) => 0.95 - 0.16 * t, tubeSeg, 10, { color: stemTint }), stemMat);
 
-  const leafSlots = seg.leaves >= 4
-    ? [[1 - 2.3 / stemLen, 0.52], [1 - 0.75 / stemLen, 0.46]]
-    : [[1 - 1.15 / stemLen, 0.5]];
-  let leaves = 0;
-  let leafBelow = 0;
-  leafSlots.forEach(([t, scale], pair) => {
-    const yaw = random() * Math.PI * 2;
-    const tt = Math.min(0.985, Math.max(0.82, t));
-    for (const side of [0, 1]) {
-      addLeaf(B, curve, tt, yaw + side * Math.PI + pair * 0.55, 1.32 + random() * 0.08, scale, ps, random);
-      leaves++;
-    }
-    leafBelow = Math.max(leafBelow, curve.getPointAt(tt).distanceTo(curve.getPointAt(1)));
-  });
-
   const top = curve.getPointAt(1);
   const dir = curve.getTangentAt(1).normalize();
   const headX = new THREE.Vector3();
   const headZ = new THREE.Vector3();
   basisAround(dir, headX, headZ);
-  // 扁半球的底面中心贴在茎顶上。
+  // 圆头中心略高于茎顶，底部小花从这里向下包。
   const center = top.clone().addScaledVector(dir, 0.35);
   const knob = coloredPrimitive(new THREE.IcosahedronGeometry(0.9, 1), [0.62, 0.6, 0.4]);
   B.add(knob, pedicelMat, new THREE.Matrix4().makeTranslation(top.x, top.y, top.z).multiply(new THREE.Matrix4().makeTranslation(dir.x * 0.2, dir.y * 0.2, dir.z * 0.2)));
@@ -353,17 +350,21 @@ function buildHydrangea(length, random, color, detail) {
   const tangent = new THREE.Vector3();
   let pedicelMax = 0;
   let protrude = 0;
+  let minLocalY = 0;
+  let maxCenterR = 0;
   normals.forEach((nl) => {
     const style = random() < 0.4 ? 'up' : random() < 0.62 ? 'down' : 'mix';
     const horiz = Math.hypot(nl.x, nl.z);
-    let rx = DOME_RX * (0.94 + random() * 0.08);
-    const ry = DOME_RY * (0.96 + random() * 0.06);
-    const poke = horiz > 0.58 && random() < 0.4;
+    let rx = DOME_RX * (0.97 + random() * 0.05);
+    const ry = DOME_RY * (0.98 + random() * 0.04);
+    const poke = nl.y > 0 && horiz > 0.58 && random() < 0.36;
     if (poke) {
-      rx *= 1.1 + random() * 0.14;
+      rx *= 1.045 + random() * 0.06;
       protrude++;
     }
-    const localY = Math.max(0, nl.y) * ry * (poke ? 0.9 : 1);
+    const localY = nl.y * ry;
+    minLocalY = Math.min(minLocalY, localY);
+    maxCenterR = Math.max(maxCenterR, Math.hypot(nl.x * rx, nl.z * rx));
     const pos = center.clone()
       .addScaledVector(headX, nl.x * rx)
       .addScaledVector(dir, localY)
@@ -373,6 +374,8 @@ function buildHydrangea(length, random, color, detail) {
       .addScaledVector(headZ, nl.z / DOME_RX);
     if (face.lengthSq() < 1e-6) face.copy(dir);
     face.normalize();
+    // 下缘的小花再向下转一点，底部看起来是包住的，不是齐齐切平。
+    if (nl.y < 0.22) face.addScaledVector(dir, -0.9 * (0.22 - nl.y)).normalize();
     const helper = Math.abs(face.dot(dir)) > 0.92 ? headX : dir;
     tangent.crossVectors(helper, face).normalize();
     const lift = style === 'up' ? 0.55 : style === 'down' ? -0.42 : (random() - 0.35) * 0.7;
@@ -422,11 +425,39 @@ function buildHydrangea(length, random, color, detail) {
   pedicels.computeBoundingSphere();
   B.addObject(pedicels);
 
+  // 花头下缘（最低一圈小花再往下大约一片瓣）以下 2–5 cm 生叶。
+  const hang = SEPAL_LEN * 0.7;
+  const undersideDrop = Math.max(1.5, -(0.35 + minLocalY) + hang);
+  const leafPlan = seg.leaves >= 4
+    ? [{ gap: 2.7, scale: 1.02 }, { gap: 4.4, scale: 0.96 }]
+    : [{ gap: 3.4, scale: 1.0 }];
+  const curveLen = curve.getLength();
+  const baseYaw = (random() - 0.5) * 0.18;
+  const leafGaps = [];
+  const leafLens = [];
+  const leafPairs = [];
+  let leaves = 0;
+  leafPlan.forEach((slot, pair) => {
+    const dist = undersideDrop + slot.gap;
+    const t = 1 - dist / curveLen;
+    const yaw = baseYaw + pair * (Math.PI / 2);
+    const pitch = 1.02 + random() * 0.08;
+    for (const side of [0, 1]) {
+      const roll = (side === 0 ? 0.18 : -0.18) + (random() - 0.5) * 0.06;
+      addLeaf(B, curve, t, yaw + side * Math.PI, pitch, roll, slot.scale, ps);
+      leaves++;
+    }
+    leafGaps.push(slot.gap);
+    leafLens.push(LEAF_LEN * slot.scale);
+    leafPairs.push({ gap: slot.gap, len: LEAF_LEN * slot.scale, yaw });
+  });
+
+  const headDiam = 2 * (maxCenterR + SEPAL_LEN * 0.82);
   const head = center.clone();
   return {
     B,
     head,
-    headR: DOME_RX + SEPAL_LEN,
+    headR: headDiam / 2,
     stemR: 0.95,
     stemMat,
     accent: [accent],
@@ -439,8 +470,12 @@ function buildHydrangea(length, random, color, detail) {
       span: SEPAL_LEN * 1.9,
       pedicelMax,
       protrude,
-      leafBelow,
-      aspect: DOME_RY / (2 * DOME_RX),
+      leafGaps,
+      leafLens,
+      leafPairs,
+      headDiam,
+      undersideDrop,
+      aspect: (DOME_RY - DOME_Y_MIN * DOME_RY) / (2 * DOME_RX),
       hollow: true,
     },
   };
@@ -455,7 +490,7 @@ export const HYDRANGEA = {
     defLen: 24,
     colors: ['#8fa6d6', '#b7a6d6', '#e6eef0', '#d97fa6', '#a6c48a'],
     colorNames: ['蓝', '淡紫', '白', '粉', '绿'],
-    note: '大花绣球切花：扁半球花头，四瓣小花微微卷翘，有的上翻有的下垂，边缘有几朵探出去。花心到边缘有一点深浅变化。叶对生，就在花头下面。茎粗，褐绿，像木质。花期与价格仍用绣球数据条目。',
+    note: '大花绣球切花：圆头直径大约 15–20 cm，底部也有小花向下包住。四瓣小花微微卷翘，花心到边缘有一点深浅变化。叶一两对，对生，从花头下面几厘米的节上斜着伸出来。茎粗，褐绿，像木质。花期与价格仍用绣球数据条目。',
   },
 };
 
