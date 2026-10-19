@@ -139,9 +139,11 @@ function roundLeaf(diam, nu, nv, tone) {
     },
     color: (u, v, back) => {
       const s = Math.abs(u * 2 - 1);
-      const mid = Math.exp(-(s * s) / 0.04);
-      const k = tone * (back ? 0.94 : 1);
-      return [(0.97 - mid * 0.04) * k, (0.99 - mid * 0.02) * k, (0.98 - mid * 0.015) * k];
+      const mid = Math.exp(-(s * s) / 0.05);
+      const k = tone * (back ? 0.9 : 1);
+      // 目录色 #8fa8a0 在工作室灯光下落到 #6f8f86 附近。粉霜只在中部加一点点。
+      const bloom = (1 - s) * 0.03;
+      return [(0.36 + bloom * 0.35 - mid * 0.03) * k, (0.41 + bloom * 0.16 - mid * 0.014) * k, (0.39 + bloom * 0.1 - mid * 0.012) * k];
     },
   });
 }
@@ -152,31 +154,41 @@ function archStem(L, r, bend) {
   for (let i = 1; i <= 7; i++) {
     const t = i / 7;
     const off = bend * L * t * t;
-    const wob = Math.sin(t * Math.PI * 2.1) * L * 0.01 * t;
-    pts.push(V3(Math.cos(ph) * off + Math.cos(ph + 1.3) * wob, 0.55 + t * (L - 0.55), Math.sin(ph) * off * 0.72));
+    const wob = Math.sin(t * Math.PI * 2.1) * L * 0.008 * t;
+    // 主要往纵深弯，左右只轻轻偏，正面看不会整枝倒向一侧
+    pts.push(V3(Math.cos(ph) * off * 0.28 + wob, 0.55 + t * (L - 0.55), Math.sin(ph) * off));
   }
   return new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+}
+
+/** 与茎垂直的左右 / 前后轴。side 朝世界 +X，bin 朝世界 +Z，相邻对再转 90°。 */
+function pairAxes(tangent) {
+  const side = V3(1, 0, 0).addScaledVector(tangent, -tangent.x);
+  if (side.lengthSq() < 1e-6) side.set(0, 0, 1).addScaledVector(tangent, -tangent.z);
+  side.normalize();
+  const bin = new THREE.Vector3().crossVectors(tangent, side);
+  if (bin.z < 0) { bin.negate(); side.negate(); }
+  bin.normalize();
+  return { side, bin };
 }
 
 function placePair(batch, curve, t, diam, yaw, radius, pitch, r, nu, nv, pairIndex) {
   const tt = clamp(t, 0.02, 0.985);
   const point = curve.getPointAt(tt);
   const tangent = curve.getTangentAt(tt);
-  const upRef = Math.abs(tangent.y) > 0.82 ? V3(1, 0, 0) : V3(0, 1, 0);
-  const side = new THREE.Vector3().crossVectors(tangent, upRef).normalize();
-  const bin = new THREE.Vector3().crossVectors(side, tangent).normalize();
+  const { side, bin } = pairAxes(tangent);
+  const jitter = (r() - 0.5) * 0.1;
   for (let k = 0; k < 2; k++) {
-    const ang = yaw + k * Math.PI;
+    const ang = yaw + jitter + k * Math.PI;
     const radial = side.clone().multiplyScalar(Math.cos(ang)).addScaledVector(bin, Math.sin(ang));
-    const pitchK = pitch + (r() - 0.5) * 0.32;
+    const pitchK = pitch + (r() - 0.5) * 0.1;
     const dir = tangent.clone().multiplyScalar(Math.cos(pitchK)).addScaledVector(radial, Math.sin(pitchK)).normalize();
-    // 叶面朝向绕茎转动，再掺一点朝上和随机偏转，侧面能看到圆面而不是一排线
     const around = new THREE.Vector3().crossVectors(tangent, radial).normalize();
-    const upMix = 0.32 + r() * 0.36;
+    const upMix = 0.28 + r() * 0.28;
     const zHint = around.multiplyScalar(1 - upMix).addScaledVector(V3(0, 1, 0), upMix);
-    zHint.addScaledVector(radial, (r() - 0.5) * 0.38);
-    const pos = point.clone().addScaledVector(radial, Math.max(0.05, radius * 0.35));
-    const geo = roundLeaf(diam, nu, nv, 0.97 + r() * 0.06);
+    zHint.addScaledVector(radial, (k === 0 ? 1 : -1) * 0.12);
+    const pos = point.clone().addScaledVector(radial, Math.max(0.04, radius * 0.2));
+    const geo = roundLeaf(diam, nu, nv, 0.96 + r() * 0.06);
     batch.add(geo, frameMatrix(pos, dir, zHint), pairIndex);
   }
 }
@@ -185,8 +197,8 @@ function buildEucalyptus(length, random, color, detail) {
   const L = Math.max(16, +length || 42);
   const ps = detail?.petalScale ?? 1;
   const ls = detail?.leafScale ?? 1;
-  const nu = seg(16, ps, 7);
-  const nv = seg(16, ps, 7);
+  const nu = seg(14, ps, 6);
+  const nv = seg(14, ps, 6);
   const leafShadow = detail?.castShadowSmall !== false;
   const group = new THREE.Group();
   const leafMat = new THREE.MeshPhysicalMaterial({
@@ -194,17 +206,17 @@ function buildEucalyptus(length, random, color, detail) {
     vertexColors: true,
     roughness: 0.84,
     metalness: 0,
-    sheen: 0.62,
+    sheen: 0.08,
     sheenRoughness: 0.92,
-    sheenColor: new THREE.Color(0xe6eeea),
+    sheenColor: new THREE.Color(0x7f948c),
     emissive: new THREE.Color(color),
-    emissiveIntensity: 0.06,
+    emissiveIntensity: 0.012,
   });
-  // 粉霜叶两面受光接近：背光面保留约七成亮度，不会黑成另一片叶子。
-  leafMat.customProgramCacheKey = () => 'eucalyptus-glaucous-wrap';
+  // 受光大约 0.8，背光留 0.22，明暗拉开，背光面不会黑成另一片叶子。
+  leafMat.customProgramCacheKey = () => 'eucalyptus-glaucous-wrap-v4';
   const wrappedLights = ShaderChunk.lights_physical_pars_fragment.replace(
     'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );',
-    'float dotNL = saturate( dot( geometryNormal, directLight.direction ) * 0.28 + 0.72 );',
+    'float dotNL = saturate( dot( geometryNormal, directLight.direction ) ) * 0.58 + 0.22;',
   );
   leafMat.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <lights_physical_pars_fragment>', wrappedLights);
@@ -228,20 +240,22 @@ function buildEucalyptus(length, random, color, detail) {
   };
   const batch = createBatch(group, leafMat, leafShadow);
   let pairIndex = 0;
-  const yaw0 = random() * Math.PI * 2;
   for (let i = 0; i < pairs; i++) {
     const t = startT + ((i + 0.45) / pairs) * (endT - startT);
     const k = i / Math.max(1, pairs - 1);
-    const diam = (4.05 - 1.7 * k) * (0.96 + random() * 0.08);
-    placePair(batch, curve, t, diam, yaw0 + i * Math.PI / 2, rad(t), 1.28 + (random() - 0.5) * 0.16, random, nu, nv, pairIndex++);
+    const diam = (3.85 - 1.55 * k) * (0.96 + random() * 0.08);
+    // 第 0 对沿左右，下一对转 90° 到前后，再下一对回到左右
+    placePair(batch, curve, t, diam, i * Math.PI / 2, rad(t), 1.22, random, nu, nv, pairIndex++);
   }
-  const branchN = ls >= 0.95 ? 2 : ls >= 0.7 ? 1 : 0;
-  const branchTs = branchN === 2 ? [0.4, 0.64] : branchN === 1 ? [0.52] : [];
-  for (const bt of branchTs) {
+  const branchN = ls >= 0.95 ? 4 : ls >= 0.7 ? 2 : 0;
+  const branchTs = branchN === 4 ? [0.3, 0.46, 0.62, 0.78] : branchN === 2 ? [0.4, 0.64] : [];
+  // 右前、左前、左后、右后，左右成对，正面不会整枝倒向一侧
+  const branchYaw = [0.62, Math.PI - 0.62, Math.PI + 0.62, Math.PI * 2 - 0.62];
+  branchTs.forEach((bt, bi) => {
     const origin = curve.getPointAt(bt);
-    const yaw = random() * Math.PI * 2;
-    const dir = V3(Math.cos(yaw), 0.38, Math.sin(yaw)).normalize();
-    const len = L * (0.26 + random() * 0.08);
+    const yaw = branchYaw[bi] + (random() - 0.5) * 0.16;
+    const dir = V3(Math.cos(yaw), 0.42, Math.sin(yaw)).normalize();
+    const len = L * (0.21 + (bi % 2) * 0.025 + (random() - 0.5) * 0.02);
     const end = origin.clone().addScaledVector(dir, len);
     end.y -= len * 0.16;
     const mid = origin.clone().addScaledVector(dir, len * 0.48);
@@ -256,13 +270,13 @@ function buildEucalyptus(length, random, color, detail) {
     const bRad = (t) => 0.13 - 0.07 * t;
     addTube(group, side, bRad, seg(18, ps, 8), 6, stemMat);
     const bPairs = Math.max(3, Math.round(pairs * 0.26));
-    const by = random() * Math.PI * 2;
+    const by = bi * 0.65;
     for (let i = 0; i < bPairs; i++) {
       const t = 0.16 + ((i + 0.4) / bPairs) * 0.8;
       const diam = 2.55 - 1.15 * (i / bPairs);
       placePair(batch, side, t, diam, by + i * Math.PI / 2, bRad(t) + 0.02, 1.26, random, nu, nv, pairIndex++);
     }
-  }
+  });
   addTube(group, curve, rad, seg(Math.round(L * 1.15), 1, 18), 8, stemMat, (t) => {
     const wood = 0.78 + 0.16 * (1 - t);
     const g = t * t * 0.35;

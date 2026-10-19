@@ -154,8 +154,8 @@ function lanceBlade(len, wid, foldAng, veinPairs, nu, nv) {
       const s0 = 0.08 + (i / (veinPairs + 0.45)) * 0.84;
       const fade = along * (1 - 0.18 * (i / veinPairs));
       for (const side of [1, -1]) {
-        const d = (s - side * s0) / 0.022;
-        lift -= Math.exp(-(d * d)) * 0.055 * fade;
+        const d = (s - side * s0) / 0.055;
+        lift += Math.exp(-(d * d)) * 0.16 * fade;
       }
     }
     lift -= (1 - mid) * Math.abs(s) * half * 0.012;
@@ -172,9 +172,17 @@ function lanceBlade(len, wid, foldAng, veinPairs, nu, nv) {
     },
     color: (u, v, back) => {
       const s = Math.abs(u * 2 - 1);
+      const along = Math.sin(Math.PI * Math.min(1, v * 1.04));
       const mid = Math.exp(-(s * s) / 0.02);
-      const k = back ? 0.96 : 1.12;
-      return [(1.0 - mid * 0.05) * k, (1.04 - mid * 0.03) * k, (0.9 - mid * 0.02) * k];
+      let stripe = 0;
+      for (let i = 1; i <= veinPairs; i++) {
+        const s0 = 0.08 + (i / (veinPairs + 0.45)) * 0.84;
+        stripe += Math.exp(-(((s - s0) / 0.05) ** 2));
+      }
+      // 目录色仍是 #2f5228。顶点色提到偏黄的中绿，平行脉再亮一档。
+      const k = back ? 0.9 : 1;
+      const stripeK = 1 + stripe * 0.72 * along;
+      return [(2.48 - mid * 0.08) * stripeK * k, (1.68 - mid * 0.03) * stripeK * k, (2.12 - mid * 0.02) * stripeK * k];
     },
   });
 }
@@ -185,7 +193,7 @@ function buildAspidistra(length, random, color, detail) {
   const ls = detail?.leafScale ?? 1;
   const nu = seg(52, ps, 16);
   const nv = seg(84, ps, 22);
-  const veinPairs = Math.max(6, Math.round(11 * ls));
+  const veinPairs = Math.max(5, Math.round(6 * ls));
   const petioleLen = clamp(L * 0.3, 8, 22);
   const bladeLen = clamp(L * 0.8, 18, 56);
   const width = clamp(bladeLen * 0.25, 6.4, 11.2);
@@ -194,17 +202,17 @@ function buildAspidistra(length, random, color, detail) {
   const leafMat = new THREE.MeshPhysicalMaterial({
     color: new THREE.Color(color),
     vertexColors: true,
-    roughness: 0.2,
+    roughness: 0.34,
     metalness: 0,
-    sheen: 0.18,
-    sheenRoughness: 0.32,
-    sheenColor: new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.45),
-    specularIntensity: 0.72,
-    specularColor: new THREE.Color(0xd5e4cc),
-    clearcoat: 0.45,
-    clearcoatRoughness: 0.22,
+    sheen: 0.2,
+    sheenRoughness: 0.42,
+    sheenColor: new THREE.Color(0xd5e4c4),
+    specularIntensity: 0.9,
+    specularColor: new THREE.Color(0xe4f2d8),
+    clearcoat: 0.58,
+    clearcoatRoughness: 0.16,
     emissive: new THREE.Color(color),
-    emissiveIntensity: 0.08,
+    emissiveIntensity: 0.05,
   });
   leafMat.name = 'aspidistra-leaf';
   const stemMat = new THREE.MeshStandardMaterial({

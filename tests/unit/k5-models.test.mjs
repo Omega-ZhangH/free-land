@@ -92,7 +92,7 @@ test('三种轮廓不一样：圆叶对生枝、单片宽叶、细长线叶', ()
   assert.equal(euc.userData.stats.decussate, true);
   assert.ok(euc.userData.stats.leaves >= 16, String(euc.userData.stats.leaves));
   assert.ok(euc.userData.stats.pairs >= 8);
-  assert.equal(euc.userData.stats.branches, 2);
+  assert.equal(euc.userData.stats.branches, 4);
   assert.equal(asp.userData.stats.blades, 1);
   assert.ok(asp.userData.stats.width > 6 && asp.userData.stats.width < 12, String(asp.userData.stats.width));
   assert.ok(asp.userData.stats.fold > 0.2, String(asp.userData.stats.fold));
