@@ -20,8 +20,26 @@ def attach(pg):
     pg.on("pageerror", lambda e: errs.append("PAGEERR "+str(e)))
     return errs
 
+# 防挂死：每个页面的点击 / 定位 / 等待默认 30 s 超时，导航 90 s；整个脚本另有总时限，超时抛异常，
+# with sync_playwright() 退出时会关掉浏览器，不留进程。
+STEP_TIMEOUT_MS=30000; NAV_TIMEOUT_MS=90000
+import signal as _signal
+def _watchdog(sec):
+    def _boom(*_): raise TimeoutError(f"test exceeded {sec}s total")
+    _signal.signal(_signal.SIGALRM, _boom); _signal.alarm(sec)
+def _with_timeouts(browser):
+    """浏览器上新建的 context / page 统一设默认超时。"""
+    nc, np_ = browser.new_context, browser.new_page
+    def new_context(*a, **kw):
+        c = nc(*a, **kw); c.set_default_timeout(STEP_TIMEOUT_MS); c.set_default_navigation_timeout(NAV_TIMEOUT_MS); return c
+    def new_page(*a, **kw):
+        pg = np_(*a, **kw); pg.set_default_timeout(STEP_TIMEOUT_MS); pg.set_default_navigation_timeout(NAV_TIMEOUT_MS); return pg
+    browser.new_context, browser.new_page = new_context, new_page
+    return browser
+
+_watchdog(420)
 with sync_playwright() as p:
-    b=p.chromium.launch(executable_path="/usr/bin/google-chrome", args=ARGS)
+    b=_with_timeouts(p.chromium.launch(executable_path="/usr/bin/google-chrome", args=ARGS, headless=True))
     # ================= desktop =================
     pg=b.new_page(viewport={"width":1440,"height":900}); errs=attach(pg)
     pg.goto(BASE+"?quality=low"); pg.wait_for_function("window.__ikebana", timeout=90000); pg.wait_for_timeout(800)
@@ -104,6 +122,8 @@ with sync_playwright() as p:
     pg.mouse.up(); up=tip(sid); st=stem(sid)
     ok("d_handle_drag_up", up>a+4 and st['tilt']==20 and st['rot']==0, (round(a,1), round(up,1)))
     ok("d_handle_one_undo", E("__ikebana.undoDepth()")==d0+1)
+    # 往上拖长高后，松手会补拉远镜头（stage-host fit()，setTimeout 0 + 550 ms 补间）——等镜头停稳再取手柄坐标
+    pg.wait_for_timeout(100); pg.wait_for_function("!(__ikebana.cameraInfo().tween)", timeout=10000); pg.wait_for_timeout(200)
     hp=E(f"__ikebana.screenOf({sid},'height')")
     pg.mouse.move(hp['x'],hp['y']); pg.mouse.down()
     for i in range(1,13): pg.mouse.move(hp['x'],hp['y']+i*6)
@@ -168,7 +188,11 @@ with sync_playwright() as p:
     ok("m_hint_unselected", vis('#sel-hint') and '先点一枝花，再调高度' in V('#sel-hint'))
     pg.tap('#panel-nav button[data-tab="flowers"]'); click_flower_card(pg, "rose", tap=True); pg.tap('.card[data-type="camellia"]')
     sid=E("__ikebana.state.stems[0].id"); E("__ikebana.select(null)"); E(f"__ikebana.update({sid},{{x:0,z:0,tilt:15,rot:0,length:30}})"); pg.wait_for_timeout(300)
-    mp=E(f"__ikebana.screenOf({sid})"); pg.tap('#panel-nav button[data-tab="flowers"]'); pg.wait_for_timeout(300)
+    pg.tap('#panel-nav button[data-tab="flowers"]'); pg.wait_for_timeout(300)
+    # 改枝长 / 位置后镜头会补间重新取景（550 ms）——等镜头停稳、确认该屏幕点确实点中这枝，再取坐标点按
+    pg.wait_for_function("!(__ikebana.cameraInfo().tween)", timeout=10000); pg.wait_for_timeout(200)
+    pg.wait_for_function(f"(()=>{{const p=__ikebana.screenOf({sid});return __ikebana.pickAt(p.x,p.y)==={sid}}})()", timeout=10000)
+    mp=E(f"__ikebana.screenOf({sid})")
     pg.touchscreen.tap(mp['x'],mp['y']); pg.wait_for_timeout(500)
     ok("m_tap_stem_opens_height", E("__ikebana.selectedId") is not None and E("document.querySelector('#panel').dataset.tab")=='adjust' and vis('#height-card') and vis('#s-height') and vis('#h-plus'), (E("__ikebana.selectedId"), E("document.querySelector('#panel').dataset.tab")))
     sid=E("__ikebana.selectedId"); tip=lambda i: E(f"__ikebana.tipHeight({i})")
