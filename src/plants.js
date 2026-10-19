@@ -889,7 +889,7 @@ let QUALITY = 1;
 /** 设置花材细节档位；返回是否发生变化（v3.0-C′：画质切换只重建受影响的花材） */
 export function setPlantQuality(q) { const ch = q !== QUALITY; QUALITY = q; setFlowerQuality(q); return ch; }
 /** 受画质档位影响（build 时用到 q）的花材 */
-export const QUALITY_TYPES = new Set(['hydrangea', 'gypsophila', 'azalea', ...FLOWER_QUALITY, ...MODEL3D_TYPES, 'reed', 'rattan', 'bamboo', 'branch', 'lotus', 'driedreed', 'bunnytail']);
+export const QUALITY_TYPES = new Set(['hydrangea', 'gypsophila', 'azalea', ...FLOWER_QUALITY, ...MODEL3D_TYPES]);
 
 /** 原有花材的构建（v3.0 行为不变） */
 export function buildBasePlant(type, length, seed, color) {
