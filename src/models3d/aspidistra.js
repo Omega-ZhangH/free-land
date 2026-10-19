@@ -1,5 +1,5 @@
 // 叶兰（一叶兰 Aspidistra）：一根长叶柄托一片宽披针形革质大叶。
-// 主脉下凹、背面加厚成脊，侧脉有起伏；叶身可沿一道横折弯过去。1 unit = 1 cm。
+// 主脉是凹槽，两侧有细平行脉；叶身沿一条圆滑的弧弯过去。1 unit = 1 cm。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { taperTube, V3, rng } from '../geom.js';
@@ -113,59 +113,68 @@ function lanceProfile(v) {
   return Math.max(0.025, (0.18 + 0.82 * base) * (0.08 + 0.92 * w));
 }
 
-function creaseAngle(v, foldAt, band, ang) {
-  const u = clamp((v - (foldAt - band)) / (2 * band), 0, 1);
-  const s = u * u * (3 - 2 * u);
-  return ang * s;
+/** 整片叶子弯成一条连续的弧，曲率两端归零，中间没有尖角。 */
+function bladeArch(len, amp) {
+  const n = 80;
+  const ys = new Float32Array(n + 1);
+  const zs = new Float32Array(n + 1);
+  const as = new Float32Array(n + 1);
+  const smooth = (t) => t * t * (3 - 2 * t);
+  for (let i = 1; i <= n; i++) {
+    const v0 = (i - 1) / n;
+    const v1 = i / n;
+    const ang = amp * (smooth(v0) + smooth(v1)) * 0.5;
+    const ds = len / n;
+    ys[i] = ys[i - 1] + Math.cos(ang) * ds;
+    zs[i] = zs[i - 1] + Math.sin(ang) * ds;
+    as[i] = amp * smooth(v1);
+  }
+  const at = (arr, v) => {
+    const x = Math.min(n - 1e-6, Math.max(0, v * n));
+    const i = Math.floor(x);
+    const f = x - i;
+    return arr[i] * (1 - f) + arr[i + 1] * f;
+  };
+  return { y: (v) => at(ys, v), z: (v) => at(zs, v), a: (v) => at(as, v) };
 }
 
-/** 宽披针形革质叶。foldAt / foldAng 让叶身在中段折出一道弯。 */
-function lanceBlade(len, wid, foldAt, foldAng, veinPairs, nu, nv) {
-  const yC = foldAt * len;
+/** 宽披针形革质叶。主脉是一条凹槽，两侧是细平行脉；叶身沿弧平滑弯过去。 */
+function lanceBlade(len, wid, foldAng, veinPairs, nu, nv) {
+  const arch = bladeArch(len, foldAng);
   return thickSurface((u, v, o) => {
     const s = u * 2 - 1;
     const prof = lanceProfile(v);
     const half = wid * 0.5 * prof;
     const x = s * half;
-    let y = v * len;
-    const mid = Math.exp(-(s * s) / 0.02);
-    let z = -mid * 0.16 * Math.sin(Math.PI * Math.min(1, v * 1.05));
-    z += mid * 0.09 * Math.sin(Math.PI * v);
+    const along = Math.sin(Math.PI * Math.min(1, v * 1.04));
+    const mid = Math.exp(-(s * s) / 0.0045);
+    let lift = -mid * 0.28 * along;
+    lift += Math.exp(-((Math.abs(s) - 0.055) ** 2) / 0.0009) * 0.06 * along;
     for (let i = 1; i <= veinPairs; i++) {
-      const s0 = (i / (veinPairs + 0.35)) * 0.94;
-      const fade = Math.sin(Math.PI * Math.min(1, v * 1.08)) * (1 - 0.25 * s0);
+      const s0 = 0.08 + (i / (veinPairs + 0.45)) * 0.84;
+      const fade = along * (1 - 0.18 * (i / veinPairs));
       for (const side of [1, -1]) {
-        const d = s - side * s0;
-        z += Math.exp(-(d * d) / 0.0075) * 0.04 * fade;
+        const d = (s - side * s0) / 0.022;
+        lift -= Math.exp(-(d * d)) * 0.055 * fade;
       }
     }
-    z += Math.sin(v * Math.PI * 2.6) * Math.pow(Math.abs(s), 2.2) * wid * 0.008;
-    z -= v * v * len * 0.045;
-    z += Math.exp(-(((y - yC) / 0.7) ** 2)) * 0.09 * (1 - 0.4 * s * s);
-    const ang = creaseAngle(v, foldAt, 0.028, foldAng);
-    if (ang > 1e-4) {
-      const dy = y - yC;
-      const c = Math.cos(ang), sn = Math.sin(ang);
-      const y2 = yC + dy * c - z * sn;
-      const z2 = z * c + dy * sn;
-      y = y2;
-      z = z2;
-    }
-    o.set(x, y, z);
+    lift -= (1 - mid) * Math.abs(s) * half * 0.012;
+    const ang = arch.a(v);
+    const ny = -Math.sin(ang);
+    const nz = Math.cos(ang);
+    o.set(x, arch.y(v) + ny * lift, arch.z(v) + nz * lift);
   }, nu, nv, {
-    thickness: 0.06,
+    thickness: 0.055,
     thickAt: (u, v) => {
       const s = Math.abs(u * 2 - 1);
-      const mid = Math.exp(-(s * s) / 0.016);
-      return 0.04 + mid * 0.14 * Math.sin(Math.PI * Math.min(1, v * 1.05)) - Math.pow(s, 2) * 0.012;
+      const mid = Math.exp(-(s * s) / 0.01);
+      return 0.035 + mid * 0.16 * Math.sin(Math.PI * Math.min(1, v * 1.05));
     },
     color: (u, v, back) => {
       const s = Math.abs(u * 2 - 1);
       const mid = Math.exp(-(s * s) / 0.02);
-      const edge = Math.pow(s, 8) * 0.1;
-      const tip = clamp((v - 0.72) / 0.28, 0, 1) * 0.06;
-      if (back) return [0.7 + mid * 0.1, 0.78 + mid * 0.08, 0.6];
-      return [0.9 - mid * 0.1 + edge, 0.96 - tip, 0.84 + edge * 0.4];
+      const k = back ? 0.96 : 1.12;
+      return [(1.0 - mid * 0.05) * k, (1.04 - mid * 0.03) * k, (0.9 - mid * 0.02) * k];
     },
   });
 }
@@ -174,29 +183,28 @@ function buildAspidistra(length, random, color, detail) {
   const L = Math.max(18, +length || 48);
   const ps = detail?.petalScale ?? 1;
   const ls = detail?.leafScale ?? 1;
-  const nu = seg(30, ps, 10);
-  const nv = seg(72, ps, 18);
-  const veinPairs = Math.max(4, Math.round(8 * ls));
+  const nu = seg(52, ps, 16);
+  const nv = seg(84, ps, 22);
+  const veinPairs = Math.max(6, Math.round(11 * ls));
   const petioleLen = clamp(L * 0.3, 8, 22);
   const bladeLen = clamp(L * 0.8, 18, 56);
   const width = clamp(bladeLen * 0.25, 6.4, 11.2);
-  const foldAt = 0.36 + random() * 0.2;
-  const foldAng = (random() < 0.5 ? 1 : -1) * (0.28 + random() * 0.32);
+  const foldAng = (random() < 0.5 ? 1 : -1) * (0.42 + random() * 0.28);
   const group = new THREE.Group();
   const leafMat = new THREE.MeshPhysicalMaterial({
     color: new THREE.Color(color),
     vertexColors: true,
-    roughness: 0.3,
+    roughness: 0.2,
     metalness: 0,
-    sheen: 0.28,
-    sheenRoughness: 0.38,
-    sheenColor: new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.35),
-    specularIntensity: 0.55,
-    specularColor: new THREE.Color(0xc5d2bc),
-    clearcoat: 0.18,
-    clearcoatRoughness: 0.32,
+    sheen: 0.18,
+    sheenRoughness: 0.32,
+    sheenColor: new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.45),
+    specularIntensity: 0.72,
+    specularColor: new THREE.Color(0xd5e4cc),
+    clearcoat: 0.45,
+    clearcoatRoughness: 0.22,
     emissive: new THREE.Color(color),
-    emissiveIntensity: 0.03,
+    emissiveIntensity: 0.08,
   });
   leafMat.name = 'aspidistra-leaf';
   const stemMat = new THREE.MeshStandardMaterial({
@@ -224,7 +232,7 @@ function buildAspidistra(length, random, color, detail) {
   group.add(petiole);
   const tip = pet.getPointAt(1);
   const tangent = pet.getTangentAt(1);
-  const blade = lanceBlade(bladeLen, width, foldAt, foldAng, veinPairs, nu, nv);
+  const blade = lanceBlade(bladeLen, width, foldAng, veinPairs, nu, nv);
   const zHint = V3((random() - 0.5) * 0.25, 0.28, 1);
   const M = frameMatrix(tip.clone().addScaledVector(tangent, -0.35), tangent, zHint);
   blade.applyMatrix4(M);
@@ -271,7 +279,7 @@ export const ASPIDISTRA = {
     defLen: 48,
     colors: ['#2f5228', '#4c6e36', '#6b8a45'],
     colorNames: ['深绿', '叶绿', '黄绿'],
-    note: '一叶兰切叶：长叶柄，单片宽披针形革质叶，主脉明显，叶面有一道弯折。1 unit = 1 cm。',
+    note: '一叶兰切叶：长叶柄，单片宽披针形革质叶，主脉凹槽和细平行脉，叶身沿圆滑的弧弯曲。1 unit = 1 cm。',
   },
 };
 

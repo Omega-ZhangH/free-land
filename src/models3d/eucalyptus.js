@@ -1,6 +1,7 @@
 // 圆叶尤加利（花市切枝）：对生圆叶、十字交互，灰绿色带粉霜。
 // 柳叶尤加利不在这个文件里。1 unit = 1 cm。不贴叶片照片，叶脉是网格起伏。
 import * as THREE from 'three';
+import { ShaderChunk } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { taperTube, V3, rng } from '../geom.js';
 
@@ -102,20 +103,20 @@ function frameMatrix(pos, yDir, zHint) {
   return M;
 }
 
-/** 近圆形，基部浅心形，中脉和羽状侧脉略鼓。局部 +Y 朝叶尖，+Z 为带粉霜的正面。 */
+/** 正圆叶片，基部只留浅凹。两面都是灰蓝绿，背面只略深一点。局部 +Y 朝叶尖，+Z 为正面。 */
 function roundLeaf(diam, nu, nv, tone) {
   const R = diam * 0.5;
   const vein = (s, v) => {
-    let h = Math.exp(-(s * s) / 0.014) * Math.sin(Math.PI * Math.min(1, v * 1.04)) * 0.075 * (diam / 3.2);
-    for (let i = 0; i < 4; i++) {
-      const v0 = 0.26 + i * 0.15;
+    let h = Math.exp(-(s * s) / 0.012) * Math.sin(Math.PI * Math.min(1, v * 1.04)) * 0.05 * (diam / 3.4);
+    for (let i = 0; i < 3; i++) {
+      const v0 = 0.32 + i * 0.16;
       for (const side of [1, -1]) {
-        if (s * side < -0.04) continue;
+        if (s * side < -0.02) continue;
         const t = clamp(s * side, 0, 1);
-        const vs = v0 + t * 0.16;
-        const ss = side * (0.04 + t * 0.88);
-        const d = Math.hypot((s - ss) / 0.1, (v - vs) / 0.032);
-        h += Math.exp(-d * d) * 0.028 * (diam / 3.2) * (1 - t * 0.4);
+        const vs = v0 + t * 0.12;
+        const ss = side * (0.06 + t * 0.78);
+        const d = Math.hypot((s - ss) / 0.09, (v - vs) / 0.028);
+        h += Math.exp(-d * d) * 0.018 * (diam / 3.4) * (1 - t * 0.45);
       }
     }
     return h;
@@ -123,26 +124,24 @@ function roundLeaf(diam, nu, nv, tone) {
   return thickSurface((u, v, o) => {
     const s = u * 2 - 1;
     const yy = (v - 0.5) * 2;
-    const prof = Math.max(0.035, Math.sqrt(Math.max(0, 1 - yy * yy)));
-    const lobe = Math.exp(-((v - 0.13) ** 2) / 0.012) * 0.08;
-    const x = s * R * (prof + lobe);
-    let y = (v * 0.98 - Math.exp(-(s * s) / 0.2) * Math.exp(-((v - 0.01) ** 2) / 0.01) * 0.16) * diam;
-    const dome = (1 - Math.min(1, (s * prof) ** 2)) * Math.sin(Math.PI * v) * diam * 0.032;
-    const reflex = Math.pow(Math.abs(s), 5) * diam * 0.018 * prof;
-    o.set(x, y, dome - reflex + vein(s, v));
+    const circ = Math.sqrt(Math.max(0, 1 - yy * yy));
+    const notch = v < 0.1 ? (1 - v / 0.1) * 0.1 * (1 - s * s * 0.35) : 0;
+    const x = s * R * Math.max(0.03, circ);
+    const y = ((v - notch * 0.35) * 0.98 + 0.01) * diam;
+    // 轻微杯状：边缘向背面卷，侧面看是一条弧而不是一条直线
+    const cup = (s * s * 0.72 + yy * yy * 0.28) * diam * 0.07;
+    o.set(x, y, -cup + vein(s, v));
   }, nu, nv, {
     thickness: 0.04,
     thickAt: (u, v) => {
       const s = Math.abs(u * 2 - 1);
-      return 0.028 + 0.045 * Math.exp(-(s * s) / 0.02) * Math.sin(Math.PI * v);
+      return 0.028 + 0.04 * Math.exp(-(s * s) / 0.02) * Math.sin(Math.PI * v);
     },
     color: (u, v, back) => {
       const s = Math.abs(u * 2 - 1);
-      const mid = Math.exp(-(s * s) / 0.02);
-      const edge = Math.pow(s, 3) * 0.06;
-      const k = tone * (back ? 0.9 : 1);
-      if (back) return [0.78 * k, 0.84 * k, 0.76 * k];
-      return [(0.93 - mid * 0.16 + edge) * k, (0.96 - mid * 0.1 + edge) * k, (0.92 - mid * 0.08 + edge) * k];
+      const mid = Math.exp(-(s * s) / 0.04);
+      const k = tone * (back ? 0.94 : 1);
+      return [(0.97 - mid * 0.04) * k, (0.99 - mid * 0.02) * k, (0.98 - mid * 0.015) * k];
     },
   });
 }
@@ -166,13 +165,18 @@ function placePair(batch, curve, t, diam, yaw, radius, pitch, r, nu, nv, pairInd
   const upRef = Math.abs(tangent.y) > 0.82 ? V3(1, 0, 0) : V3(0, 1, 0);
   const side = new THREE.Vector3().crossVectors(tangent, upRef).normalize();
   const bin = new THREE.Vector3().crossVectors(side, tangent).normalize();
-  const zHint = V3(0, 1, 0).addScaledVector(side, (r() - 0.5) * 0.28);
   for (let k = 0; k < 2; k++) {
     const ang = yaw + k * Math.PI;
     const radial = side.clone().multiplyScalar(Math.cos(ang)).addScaledVector(bin, Math.sin(ang));
-    const dir = tangent.clone().multiplyScalar(Math.cos(pitch)).addScaledVector(radial, Math.sin(pitch)).normalize();
-    const pos = point.clone().addScaledVector(dir, radius * 0.45 + 0.05);
-    const geo = roundLeaf(diam, nu, nv, 0.94 + r() * 0.09);
+    const pitchK = pitch + (r() - 0.5) * 0.32;
+    const dir = tangent.clone().multiplyScalar(Math.cos(pitchK)).addScaledVector(radial, Math.sin(pitchK)).normalize();
+    // 叶面朝向绕茎转动，再掺一点朝上和随机偏转，侧面能看到圆面而不是一排线
+    const around = new THREE.Vector3().crossVectors(tangent, radial).normalize();
+    const upMix = 0.32 + r() * 0.36;
+    const zHint = around.multiplyScalar(1 - upMix).addScaledVector(V3(0, 1, 0), upMix);
+    zHint.addScaledVector(radial, (r() - 0.5) * 0.38);
+    const pos = point.clone().addScaledVector(radial, Math.max(0.05, radius * 0.35));
+    const geo = roundLeaf(diam, nu, nv, 0.97 + r() * 0.06);
     batch.add(geo, frameMatrix(pos, dir, zHint), pairIndex);
   }
 }
@@ -181,8 +185,8 @@ function buildEucalyptus(length, random, color, detail) {
   const L = Math.max(16, +length || 42);
   const ps = detail?.petalScale ?? 1;
   const ls = detail?.leafScale ?? 1;
-  const nu = seg(13, ps, 6);
-  const nv = seg(13, ps, 6);
+  const nu = seg(16, ps, 7);
+  const nv = seg(16, ps, 7);
   const leafShadow = detail?.castShadowSmall !== false;
   const group = new THREE.Group();
   const leafMat = new THREE.MeshPhysicalMaterial({
@@ -194,8 +198,17 @@ function buildEucalyptus(length, random, color, detail) {
     sheenRoughness: 0.92,
     sheenColor: new THREE.Color(0xe6eeea),
     emissive: new THREE.Color(color),
-    emissiveIntensity: 0.02,
+    emissiveIntensity: 0.06,
   });
+  // 粉霜叶两面受光接近：背光面保留约七成亮度，不会黑成另一片叶子。
+  leafMat.customProgramCacheKey = () => 'eucalyptus-glaucous-wrap';
+  const wrappedLights = ShaderChunk.lights_physical_pars_fragment.replace(
+    'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );',
+    'float dotNL = saturate( dot( geometryNormal, directLight.direction ) * 0.28 + 0.72 );',
+  );
+  leafMat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <lights_physical_pars_fragment>', wrappedLights);
+  };
   leafMat.name = 'eucalyptus-leaf';
   const stemMat = new THREE.MeshStandardMaterial({
     color: 0x6f5e4e,
@@ -205,7 +218,7 @@ function buildEucalyptus(length, random, color, detail) {
   stemMat.name = 'eucalyptus-stem';
   const curve = archStem(L, random, 0.1);
   const startT = 0.17, endT = 0.985;
-  const pairs = Math.max(4, Math.round((L * (endT - startT) / 2.05) * ls));
+  const pairs = Math.max(4, Math.round((L * (endT - startT) / 1.62) * ls));
   const rad = (t) => {
     const base = 0.27 - 0.16 * t;
     if (t < startT || t > endT) return base;
@@ -219,8 +232,8 @@ function buildEucalyptus(length, random, color, detail) {
   for (let i = 0; i < pairs; i++) {
     const t = startT + ((i + 0.45) / pairs) * (endT - startT);
     const k = i / Math.max(1, pairs - 1);
-    const diam = (3.65 - 1.85 * k) * (0.94 + random() * 0.1);
-    placePair(batch, curve, t, diam, yaw0 + i * Math.PI / 2, rad(t), 1.1 + (random() - 0.5) * 0.1, random, nu, nv, pairIndex++);
+    const diam = (4.05 - 1.7 * k) * (0.96 + random() * 0.08);
+    placePair(batch, curve, t, diam, yaw0 + i * Math.PI / 2, rad(t), 1.28 + (random() - 0.5) * 0.16, random, nu, nv, pairIndex++);
   }
   const branchN = ls >= 0.95 ? 2 : ls >= 0.7 ? 1 : 0;
   const branchTs = branchN === 2 ? [0.4, 0.64] : branchN === 1 ? [0.52] : [];
@@ -242,12 +255,12 @@ function buildEucalyptus(length, random, color, detail) {
     ], false, 'centripetal');
     const bRad = (t) => 0.13 - 0.07 * t;
     addTube(group, side, bRad, seg(18, ps, 8), 6, stemMat);
-    const bPairs = Math.max(3, Math.round(pairs * 0.34));
+    const bPairs = Math.max(3, Math.round(pairs * 0.26));
     const by = random() * Math.PI * 2;
     for (let i = 0; i < bPairs; i++) {
       const t = 0.16 + ((i + 0.4) / bPairs) * 0.8;
       const diam = 2.55 - 1.15 * (i / bPairs);
-      placePair(batch, side, t, diam, by + i * Math.PI / 2, bRad(t) + 0.02, 1.12, random, nu, nv, pairIndex++);
+      placePair(batch, side, t, diam, by + i * Math.PI / 2, bRad(t) + 0.02, 1.26, random, nu, nv, pairIndex++);
     }
   }
   addTube(group, curve, rad, seg(Math.round(L * 1.15), 1, 18), 8, stemMat, (t) => {
@@ -273,7 +286,7 @@ function buildEucalyptus(length, random, color, detail) {
       frontVerts: flushed.frontVerts,
       verts: flushed.verts,
       thickness: flushed.thickness,
-      maxWidth: 3.8,
+      maxWidth: 4.2,
     },
   };
 }
