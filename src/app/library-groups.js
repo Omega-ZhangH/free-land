@@ -5,6 +5,7 @@
 export const MAIN_FAMILIES = [
   { id: 'rose', name: '玫瑰', members: ['rose', 'mrose', 'sprayrose', 'rose_cut'] },
   { id: 'lily', name: '百合', members: ['lily', 'manissa', 'tabledance', 'siberia', 'siberia_double', 'twlily'] },
+  { id: 'chrys', name: '菊', members: ['ruiyundian_white', 'ruiyundian_pink'] },
 ];
 
 /**

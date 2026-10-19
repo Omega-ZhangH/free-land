@@ -1,0 +1,173 @@
+// K7 瑞云殿：白、粉两款精细模型。不改已有小菊 / 乒乓菊 / 扫描菊。
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { PLANTS, buildPlant, setPlantColor } from '../../src/plants.js';
+import { buildRuiyundianPlant } from '../../src/models3d/chrysRuiyundian.js';
+import { modelDetail, TRIANGLE_BUDGET, MODEL3D_TYPES } from '../../src/model-detail.js';
+import { PHYS, physEstimated, prepareDeform, applyDeform, Spine } from '../../src/physics.js';
+import { libraryItems } from '../../src/app/library-groups.js';
+import { flowerVisible, setFlowerData } from '../../src/shop.js';
+
+setFlowerData(JSON.parse(readFileSync(new URL('../../public/flower-data.json', import.meta.url), 'utf8')));
+
+const IDS = ['ruiyundian_white', 'ruiyundian_pink'];
+const DISC = { ruiyundian_white: 0xb4d24e, ruiyundian_pink: 0xe6b03a };
+
+const tris = g => {
+  let n = 0;
+  g.traverse(o => {
+    if (o.isMesh) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
+  });
+  return n;
+};
+
+function petalMesh(g) {
+  let mesh = null;
+  g.traverse(o => { if (o.isMesh && o.material?.userData?.role === 'petal') mesh = o; });
+  return mesh;
+}
+
+function petalExtent(g) {
+  const head = g.userData.head;
+  const pos = petalMesh(g).geometry.attributes.position;
+  let rUpper = 0, drop = 0, rise = -Infinity, eye = 0, nan = 0;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    if (!Number.isFinite(x + y + z)) nan++;
+    const r = Math.hypot(x - head.x, z - head.z);
+    if (y > head.y - 6) rUpper = Math.max(rUpper, r);
+    drop = Math.max(drop, head.y - y);
+    rise = Math.max(rise, y - head.y);
+    if (r < 0.65 && y > head.y - 0.2) eye++;
+  }
+  return { diameter: rUpper * 2, drop, rise, eye, nan };
+}
+
+function colorSpan(g) {
+  const col = petalMesh(g).geometry.attributes.color;
+  let g0 = Infinity, g1 = -Infinity;
+  for (let i = 0; i < col.count; i++) {
+    const v = col.getY(i);
+    if (v < g0) g0 = v;
+    if (v > g1) g1 = v;
+  }
+  return g1 - g0;
+}
+
+test('K7 两个 id 登记为精细建模主花，能选，不进练习随机池', () => {
+  for (const id of IDS) {
+    const p = PLANTS[id];
+    assert.ok(p, id);
+    assert.equal(p.tag, '精细建模');
+    assert.equal(p.cat, 'main');
+    assert.equal(p.sample3d, true);
+    assert.equal(p.defLen, 70);
+    assert.equal(flowerVisible(id, PLANTS), true);
+    assert.equal(p.thumb, `thumbs/${id}.png`);
+  }
+  assert.equal(PLANTS.ruiyundian_white.name, '瑞云殿（白）');
+  assert.equal(PLANTS.ruiyundian_pink.name, '瑞云殿（粉）');
+  assert.ok(!MODEL3D_TYPES.includes('ruiyundian_white') && !MODEL3D_TYPES.includes('ruiyundian_pink'));
+});
+
+test('K7 花材库收成「菊」组，乒乓菊仍是单张卡片', () => {
+  const items = libraryItems(PLANTS, 'main');
+  const chrys = items.find(i => i.kind === 'group' && i.id === 'chrys');
+  assert.ok(chrys);
+  assert.equal(chrys.name, '菊');
+  assert.deepEqual(chrys.ids, IDS);
+  assert.ok(items.some(i => i.kind === 'single' && i.id === 'pompon'));
+  assert.ok(!items.some(i => i.kind === 'single' && IDS.includes(i.id)));
+});
+
+test('K7 不覆盖程序小菊、扫描小菊、乒乓菊', () => {
+  assert.equal(PLANTS.chrysanthemum.tag, '程序建模');
+  assert.equal(PLANTS.cindicum.tag, '实物扫描');
+  assert.equal(PLANTS.pompon.tag, '实物扫描');
+});
+
+test('K7 能构建，花径、下垂和花心符合匙管大菊', () => {
+  for (const id of IDS) {
+    const g = buildPlant(id, 70, 4);
+    assert.equal(g.userData.type, id);
+    assert.equal(g.userData.detailTier, 'high');
+    assert.ok(g.userData.head && g.userData.stemMat && g.userData.accent?.length >= 1);
+    assert.equal(g.userData.accent[0].userData.role, 'petal');
+    const ext = petalExtent(g);
+    assert.equal(ext.nan, 0);
+    assert.ok(ext.diameter >= 15 && ext.diameter <= 21, `${id} diameter ${ext.diameter}`);
+    assert.ok(ext.drop >= 13, `${id} drop ${ext.drop}`);
+    assert.ok(ext.rise < 4.5, `${id} rise ${ext.rise}`);
+    assert.equal(ext.eye, 0, `${id} 花心被瓣挡住`);
+    assert.ok(g.userData.stats.petals >= 70);
+    assert.ok(g.userData.stats.longPetals >= 3);
+    const count = tris(g);
+    assert.ok(count > 15000 && count < 120000 && count < TRIANGLE_BUDGET, String(count));
+  }
+  assert.equal(buildPlant('ruiyundian_white', 70, 4).userData.stats.leaves, 0);
+  assert.equal(buildPlant('ruiyundian_pink', 70, 4).userData.stats.leaves, 4);
+});
+
+test('K7 画质分档：低 < 中 < 高，低档小叶和苞片不投影', () => {
+  for (const id of IDS) {
+    const counts = ['high', 'medium', 'low'].map(tier => {
+      const q = tier === 'high' ? 1 : tier === 'medium' ? 0.85 : 0.6;
+      const g = buildRuiyundianPlant(id, 70, 4, null, modelDetail(q));
+      assert.equal(g.userData.detailTier, tier);
+      return tris(g);
+    });
+    assert.ok(counts[2] < counts[1] && counts[1] < counts[0], `${id} ${counts}`);
+  }
+  const low = buildRuiyundianPlant('ruiyundian_pink', 70, 4, null, modelDetail(0.6));
+  const off = [];
+  low.traverse(o => { if (o.isMesh && o.castShadow === false) off.push(o); });
+  assert.ok(off.length >= 1);
+  assert.equal(low.userData.stats.leaves, 2);
+  const mid = buildRuiyundianPlant('ruiyundian_pink', 70, 5, null, modelDetail(0.85));
+  assert.equal(mid.userData.stats.leaves, 3);
+});
+
+test('K7 换色改花瓣，花心和茎保持原色，两枝互不影响', () => {
+  const a = buildPlant('ruiyundian_white', 70, 2);
+  const b = buildPlant('ruiyundian_white', 70, 3);
+  const stem = a.userData.stemMat.color.getHex();
+  const discA = a.userData.accent.find(m => m.userData?.part === 'disc');
+  const discB = b.userData.accent.find(m => m.userData?.part === 'disc');
+  assert.equal(discA.color.getHex(), DISC.ruiyundian_white);
+  setPlantColor(a, '#ff00aa');
+  assert.equal(a.userData.accent[0].color.getHex(), 0xff00aa);
+  assert.equal(discA.color.getHex(), DISC.ruiyundian_white);
+  assert.equal(a.userData.stemMat.color.getHex(), stem);
+  assert.notEqual(b.userData.accent[0].color.getHex(), 0xff00aa);
+  assert.equal(discB.color.getHex(), DISC.ruiyundian_white);
+  const pink = buildPlant('ruiyundian_pink', 70, 2);
+  const discP = pink.userData.accent.find(m => m.userData?.part === 'disc');
+  assert.equal(discP.color.getHex(), DISC.ruiyundian_pink);
+  setPlantColor(pink, '#2244ff');
+  assert.equal(pink.userData.accent[0].color.getHex(), 0x2244ff);
+  assert.equal(discP.color.getHex(), DISC.ruiyundian_pink);
+  assert.ok(colorSpan(pink) > colorSpan(buildPlant('ruiyundian_white', 70, 2)) + 0.15);
+  assert.ok(a.userData.accent[0].sheen > pink.userData.accent[0].sheen);
+});
+
+test('K7 花头缩放不抛错，物理弯曲能带动茎', () => {
+  const g = buildPlant('ruiyundian_white', 70, 4, '#fbfaf7', 1.5);
+  assert.ok(g.userData.headR > 12, String(g.userData.headR));
+  assert.equal(g.userData.headScale, 1.5);
+  for (const id of IDS) {
+    assert.equal(PHYS[id].est, true);
+    assert.equal(physEstimated(id), true);
+  }
+  const stem = buildPlant('ruiyundian_pink', 70, 4);
+  const def = prepareDeform(stem);
+  const spine = new Spine(70, 0.6, 0.15, def.ymax);
+  applyDeform(def, spine, 0);
+  let moved = 0;
+  stem.traverse(o => {
+    if (!o.isMesh || o.material?.userData?.role === 'petal') return;
+    const p = o.geometry.attributes.position;
+    for (let i = 0; i < p.count; i += 40) if (Math.abs(p.getZ(i)) > 0.4 && p.getY(i) > 10 && p.getY(i) < 60) moved++;
+  });
+  assert.ok(moved > 0, '茎应被 Spine 弯出中轴');
+});

@@ -10,6 +10,7 @@ import { ROSE_CUT, buildRoseCutPlant } from './models3d/roseCut.js'; // 真 3D �
 import { MANISSA, buildManissaPlant } from './models3d/lilyManissa.js'; // 真 3D 黄天霸（一枝多头）
 import { TABLEDANCE, buildTabledancePlant } from './models3d/lilyTabledance.js';
 import { SIBERIA, buildSiberiaPlant } from './models3d/lilySiberia.js';
+import { RUIYUNDIAN, buildRuiyundianPlant } from './models3d/chrysRuiyundian.js';
 import { modelDetail, MODEL3D_TYPES } from './model-detail.js';
 /* ---------------- 材质 ---------------- */
 const mc = new Map();
@@ -816,6 +817,7 @@ PLANTS.chrysanthemum.tag = '程序建模';
 Object.assign(PLANTS, ROSE_CUT); // 真 3D 切花玫瑰（src/models3d/roseCut.js）；数据经 appAliases 用 rose 条目
 Object.assign(PLANTS, MANISSA); // 真 3D 黄百合「黄天霸」（src/models3d/lilyManissa.js）；数据经 appAliases 用 lily_yellow 条目
 Object.assign(PLANTS, TABLEDANCE, SIBERIA);
+Object.assign(PLANTS, RUIYUNDIAN); // 真 3D 瑞云殿（白 / 粉），新 id，不覆盖小菊
 PLANTS.twlily.thumb = 'scans/twlily.thumb.png'; // 静态缩略图（不为卡片提前下载模型）
 PLANTS.cindicum.thumb = 'scans/cindicum.thumb.png';
 PLANTS.twlily.note = '3D 扫描枝（台湾百合 Lilium formosanum，floraZia 扫描，按 Flora of China 花被片长 13 cm 换算成真实尺寸，全高约 31 cm）。插进器皿后水线以下的叶自动摘除；花头大小、着色可调。上市季节、瓶插天数、处理要点、价格、物理手感参数：待确认（暂无可靠来源，物理按通用默认值）。与程序建模的「百合」不是同一条数据。';
@@ -852,7 +854,8 @@ let QUALITY = 1;
 /** 设置花材细节档位；返回是否发生变化（v3.0-C′：画质切换只重建受影响的花材） */
 export function setPlantQuality(q) { const ch = q !== QUALITY; QUALITY = q; setFlowerQuality(q); return ch; }
 /** 受画质档位影响（build 时用到 q）的花材 */
-export const QUALITY_TYPES = new Set(['hydrangea', 'gypsophila', ...FLOWER_QUALITY, ...MODEL3D_TYPES]);
+// 瑞云殿不写入 MODEL3D_TYPES：tests/unit/model-detail.test.mjs 锁死了那份列表。画质切换仍要重建。
+export const QUALITY_TYPES = new Set(['hydrangea', 'gypsophila', ...FLOWER_QUALITY, ...MODEL3D_TYPES, 'ruiyundian_white', 'ruiyundian_pink']);
 
 /** 原有花材的构建（v3.0 行为不变） */
 export function buildBasePlant(type, length, seed, color) {
@@ -934,6 +937,7 @@ export function buildPlant(type, length, seed, color, headScale = 1, opts = {}) 
   if (MANISSA[type]) return applyHeadScale(tagModelDetail(buildManissaPlant(type, length, seed, color, detail), detail), hs);
   if (TABLEDANCE[type]) return applyHeadScale(tagModelDetail(buildTabledancePlant(type, length, seed, color, detail), detail), hs);
   if (SIBERIA[type]) return applyHeadScale(tagModelDetail(buildSiberiaPlant(type, length, seed, color, detail), detail), hs);
+  if (RUIYUNDIAN[type]) return applyHeadScale(tagModelDetail(buildRuiyundianPlant(type, length, seed, color, detail), detail), hs);
   if (isScanType(type)) {
     // v3.2 扫描花：GLB 懒加载；没下载完时返回占位（并开始下载）
     return buildScanPlant(type, length, { cutY: opts.cutY ?? length - SCAN_SPECS[type].neckY, stripCm: opts.stripCm ?? null, color: scanTintOf(type, color, PLANTS[type].colors), headScale: hs });
@@ -951,6 +955,7 @@ export function setPlantColor(g, color) {
   if (g.userData.type && FLOWERS[g.userData.type]) { setHeadColor(g, toHex(color)); return; }
   const c = new THREE.Color(color);
   for (const m of g.userData.accent || []) {
+    if (m.userData?.keepColor) continue;
     m.color.copy(c);
     if (m.emissive) m.emissive.copy(c);
     if (m.sheenColor && m.sheen > 0) m.sheenColor.copy(c).lerp(new THREE.Color(0xffffff), 0.45);
