@@ -1,9 +1,9 @@
-// 瑞云殿：单头大菊，蜘蛛菊 / 匙管瓣。白、粉两个 id，不覆盖小菊 / 乒乓菊 / 扫描菊。
-// 1 unit = 1 cm。管瓣从花心连续放射到外圈，中腰用中长管填实，侧面是饱满圆球而不是帽加流苏。
-// 外圈约 50 片先向外再下垂，粉款更圆、白款更垂。瓣尖是牧羊杖钩。花瓣按材质合并；段数跟 petalScale。
+// 瑞云殿：单头大菊，匙管瓣实心圆球。白、粉两个 id，不覆盖小菊 / 乒乓菊 / 扫描菊。
+// 1 unit = 1 cm。瓣根扁宽，向尖端收成不透光的圆管，层层叠压盖住球面。
+// 下半部贴着球面略收，底部只有短钩，没有长流苏。花瓣按材质合并；段数跟 petalScale。
 import * as THREE from 'three';
 import { Builder, paramSurface, taperTube, matYawPitch, V3, rng, smooth } from '../geom.js';
-import { applyOrganMaps, addBacklight, addPaleMix, paleColor } from './petal-material.js';
+import { applyOrganMaps, addBacklight, addPaleMix } from './petal-material.js';
 
 const HEAD_R = 9;
 const DISC_R = 0.92;
@@ -16,141 +16,110 @@ function h01(n) {
 }
 const mix = (ab, t) => ab[0] + (ab[1] - ab[0]) * t;
 
-// alpha 是瓣尖极角（0 在头顶，π/2 在赤道，再大就落到赤道以下）。sweep 接近 2π，截面是圆管。
-// 球心在花盘。turns 约 0.6–1.1 是牧羊杖钩，不是整条瓣的螺旋。
-const DOME_R = 8.65;
+// alpha 是瓣尖极角（0 在头顶，π/2 在赤道，再大就落到下半球）。球心在花盘。
+// 瓣尖 turns 约 0.5 是短钩，不是把整条瓣卷成弹簧。
+const DOME_R = 8.2;
 const LAYERS = [
   {
-    name: 'crown', n: 32, kind: 'crown', phase: 0.07,
-    tipR: [0.82, 1.15], shoulder: [0.28, 0.46], crest: [0.55, 1.05],
-    rho0: [1.36, 1.55], y0: 0.24,
-    tube: [0.13, 0.2], sweep: [5.35, 5.7],
-    turns: [0.55, 0.9], curl0: 0.86, curlR: [0.2, 0.34],
-    hookUp: [0.5, 0.8], hookIn: [0.8, 1], hookSide: [-0.14, 0.14],
-    roll: 0.2,
-    nu: 8, nv: 12, samples: 30, thick: 0.058,
+    name: 'crown', n: 30, kind: 'crown', phase: 0.04, puff: 0.08,
+    tipR: [0.9, 1.22], shoulder: [0.5, 0.68], crest: [0.02, 0.12],
+    rho0: [1.5, 1.75], y0: 0.42,
+    baseW: [1.15, 1.4], tipW: [0.5, 0.62],
+    baseT: [0.16, 0.22], tipT: [0.44, 0.54],
+    baseSweep: 2.55, tipSweep: 5.5,
+    turns: [0.42, 0.62], curl0: 0.86, curlR: [0.22, 0.36],
+    hookUp: [0.05, 0.28], hookIn: [0.75, 1], hookSide: [-0.1, 0.1],
+    roll: 0.1,
+    nu: 8, nv: 12, samples: 28, thick: 0.16,
   },
   {
-    name: 'eye', n: 36, kind: 'arch', phase: 0.28,
-    alpha: [0.32, 0.58],
-    rho0: [1.3, 1.48], y0: 0.2,
-    tube: [0.14, 0.22], sweep: [5.3, 5.65],
-    turns: [0.62, 1.05], curl0: 0.72, curlR: [0.28, 0.46],
-    hookUp: [0.2, 0.48], hookIn: [0.55, 0.9], hookSide: [-0.2, 0.2],
-    roll: 0.26,
-    nu: 8, nv: 12, samples: 32, thick: 0.058,
+    name: 'upper', n: 36, kind: 'arch', phase: 0.47, puff: 0.22,
+    alpha: [0.36, 0.86],
+    rho0: [1.48, 1.72], y0: 0.32,
+    baseW: [1.2, 1.48], tipW: [0.52, 0.66],
+    baseT: [0.16, 0.22], tipT: [0.46, 0.56],
+    baseSweep: 2.5, tipSweep: 5.45,
+    turns: [0.4, 0.62], curl0: 0.87, curlR: [0.22, 0.36],
+    hookUp: [0.02, 0.22], hookIn: [0.5, 0.85], hookSide: [-0.12, 0.12],
+    roll: 0.12,
+    nu: 8, nv: 12, samples: 30, thick: 0.16,
   },
   {
-    name: 'dome', n: 44, kind: 'arch', phase: 0.51,
-    alpha: [0.56, 0.96],
-    rho0: [1.28, 1.5], y0: 0.18,
-    tube: [0.15, 0.24], sweep: [5.25, 5.6],
-    turns: [0.65, 1.1], curl0: 0.74, curlR: [0.32, 0.52],
-    hookUp: [0.12, 0.4], hookIn: [0.4, 0.75], hookSide: [-0.22, 0.22],
-    roll: 0.3,
-    nu: 7, nv: 12, samples: 34, thick: 0.06,
+    name: 'girdle', n: 46, kind: 'arch', phase: 0.16, puff: 0.55,
+    alpha: [0.78, 1.48],
+    rho0: [1.5, 1.78], y0: 0.24,
+    baseW: [1.25, 1.55], tipW: [0.55, 0.7],
+    baseT: [0.17, 0.24], tipT: [0.48, 0.58],
+    baseSweep: 2.45, tipSweep: 5.4,
+    turns: [0.4, 0.65], curl0: 0.87, curlR: [0.24, 0.4],
+    hookUp: [-0.02, 0.18], hookIn: [0.4, 0.75], hookSide: [-0.14, 0.14],
+    roll: 0.14,
+    nu: 7, nv: 12, samples: 32, thick: 0.16,
   },
   {
-    name: 'mantle', n: 40, kind: 'arch', phase: 0.16,
-    alpha: [0.98, 1.5],
-    rho0: [1.32, 1.55], y0: 0.16,
-    tube: [0.14, 0.22], sweep: [5.2, 5.55],
-    turns: [0.65, 1.1], curl0: 0.76, curlR: [0.34, 0.56],
-    hookUp: [0.02, 0.32], hookIn: [0.35, 0.7], hookSide: [-0.24, 0.24],
-    roll: 0.34,
-    nu: 7, nv: 12, samples: 34, thick: 0.058,
+    name: 'lower', n: 44, kind: 'arch', phase: 0.55, puff: 0.18,
+    alpha: [1.32, 2.02],
+    rho0: [1.5, 1.78], y0: 0.2,
+    baseW: [1.15, 1.42], tipW: [0.5, 0.64],
+    baseT: [0.16, 0.22], tipT: [0.44, 0.54],
+    baseSweep: 2.5, tipSweep: 5.45,
+    turns: [0.45, 0.7], curl0: 0.85, curlR: [0.26, 0.42],
+    hookUp: [0.12, 0.32], hookIn: [0.5, 0.85], hookSide: [-0.12, 0.12],
+    roll: 0.14,
+    nu: 7, nv: 12, samples: 32, thick: 0.16,
   },
   {
-    // 中腰：贴着球面穿过赤道，把帽和流苏接成一个实心球。不计入下垂片数。
-    name: 'skirt', n: 38, kind: 'skirt', phase: 0.37,
-    alpha: [1.16, 1.86],
-    flare: [0.25, 0.95], sag: [0.15, 0.85],
-    rho0: [1.4, 1.7], y0: 0.16,
-    tube: [0.13, 0.21], sweep: [5.2, 5.55],
-    turns: [0.68, 1.12], curl0: 0.78, curlR: [0.38, 0.66],
-    hookUp: [-0.2, 0.28], hookIn: [0.45, 0.85], hookSide: [-0.28, 0.28],
-    roll: 0.4,
-    nu: 6, nv: 12, samples: 34, thick: 0.056,
-  },
-  {
-    name: 'tail', n: 52, kind: 'tail', phase: 0.04,
-    reach: [5.1, 7.5], rise: [0.7, 1.5],
-    drop: [10, 18], longAt: 0.7,
-    rho0: [1.6, 2.15], y0: 0.18,
-    tube: [0.12, 0.19], sweep: [5.15, 5.55],
-    turns: [0.7, 1.15], curl0: 0.84, curlR: [0.46, 0.78],
-    hookUp: [-0.15, 0.22], hookIn: [0.55, 0.95], hookSide: [-0.34, 0.34],
-    sway: [0.35, 0.75], roll: 1.05,
-    nu: 6, nv: 14, samples: 42, thick: 0.05,
+    // 下缘贴着下半球略收，尖端只留短钩，不往下抽成长流苏。
+    name: 'hem', n: 38, kind: 'arch', phase: 0.08, puff: 0.05,
+    alpha: [1.95, 2.52],
+    rho0: [1.55, 1.82], y0: 0.18,
+    baseW: [1.05, 1.28], tipW: [0.46, 0.58],
+    baseT: [0.15, 0.2], tipT: [0.4, 0.5],
+    baseSweep: 2.6, tipSweep: 5.5,
+    turns: [0.48, 0.72], curl0: 0.84, curlR: [0.28, 0.44],
+    hookUp: [0.22, 0.42], hookIn: [0.55, 0.9], hookSide: [-0.1, 0.1],
+    roll: 0.12,
+    nu: 7, nv: 11, samples: 30, thick: 0.15,
   },
 ];
 
-// 外圈先沿球面走出赤道。粉款继续贴着下半球弯进去，白款过赤道后更直地垂下。
-const FRINGE = {
-  white: {
-    alphaEnd: [1.58, 1.78], flare: [0.15, 0.55], drop: [11, 20],
-    arcEnd: 0.52, hangIn: 0.9,
-  },
-  pink: {
-    alphaEnd: [1.92, 2.22], flare: [0.35, 0.95], drop: [8, 15],
-    arcEnd: 0.6, hangIn: 0.32,
-  },
-};
-
-function specsOf(seed, fringe) {
+function specsOf(seed) {
   const specs = [];
   let i = 0;
-  let droop = 0;
   for (const layer of LAYERS) {
     for (let k = 0; k < layer.n; k++, i++) {
       const a = h01(i * 17 + 3 + (seed % 997) * 13);
       const b = h01(i * 29 + 7 + (seed % 991) * 3);
       const c = h01(i * 41 + 11);
       const spin = a < 0.5 ? 1 : -1;
-      const tail = layer.kind === 'tail';
-      const long = tail && c > layer.longAt;
-      if (tail) droop++;
       const side = mix(layer.hookSide, b);
       const rank = layer.n === 1 ? 0.5 : k / (layer.n - 1);
-      const alpha = layer.alpha ? mix(layer.alpha, rank) + (a - 0.5) * 0.035 : 0;
-      const reach = tail && fringe?.reach ? fringe.reach : layer.reach;
-      const rise = tail && fringe?.rise ? fringe.rise : layer.rise;
-      const drop = tail && fringe?.drop ? fringe.drop : layer.drop;
-      const alphaEnd = tail && fringe?.alphaEnd ? mix(fringe.alphaEnd, Math.pow(c, 0.8)) : 0;
+      const alpha = layer.alpha ? mix(layer.alpha, rank) + (a - 0.5) * 0.04 : 0;
       specs.push({
         layer: layer.name,
         kind: layer.kind,
-        long,
-        droop: tail,
-        phi: ((k + (layer.phase || 0)) / layer.n) * Math.PI * 2 + (b - 0.5) * 0.05,
+        phi: ((k + (layer.phase || 0)) / layer.n) * Math.PI * 2 + (b - 0.5) * 0.04,
         alpha,
         tipR: layer.tipR ? mix(layer.tipR, c) : 0,
         shoulder: layer.shoulder ? mix(layer.shoulder, 0.35 + 0.3 * b) : 0,
         crest: layer.crest ? mix(layer.crest, a) : 0,
-        flare: tail && fringe?.flare ? mix(fringe.flare, b) : (layer.flare ? mix(layer.flare, b) : 0),
-        sag: layer.sag ? mix(layer.sag, c) : 0,
-        reach: reach ? mix(reach, b) : 0,
-        rise: rise ? mix(rise, a) : 0,
-        drop: drop ? mix(drop, Math.pow(c, 0.85)) : 0,
-        alphaEnd,
-        arcEnd: tail ? (fringe?.arcEnd ?? 0.58) : 0,
-        hangIn: tail ? (fringe?.hangIn ?? 0.8) : 0,
-        outAt: tail ? (fringe?.outAt ?? 0.48) : 0,
-        fallAt: tail ? (fringe?.fallAt ?? 0.4) : 0,
-        fallPow: tail ? (fringe?.fallPow ?? 1.2) : 1,
-        sway: spin * (layer.sway ? mix(layer.sway, a) : 0),
+        puff: layer.puff || 0,
         rho0: mix(layer.rho0, c),
         y0: layer.y0,
-        tone: 0.88 + 0.12 * b,
-        tubeR: mix(layer.tube, a),
-        sweep: mix(layer.sweep, c),
-        turns: mix(layer.turns, 0.4 + 0.35 * b),
+        tone: 0.96 + 0.04 * b,
+        baseW: mix(layer.baseW, a),
+        tipW: mix(layer.tipW, c),
+        baseT: mix(layer.baseT, b),
+        tipT: mix(layer.tipT, a),
+        baseSweep: layer.baseSweep,
+        tipSweep: layer.tipSweep,
+        turns: mix(layer.turns, 0.35 + 0.3 * b),
         curl0: layer.curl0,
-        curlR: mix(layer.curlR, 0.4 + 0.25 * a),
+        curlR: mix(layer.curlR, 0.4 + 0.2 * a),
         hookUp: mix(layer.hookUp, a),
         hookIn: mix(layer.hookIn, b),
-        hookSide: spin * Math.abs(side) * 0.7,
-        yaw: spin * (tail ? 0.05 : 0.03) * (0.4 + a),
+        hookSide: spin * Math.abs(side) * 0.55,
+        yaw: spin * 0.025 * (0.4 + a),
         roll: spin * (layer.roll || 0) * (0.65 + 0.35 * b),
         nu: layer.nu,
         nv: layer.nv,
@@ -159,7 +128,7 @@ function specsOf(seed, fringe) {
       });
     }
   }
-  specs.droop = droop;
+  specs.droop = 0;
   return specs;
 }
 
@@ -169,107 +138,48 @@ function axisPoint(t, spec) {
   const u = clamp01(t);
   const domeY = (ang) => 0.72 + DOME_R * Math.cos(ang);
   const domeR = (ang) => DOME_R * Math.sin(ang);
-  if (spec.kind === 'tail') {
-    // 先贴球面走出赤道（粉款继续走到下半球），再离开球面。白款很快转成下垂，粉款沿切线再弯一段。
-    const theta = spec.phi + spec.yaw * u + spec.sway * Math.sin(Math.PI * u);
-    const arcEnd = spec.arcEnd;
-    const a0 = 0.5;
-    const a1 = spec.alphaEnd;
-    if (u < arcEnd) {
-      const s = u / arcEnd;
-      const join = 0.18;
-      if (s < join) {
-        const k = s / join;
-        return {
-          rho: spec.rho0 + (domeR(a0) - spec.rho0) * Math.sin(Math.PI * 0.5 * k),
-          y: spec.y0 + (domeY(a0) - spec.y0) * Math.pow(k, 0.7),
-          theta,
-        };
-      }
-      const e = Math.pow((s - join) / (1 - join), 0.88);
-      const a = a0 + (a1 - a0) * e;
-      return {
-        rho: domeR(a) + spec.flare * Math.pow(e, 1.05),
-        y: domeY(a),
-        theta,
-      };
-    }
-    const s = (u - arcEnd) / (1 - arcEnd);
-    const tr = Math.cos(a1);
-    const ty = -Math.sin(a1);
-    const blend = s * spec.hangIn;
-    const dr = tr * (1 - blend);
-    const dyv = ty * (1 - blend) - blend;
-    const dl = Math.hypot(dr, dyv) || 1;
-    const dist = spec.drop * s;
-    return {
-      rho: Math.max(3.6, domeR(a1) + spec.flare + (dr / dl) * dist),
-      y: domeY(a1) + (dyv / dl) * dist,
-      theta,
-    };
-  }
-  if (spec.kind === 'skirt') {
-    // 中长管贴球面穿过赤道，尖端略向外、略下沉，把中腰补实。
-    const join = 0.16;
-    const aJoin = Math.max(0.72, spec.alpha - 0.58);
-    if (u < join) {
-      const s = u / join;
-      return {
-        rho: spec.rho0 + (domeR(aJoin) - spec.rho0) * Math.sin(Math.PI * 0.5 * s),
-        y: spec.y0 + (domeY(aJoin) - spec.y0) * Math.pow(s, 0.72),
-        theta: spec.phi + spec.yaw * u,
-      };
-    }
-    const s = (u - join) / (1 - join);
-    const e = Math.pow(s, 0.86);
-    const a = aJoin + (spec.alpha - aJoin) * e;
-    const flare = spec.flare * Math.pow(s, 1.15);
-    const sag = spec.sag * Math.pow(Math.max(0, (s - 0.28) / 0.72), 1.1);
-    return {
-      rho: domeR(a) + flare,
-      y: domeY(a) - sag,
-      theta: spec.phi + spec.yaw * u,
-    };
-  }
+  const theta = spec.phi + spec.yaw * u;
   if (spec.kind === 'crown') {
-    // 先爬到肩部，再沿球面向上、向花心收。瓣尖留在花盘正上方，只留一小块花心。
-    const join = 0.36;
-    const tipA = Math.asin(Math.min(0.92, spec.tipR / DOME_R));
+    // 先贴上穹顶，再向花心抱卷。瓣身盖住顶面，只在花盘前留一小块花心。
+    const join = 0.32;
+    const tipA = Math.asin(Math.min(0.85, spec.tipR / DOME_R));
     if (u < join) {
       const s = u / join;
       const e = Math.sin(Math.PI * 0.5 * s);
       return {
         rho: spec.rho0 + (domeR(spec.shoulder) - spec.rho0) * e,
-        y: spec.y0 + (domeY(spec.shoulder) - spec.y0) * Math.pow(s, 0.78),
-        theta: spec.phi + spec.yaw * u,
+        y: spec.y0 + (domeY(spec.shoulder) - spec.y0) * Math.pow(s, 0.72),
+        theta,
       };
     }
     const s = (u - join) / (1 - join);
-    const e = Math.pow(s, 0.92);
+    const e = Math.pow(s, 0.9);
     const a = spec.shoulder + (tipA - spec.shoulder) * e;
     return {
-      rho: domeR(a),
+      rho: domeR(a) + spec.puff * (1 - e),
       y: domeY(a) + spec.crest * e,
-      theta: spec.phi + spec.yaw * u,
+      theta,
     };
   }
-  // 根在花盘外，中段贴上球面，瓣尖落在对应的极角上
-  const join = 0.2;
-  const aJoin = Math.max(0.18, spec.alpha - 0.38);
+  // 根在花盘外，整条瓣贴在球面上。下半球的极角越大，半径自然收回。
+  const join = 0.14;
+  const aJoin = Math.max(0.2, spec.alpha - 0.62);
   if (u < join) {
     const s = u / join;
     return {
       rho: spec.rho0 + (domeR(aJoin) - spec.rho0) * Math.sin(Math.PI * 0.5 * s),
-      y: spec.y0 + (domeY(aJoin) - spec.y0) * Math.pow(s, 0.75),
-      theta: spec.phi + spec.yaw * u,
+      y: spec.y0 + (domeY(aJoin) - spec.y0) * Math.pow(s, 0.7),
+      theta,
     };
   }
   const s = (u - join) / (1 - join);
-  const a = aJoin + (spec.alpha - aJoin) * Math.pow(s, 0.95);
+  const e = Math.pow(s, 0.9);
+  const a = aJoin + (spec.alpha - aJoin) * e;
+  const puff = spec.puff * Math.sin(Math.PI * Math.min(1, s * 1.05));
   return {
-    rho: domeR(a),
-    y: domeY(a),
-    theta: spec.phi + spec.yaw * u,
+    rho: domeR(a) + puff,
+    y: domeY(a) + puff * 0.08,
+    theta,
   };
 }
 
@@ -364,13 +274,14 @@ function frameAt(cl, t, s, roll = 0) {
   }
 }
 
-function tubeAt(spec, v) {
-  // 根稍细、中段饱满、尖端再收。管壁靠 thickness 加厚，不是扁条。
-  const belly = 0.82 + 0.18 * Math.sin(Math.PI * Math.pow(Math.min(1, v / 0.8), 0.9));
-  const taper = spec.kind === 'tail'
-    ? 1 - 0.5 * smooth(0.1, 1, v)
-    : 1 - 0.18 * smooth(0.74, 1, v);
-  return { rad: Math.max(0.06, spec.tubeR * belly * taper), sweep: spec.sweep };
+function sectionAt(spec, v) {
+  // 根部扁宽，向尖端逐渐收成圆管。大部分瓣身保持足够宽，尖端才收细。
+  const t = Math.pow(clamp01(v), 1.35);
+  return {
+    halfW: Math.max(0.2, spec.baseW * (1 - t) + spec.tipW * t),
+    halfT: Math.max(0.12, spec.baseT * (1 - t) + spec.tipT * t),
+    sweep: spec.baseSweep * (1 - t) + spec.tipSweep * t,
+  };
 }
 
 function petalGeo(spec, seg, paint) {
@@ -382,10 +293,10 @@ function petalGeo(spec, seg, paint) {
     N: [0, 0, 0], B: [0, 1, 0],
   };
   return paramSurface((u, v, o) => {
-    const { rad, sweep } = tubeAt(spec, v);
+    const { halfW, halfT, sweep } = sectionAt(spec, v);
     const ang = (u - 0.5) * sweep;
-    const across = Math.sin(ang) * rad;
-    const lift = Math.cos(ang) * rad;
+    const across = Math.sin(ang) * halfW;
+    const lift = Math.cos(ang) * halfT;
     frameAt(cl, v, s, spec.roll || 0);
     o.set(
       s.p[0] + s.B[0] * across + s.N[0] * lift,
@@ -402,34 +313,27 @@ function petalGeo(spec, seg, paint) {
 }
 
 function paintWhite(u, v, back) {
-  const edge = Math.abs(u - 0.5) * 2;
-  const groove = Math.pow(edge, 1.05);
-  const tip = Math.pow(v, 0.85);
-  // 瓣根淡黄绿，管缝压暗，圆背接近白，少洗白以免发塑料
-  const base = [0.72, 0.82, 0.54];
-  const lit = [0.96, 0.97, 0.92];
-  const slit = [0.38, 0.46, 0.28];
-  let c = base.map((s, i) => s * (1 - tip) + lit[i] * tip);
-  c = c.map((x, i) => x * (1 - 0.78 * groove) + slit[i] * 0.78 * groove);
-  const rib = 0.78 + 0.22 * (0.5 + 0.5 * Math.cos((u - 0.5) * Math.PI * 2));
-  c = c.map(x => x * rib);
-  if (back) c = [c[0] * 0.76, c[1] * 0.8, c[2] * 0.66];
-  return paleColor(c, tip * (1 - groove) * 0.03);
+  // 乳白带一点象牙色，沿瓣长连续过渡，不做横纹。
+  const tip = smooth(0.08, 0.92, v);
+  const ivory = [0.96, 0.91, 0.78];
+  const milk = [0.99, 0.97, 0.93];
+  let c = ivory.map((s, i) => s * (1 - tip) + milk[i] * tip);
+  const edge = Math.pow(Math.abs(u - 0.5) * 2, 3);
+  c = c.map(x => x * (1 - 0.05 * edge));
+  if (back) c = c.map(x => x * 0.92);
+  return c;
 }
 
 function paintPink(u, v, back) {
-  const edge = Math.abs(u - 0.5) * 2;
-  const groove = Math.pow(edge, 1.02);
-  const tip = Math.pow(v, 1.08);
-  // 瓣根浅粉，瓣尖更深的品红，管缝有阴影
-  const pale = [1, 0.9, 0.94];
-  const deep = [0.62, 0.1, 0.38];
+  // 基部浅粉，尖端深品红，沿瓣长连续，不做横纹。
+  const tip = smooth(0, 1, v);
+  const pale = [1, 0.9, 0.93];
+  const deep = [0.55, 0.07, 0.34];
   let c = pale.map((s, i) => s * (1 - tip) + deep[i] * tip);
-  c = c.map(x => x * (1 - 0.55 * groove));
-  const rib = 0.8 + 0.2 * (0.5 + 0.5 * Math.cos((u - 0.5) * Math.PI * 2));
-  c = c.map(x => x * rib);
-  if (back) c = c.map(x => x * 0.82);
-  return paleColor(c, (1 - tip) * (1 - groove) * 0.06);
+  const edge = Math.pow(Math.abs(u - 0.5) * 2, 3);
+  c = c.map(x => x * (1 - 0.04 * edge));
+  if (back) c = c.map(x => x * 0.9);
+  return c;
 }
 
 const geoCache = new Map();
@@ -495,13 +399,13 @@ applyOrganMaps(leafMat, 'leaf', 0.55);
 
 const VARIANT = {
   ruiyundian_white: {
-    silk: true, disc: 0xb4d24e, leaves: 6, fringe: FRINGE.white,
-    rough: 0.66, sheen: 0.22, sheenRough: 0.62, backlight: 0.2, emissive: 0.008, normal: 0.38,
+    silk: true, disc: 0xb4d24e, leaves: 6,
+    rough: 0.72, sheen: 0.16, sheenRough: 0.7, backlight: 0.08, emissive: 0.004,
     paint: paintWhite,
   },
   ruiyundian_pink: {
-    silk: false, disc: 0xe6b03a, leaves: 6, fringe: FRINGE.pink,
-    rough: 0.6, sheen: 0.1, sheenRough: 0.66, backlight: 0.18, emissive: 0.01, normal: 0.4,
+    silk: false, disc: 0xe6b03a, leaves: 6,
+    rough: 0.68, sheen: 0.07, sheenRough: 0.74, backlight: 0.06, emissive: 0.004,
     paint: paintPink,
   },
 };
@@ -538,7 +442,10 @@ function buildRuiyundian(type, length, random, color, detail) {
     emissiveIntensity: variant.emissive,
   });
   petalMat.userData.role = 'petal';
-  applyOrganMaps(petalMat, 'petal', variant.normal);
+  petalMat.transparent = false;
+  petalMat.opacity = 1;
+  petalMat.depthWrite = true;
+  petalMat.side = THREE.DoubleSide;
   addBacklight(petalMat, variant.backlight);
   addPaleMix(petalMat);
 
@@ -553,12 +460,8 @@ function buildRuiyundian(type, length, random, color, detail) {
   bractMat.userData.keepColor = true;
   bractMat.userData.part = 'bract';
 
-  const list = specsOf((random() * 1e9) | 0, variant.fringe);
-  let longPetals = 0;
-  for (const spec of list) {
-    if (spec.long) longPetals++;
-    B.add(petalGeo(spec, ps, variant.paint), petalMat, place);
-  }
+  const list = specsOf((random() * 1e9) | 0);
+  for (const spec of list) B.add(petalGeo(spec, ps, variant.paint), petalMat, place);
   B.add(discGeo(ps), discMat, place);
   const knob = new THREE.SphereGeometry(0.62, 10, 8);
   knob.translate(0, 0.02, 0);
@@ -599,12 +502,12 @@ function buildRuiyundian(type, length, random, color, detail) {
     stemMat,
     accent: [petalMat, discMat, bractMat],
     smallMats: [leafMat, bractMat],
-    stats: { petals: list.length, leaves: leafN, bracts: bractN, longPetals, droop: list.droop, topLeafGap },
+    stats: { petals: list.length, leaves: leafN, bracts: bractN, longPetals: 0, droop: 0, topLeafGap },
   };
 }
 
-const NOTE_WHITE = '单头大菊「瑞云殿」，匙管瓣，花径约 18–20 cm。花心黄绿，瓣根淡黄绿，管缝有阴影。茎直立，花头下有小叶，往下有羽状深裂叶。上市季节、瓶插天数、处理要点、价格：待确认。';
-const NOTE_PINK = '单头大菊「瑞云殿」，匙管瓣，花径约 18–20 cm。浅粉花瓣瓣尖偏品红、瓣根更浅，花心黄色。茎直立，花头下有小叶，往下有羽状深裂叶。上市季节、瓶插天数、处理要点、价格：待确认。';
+const NOTE_WHITE = '单头大菊「瑞云殿」，匙管瓣，实心圆球。乳白略带象牙色，花心黄绿。茎直立，花头下有小叶，往下有羽状深裂叶。上市季节、瓶插天数、处理要点、价格：待确认。';
+const NOTE_PINK = '单头大菊「瑞云殿」，匙管瓣，实心圆球。基部浅粉，尖端深品红，花心黄色。茎直立，花头下有小叶，往下有羽状深裂叶。上市季节、瓶插天数、处理要点、价格：待确认。';
 
 export const RUIYUNDIAN = {
   ruiyundian_white: {
