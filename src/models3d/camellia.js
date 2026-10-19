@@ -15,10 +15,10 @@ export const camelliaGeoCacheSize = () => geoCache.size;
 // 材质（与花色无关的共用）
 const woodMat = new THREE.MeshStandardMaterial({ color: 0x6b5640, roughness: 0.82, vertexColors: true });
 // 叶背朝下时只有天光照亮，加一点自发光免得发黑
-const leafMat = new THREE.MeshPhysicalMaterial({ color: 0x346b2d, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.28, vertexColors: true, emissive: 0x0f2a0c, emissiveIntensity: 0.6 });
+const leafMat = new THREE.MeshPhysicalMaterial({ color: 0x3c7633, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.28, vertexColors: true, emissive: 0x0f2a0c, emissiveIntensity: 0.6 });
 applyOrganMaps(leafMat, 'leaf', 0.5);
 const bractMat = new THREE.MeshStandardMaterial({ color: 0x7d8a4a, roughness: 0.6, vertexColors: true });
-const filamentMat = new THREE.MeshStandardMaterial({ color: 0xf3ead2, roughness: 0.6 });
+const filamentMat = new THREE.MeshStandardMaterial({ color: 0xfbf8f1, roughness: 0.55, emissive: 0x3a3630 });
 const antherMat = new THREE.MeshStandardMaterial({ color: 0xe8b51c, roughness: 0.5, emissive: 0x6a4a00, emissiveIntensity: 0.15 });
 
 function petalMaterial(color) {
@@ -44,8 +44,8 @@ function petalMaterial(color) {
  * 中线按与花轴的夹角 a(v) 积分，横向微凹（两边向前翘），外轮尖端略后卷。
  */
 function petal({ phi, len, hw, a0, a1, lift = 0, cup = 0.18, roll = 0, twist = 0.14, segScale = 1 }) {
-  const nu = Math.max(5, Math.round(10 * segScale));
-  const nv = Math.max(6, Math.round(12 * segScale));
+  const nu = Math.max(6, Math.round(12 * segScale));
+  const nv = Math.max(7, Math.round(13 * segScale));
   const STEPS = 32;
   const angle = v => a0 + (a1 - a0) * smooth(0, 1, v) + roll * smooth(0.75, 1, v);
   const cr = [0.25], cy = [lift];
@@ -66,7 +66,10 @@ function petal({ phi, len, hw, a0, a1, lift = 0, cup = 0.18, roll = 0, twist = 0
       const s = 2 * u - 1, e = Math.abs(s);
       const a = angle(v), w = hw * width(v);
       // 覆瓦状：一侧边缘压在邻瓣上、另一侧被压（twist），同轮相邻花瓣不再共面闪烁
-      const off = cup * hw * e * e * (0.5 + 0.5 * v) + twist * hw * s * smooth(0.05, 0.6, v) + 0.04 * hw * Math.sin(v * 9 + phi * 2) * e ** 3 * v;
+      const off = cup * hw * e * e * (0.5 + 0.5 * v) + twist * hw * s * smooth(0.05, 0.6, v) + 0.04 * hw * Math.sin(v * 9 + phi * 2) * e ** 3 * v
+        // v2：瓣缘微波（侧缘沿长度起伏 + 顶端横向起伏）
+        + 0.07 * hw * Math.sin(v * 13 + phi * 3) * smooth(0.55, 1, e) * smooth(0.25, 0.8, v)
+        + 0.06 * hw * Math.sin(s * 5.5 + phi) * smooth(0.82, 1, v);
       const R = at(cr, v) - off * Math.cos(a), Y = at(cy, v) + off * Math.sin(a);
       o.set(R * cp - s * w * sp, Y, R * sp + s * w * cp);
     },
@@ -75,31 +78,47 @@ function petal({ phi, len, hw, a0, a1, lift = 0, cup = 0.18, roll = 0, twist = 0
     {
       thickness: 0.06,
       color: (u, v, back) => {
-        // 基部略深、外缘略亮；背面稍暗
-        const k = (0.82 + 0.18 * smooth(0.0, 0.45, v)) * (back ? 0.9 : 1);
-        return paleColor([k, k, k], 0.06 * smooth(0.7, 1, v));
+        // v2：中性明暗（换色仍由材质决定）：瓣基略暗→中部→瓣缘变亮；细放射脉纹（沿长度的浅暗条）
+        const s = 2 * u - 1, e = Math.abs(s);
+        const vein = 0.045 * Math.pow(0.5 + 0.5 * Math.cos(s * Math.PI * 7), 3) * smooth(0.1, 0.5, v) * (1 - smooth(0.85, 1, v));
+        const k = (0.8 + 0.16 * smooth(0.0, 0.45, v) + 0.06 * smooth(0.6, 1, Math.max(e, v)) - vein) * (back ? 0.9 : 1);
+        return paleColor([k, k, k], 0.1 * smooth(0.65, 1, Math.max(e, v)));
       },
     },
   );
 }
 
-/** 椭圆形叶：渐尖头、细锯齿缘、沿中脉上折、微拱，革质有厚度。局部 +Y 指向叶尖，+Z 为叶面。 */
+/**
+ * v2 椭圆形叶（7–10 cm 用缩放得到）：短渐尖、细锯齿缘；横向内凹成浅杯、沿长度向叶尖下弯；
+ * 中脉微隆起并用顶点色提亮。革质有厚度。局部 +Y 指向叶尖，+Z 为叶面。
+ */
 function leafGeo(len, wid, segScale) {
-  const nu = Math.max(4, Math.round(8 * segScale));
-  const nv = Math.max(8, Math.round(18 * segScale));
-  return cachedGeo(`leaf-${len}-${wid}-${nu}-${nv}`, () =>
+  const nu = Math.max(5, Math.round(9 * segScale));
+  const nv = Math.max(8, Math.round(16 * segScale));
+  return cachedGeo(`leaf2-${len}-${wid}-${nu}-${nv}`, () =>
     paramSurface(
       (u, v, o) => {
         const s = 2 * u - 1, e = Math.abs(s);
-        let w = Math.pow(Math.sin(Math.PI * Math.pow(v, 0.85)), 0.7);
-        w *= 1 - 0.45 * smooth(0.72, 1, v); // 渐尖
-        const saw = 1 + 0.035 * Math.abs(Math.sin(v * 42)) * e ** 6 * smooth(0.15, 0.3, v);
+        let w = Math.pow(Math.sin(Math.PI * Math.pow(v, 0.95)), 0.62);
+        w *= 1 - 0.3 * smooth(0.8, 1, v); // 短渐尖
+        const saw = 1 + 0.04 * Math.abs(Math.sin(v * 40)) * e ** 6 * smooth(0.15, 0.3, v);
         const x = s * wid * 0.5 * w * saw;
-        o.set(x, len * v, 0.22 * Math.abs(x) - 0.1 * len * v * v);
+        const cupZ = 0.16 * wid * s * s * w; // 两侧向上翘成浅杯
+        const arch = 0.04 * len * Math.sin(Math.PI * v) - 0.16 * len * v * v * v; // 中段微拱、叶尖下弯
+        const rib = 0.05 * Math.max(0, 1 - e * 9) * (1 - v); // 中脉隆起
+        o.set(x, len * v, cupZ + arch + rib);
       },
       nu,
       nv,
-      { thickness: 0.08, color: (u, v, back) => (back ? [1, 1, 0.92] : [0.82 + 0.18 * Math.abs(2 * u - 1), 0.95, 0.85]) },
+      {
+        thickness: 0.09,
+        color: (u, v, back) => {
+          const e = Math.abs(2 * u - 1);
+          const rib = Math.max(0, 1 - e * 10) * (1 - 0.6 * v); // 中脉浅黄绿
+          if (back) return [1, 1, 0.9];
+          return [0.84 + 0.16 * e * 0.5 + 0.3 * rib, 0.95 + 0.1 * rib, 0.84 + 0.05 * rib];
+        },
+      },
     ),
   );
 }
@@ -188,9 +207,9 @@ function addFlower(B, top, axis, pm, segScale, roll) {
   }
   // 三轮同心花瓣（半重瓣）：外轮张开、中轮半开、内轮较立，互相错开叠压，中间留出雄蕊团
   const rings = [
-    { n: 7, len: 4.7, hw: 2.45, a0: 1.0, a1: 1.5, lift: 0, cup: 0.16, roll: 0.25, rot: 0 },
-    { n: 7, len: 3.9, hw: 2.1, a0: 0.6, a1: 1.15, lift: 0.25, cup: 0.22, roll: 0.1, rot: Math.PI / 7 },
-    { n: 6, len: 3.0, hw: 1.7, a0: 0.35, a1: 0.75, lift: 0.5, cup: 0.28, roll: 0, rot: 0.25 },
+    { n: 7, len: 4.7, hw: 2.45, a0: 1.0, a1: 1.5, lift: 0, cup: 0.26, roll: 0.25, rot: 0 },
+    { n: 7, len: 3.9, hw: 2.1, a0: 0.6, a1: 1.15, lift: 0.25, cup: 0.32, roll: 0.1, rot: Math.PI / 7 },
+    { n: 6, len: 3.0, hw: 1.7, a0: 0.35, a1: 0.75, lift: 0.5, cup: 0.36, roll: 0, rot: 0.25 },
   ];
   let petals = 0;
   rings.forEach((rg, ri) => {
@@ -214,7 +233,7 @@ function addFlower(B, top, axis, pm, segScale, roll) {
     }
   });
   // 雄蕊团：基部合生成短筒，上面一圈奶白花丝 + 黄色花药
-  sub.add(cachedGeo('stamen-tube', () => new THREE.CylinderGeometry(0.5, 0.42, 0.9, 14, 1, true)), filamentMat, new THREE.Matrix4().makeTranslation(0, 0.95, 0));
+  sub.add(cachedGeo('stamen-tube', () => new THREE.CylinderGeometry(0.52, 0.42, 1.1, 14, 1, true)), filamentMat, new THREE.Matrix4().makeTranslation(0, 1.05, 0));
   const fil = cachedGeo('filament', () => new THREE.CylinderGeometry(0.022, 0.032, 1, 4, 1, true));
   const an = cachedGeo('anther', () => new THREE.SphereGeometry(0.1, 5, 4));
   const N = Math.max(24, Math.round(48 * segScale));
@@ -245,25 +264,31 @@ function buildCamellia(L, r, color, detail) {
   }
   const stem = new THREE.CatmullRomCurve3(pts);
   B.add(taperTube(stem, t => 0.42 - 0.2 * t, Math.max(24, Math.round(48 * ls)), 8, { vScale: 0.1 }), woodMat);
-  // 互生叶：从 30% 到顶端，2/5 叶序，越往上越小
-  const nLeaf = Math.max(5, Math.round(11 * ls));
-  const lg = leafGeo(9.5, 4.5, ps);
+  // v2 互生叶：从 28% 到 82%，2/5 叶序；叶柄极短；与茎夹角 40–60°、斜向上外伸，大小 7–10 cm 不等，略带扭转
+  const lg = leafGeo(9, 4.6, ps);
+  const putLeaf = (t, yaw, pitch, sc, roll) => {
+    const p = stem.getPointAt(t);
+    const dir = V3(-Math.sin(yaw) * Math.sin(pitch), Math.cos(pitch), -Math.cos(yaw) * Math.sin(pitch)); // matYawPitch：yaw 0 指向 −Z（背面），π 指向花的正面
+    const pe = p.clone().addScaledVector(dir, 0.35);
+    B.add(taperTube(new THREE.LineCurve3(p, pe), () => 0.1, 2, 4), woodMat);
+    B.add(lg, leafMat, matYawPitch(pe, yaw, pitch, roll, sc));
+  };
+  const nLeaf = Math.max(3, Math.round(7 * ls));
   let leaves = 0;
   for (let i = 0; i < nLeaf; i++) {
-    const t = 0.3 + (0.62 * i) / Math.max(1, nLeaf - 1);
-    const p = stem.getPointAt(t);
-    const yaw = i * 2.51 + 0.4;
-    const sc = 0.78 + 0.3 * (1 - t) + 0.08 * (r() - 0.5);
-    // 叶柄
-    const dir = V3(-Math.sin(yaw) * 0.8, 0.6, -Math.cos(yaw) * 0.8).normalize();
-    const pe = p.clone().addScaledVector(dir, 0.7);
-    B.add(taperTube(new THREE.LineCurve3(p, pe), () => 0.09, 2, 4), woodMat);
-    B.add(lg, leafMat, matYawPitch(pe, yaw, 0.95 + 0.25 * (1 - t), (r() - 0.5) * 0.3, sc));
+    const t = 0.28 + (0.54 * i) / Math.max(1, nLeaf - 1);
+    putLeaf(t, i * 2.51 + 0.4 + (r() - 0.5) * 0.3, 0.72 + 0.32 * r(), 0.8 + 0.3 * r(), (r() - 0.5) * 0.7);
     leaves++;
   }
-  // 顶端 1 朵花，朝前（+Z）斜向上约 40°
+  // 花下一簇叶（3–4 片）托住花：方位避开花的正面（+Z，yaw≈π），向两侧和后方展开
+  const ruff = [[0.93, 1.5, 0.95, 0.95], [0.95, -1.5, 0.9, 0.9], [0.97, 0.15, 0.75, 1.0], [0.91, -0.65, 1.05, 0.8]].slice(0, ls < 0.6 ? 3 : 4);
+  for (const [t, yaw, pitch, sc] of ruff) {
+    putLeaf(t, yaw + (r() - 0.5) * 0.2, pitch, sc * (0.95 + 0.1 * r()), (r() - 0.5) * 0.5);
+    leaves++;
+  }
+  // 顶端 1 朵花：花轴与竖直方向约 38°，朝前（+Z）外上方
   const top = stem.getPointAt(1);
-  const elev = (40 * Math.PI) / 180;
+  const elev = (52 * Math.PI) / 180;
   const axis = V3(0.12, Math.sin(elev), Math.cos(elev)).normalize();
   const fc = top.clone().addScaledVector(axis, 0.6);
   const fl = addFlower(B, fc, axis, pm, ps, r() * 6);
