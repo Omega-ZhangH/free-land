@@ -28,7 +28,11 @@ test('不传参数等于全细节', () => {
 });
 
 test('buildPlant 把当前画质的 detail 交给四个新模型，并记在 userData 上', () => {
+<<<<<<< HEAD
   assert.deepEqual([...MODEL3D_TYPES], ['rose_cut', 'manissa', 'tabledance', 'siberia', 'siberia_double', 'reed', 'rattan', 'bamboo', 'branch', 'lotus', 'driedreed', 'bunnytail']);
+=======
+  assert.deepEqual([...MODEL3D_TYPES], ['rose_cut', 'manissa', 'tabledance', 'siberia', 'siberia_double', 'carnation']);
+>>>>>>> 9c6bb59 (康乃馨精细 3D 模型（carnation.js）：锯齿褶皱扇形瓣、圆筒萼、膨大茎节，原卡片 id carnation 直接用新模型)
   for (const t of MODEL3D_TYPES) assert.ok(QUALITY_TYPES.has(t), t);
   setPlantQuality(1);
   for (const t of MODEL3D_TYPES) {

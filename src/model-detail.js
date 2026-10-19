@@ -16,6 +16,7 @@ export const MODEL3D_TYPES = Object.freeze([
   'lotus',
   'driedreed',
   'bunnytail',
+  'carnation',
 ]);
 
 /**
