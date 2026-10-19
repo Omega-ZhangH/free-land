@@ -228,12 +228,26 @@ function srcLink(f) {
 export const flowerVisible = (type, PLANTS) => !!PLANTS[type] && data?.flowers?.[dataKeyOf(type)]?.inApp !== false;
 export function infoHTML(type, PLANTS, { compact = false } = {}) {
   const p = PLANTS[type];
-  const rows = visibleFields().map(([k, lab]) => {
+  // 只改显示：有值的字段在前；值为「待确认」的字段收进「另有 N 项待确认」，默认折叠。
+  const fieldRows = visibleFields().map(([k, lab]) => {
     const f = fieldOf(type, k);
     const v = f.pending ? `<span class="pending">待确认</span>` : Array.isArray(f.value) ? `<ul>${f.value.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : esc(f.value);
-    return `<div class="fi-row${f.pending ? ' is-pending' : ''}" data-field="${k}"><div class="fi-lab">${lab}</div><div class="fi-val">${v}${compact ? '' : srcLink(f)}</div></div>`;
-  }).join('');
-  const nPend = visibleFields().filter(([k]) => fieldOf(type, k).pending).length;
-  return `<div class="fi" data-type="${type}"><div class="fi-head"><b>${esc(p.name)}${p.tag ? `<span class="fi-tag">${esc(p.tag)}</span>` : ''}</b><small>${esc(p.en)}</small>${nPend ? `<span class="fi-badge">${nPend} 项待确认</span>` : ''}</div>${cardNoteOf(type, PLANTS) ? `<p class="fi-note">${esc(cardNoteOf(type, PLANTS))}</p>` : ''}${compact ? '' : careHTML(type)}${rows}${compact ? '' : aliasPendingHTML(type)}`
+    return { pending: !!f.pending, html: `<div class="fi-row${f.pending ? ' is-pending' : ''}" data-field="${k}"><div class="fi-lab">${lab}</div><div class="fi-val">${v}${compact ? '' : srcLink(f)}</div></div>` };
+  });
+  const known = fieldRows.filter(r => !r.pending).map(r => r.html).join('');
+  const pendingFields = fieldRows.filter(r => r.pending).map(r => r.html);
+  const care = compact ? '' : careHTML(type);
+  const carePending = !compact && !careCopyOf(type);
+  const alias = compact ? '' : aliasPendingHTML(type);
+  const aliasCount = compact ? 0 : (data?.flowers?.[dataKeyOf(type)]?.aliasPending || []).length;
+  const folded = [];
+  if (carePending && care) folded.push(care);
+  folded.push(...pendingFields);
+  if (alias) folded.push(alias);
+  const nFold = (carePending ? 1 : 0) + pendingFields.length + aliasCount;
+  const fold = nFold ? `<details class="fi-pending"><summary>另有 ${nFold} 项待确认</summary><div class="fi-pending-body">${folded.join('')}</div></details>` : '';
+  const tag = p.tag ? `<span class="fi-tag">${esc(p.tag)}</span>` : '';
+  const badge = nFold ? `<span class="fi-badge">${nFold} 项待确认</span>` : '';
+  return `<div class="fi" data-type="${type}"><div class="fi-head"><b>${esc(p.name)}${tag}</b><small>${esc(p.en)}</small>${badge}</div>${cardNoteOf(type, PLANTS) ? `<p class="fi-note">${esc(cardNoteOf(type, PLANTS))}</p>` : ''}${carePending ? '' : care}${known}${fold}`
     + (compact ? '' : `<p class="fi-foot">${showPrices() ? '价格为斗南批发参考价，每日变动；' : ''}「待确认」= 暂未找到可靠公开来源，请工作室补充（编辑 flower-data.json）。${loadErr ? '<br><b class="warn-text">数据文件读取失败，全部按待确认显示。</b>' : ''}</p>`) + '</div>';
 }

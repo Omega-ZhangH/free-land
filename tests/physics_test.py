@@ -1,5 +1,6 @@
 # v3.0-A 花材物理手感测试（需先 npm run build && npm run preview -- --port 4179）
 from playwright.sync_api import sync_playwright
+from flower_cards import click_flower_card
 import json, re, math
 from pathlib import Path
 import os as _os, tempfile as _tf
@@ -103,7 +104,7 @@ with sync_playwright() as p:
 
     # ---- 6. 从花材卡片加入：自然倾倒
     E("__ikebana.setVessel('bamboo')"); clear()
-    for t in ['rose','hydrangea','camellia']: pg.click(f'.card[data-type="{t}"]')
+    for t in ['rose','hydrangea','camellia']: click_flower_card(pg, t)
     cards=E("__ikebana.state.stems.map(s=>[s.type,s.tilt,__ikebana.poseOf(s.id).rest.kind])")
     ok("card_add_natural_lean", all(c[1]>=4 for c in cards) and all(c[2] in ('rim','stem') for c in cards), cards)
 

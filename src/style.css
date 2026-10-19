@@ -567,13 +567,41 @@ body.no-prices .shop-table th:nth-child(3), body.no-prices .shop-table td:nth-ch
 }
 .ins-widget .insert-widget { width: 100% !important; }
 
-/* v3.2：花材卡片标签（3D 扫描 / 程序建模） */
-.card .tag { position: absolute; left: 50%; transform: translateX(-50%); top: calc(6px + (100% - 52px) * 0.86); max-width: calc(100% - 16px); white-space: nowrap; font-size: 12px; line-height: 1; padding: 3px 6px; border-radius: 999px; background: rgba(250,247,240,.92); color: #6b5f4c; border: 1px solid #d8cfbf; pointer-events: none; z-index: 1; }
+/* 花材卡片标签（精细建模 / 程序建模 / 实物扫描）。放在图和花名之间的正常流里，避免盖住花名。 */
+.card .thumb { position: relative; display: block; }
+.card .tag { position: static; display: inline-block; max-width: 100%; margin: 6px auto 0; white-space: nowrap; font-size: 12px; line-height: 1.2; padding: 3px 6px; border-radius: 999px; background: rgba(250,247,240,.92); color: #6b5f4c; border: 1px solid #d8cfbf; pointer-events: none; }
+.card .nm, .card .en, .card .sub { position: relative; z-index: 1; line-height: 1.35; }
 .card.is-scan .tag { background: #3b352c; color: #f6efe2; border-color: #3b352c; }
 .card.is-photo .tag { background: #2c4634; color: #f3f6ef; border-color: #2c4634; }
 .card.is-scan img { background: #f4efe6; }
+.card .count { position: absolute; top: 6px; right: 6px; font-size: 12px; line-height: 1; padding: 3px 6px; border-radius: 999px; background: rgba(59,53,44,.88); color: #f6efe2; pointer-events: none; }
+.card .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.card-group { display: contents; }
+.card-family { box-shadow: 3px 3px 0 #e4dccb; }
+.card-group.is-open { display: block; grid-column: 1 / -1; min-width: 0; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius); background: #f7f3ea; }
+.card-group.is-open .card-family { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; box-shadow: none; padding: 4px 6px; }
+.card-group.is-open .card-family .thumb { width: 54px; flex: none; }
+.card-group.is-open .card-family .thumb img { width: 54px; aspect-ratio: 1; }
+.card-group.is-open .card-family .nm { margin-top: 0; }
+.card-group.is-open .card-family .count { display: none; }
+.card-variants { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; }
 #plinth-field.hidden { display: none; }
-@media (max-width: 760px) { .card .tag { font-size: 12px; padding: 2px 5px; } }
+@media (max-width: 760px) {
+  .card .tag { font-size: 12px; padding: 2px 5px; }
+  .card .sub { display: block; }
+  .card-group.is-open { flex: 0 0 calc(100% - 2px); width: calc(100% - 2px); }
+  .card-group.is-open .card-family { flex: none; width: 100%; }
+  .card-variants { display: flex; overflow-x: auto; grid-template-columns: none; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+  .card-variants .card { flex: 0 0 132px; width: 132px; }
+}
+.fi-pending { margin: 8px 0 4px; border: 1px dashed #e2c4a4; border-radius: 8px; background: #fbf6ef; }
+.fi-pending > summary { cursor: pointer; padding: 8px 10px; font-size: 13px; color: #a0561f; list-style: none; min-height: 36px; }
+.fi-pending > summary::-webkit-details-marker { display: none; }
+.fi-pending > summary::before { content: '▸ '; }
+.fi-pending[open] > summary::before { content: '▾ '; }
+.fi-pending-body { padding: 0 10px 8px; }
+.fi-pending-body .fi-row:first-child, .fi-pending-body .fi-care:first-child { border-top: 0; }
+@media (max-width: 760px) { .fi-pending > summary { min-height: 44px; display: flex; align-items: center; } }
 .fi-tag { font-size: 12px; font-weight: 500; margin-left: 6px; padding: 2px 6px; border-radius: 999px; background: #3b352c; color: #f6efe2; vertical-align: 2px; }
 #scene-seg button { white-space: nowrap; }
 

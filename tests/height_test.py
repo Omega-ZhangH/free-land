@@ -1,5 +1,6 @@
 # v2.1 高度控件端到端测试（需先 npm run build && npm run preview -- --port 4179）
 from playwright.sync_api import sync_playwright
+from flower_cards import click_flower_card
 import json, re
 from pathlib import Path
 import os as _os, tempfile as _tf
@@ -31,7 +32,7 @@ with sync_playwright() as p:
     stem=lambda i: E(f"__ikebana.state.stems.find(s=>s.id==={i})")
     ok("d_hint_when_unselected", vis('#sel-hint') and '先点一枝花，再调高度' in V('#sel-hint') and not vis('#height-card'), V('#sel-hint')[:20])
     ok("d_total_disabled_empty", E("document.querySelector('#t-plus').disabled") and V('#v-total')=='–')
-    pg.click('.card[data-type="rose"]'); sid=E("__ikebana.selectedId")
+    click_flower_card(pg, "rose"); sid=E("__ikebana.selectedId")
     ok("d_height_card_visible", vis('#height-card') and not vis('#sel-hint') and V('#height-card .hc-head b')=='高度')
     ok("d_height_value_cm", V('#v-height').endswith(' cm') and abs(num(V('#v-height'))-tip(sid))<=0.51, (V('#v-height'), tip(sid)))
     ok("d_old_length_label_gone", '枝长（露出入口）' not in E("document.querySelector('#adjust').innerText.split('\\n').slice(0,4).join('|')"))
@@ -165,7 +166,7 @@ with sync_playwright() as p:
     ok("m_tab_label", '高度' in V('#panel-nav button[data-tab="adjust"]'), V('#panel-nav button[data-tab="adjust"]'))
     pg.tap('#panel-nav button[data-tab="adjust"]'); pg.wait_for_timeout(300)
     ok("m_hint_unselected", vis('#sel-hint') and '先点一枝花，再调高度' in V('#sel-hint'))
-    pg.tap('#panel-nav button[data-tab="flowers"]'); pg.tap('.card[data-type="rose"]'); pg.tap('.card[data-type="camellia"]')
+    pg.tap('#panel-nav button[data-tab="flowers"]'); click_flower_card(pg, "rose", tap=True); pg.tap('.card[data-type="camellia"]')
     sid=E("__ikebana.state.stems[0].id"); E("__ikebana.select(null)"); E(f"__ikebana.update({sid},{{x:0,z:0,tilt:15,rot:0,length:30}})"); pg.wait_for_timeout(300)
     mp=E(f"__ikebana.screenOf({sid})"); pg.tap('#panel-nav button[data-tab="flowers"]'); pg.wait_for_timeout(300)
     pg.touchscreen.tap(mp['x'],mp['y']); pg.wait_for_timeout(500)

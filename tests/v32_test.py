@@ -1,6 +1,7 @@
 # v3.2：微缩展台默认首屏 + 扫描花（台湾百合 / 小菊）端到端测试
 # 需先 npm run build && npm run preview -- --port 4179（或 IKB_BASE=...）
 from playwright.sync_api import sync_playwright
+from flower_cards import ensure_flower_group
 import json, os as _os, tempfile as _tf
 OUT=_os.environ.get("IKB_OUT", _os.path.join(_tf.gettempdir(),"ikb"))+"/"; _os.makedirs(OUT, exist_ok=True)
 BASE=_os.environ.get("IKB_BASE","http://localhost:4179/")
@@ -36,6 +37,8 @@ with sync_playwright() as p:
     ok("d_scene_seg_active", E("document.querySelector('#scene-seg .active')?.dataset.scene")=="miniature")
     ok("d_version_label", "v3.4" in E("document.title") and "v3.4" in E("document.querySelector('header small, .brand small, small')?.textContent || document.body.innerText.slice(0,400)"))
     ok("d_lazy_no_glb_before_use", not any(u.endswith(".glb") or "basis_transcoder" in u or "loadScanStem" in u for u in reqs), [u for u in reqs if "glb" in u or "basis" in u])
+    ensure_flower_group(pg, "lily")
+    ensure_flower_group(pg, "twlily")
     ok("d_cards_present", E("['twlily','lily'].every(t=>document.querySelector(`.card[data-type=\"${t}\"]`))") and E("['twlily','cindicum','lily','chrysanthemum'].every(t=>__ikebana.PLANTS[t])"))
     ok("d_card_tags", E("document.querySelector('.card[data-type=\"twlily\"] .tag')?.textContent")=="实物扫描" and E("document.querySelector('.card[data-type=\"lily\"] .tag')?.textContent")=="程序建模")
     # 底座
