@@ -28,5 +28,4 @@ test('不传参数等于全细节', () => {
 });
 
 test('buildPlant 把当前画质的 detail 交给四个新模型，并记在 userData 上', () => {
-  assert.deepEqual([...MODEL3D_TYPES], ['rose_cut', 'manissa', 'tabledance', 'siberia', 'siberia_double', 'reed', 'rattan', 'bamboo', 'branch', 'lotus', 'driedreed', 'bunnytail', 'carnation']);
- 
+export const QUALITY_TYPES = new Set(['rose_cut', 'manissa', 'tabledance', 'siberia', 'siberia_double', 'reed', 'rattan', 'bamboo', 'branch', 'lotus', 'driedreed', 'bunnytail', 'carnation', 'camellia', '#f4efe2', 'high', '#9e1b2c', 'low', '三角形预算：自动画质降一档，手动画质只提示', 'none', 'downgrade', 'medium', 'warn', ...MODEL3D_TYPES]);

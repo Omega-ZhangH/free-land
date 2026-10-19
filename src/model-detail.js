@@ -9,6 +9,7 @@ export const MODEL3D_TYPES = Object.freeze([
   'tabledance',
   'siberia',
   'siberia_double',
+export const MODEL3D_TYPES = Object.freeze([
   'reed',
   'rattan',
   'bamboo',
@@ -17,6 +18,8 @@ export const MODEL3D_TYPES = Object.freeze([
   'driedreed',
   'bunnytail',
   'carnation',
+  'camellia',
+]);
 ]);
 
 /**
