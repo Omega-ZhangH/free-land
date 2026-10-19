@@ -7,6 +7,8 @@ import { leafTextures, petalTextures, barkTextures, fuzzTextures } from './textu
 import { isScanType, buildScanPlant, setScanColor, scanTintOf, SCAN_SPECS } from './scan/scanStems.js';
 import { FLOWERS, buildFlower, setFlowerQuality, setHeadScale, setHeadColor, toHex, QUALITY_TYPES as FLOWER_QUALITY, HEAD_SCALE_MIN, HEAD_SCALE_MAX } from './flowers-next.js';
 import { ROSE_CUT, buildRoseCutPlant } from './models3d/roseCut.js'; // 真 3D 切花玫瑰（单头）
+import { buildRoseDounanPlant } from './models3d/roseDounan.js';
+import { buildRoseMarketPlant } from './models3d/roseMarket.js';
 import { MANISSA, buildManissaPlant } from './models3d/lilyManissa.js'; // 真 3D 黄天霸（一枝多头）
 import { TABLEDANCE, buildTabledancePlant } from './models3d/lilyTabledance.js';
 import { SIBERIA, buildSiberiaPlant } from './models3d/lilySiberia.js';
@@ -891,7 +893,7 @@ let QUALITY = 1;
 /** 设置花材细节档位；返回是否发生变化（v3.0-C′：画质切换只重建受影响的花材） */
 export function setPlantQuality(q) { const ch = q !== QUALITY; QUALITY = q; setFlowerQuality(q); return ch; }
 /** 受画质档位影响（build 时用到 q）的花材 */
-export const QUALITY_TYPES = new Set(['hydrangea', 'gypsophila', 'azalea', ...FLOWER_QUALITY, ...MODEL3D_TYPES]);
+export const QUALITY_TYPES = new Set(['hydrangea', 'gypsophila', 'azalea', 'rose', ...FLOWER_QUALITY, ...MODEL3D_TYPES]);
 
 /** 原有花材的构建（v3.0 行为不变） */
 export function buildBasePlant(type, length, seed, color) {
@@ -981,6 +983,8 @@ export function buildPlant(type, length, seed, color, headScale = 1, opts = {}) 
   // 第 5 参是细分描述（#13 model-detail.js）；四个 3D 模型都读取它，缺省等于全细节。花头缩放只由 applyHeadScale 做一次。
   const detail = modelDetail(QUALITY);
   if (ROSE_CUT[type]) return applyHeadScale(tagModelDetail(buildRoseCutPlant(type, length, seed, color, detail), detail), hs);
+  if (type === 'rose') return applyHeadScale(tagModelDetail(buildRoseDounanPlant(type, length, seed, color, detail), detail), hs);
+  if (type === 'mrose') return applyHeadScale(tagModelDetail(buildRoseMarketPlant(type, length, seed, color, detail), detail), hs);
   if (type === 'lily') {
     const lilyColor = color || PLANTS.lily.colors[0];
     const model = lilyModelOf(lilyColor);
