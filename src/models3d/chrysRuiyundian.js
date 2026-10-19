@@ -1,12 +1,13 @@
 // 瑞云殿：单头大菊，匙管瓣实心圆球。白、粉两个 id，不覆盖小菊 / 乒乓菊 / 扫描菊。
-// 1 unit = 1 cm。瓣根扁宽，向尖端收成不透光的圆管，层层叠压盖住球面。
-// 下半部贴着球面略收，底部只有短钩，没有长流苏。花瓣按材质合并；段数跟 petalScale。
+// 1 unit = 1 cm。管瓣按黄金角螺旋从花心长出，不分层排圈。越靠外越长、越垂。
+// 每根是能分开的弯管，尖端一个小钩，管壁不透光。花瓣按材质合并；段数跟 petalScale。
 import * as THREE from 'three';
 import { Builder, paramSurface, taperTube, matYawPitch, V3, rng, smooth } from '../geom.js';
 import { applyOrganMaps, addBacklight, addPaleMix } from './petal-material.js';
 
 const HEAD_R = 9;
 const DISC_R = 0.92;
+const DOME_R = 8.15;
 
 function h01(n) {
   let x = Math.imul(n | 0, 0x9e3779b1);
@@ -14,119 +15,49 @@ function h01(n) {
   x ^= x >>> 13;
   return (x >>> 0) / 4294967296;
 }
-const mix = (ab, t) => ab[0] + (ab[1] - ab[0]) * t;
-
-// alpha 是瓣尖极角（0 在头顶，π/2 在赤道，再大就落到下半球）。球心在花盘。
-// 瓣尖 turns 约 0.5 是短钩，不是把整条瓣卷成弹簧。
-const DOME_R = 8.2;
-const LAYERS = [
-  {
-    name: 'crown', n: 30, kind: 'crown', phase: 0.04, puff: 0.08,
-    tipR: [0.9, 1.22], shoulder: [0.5, 0.68], crest: [0.02, 0.12],
-    rho0: [1.5, 1.75], y0: 0.42,
-    baseW: [1.15, 1.4], tipW: [0.5, 0.62],
-    baseT: [0.16, 0.22], tipT: [0.44, 0.54],
-    baseSweep: 2.55, tipSweep: 5.5,
-    turns: [0.42, 0.62], curl0: 0.86, curlR: [0.22, 0.36],
-    hookUp: [0.05, 0.28], hookIn: [0.75, 1], hookSide: [-0.1, 0.1],
-    roll: 0.1,
-    nu: 8, nv: 12, samples: 28, thick: 0.16,
-  },
-  {
-    name: 'upper', n: 36, kind: 'arch', phase: 0.47, puff: 0.22,
-    alpha: [0.36, 0.86],
-    rho0: [1.48, 1.72], y0: 0.32,
-    baseW: [1.2, 1.48], tipW: [0.52, 0.66],
-    baseT: [0.16, 0.22], tipT: [0.46, 0.56],
-    baseSweep: 2.5, tipSweep: 5.45,
-    turns: [0.4, 0.62], curl0: 0.87, curlR: [0.22, 0.36],
-    hookUp: [0.02, 0.22], hookIn: [0.5, 0.85], hookSide: [-0.12, 0.12],
-    roll: 0.12,
-    nu: 8, nv: 12, samples: 30, thick: 0.16,
-  },
-  {
-    name: 'girdle', n: 46, kind: 'arch', phase: 0.16, puff: 0.55,
-    alpha: [0.78, 1.48],
-    rho0: [1.5, 1.78], y0: 0.24,
-    baseW: [1.25, 1.55], tipW: [0.55, 0.7],
-    baseT: [0.17, 0.24], tipT: [0.48, 0.58],
-    baseSweep: 2.45, tipSweep: 5.4,
-    turns: [0.4, 0.65], curl0: 0.87, curlR: [0.24, 0.4],
-    hookUp: [-0.02, 0.18], hookIn: [0.4, 0.75], hookSide: [-0.14, 0.14],
-    roll: 0.14,
-    nu: 7, nv: 12, samples: 32, thick: 0.16,
-  },
-  {
-    name: 'lower', n: 44, kind: 'arch', phase: 0.55, puff: 0.18,
-    alpha: [1.32, 2.02],
-    rho0: [1.5, 1.78], y0: 0.2,
-    baseW: [1.15, 1.42], tipW: [0.5, 0.64],
-    baseT: [0.16, 0.22], tipT: [0.44, 0.54],
-    baseSweep: 2.5, tipSweep: 5.45,
-    turns: [0.45, 0.7], curl0: 0.85, curlR: [0.26, 0.42],
-    hookUp: [0.12, 0.32], hookIn: [0.5, 0.85], hookSide: [-0.12, 0.12],
-    roll: 0.14,
-    nu: 7, nv: 12, samples: 32, thick: 0.16,
-  },
-  {
-    // 下缘贴着下半球略收，尖端只留短钩，不往下抽成长流苏。
-    name: 'hem', n: 38, kind: 'arch', phase: 0.08, puff: 0.05,
-    alpha: [1.95, 2.52],
-    rho0: [1.55, 1.82], y0: 0.18,
-    baseW: [1.05, 1.28], tipW: [0.46, 0.58],
-    baseT: [0.15, 0.2], tipT: [0.4, 0.5],
-    baseSweep: 2.6, tipSweep: 5.5,
-    turns: [0.48, 0.72], curl0: 0.84, curlR: [0.28, 0.44],
-    hookUp: [0.22, 0.42], hookIn: [0.55, 0.9], hookSide: [-0.1, 0.1],
-    roll: 0.12,
-    nu: 7, nv: 11, samples: 30, thick: 0.15,
-  },
-];
+// 黄金角。相邻两片相差约 137.5°，起点落在花心附近的螺旋上，不排成水平环带。
+const GOLDEN = Math.PI * (3 - Math.sqrt(5));
+const N_PETAL = 156;
 
 function specsOf(seed) {
   const specs = [];
-  let i = 0;
-  for (const layer of LAYERS) {
-    for (let k = 0; k < layer.n; k++, i++) {
-      const a = h01(i * 17 + 3 + (seed % 997) * 13);
-      const b = h01(i * 29 + 7 + (seed % 991) * 3);
-      const c = h01(i * 41 + 11);
-      const spin = a < 0.5 ? 1 : -1;
-      const side = mix(layer.hookSide, b);
-      const rank = layer.n === 1 ? 0.5 : k / (layer.n - 1);
-      const alpha = layer.alpha ? mix(layer.alpha, rank) + (a - 0.5) * 0.04 : 0;
-      specs.push({
-        layer: layer.name,
-        kind: layer.kind,
-        phi: ((k + (layer.phase || 0)) / layer.n) * Math.PI * 2 + (b - 0.5) * 0.04,
-        alpha,
-        tipR: layer.tipR ? mix(layer.tipR, c) : 0,
-        shoulder: layer.shoulder ? mix(layer.shoulder, 0.35 + 0.3 * b) : 0,
-        crest: layer.crest ? mix(layer.crest, a) : 0,
-        puff: layer.puff || 0,
-        rho0: mix(layer.rho0, c),
-        y0: layer.y0,
-        tone: 0.96 + 0.04 * b,
-        baseW: mix(layer.baseW, a),
-        tipW: mix(layer.tipW, c),
-        baseT: mix(layer.baseT, b),
-        tipT: mix(layer.tipT, a),
-        baseSweep: layer.baseSweep,
-        tipSweep: layer.tipSweep,
-        turns: mix(layer.turns, 0.35 + 0.3 * b),
-        curl0: layer.curl0,
-        curlR: mix(layer.curlR, 0.4 + 0.2 * a),
-        hookUp: mix(layer.hookUp, a),
-        hookIn: mix(layer.hookIn, b),
-        hookSide: spin * Math.abs(side) * 0.55,
-        yaw: spin * 0.025 * (0.4 + a),
-        roll: spin * (layer.roll || 0) * (0.65 + 0.35 * b),
-        nu: layer.nu,
-        nv: layer.nv,
-        samples: layer.samples,
-        thick: layer.thick,
-      });
-    }
+  for (let i = 0; i < N_PETAL; i++) {
+    const a = h01(i * 17 + 3 + (seed % 997) * 13);
+    const b = h01(i * 29 + 7 + (seed % 991) * 3);
+    const c = h01(i * 41 + 11 + (seed % 983));
+    const spin = a < 0.5 ? 1 : -1;
+    const rank = i / (N_PETAL - 1);
+    // 长度、弯曲、扭转各 ±10%。方位锁在黄金角上，避免挤出侧面缺口。
+    const lenJ = 1 + (a - 0.5) * 0.2;
+    const bendJ = 1 + (b - 0.5) * 0.2;
+    const twistJ = 1 + (c - 0.5) * 0.2;
+    const t = clamp01((0.04 + 0.88 * Math.pow(rank, 0.82)) * lenJ);
+    const alpha = Math.acos(Math.max(-1, Math.min(1, 1 - 2 * Math.min(t, 0.93))));
+    const inward = clamp01((0.2 - rank) / 0.2);
+    specs.push({
+      kind: 'quill',
+      rank,
+      phi: i * GOLDEN,
+      alpha,
+      inward,
+      tipA: 0.08 + 0.12 * rank,
+      arch: 0.28 * bendJ,
+      tubeR: 0.34 * (0.92 + 0.16 * b),
+      sweep: 5.35,
+      turns: 0.34 + 0.14 * a,
+      curl0: 0.9,
+      curlR: 0.22 + 0.1 * c,
+      hookUp: 0.08 + 0.16 * (1 - rank),
+      hookIn: 0.42 + 0.4 * inward,
+      hookSide: spin * 0.16 * twistJ,
+      yaw: spin * 0.28 * twistJ,
+      roll: spin * 0.62 * twistJ,
+      nu: 7,
+      nv: 14,
+      samples: 36,
+      thick: 0.12,
+      tone: 0.97 + 0.03 * b,
+    });
   }
   specs.droop = 0;
   return specs;
@@ -139,46 +70,35 @@ function axisPoint(t, spec) {
   const domeY = (ang) => 0.72 + DOME_R * Math.cos(ang);
   const domeR = (ang) => DOME_R * Math.sin(ang);
   const theta = spec.phi + spec.yaw * u;
-  if (spec.kind === 'crown') {
-    // 先贴上穹顶，再向花心抱卷。瓣身盖住顶面，只在花盘前留一小块花心。
-    const join = 0.32;
-    const tipA = Math.asin(Math.min(0.85, spec.tipR / DOME_R));
-    if (u < join) {
-      const s = u / join;
-      const e = Math.sin(Math.PI * 0.5 * s);
-      return {
-        rho: spec.rho0 + (domeR(spec.shoulder) - spec.rho0) * e,
-        y: spec.y0 + (domeY(spec.shoulder) - spec.y0) * Math.pow(s, 0.72),
-        theta,
-      };
-    }
-    const s = (u - join) / (1 - join);
-    const e = Math.pow(s, 0.9);
-    const a = spec.shoulder + (tipA - spec.shoulder) * e;
-    return {
-      rho: domeR(a) + spec.puff * (1 - e),
-      y: domeY(a) + spec.crest * e,
-      theta,
-    };
-  }
-  // 根在花盘外，整条瓣贴在球面上。下半球的极角越大，半径自然收回。
+  // 起点：黄金角螺旋，都在花心附近，半径随序号连续变大。
+  const rho0 = 1.28 + 1.15 * Math.sqrt(spec.rank);
+  const y0 = 0.02 + 0.08 * (1 - spec.rank);
   const join = 0.14;
-  const aJoin = Math.max(0.2, spec.alpha - 0.62);
+  // 接到球面上时极角不能太小，否则中线会缩回花心柱。
+  const aJoin = Math.min(spec.alpha * 0.55, Math.max(0.4, 0.36 + 0.42 * spec.rank));
   if (u < join) {
     const s = u / join;
+    const e = Math.sin(Math.PI * 0.5 * s);
+    const aimR = Math.max(rho0 + 0.45, domeR(aJoin) * 0.9);
+    const aimY = y0 + (domeY(aJoin) - y0) * 0.2;
     return {
-      rho: spec.rho0 + (domeR(aJoin) - spec.rho0) * Math.sin(Math.PI * 0.5 * s),
-      y: spec.y0 + (domeY(aJoin) - spec.y0) * Math.pow(s, 0.7),
+      rho: rho0 + (aimR - rho0) * e,
+      y: y0 + (aimY - y0) * Math.pow(s, 0.7),
       theta,
     };
   }
   const s = (u - join) / (1 - join);
-  const e = Math.pow(s, 0.9);
-  const a = aJoin + (spec.alpha - aJoin) * e;
-  const puff = spec.puff * Math.sin(Math.PI * Math.min(1, s * 1.05));
+  let a = aJoin + (spec.alpha - aJoin) * Math.pow(s, 0.9);
+  const tuck = spec.inward * Math.pow(s, 1.3);
+  const aTip = a * (1 - tuck) + spec.tipA * tuck;
+  // 管身先埋在球里，临近自己的尖端再浮到球面。浮出位置随序号连续错开。
+  const band = 0.62 + 0.55 * clamp01(spec.alpha / 2.2);
+  const emerge = smooth(spec.alpha - band, spec.alpha - band * 0.42, a);
+  const bury = (1 - emerge) * (0.38 + 0.22 * spec.rank);
+  const arch = spec.arch * emerge * Math.sin(Math.PI * Math.min(1, s * 1.05)) * (1 - 0.65 * tuck);
   return {
-    rho: domeR(a) + puff,
-    y: domeY(a) + puff * 0.08,
+    rho: Math.max(0.62, domeR(aTip) - bury + arch),
+    y: domeY(aTip) + arch * 0.14 - bury * 0.05,
     theta,
   };
 }
@@ -275,13 +195,10 @@ function frameAt(cl, t, s, roll = 0) {
 }
 
 function sectionAt(spec, v) {
-  // 根部扁宽，向尖端逐渐收成圆管。大部分瓣身保持足够宽，尖端才收细。
-  const t = Math.pow(clamp01(v), 1.35);
-  return {
-    halfW: Math.max(0.2, spec.baseW * (1 - t) + spec.tipW * t),
-    halfT: Math.max(0.12, spec.baseT * (1 - t) + spec.tipT * t),
-    sweep: spec.baseSweep * (1 - t) + spec.tipSweep * t,
-  };
+  // 圆管，根略粗、尖略收。缝朝花心，外背是圆的，瓣和瓣之间才能看出一根根。
+  const taper = 1 - 0.22 * Math.pow(clamp01(v), 1.15);
+  const rad = Math.max(0.22, spec.tubeR * taper);
+  return { halfW: rad, halfT: rad * 0.94, sweep: spec.sweep };
 }
 
 function petalGeo(spec, seg, paint) {
@@ -318,8 +235,8 @@ function paintWhite(u, v, back) {
   const ivory = [0.96, 0.91, 0.78];
   const milk = [0.99, 0.97, 0.93];
   let c = ivory.map((s, i) => s * (1 - tip) + milk[i] * tip);
-  const edge = Math.pow(Math.abs(u - 0.5) * 2, 3);
-  c = c.map(x => x * (1 - 0.05 * edge));
+  const edge = Math.pow(Math.abs(u - 0.5) * 2, 1.35);
+  c = c.map(x => x * (1 - 0.34 * edge));
   if (back) c = c.map(x => x * 0.92);
   return c;
 }
@@ -330,8 +247,8 @@ function paintPink(u, v, back) {
   const pale = [1, 0.9, 0.93];
   const deep = [0.55, 0.07, 0.34];
   let c = pale.map((s, i) => s * (1 - tip) + deep[i] * tip);
-  const edge = Math.pow(Math.abs(u - 0.5) * 2, 3);
-  c = c.map(x => x * (1 - 0.04 * edge));
+  const edge = Math.pow(Math.abs(u - 0.5) * 2, 1.35);
+  c = c.map(x => x * (1 - 0.3 * edge));
   if (back) c = c.map(x => x * 0.9);
   return c;
 }

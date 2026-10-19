@@ -56,7 +56,43 @@ function petalExtent(g) {
   const limit = head.y - diameter * 0.48;
   for (let i = 0; i < pos.count; i++) if (pos.getY(i) < limit) fringe++;
   const cover = coverOf(pos, head, diameter, rise, drop);
-  return { diameter, drop, rise, eye, nan, lowFrac: low / pos.count, apexR, outerHigh, fringeFrac: fringe / pos.count, cover };
+  const shape = silhouetteOf(pos, head);
+  return { diameter, drop, rise, eye, nan, lowFrac: low / pos.count, apexR, outerHigh, fringeFrac: fringe / pos.count, cover, ...shape };
+}
+
+// 侧面最大半径沿高度和绕轴的变化。环带会让相邻高度台阶超过半厘米，侧面缺口会让某一角半径明显变小。
+function silhouetteOf(pos, head) {
+  const step = 0.4;
+  const y0 = -4.2;
+  const bins = Math.round(7.4 / step);
+  const maxR = new Array(bins).fill(0);
+  const cnt = new Array(bins).fill(0);
+  const A = 24;
+  const az = new Array(A).fill(0);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i) - head.x;
+    const y = pos.getY(i) - head.y;
+    const z = pos.getZ(i) - head.z;
+    const r = Math.hypot(x, z);
+    const b = Math.floor((y - y0) / step);
+    if (b >= 0 && b < bins) {
+      maxR[b] = Math.max(maxR[b], r);
+      cnt[b]++;
+    }
+    if (y >= -1.2 && y <= 1.2) {
+      let th = Math.atan2(z, x);
+      if (th < 0) th += Math.PI * 2;
+      const k = Math.min(A - 1, (th / (Math.PI * 2) * A) | 0);
+      az[k] = Math.max(az[k], r);
+    }
+  }
+  let maxJump = 0;
+  for (let b = 1; b < bins; b++) {
+    if (!cnt[b] || !cnt[b - 1]) continue;
+    maxJump = Math.max(maxJump, Math.abs(maxR[b] - maxR[b - 1]));
+  }
+  const present = az.filter(v => v > 0);
+  return { maxJump, azRatio: Math.min(...present) / Math.max(...present) };
 }
 
 // 把花瓣顶点投到正视 / 侧视圆盘上。实心球应几乎铺满，细管笼子会留下大片空格。
@@ -158,6 +194,8 @@ test('K7 能构建，花径、下垂和花心符合匙管大菊', () => {
     assert.ok(ext.apexR < 1.45, `${id} 穹顶中心仍空 apexR ${ext.apexR}`);
     assert.ok(ext.outerHigh < ext.rise * 0.92, `${id} 外圈过高 outer ${ext.outerHigh} rise ${ext.rise}`);
     assert.ok(Math.min(...ext.cover) >= 0.9, `${id} 球面没盖住 ${ext.cover}`);
+    assert.ok(ext.maxJump < 0.55, `${id} 侧面有环带台阶 jump ${ext.maxJump}`);
+    assert.ok(ext.azRatio > 0.9, `${id} 侧面有缺口 az ${ext.azRatio}`);
     assert.ok(g.userData.stats.petals >= 120, `${id} petals ${g.userData.stats.petals}`);
     assert.equal(g.userData.stats.droop, 0);
     assert.equal(g.userData.stats.leaves, 6);
