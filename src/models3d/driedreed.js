@@ -4,7 +4,7 @@ import { Builder, naturalCurve, matYawPitch, V3, rng } from '../geom.js';
 import { applyOrganMaps } from './petal-material.js';
 import { seg, sampleCurve, polyTube, buildPlume, strapLeaf, toneMat, finishPlant } from './k6-kit.js';
 
-const COLORS = ['#e8dcc0', '#f2ead8', '#d8c29a'];
+const COLORS = ['#c4923a', '#d4a85a', '#8d6840'];
 
 function nodeRadius(len, spacing) {
   return (t) => {
@@ -37,35 +37,35 @@ export function buildDriedReed(length, random, color, detail) {
     },
   }), stemMat);
 
-  const leafMat = toneMat(0xb08a48, { roughness: 0.9, sheen: 0.05, emissiveIntensity: 0.015 });
-  const nLeaves = Math.max(1, Math.round(2 * ls));
+  const leafMat = toneMat(0xa07838, { roughness: 0.92, sheen: 0.04, emissiveIntensity: 0.012 });
+  const nLeaves = ls < 0.75 ? 1 : 2;
   for (let i = 0; i < nLeaves; i++) {
-    const t = 0.34 + i * 0.22;
-    const p = curve.getPointAt(Math.min(0.9, t));
-    const len = Math.min(16, stemLen * 0.22);
+    const t = 0.46 + i * 0.16;
+    const p = curve.getPointAt(Math.min(0.86, t));
     const g = strapLeaf({
-      len, wid: 0.85, nu: seg(3, ps, 3), nv: seg(14, ps, 7),
-      twist: 2.4 + i * 0.6, curl: 0.55, fold: 0.16, thick: 0.02, tipDark: 0.35,
+      len: 9 + i * 2.5, wid: 0.32, nu: seg(3, ps, 3), nv: seg(12, ps, 6),
+      twist: 0.18, curl: 1.15, fold: 0.04, thick: 0.014, tipDark: 0.5,
     });
-    B.add(g, leafMat, matYawPitch(p, phase + i * 2.8 + 0.6, 1.15 + random() * 0.35, (random() - 0.5) * 0.8));
+    B.add(g, leafMat, matYawPitch(p, phase + Math.PI * i, 2.45 + i * 0.12, (random() - 0.5) * 0.2));
   }
 
-  const accent = toneMat(color, { roughness: 0.78, sheen: 0.45, sheenRoughness: 0.62, emissiveIntensity: 0.04 });
+  const accent = toneMat(color, { roughness: 0.72, sheen: 0.55, sheenRoughness: 0.48, emissiveIntensity: 0.05 });
   const top = curve.getPointAt(1);
-  const dir = curve.getTangentAt(1).add(V3(Math.cos(phase) * 0.35, -0.05, Math.sin(phase) * 0.35)).normalize();
+  const dir = curve.getTangentAt(1).add(V3(Math.cos(phase) * 0.22, 0.02, Math.sin(phase) * 0.22)).normalize();
   const plume = buildPlume(B, top, dir, random, accent, ps, ls, {
     len: plumeLen,
-    branches: 22,
-    hairs: 9,
-    spread: 1.55,
-    droop: 1.2,
-    lean: 0.78,
-    hairLen: 3.1,
-    hairWid: 0.22,
-    branchLen: 8.6,
-    rachR: 0.08,
+    branches: 40,
+    hairs: 16,
+    spread: 0.9,
+    droop: 0.42,
+    lean: 0.32,
+    hairLen: 1.45,
+    hairWid: 0.58,
+    branchLen: 4.4,
+    rachR: 0.09,
     phase,
     scattered: true,
+    along: 0.82,
   });
   return {
     B, head: plume.head, headR: plumeLen * 0.42, stemR: 0.24, stemMat,
@@ -77,8 +77,8 @@ export function buildDriedReed(length, random, color, detail) {
 export const DRIEDREED = {
   driedreed: {
     name: '干芦苇', tag: '精细建模', en: 'Dried reed', cat: 'dried', defLen: 62,
-    colors: COLORS, colorNames: ['枯黄', '漂白', '深麦'],
-    note: '枯黄细秆，叶卷曲，花序比新鲜芦苇更开、丝更长。按干花芦苇约 62 cm 建模。',
+    colors: COLORS, colorNames: ['暖金', '浅褐', '深麦'],
+    note: '枯黄细秆，一两片下垂细叶。花序比新鲜芦苇更开，但是暖金黄色的蓬松密穗。按干花芦苇约 62 cm 建模。',
   },
 };
 

@@ -214,8 +214,9 @@ export function buildPlume(B, origin, dir, random, material, ps, ls, opt) {
       const hp = bpts[ia].clone().lerp(bpts[ia + 1], f - ia);
       const htng = bpts[ia + 1].clone().sub(bpts[ia]).normalize();
       const spin = h * 2.513 + yaw;
-      const hd = V3(Math.cos(spin), opt.scattered ? -0.15 : 0.25, Math.sin(spin));
-      hd.addScaledVector(htng, opt.scattered ? 0.15 : 0.55).normalize();
+      const along = opt.along ?? (opt.scattered ? 0.15 : 0.55);
+      const hd = V3(Math.cos(spin), opt.scattered ? -0.08 : 0.25, Math.sin(spin));
+      hd.addScaledVector(htng, along).normalize();
       const sc = (opt.scattered ? 0.75 : 0.9) + random() * 0.28;
       const w = (opt.scattered ? 0.75 : 1) + random() * 0.25;
       hairs.push(matAlong(hp, hd, random() * 6.28, V3(w, sc, w)));
