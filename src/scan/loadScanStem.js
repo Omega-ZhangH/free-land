@@ -138,7 +138,7 @@ export function setHeadColor(stem, color, { strength = 1, heads } = {}) {
 
 /** Uniformly scales heads (all, or opts.heads = [indices]) about their necks. */
 export function setHeadScale(stem, s, { heads } = {}) {
-  for (const head of pick(stem, heads)) head.scale.setScalar(s);
+  for (const head of pick(stem, heads)) scaleHeadAboutNeck(head, s);
   stem.userData.headScale = s;
   return stem;
 }
@@ -175,6 +175,21 @@ export function setStripBelow(stem, cm) {
   }
   for (const o of drop) { ud.stripped.push({ obj: o, parent: o.parent }); o.removeFromParent(); }
   return stem;
+}
+
+/**
+ * 压缩后的 GLB（gltfpack + KHR_mesh_quantization）里，花头节点自带「反量化」缩放，原点也移到了包围盒中心，
+ * 不再是 scale 1、原点 = 花颈。所以缩放要乘在原始节点变换上，并以 extras 里的花颈（父节点坐标，cm）为支点；
+ * 直接 scale.setScalar(s) 会抹掉反量化缩放，花头缩小并飘离茎顶。
+ */
+export function scaleHeadAboutNeck(head, s) {
+  const ud = head.userData;
+  if (!ud.baseScale) { ud.baseScale = head.scale.clone(); ud.basePosition = head.position.clone(); }
+  const n = ud.ikebanaScanStem?.neck;
+  const neck = Array.isArray(n) && n.length === 3 ? new THREE.Vector3(n[0], n[1], n[2]) : ud.basePosition;
+  head.scale.copy(ud.baseScale).multiplyScalar(s);
+  head.position.copy(ud.basePosition).sub(neck).multiplyScalar(s).add(neck);
+  return head;
 }
 
 function pick(stem, idx) { const all = stem.userData.heads || []; return idx ? idx.map((i) => all[i]).filter(Boolean) : all; }
