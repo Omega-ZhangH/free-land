@@ -13,6 +13,7 @@ import { SIBERIA, buildSiberiaPlant } from './models3d/lilySiberia.js';
 import { DAISY } from './models3d/daisy.js';
 import { GYPSOPHILA } from './models3d/gypsophila.js';
 import { AZALEA } from './models3d/azalea.js';
+import { HYDRANGEA, buildHydrangeaPlant } from './models3d/hydrangea.js';
 import { modelDetail, MODEL3D_TYPES } from './model-detail.js';
 /* ---------------- 材质 ---------------- */
 const mc = new Map();
@@ -824,6 +825,7 @@ Object.assign(PLANTS.gypsophila, GYPSOPHILA.gypsophila);
 Object.assign(PLANTS.azalea, AZALEA.azalea);
 Object.assign(PLANTS, MANISSA); // 真 3D 黄百合「黄天霸」（src/models3d/lilyManissa.js）；数据经 appAliases 用 lily_yellow 条目
 Object.assign(PLANTS, TABLEDANCE, SIBERIA);
+Object.assign(PLANTS, HYDRANGEA); // 精细建模绣球，覆盖原程序条目（id 仍是 hydrangea）
 PLANTS.twlily.thumb = 'scans/twlily.thumb.png'; // 静态缩略图（不为卡片提前下载模型）
 PLANTS.cindicum.thumb = 'scans/cindicum.thumb.png';
 PLANTS.twlily.note = '3D 扫描枝（台湾百合 Lilium formosanum，floraZia 扫描，按 Flora of China 花被片长 13 cm 换算成真实尺寸，全高约 31 cm）。插进器皿后水线以下的叶自动摘除；花头大小、着色可调。上市季节、瓶插天数、处理要点、价格、物理手感参数：待确认（暂无可靠来源，物理按通用默认值）。与程序建模的「百合」不是同一条数据。';
@@ -977,6 +979,7 @@ export function buildPlant(type, length, seed, color, headScale = 1, opts = {}) 
   if (MANISSA[type]) return applyHeadScale(tagModelDetail(buildManissaPlant(type, length, seed, color, detail), detail), hs);
   if (TABLEDANCE[type]) return applyHeadScale(tagModelDetail(buildTabledancePlant(type, length, seed, color, detail), detail), hs);
   if (SIBERIA[type]) return applyHeadScale(tagModelDetail(buildSiberiaPlant(type, length, seed, color, detail), detail), hs);
+  if (type === 'hydrangea') return applyHeadScale(tagModelDetail(buildHydrangeaPlant(type, length, seed, color, detail), detail), hs);
   if (isScanType(type)) {
     // v3.2 扫描花：GLB 懒加载；没下载完时返回占位（并开始下载）
     return buildScanPlant(type, length, { cutY: opts.cutY ?? length - SCAN_SPECS[type].neckY, stripCm: opts.stripCm ?? null, color: scanTintOf(type, color, PLANTS[type].colors), headScale: hs });
