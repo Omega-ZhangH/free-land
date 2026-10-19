@@ -37,7 +37,7 @@ def ensure_flower_group(page, type_id, *, tap=False):
     if opened:
         return
     _press(page, f'.card-group[data-group="{group}"] .card-family', tap)
-    page.wait_for_selector(f'.card[data-type="{type_id}"]', state="visible")
+    page.wait_for_selector(f'.card[data-type="{type_id}"]', state="visible", timeout=30000)
 
 def click_flower_card(page, type_id, *, tap=False):
     ensure_flower_group(page, type_id, tap=tap)

@@ -104,6 +104,21 @@ export function scanTintOf(t, color, colors) {
   return colors && color.toLowerCase() === colors[0].toLowerCase() ? null : color.toLowerCase();
 }
 
+/**
+ * 压缩后的 GLB（KHR_mesh_quantization）顶点是归一化 Int16，节点缩放负责还原到 cm。
+ * 把节点矩阵烤进几何之前必须先转成 Float32，否则 applyMatrix4 写回时会被夹在 [-1, 1]，整枝被压扁。
+ */
+export function dequantizeGeometry(geo) {
+  for (const name of ['position', 'normal', 'tangent']) {
+    const a = geo.getAttribute(name);
+    if (!a || (a.array instanceof Float32Array && !a.normalized)) continue;
+    const out = new Float32Array(a.count * a.itemSize);
+    for (let i = 0; i < a.count; i++) for (let k = 0; k < a.itemSize; k++) out[i * a.itemSize + k] = a.getComponent(i, k);
+    geo.setAttribute(name, new THREE.BufferAttribute(out, a.itemSize));
+  }
+  return geo;
+}
+
 /** 茎中心线（剪口附近往上）：在 stem_trunk 顶点里按 y 切片取中心 */
 function trunkCenterline(trunkMeshes) {
   const slab = 0.5, sums = new Map();
@@ -185,7 +200,7 @@ export function buildScanPlant(t, L, { cutY, stripCm = null, color = null, headS
   for (const { m, role, idx, name } of parts.all) {
     rel.multiplyMatrices(M, m.matrixWorld);
     // GLB 顶点是交错存储（stride 20/24）；app 的变形直接按 stride 3 读写 position.array —— 先解交错
-    const geo = m.geometry.clone(); deinterleaveGeometry(geo); geo.applyMatrix4(rel);
+    const geo = m.geometry.clone(); deinterleaveGeometry(geo); dequantizeGeometry(geo); geo.applyMatrix4(rel);
     geo.computeBoundingSphere();
     const mesh = new THREE.Mesh(geo, m.material);
     mesh.castShadow = true; mesh.receiveShadow = true;

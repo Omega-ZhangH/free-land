@@ -17,8 +17,28 @@ def attach(pg):
     return errs
 MOB_UA="Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
 
+# 防挂死：每个页面的点击 / 定位 / 等待默认 30 s 超时，导航 90 s；整个脚本另有总时限，超时抛异常，
+# with sync_playwright() 退出时会关掉浏览器，不留进程。
+STEP_TIMEOUT_MS=30000; NAV_TIMEOUT_MS=90000
+import signal as _signal
+def _watchdog(sec):
+    def _boom(*_): raise TimeoutError(f"test exceeded {sec}s total")
+    _signal.signal(_signal.SIGALRM, _boom); _signal.alarm(sec)
+def _with_timeouts(browser):
+    """浏览器上新建的 context / page 统一设默认超时。"""
+    nc, np_ = browser.new_context, browser.new_page
+    def new_context(*a, **kw):
+        c = nc(*a, **kw); c.set_default_timeout(STEP_TIMEOUT_MS); c.set_default_navigation_timeout(NAV_TIMEOUT_MS); return c
+    def new_page(*a, **kw):
+        pg = np_(*a, **kw); pg.set_default_timeout(STEP_TIMEOUT_MS); pg.set_default_navigation_timeout(NAV_TIMEOUT_MS); return pg
+    browser.new_context, browser.new_page = new_context, new_page
+    return browser
+
+# 66cb6bf（整束取景）起：展台 hero 机位横屏 fov 22、俯角 14°、方位 26°（src/app/framing.js frameSpherePose）
+HERO_FOV, HERO_ELEV, HERO_AZ = 22, 14, 26
+_watchdog(900)
 with sync_playwright() as p:
-    b=p.chromium.launch(executable_path="/usr/bin/google-chrome", args=ARGS)
+    b=_with_timeouts(p.chromium.launch(executable_path="/usr/bin/google-chrome", args=ARGS, headless=True))
     # ================= 桌面 =================
     ctx=b.new_context(viewport={"width":1440,"height":900})
     pg=ctx.new_page(); errs=attach(pg); reqs=[]
@@ -28,7 +48,7 @@ with sync_playwright() as p:
     st=E("__ikebana.stageInfo()")
     ok("d_default_scene_miniature", E("__ikebana.scene")=="miniature" and st and st["plinth"]=="wood", st)
     ci=E("__ikebana.cameraInfo()")
-    ok("d_hero_camera", abs(ci["fov"]-17.5)<0.01 and abs(ci["elev"]-23)<1 and abs(ci["az"]-26)<1, ci)
+    ok("d_hero_camera", abs(ci["fov"]-HERO_FOV)<0.01 and abs(ci["elev"]-HERO_ELEV)<1 and abs(ci["az"]-HERO_AZ)<1, ci)
     vi=E("__ikebana.vesselInfo()"); base=st["plinthTopY"]*st["scale"]
     top=E(f"__ikebana.projectPoint([0,{vi['height']},0])"); bot=E(f"__ikebana.projectPoint([0,{-base},0])")
     frac=(bot["y"]-top["y"])/top["h"]; cy=((bot["y"]+top["y"])/2-top["top"])/top["h"]
@@ -143,19 +163,22 @@ with sync_playwright() as p:
     ok("g_random_scan_no_wall_crossing", not bad, bad[:4])
     E("__ikebana.state.stems.length=0; __ikebana.select(null)"); E("__ikebana.setVessel('glass')")
     # hero 机位（展台）：略俯视的四分之三侧、长焦；侧面 / 俯视按钮可用；回工作室恢复原视角
+    def settle():  # 等视角补间结束（固定 900 ms 偶尔不够：俯视 → 正面补间仍在进行）
+        pg.wait_for_timeout(100); pg.wait_for_function("!__ikebana.cameraInfo().tween", timeout=10000); pg.wait_for_timeout(100)
     E("__ikebana.setView('front', true)"); ci=E("__ikebana.cameraInfo()")
-    ok("h_hero_front", abs(ci["fov"]-17.5)<0.01 and 21<ci["elevDeg"]<25 and 24<ci["azDeg"]<28, ci)
-    pg.click('#view-seg button[data-view="side"]'); pg.wait_for_timeout(900); cs=E("__ikebana.cameraInfo()")
+    ok("h_hero_front", abs(ci["fov"]-HERO_FOV)<0.01 and abs(ci["elevDeg"]-HERO_ELEV)<2 and abs(ci["azDeg"]-HERO_AZ)<2, ci)
+    pg.click('#view-seg button[data-view="side"]'); settle(); cs=E("__ikebana.cameraInfo()")
     ok("h_side_button", cs["view"]=="side" and 85<cs["azDeg"]<95, cs)
-    pg.click('#view-seg button[data-view="top"]'); pg.wait_for_timeout(900); ct=E("__ikebana.cameraInfo()")
+    pg.click('#view-seg button[data-view="top"]'); settle(); ct=E("__ikebana.cameraInfo()")
     ok("h_top_button", ct["view"]=="top" and ct["elevDeg"]>80, ct)
-    pg.click('#view-seg button[data-view="front"]'); pg.wait_for_timeout(900); cf=E("__ikebana.cameraInfo()")
-    ok("h_front_button", abs(cf["azDeg"]-26)<1.5 and abs(cf["elevDeg"]-23)<1.5, cf)
+    pg.click('#view-seg button[data-view="front"]'); settle(); cf=E("__ikebana.cameraInfo()")
+    ok("h_front_button", abs(cf["azDeg"]-HERO_AZ)<1.5 and abs(cf["elevDeg"]-HERO_ELEV)<1.5, cf)
     # 花束长高超出取景 → 自动拉远（没手动转视角时）
     d0=cf["dist"]; E("__ikebana.addStem('bird',{length:60,tilt:5,rot:0,x:0,z:0})"); pg.wait_for_timeout(900)
     ok("h_reframe_on_grow", E("__ikebana.cameraInfo().dist")>d0+5, (d0, E("__ikebana.cameraInfo().dist")))
     E("__ikebana.setScene('studio')"); E("__ikebana.setView('front', true)"); cs2=E("__ikebana.cameraInfo()")
-    ok("h_studio_view_restored", abs(cs2["fov"]-32)<0.01 and abs(cs2["azDeg"])<1, cs2)
+    # 66cb6bf 起工作室正面也用整束取景（方位 26°，不再是正对 0°）
+    ok("h_studio_view_restored", abs(cs2["fov"]-32)<0.01 and abs(cs2["azDeg"]-HERO_AZ)<1, cs2)
     E("__ikebana.setScene('miniature')")
     # 展台光线：默认午后；在展台里点光线按钮只改展台，不改工作室的光线设置
     ok("l_stage_time_default_afternoon", E("__ikebana.stageInfo().time")=="afternoon", E("__ikebana.stageInfo().time"))
@@ -170,7 +193,7 @@ with sync_playwright() as p:
         pg.wait_for_function("!__ikebana.cameraInfo().tween", timeout=10000); pg.wait_for_timeout(100)
         return E("__ikebana.cameraInfo()")
     cs=view_btn("side"); ct=view_btn("top"); cf=view_btn("front")
-    ok("d_view_buttons_stage", abs(cs["az"]-90)<1.5 and ct["elev"]>80 and abs(cf["az"]-26)<1 and abs(cf["elev"]-23)<1, (cs["az"], ct["elev"], cf["az"]))
+    ok("d_view_buttons_stage", abs(cs["az"]-90)<1.5 and ct["elev"]>80 and abs(cf["az"]-HERO_AZ)<1 and abs(cf["elev"]-HERO_ELEV)<1, (cs["az"], ct["elev"], cf["az"], cf["elev"]))
     E("__ikebana.setScene('studio')"); pg.wait_for_timeout(200)
     ok("d_studio_fov_restored", abs(E("__ikebana.cameraInfo().fov")-32)<0.01 and E("__ikebana.settings.light")=="morning")
     E("__ikebana.setScene('miniature')"); pg.wait_for_timeout(200)
