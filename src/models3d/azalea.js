@@ -1,7 +1,7 @@
 // 杜鹃枝：木质分枝，枝端簇生漏斗状五裂花和小叶。花冠合生，不是五片分开的平板。
 // 单位厘米。换色改花冠；枝、叶、花药保持本色。
 import * as THREE from 'three';
-import { Builder, paramSurface, taperTube, matAlong, matYawPitch, smooth, V3 } from '../geom.js';
+import { Builder, paramSurface, taperTube, matAlong, smooth, V3 } from '../geom.js';
 import { modelDetail } from '../model-detail.js';
 import { applyOrganMaps, addBacklight } from './petal-material.js';
 
@@ -74,44 +74,56 @@ function paint(geo, rgb) {
   return g;
 }
 
+/** 上方一片（局部 +Z）相对其余裂片的权重，0–1。斑点画在这一片上。 */
+function bannerWeight(th) {
+  const d = Math.atan2(Math.sin(th - Math.PI / 2), Math.cos(th - Math.PI / 2));
+  return Math.exp(-(d * d) / (0.62 * 0.62));
+}
+
 /**
- * 合生花冠：下半是窄筒，上半张开成五枚圆裂片，裂片间有深窦。
- * open=1 盛开，open 较小是花苞。
+ * 漏斗花冠：基部合生成筒，上方张开成五枚宽圆裂片。
+ * 裂片先端圆，窦只轻轻凹入，不是尖星。open=1 盛开，较小是花苞。
  */
 function corollaGeo(ps, open) {
-  const nu = Math.max(15, segs(25, ps));
-  const nv = Math.max(8, segs(14, ps));
-  const key = `corolla-${nu}x${nv}-${open}`;
+  const nu = Math.max(20, segs(32, ps));
+  const nv = Math.max(12, segs(18, ps));
+  const key = `corolla-funnel-${nu}x${nv}-${open.toFixed(2)}`;
   return cachedGeo(key, () => paramSurface((u, v, o) => {
     const th = u * Math.PI * 2;
-    const lobe = Math.cos(th * 5);
-    const lobe01 = lobe * 0.5 + 0.5;
-    // 短筒 + 提前张开，正面是五裂的盘，不是长钟
-    const flare = smooth(0.18, 0.48, v) * open;
-    const tube = 1 - flare;
-    const tubeR = 0.15 + 0.1 * smooth(0, 0.22, v);
-    const limbR = 0.18 + (0.45 + 1.85 * Math.pow(lobe01, 0.72)) * (0.15 + 0.85 * open);
-    let rad = tubeR * tube + limbR * flare;
-    const sinus = flare * (1 - lobe01);
-    rad *= 1 - sinus * 0.72;
-    rad = Math.max(rad, 0.11);
-    let y = 0.15 + v * (0.7 * tube + 0.28 * flare);
-    const tip = smooth(0.72, 1, v) * flare * (0.3 + 0.7 * lobe01);
-    y -= tip * 0.16;
-    rad += tip * 0.1;
-    const cup = flare * (0.5 - lobe01) * 0.08 * open;
-    o.set(Math.cos(th) * rad, y + cup, Math.sin(th) * rad);
+    const period = (Math.PI * 2) / 5;
+    let ang = ((th % period) + period) % period;
+    if (ang > period * 0.5) ang = period - ang;
+    const across = ang / (period * 0.5);
+    // 裂片中部宽、先端圆，靠近窦才收
+    const round = Math.pow(Math.cos(across * Math.PI * 0.5), 0.55);
+    const banner = bannerWeight(th);
+    const flare = smooth(0.42, 0.68, v) * (0.2 + 0.8 * open);
+    const tubeR = 0.34 + 0.28 * smooth(0.05, 0.48, v);
+    // 筒口已经有宽度，裂片在此之上只再探出一截圆头，窦不会收成尖角
+    const limbR = (0.95 + 1.15 * open) * (1 + 0.1 * banner)
+      + (0.28 + 0.72 * open) * round * (1 + 0.08 * banner);
+    let rad = tubeR * (1 - flare) + limbR * flare;
+    rad = Math.max(rad, 0.28);
+    const tubeH = 1.65;
+    const limbH = 0.55 + 0.45 * open;
+    let y = 0.05 + v * (tubeH * (1 - flare * 0.25) + limbH * flare);
+    const lip = smooth(0.82, 1, v) * flare * (0.25 + 0.75 * round);
+    y -= lip * 0.18;
+    y -= flare * across * across * 0.06;
+    o.set(Math.cos(th) * rad, y, Math.sin(th) * rad);
   }, nu, nv, {
-    thickness: 0.04,
+    thickness: 0.045,
     color: (u, v, back) => {
       const th = u * Math.PI * 2;
-      const throat = 1 - smooth(0.04, 0.42, v);
-      const upper = smooth(-0.2, 0.85, Math.sin(th + 0.6));
-      const speck = throat * smooth(0.1, 0.22, v) * (1 - smooth(0.34, 0.5, v))
-        * upper * Math.pow(0.5 + 0.5 * Math.sin(th * 11 + v * 16), 14);
-      let k = 1 - throat * 0.1 - speck * 0.5;
-      if (back) k *= 0.84;
-      return [k, k * (1 - speck * 0.25 - throat * 0.03), k * (1 - throat * 0.05)];
+      const banner = bannerWeight(th);
+      const throat = (1 - smooth(0.22, 0.58, v)) * smooth(0.08, 0.2, v);
+      const grain = Math.pow(0.5 + 0.5 * Math.sin(th * 13 + v * 21), 5);
+      const speck = banner * throat * grain;
+      const wash = banner * smooth(0.28, 0.5, v) * (1 - smooth(0.78, 0.96, v));
+      let k = 1 - speck * 0.72 - wash * 0.22;
+      if (back) k *= 0.9;
+      else k *= 0.96;
+      return [k * (1 - speck * 0.02), k * (1 - speck * 0.45 - wash * 0.18), k * (1 - speck * 0.2 - wash * 0.08)];
     },
   }));
 }
@@ -122,8 +134,8 @@ function leafGeo(ps) {
   return cachedGeo(`leaf-${nu}x${nv}`, () => paramSurface((u, v, o) => {
     const s = u * 2 - 1;
     const w = Math.pow(Math.sin(Math.PI * Math.pow(v, 1.15)), 0.7);
-    const x = s * 0.55 * w;
-    const y = v * 2.15;
+    const x = s * 0.85 * w;
+    const y = v * 3.6;
     const z = 0.18 * Math.abs(x) - 0.22 * v * v;
     o.set(x, y, z);
   }, nu, nv, {
@@ -150,33 +162,46 @@ function antherGeo() {
   });
 }
 
-function placeFlower(B, pm, pos, face, roll, scale, open, detail, random) {
+/** 让局部 +Z（带斑的上方裂片）朝向世界上方。 */
+function rollUp(face) {
+  const f = face.clone().normalize();
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), f);
+  const zAxis = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
+  const up = new THREE.Vector3(0, 1, 0);
+  const upP = up.clone().addScaledVector(f, -up.dot(f));
+  const zP = zAxis.clone().addScaledVector(f, -zAxis.dot(f));
+  if (upP.lengthSq() < 1e-8 || zP.lengthSq() < 1e-8) return 0;
+  upP.normalize();
+  zP.normalize();
+  return Math.atan2(zP.clone().cross(upP).dot(f), zP.dot(upP));
+}
+
+function placeFlower(B, pm, pos, face, scale, open, detail, random) {
+  const roll = rollUp(face) + (random() - 0.5) * 0.2;
   const M = matAlong(pos, face, roll, scale);
-  const add = (g, mat, local) => B.add(g, mat, local ? M.clone().multiply(local) : M.clone());
-  add(corollaGeo(detail.petalScale, open), pm, null);
-  if (open > 0.6) {
+  const add = (g, local) => B.add(g, pm, local ? M.clone().multiply(local) : M.clone());
+  add(corollaGeo(detail.petalScale, open), null);
+  if (open > 0.55) {
     for (let k = 0; k < 5; k++) {
-      const a = (k / 5) * Math.PI * 2 + 0.3;
-      const origin = V3(Math.cos(a) * 0.1, 0.42, Math.sin(a) * 0.1);
-      const dir = V3(Math.cos(a) * 0.22, 1, Math.sin(a) * 0.22).normalize();
-      const len = 1.85 + random() * 0.3;
-      add(filamentGeo(), pm, matAlong(origin, dir, 0, V3(1, len, 1)));
-      add(antherGeo(), pm, matAlong(origin.clone().addScaledVector(dir, len), dir, random(), 1));
+      const a = (k / 5) * Math.PI * 2 + 0.35;
+      const origin = V3(Math.cos(a) * 0.14, 0.85, Math.sin(a) * 0.14);
+      const dir = V3(Math.cos(a) * 0.32, 1, Math.sin(a) * 0.32).normalize();
+      const len = 2.55 + random() * 0.5;
+      add(filamentGeo(), matAlong(origin, dir, 0, V3(1, len, 1)));
+      add(antherGeo(), matAlong(origin.clone().addScaledVector(dir, len), dir, random(), 1));
     }
   }
 }
 
 function placeLeaves(B, lm, leaf, pos, face, detail, random) {
-  const M = matAlong(pos, face, random() * 0.2, 1);
-  const nLeaf = Math.max(3, Math.round((detail.tier === 'low' ? 4 : 6) * detail.leafScale));
+  const origin = pos.clone().addScaledVector(face, -1.1).add(V3(0, -0.45, 0));
+  const nLeaf = Math.max(4, Math.round((detail.tier === 'low' ? 5 : 7) * detail.leafScale));
   for (let i = 0; i < nLeaf; i++) {
-    B.add(leaf, lm, M.clone().multiply(matYawPitch(
-      V3((random() - 0.5) * 0.3, -0.2, (random() - 0.5) * 0.3),
-      (i / nLeaf) * Math.PI * 2 + random() * 0.3,
-      1.0 + random() * 0.4,
-      (random() - 0.5) * 0.25,
-      0.8 + random() * 0.4,
-    )));
+    const a = (i / nLeaf) * Math.PI * 2 + random() * 0.2;
+    const dir = V3(Math.cos(a) * 0.85, -0.15 + (random() - 0.5) * 0.25, Math.sin(a) * 0.85)
+      .addScaledVector(face, -0.25)
+      .normalize();
+    B.add(leaf, lm, matAlong(origin, dir, random() * 0.5, 0.9 + random() * 0.35));
   }
 }
 
@@ -239,7 +264,7 @@ export function buildAzalea(L, random, accent, q = 1) {
       const a = (f / Math.max(1, flowersPer)) * Math.PI * 2 + random();
       const face = axis.clone().add(V3(Math.cos(a) * 0.55, 0.15, Math.sin(a) * 0.55)).normalize();
       const pos = base.clone().addScaledVector(face, 0.35 + f * 0.15);
-      placeFlower(B, pm, pos, face, random() * 0.4, 0.92 + random() * 0.2, 1, detail, random);
+      placeFlower(B, pm, pos, face, 0.92 + random() * 0.2, 1, detail, random);
       hc.add(pos);
       placed++;
     }
@@ -247,7 +272,7 @@ export function buildAzalea(L, random, accent, q = 1) {
     if (tier !== 'low') {
       const budFace = axis.clone().add(V3((random() - 0.5) * 0.3, 0.4, (random() - 0.5) * 0.3)).normalize();
       const budPos = base.clone().addScaledVector(budFace, 0.2);
-      placeFlower(B, pm, budPos, budFace, random(), 0.62, 0.28, detail, random);
+      placeFlower(B, pm, budPos, budFace, 0.62, 0.28, detail, random);
       hc.add(budPos);
       placed++;
     }

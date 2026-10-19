@@ -88,8 +88,8 @@ function tint(geo, rgb) {
 function rayGeo(ps, inner) {
   const nu = segs(inner ? 4 : 6, ps);
   const nv = segs(inner ? 7 : 10, ps);
-  const len = inner ? 1.18 : 1.74;
-  const wid = inner ? 0.3 : 0.44;
+  const len = inner ? 1.62 : 2.55;
+  const wid = inner ? 0.42 : 0.64;
   return cachedGeo(`ray-${inner ? 'i' : 'o'}-${nu}x${nv}`, () => paramSurface((u, v, o) => {
     const s = u * 2 - 1;
     const e = Math.abs(s);
@@ -135,8 +135,8 @@ function leafGeo(ps) {
     const s = u * 2 - 1;
     let w = Math.pow(Math.sin(Math.PI * Math.pow(v, 1.25)), 0.72);
     w *= 1 - 0.08 * Math.pow(Math.abs(Math.sin(v * Math.PI * 7)), 3) * smooth(0.15, 0.4, v);
-    const x = s * 1.05 * w;
-    const y = v * 4.6;
+    const x = s * 0.85 * w;
+    const y = v * 3.4;
     const z = 0.12 * Math.abs(x) - 0.55 * v * v;
     o.set(x, y, z);
   }, nu, nv, {
@@ -150,8 +150,8 @@ function discDome(ps) {
   const steps = segs(8, ps);
   const radial = segs(18, ps);
   return cachedGeo(`dome-${steps}x${radial}`, () => {
-    const H = 0.66;
-    const R = 0.58;
+    const H = 0.82;
+    const R = 0.82;
     const pts = [];
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;
@@ -219,7 +219,7 @@ function addHead(parent, spec, pm, discM, bractM, detail, random) {
   for (let i = 0; i < nOut; i++) {
     const yaw = (i / nOut) * Math.PI * 2;
     H.add(outer, pm, matYawPitch(
-      V3(-Math.sin(yaw) * 0.34, 0.02, -Math.cos(yaw) * 0.34),
+      V3(-Math.sin(yaw) * 0.46, 0.02, -Math.cos(yaw) * 0.46),
       yaw,
       1.34 + (random() - 0.5) * 0.03,
       (random() - 0.5) * 0.06,
@@ -228,7 +228,7 @@ function addHead(parent, spec, pm, discM, bractM, detail, random) {
   for (let i = 0; i < nIn; i++) {
     const yaw = (i / nIn) * Math.PI * 2 + Math.PI / nIn;
     H.add(inner, pm, matYawPitch(
-      V3(-Math.sin(yaw) * 0.26, 0.06, -Math.cos(yaw) * 0.26),
+      V3(-Math.sin(yaw) * 0.34, 0.08, -Math.cos(yaw) * 0.34),
       yaw,
       1.08,
       (random() - 0.5) * 0.05,
@@ -244,9 +244,9 @@ function addHead(parent, spec, pm, discM, bractM, detail, random) {
   const dot = floretDot();
   for (let i = 0; i < nDot; i++) {
     const k = (i + 0.5) / nDot;
-    const rr = Math.sqrt(k) * 0.5;
+    const rr = Math.sqrt(k) * 0.7;
     const a = i * 2.399963;
-    const y = 0.08 + Math.sqrt(Math.max(0, 0.5 * 0.5 - rr * rr)) * 0.72;
+    const y = 0.1 + Math.sqrt(Math.max(0, 0.72 * 0.72 - rr * rr)) * 0.7;
     const orange = k < 0.45;
     const rgb = orange ? [0.96, 0.58, 0.1] : [0.98, 0.78, 0.16];
     H.add(tint(dot, rgb), discM, new THREE.Matrix4().makeTranslation(Math.cos(a) * rr, y, Math.sin(a) * rr));
@@ -304,11 +304,12 @@ export function buildDaisy(L, random, accent, q = 1) {
   lean.normalize();
   const side = V3(-lean.z, 0, lean.x);
   const specs = [];
+  const mainIndex = Math.floor((nHead - 1) / 2);
   for (let i = 0; i < nHead; i++) {
     const k = nHead === 1 ? 0 : i - (nHead - 1) / 2;
-    const main = Math.abs(k) < 0.2;
-    const lift = main ? 2.7 : 1.45;
-    const end = fork.clone().addScaledVector(side, k * 2.5).addScaledVector(lean, main ? 0.35 : 0.8).add(V3(0, lift, 0));
+    const main = i === mainIndex;
+    const lift = main ? 3.1 : 1.7;
+    const end = fork.clone().addScaledVector(side, k * 3.4).addScaledVector(lean, main ? 0.4 : 1.1).add(V3(0, lift, 0));
     const from = curve.getPointAt(Math.min(0.98, forkT - (main ? 0 : 0.04)));
     const mid = from.clone().lerp(end, 0.55);
     mid.y += main ? 0.45 : 0.25;
@@ -327,7 +328,7 @@ export function buildDaisy(L, random, accent, q = 1) {
     });
   }
   group.userData.modelDetail = detail;
-  return { group, heads, accent: [pm], stemMat: sm, headR: 2.15, stemR: 0.18, preset: accent };
+  return { group, heads, accent: [pm], stemMat: sm, headR: 2.9, stemR: 0.18, preset: accent };
 }
 
 export const DAISY = {
