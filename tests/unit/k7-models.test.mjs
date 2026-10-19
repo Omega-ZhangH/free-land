@@ -107,15 +107,15 @@ test('K7 能构建，花径、下垂和花心符合匙管大菊', () => {
     assert.ok(ext.drop >= 12, `${id} drop ${ext.drop}`);
     const ratio = ext.rise / ext.diameter;
     assert.ok(ratio >= 0.48 && ratio <= 0.62, `${id} 半球高/径 ${ratio} rise ${ext.rise} d ${ext.diameter}`);
-    assert.ok(ext.lowFrac < 0.4, `${id} 下垂瓣占比 ${ext.lowFrac}`);
+    assert.ok(ext.lowFrac < 0.48, `${id} 下垂瓣占比 ${ext.lowFrac}`);
     assert.equal(ext.eye, 0, `${id} 花心被瓣挡住`);
     assert.ok(ext.apexR < 1.45, `${id} 穹顶中心仍空 apexR ${ext.apexR}`);
-    assert.ok(ext.outerHigh < ext.rise * 0.88, `${id} 侧面不是半圆 outer ${ext.outerHigh} rise ${ext.rise}`);
-    assert.ok(g.userData.stats.petals >= 70);
-    assert.ok(g.userData.stats.droop >= 16 && g.userData.stats.droop <= 24);
+    assert.ok(ext.outerHigh < ext.rise * 0.9, `${id} 侧面不是半圆 outer ${ext.outerHigh} rise ${ext.rise}`);
+    assert.ok(g.userData.stats.petals >= 160, `${id} petals ${g.userData.stats.petals}`);
+    assert.ok(g.userData.stats.droop >= 40 && g.userData.stats.droop <= 60, `${id} droop ${g.userData.stats.droop}`);
     assert.ok(g.userData.stats.longPetals >= 3);
-    assert.equal(g.userData.stats.leaves, 4);
-    assert.ok(g.userData.stats.topLeafGap >= 8 && g.userData.stats.topLeafGap <= 12, `${id} topLeaf ${g.userData.stats.topLeafGap}`);
+    assert.equal(g.userData.stats.leaves, 6);
+    assert.ok(g.userData.stats.topLeafGap >= 2 && g.userData.stats.topLeafGap <= 6, `${id} topLeaf ${g.userData.stats.topLeafGap}`);
     const count = tris(g);
     assert.ok(count > 15000 && count < 120000 && count < TRIANGLE_BUDGET, String(count));
   }
@@ -135,9 +135,9 @@ test('K7 画质分档：低 < 中 < 高，低档小叶和苞片不投影', () =>
   const off = [];
   low.traverse(o => { if (o.isMesh && o.castShadow === false) off.push(o); });
   assert.ok(off.length >= 1);
-  assert.equal(low.userData.stats.leaves, 2);
+  assert.equal(low.userData.stats.leaves, 3);
   const mid = buildRuiyundianPlant('ruiyundian_pink', 70, 5, null, modelDetail(0.85));
-  assert.equal(mid.userData.stats.leaves, 3);
+  assert.equal(mid.userData.stats.leaves, 5);
 });
 
 test('K7 换色改花瓣，花心和茎保持原色，两枝互不影响', () => {

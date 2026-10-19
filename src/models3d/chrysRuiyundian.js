@@ -1,7 +1,6 @@
-// 瑞云殿：单头大菊，匙管瓣。白、粉两个 id，不覆盖小菊 / 乒乓菊 / 扫描菊。
-// 1 unit = 1 cm。中心短管先升起、再向上向内卷，把顶部收成圆穹，只留一小块花心；
-// 外层管瓣沿半球经线变长，侧面轮廓接近半圆。外圈 20 片细管下垂，绕茎一圈，根粗尖细。
-// 花瓣按材质合并；段数跟 modelDetail().petalScale，叶数跟 leafScale。
+// 瑞云殿：单头大菊，蜘蛛菊 / 匙管瓣。白、粉两个 id，不覆盖小菊 / 乒乓菊 / 扫描菊。
+// 1 unit = 1 cm。中上部短管从花心放射，层层叠叠填满半球，越往外越长，瓣尖收成小卷。
+// 外圈约 50 片下垂，绕茎一圈，长短参差，左右扭转。花瓣按材质合并；段数跟 petalScale。
 import * as THREE from 'three';
 import { Builder, paramSurface, taperTube, matYawPitch, V3, rng, smooth } from '../geom.js';
 import { applyOrganMaps, addBacklight, addPaleMix, paleColor } from './petal-material.js';
@@ -17,60 +16,60 @@ function h01(n) {
 }
 const mix = (ab, t) => ab[0] + (ab[1] - ab[0]) * t;
 
-// alpha 是外层瓣尖的极角（0 在头顶，π/2 在赤道）。中心短管沿同一球面收到花心上方。
-// sweep 是管壁张角（弧度），5 左右是圆管或深 C。球心在花盘，侧面才是半圆。
-const DOME_R = 8.9;
+// alpha 是外层瓣尖的极角（0 在头顶，π/2 在赤道）。sweep 接近 2π，截面是圆管。
+// 球心在花盘。turns 是瓣尖卷圈圈数，1 左右是一个小圆。
+const DOME_R = 8.65;
 const LAYERS = [
   {
-    name: 'crown', n: 18, kind: 'crown', phase: 0.12,
-    tipR: [0.95, 1.32], shoulder: [0.36, 0.55], crest: [0.35, 0.7],
-    rho0: [1.42, 1.66], y0: 0.28,
-    tube: [0.17, 0.25], sweep: [5.15, 5.5],
-    turns: [0.24, 0.4], curl0: 0.93, curlR: [0.2, 0.32],
-    hookUp: [0.82, 1], hookIn: [0.72, 0.95], hookSide: [-0.08, 0.08],
-    roll: 0.08,
-    nu: 7, nv: 16, samples: 36, thick: 0.045,
+    name: 'crown', n: 32, kind: 'crown', phase: 0.07,
+    tipR: [0.82, 1.15], shoulder: [0.28, 0.46], crest: [0.55, 1.05],
+    rho0: [1.36, 1.55], y0: 0.24,
+    tube: [0.12, 0.18], sweep: [5.4, 5.75],
+    turns: [0.45, 0.8], curl0: 0.86, curlR: [0.18, 0.32],
+    hookUp: [0.55, 0.85], hookIn: [0.8, 1], hookSide: [-0.12, 0.12],
+    roll: 0.18,
+    nu: 8, nv: 12, samples: 30, thick: 0.04,
   },
   {
-    name: 'eye', n: 16, kind: 'arch', phase: 0,
-    alpha: [0.42, 0.74],
-    rho0: [1.34, 1.54], y0: 0.22,
-    tube: [0.2, 0.28], sweep: [5.25, 5.55],
-    turns: [0.4, 0.56], curl0: 0.9, curlR: [0.26, 0.38],
-    hookUp: [0.45, 0.7], hookIn: [0.5, 0.78], hookSide: [-0.1, 0.1],
-    roll: 0.12,
-    nu: 7, nv: 16, samples: 34, thick: 0.05,
+    name: 'eye', n: 36, kind: 'arch', phase: 0.28,
+    alpha: [0.32, 0.58],
+    rho0: [1.3, 1.48], y0: 0.2,
+    tube: [0.13, 0.2], sweep: [5.35, 5.7],
+    turns: [0.5, 0.9], curl0: 0.7, curlR: [0.2, 0.36],
+    hookUp: [0.25, 0.5], hookIn: [0.55, 0.9], hookSide: [-0.16, 0.16],
+    roll: 0.24,
+    nu: 8, nv: 12, samples: 32, thick: 0.04,
   },
   {
-    name: 'dome', n: 26, kind: 'arch', phase: 0.42,
-    alpha: [0.72, 1.05],
-    rho0: [1.28, 1.5], y0: 0.2,
-    tube: [0.22, 0.32], sweep: [5.15, 5.5],
-    turns: [0.42, 0.58], curl0: 0.9, curlR: [0.28, 0.4],
-    hookUp: [0.4, 0.65], hookIn: [0.28, 0.48], hookSide: [-0.14, 0.14],
-    roll: 0.16,
-    nu: 7, nv: 18, samples: 40, thick: 0.048,
+    name: 'dome', n: 44, kind: 'arch', phase: 0.51,
+    alpha: [0.56, 0.9],
+    rho0: [1.28, 1.5], y0: 0.18,
+    tube: [0.14, 0.22], sweep: [5.3, 5.65],
+    turns: [0.55, 1.0], curl0: 0.72, curlR: [0.22, 0.4],
+    hookUp: [0.2, 0.48], hookIn: [0.35, 0.65], hookSide: [-0.18, 0.18],
+    roll: 0.28,
+    nu: 7, nv: 13, samples: 34, thick: 0.042,
   },
   {
-    name: 'mantle', n: 22, kind: 'arch', phase: 0.18,
-    alpha: [1.02, 1.26],
+    name: 'mantle', n: 40, kind: 'arch', phase: 0.16,
+    alpha: [0.88, 1.2],
     rho0: [1.32, 1.55], y0: 0.16,
-    tube: [0.2, 0.3], sweep: [5.05, 5.45],
-    turns: [0.4, 0.56], curl0: 0.9, curlR: [0.26, 0.38],
-    hookUp: [0.28, 0.5], hookIn: [0.18, 0.36], hookSide: [-0.16, 0.16],
-    roll: 0.2,
-    nu: 7, nv: 20, samples: 44, thick: 0.045,
+    tube: [0.13, 0.2], sweep: [5.25, 5.6],
+    turns: [0.45, 0.9], curl0: 0.74, curlR: [0.2, 0.36],
+    hookUp: [0.12, 0.38], hookIn: [0.25, 0.5], hookSide: [-0.2, 0.2],
+    roll: 0.3,
+    nu: 7, nv: 13, samples: 34, thick: 0.04,
   },
   {
-    name: 'tail', n: 20, kind: 'tail', phase: 0.5,
-    reach: [4.8, 7.2], rise: [1.8, 2.8],
-    drop: [5.5, 18], longAt: 0.78,
-    rho0: [1.7, 2.2], y0: 0.35,
-    tube: [0.16, 0.24], sweep: [5.05, 5.45],
-    turns: [0.42, 0.62], curl0: 0.9, curlR: [0.22, 0.36],
-    hookUp: [0.1, 0.35], hookIn: [0.75, 1], hookSide: [-0.15, 0.15],
-    sway: [0.22, 0.48], roll: 0.7,
-    nu: 7, nv: 28, samples: 56, thick: 0.035,
+    name: 'tail', n: 52, kind: 'tail', phase: 0.04,
+    reach: [5.1, 7.9], rise: [1.2, 2.3],
+    drop: [8, 22], longAt: 0.7,
+    rho0: [1.55, 2.05], y0: 0.28,
+    tube: [0.11, 0.18], sweep: [5.25, 5.65],
+    turns: [0.6, 1.15], curl0: 0.76, curlR: [0.26, 0.5],
+    hookUp: [0.08, 0.4], hookIn: [0.6, 1], hookSide: [-0.3, 0.3],
+    sway: [0.4, 0.8], roll: 1.05,
+    nu: 6, nv: 18, samples: 44, thick: 0.034,
   },
 ];
 
@@ -105,6 +104,7 @@ function specsOf(seed) {
         sway: spin * (layer.sway ? mix(layer.sway, a) : 0),
         rho0: mix(layer.rho0, c),
         y0: layer.y0,
+        tone: 0.88 + 0.12 * b,
         tubeR: mix(layer.tube, a),
         sweep: mix(layer.sweep, c),
         turns: mix(layer.turns, 0.35 + 0.3 * b),
@@ -277,12 +277,12 @@ function frameAt(cl, t, s, roll = 0) {
 }
 
 function tubeAt(spec, v) {
-  const belly = spec.kind === 'tail' ? 1 : 0.86 + 0.14 * smooth(0.04, 0.22, v);
-  // 下垂瓣从根到尖收到大约一半；半球上的管只在尖端略收
+  // 根稍细、中段饱满、尖端再收，圆管而不是等粗塑料棍
+  const belly = 0.78 + 0.22 * Math.sin(Math.PI * Math.pow(Math.min(1, v / 0.82), 0.9));
   const taper = spec.kind === 'tail'
-    ? 1 - 0.55 * smooth(0.02, 1, v)
-    : 1 - 0.16 * smooth(0.78, 1, v);
-  return { rad: Math.max(0.07, spec.tubeR * belly * taper), sweep: spec.sweep };
+    ? 1 - 0.48 * smooth(0.08, 1, v)
+    : 1 - 0.22 * smooth(0.72, 1, v);
+  return { rad: Math.max(0.055, spec.tubeR * belly * taper), sweep: spec.sweep };
 }
 
 function petalGeo(spec, seg, paint) {
@@ -306,32 +306,42 @@ function petalGeo(spec, seg, paint) {
     );
   }, nu, nv, {
     thickness: spec.thick,
-    color: (u, v, back) => paint(u, v, back),
+    color: (u, v, back) => {
+      const c = paint(u, v, back, spec.tone);
+      return c.map(x => (x > 1 ? x : x * spec.tone));
+    },
   });
 }
 
 function paintWhite(u, v, back) {
   const edge = Math.abs(u - 0.5) * 2;
-  const tip = Math.pow(v, 1.05);
-  // 瓣根和管缝留一点淡黄绿，受光的瓣尖更白，避免整片纯白
-  const shade = [0.86, 0.93, 0.78];
-  const lit = [0.97, 0.985, 0.95];
-  const mixT = tip * (1 - 0.4 * edge);
-  let c = shade.map((s, i) => s * (1 - mixT) + lit[i] * mixT);
-  if (back) c = [c[0] * 0.88 + 0.04, c[1] * 0.9 + 0.05, c[2] * 0.82];
-  return paleColor(c, tip * (1 - edge) * 0.1);
+  const groove = Math.pow(edge, 1.15);
+  const tip = Math.pow(v, 0.85);
+  // 瓣根淡黄绿，管缝更暗，受光的圆背接近白
+  const base = [0.74, 0.84, 0.58];
+  const lit = [0.97, 0.98, 0.94];
+  const slit = [0.52, 0.6, 0.4];
+  let c = base.map((s, i) => s * (1 - tip) + lit[i] * tip);
+  c = c.map((x, i) => x * (1 - 0.62 * groove) + slit[i] * 0.62 * groove);
+  const rib = 0.84 + 0.16 * (0.5 + 0.5 * Math.cos((u - 0.5) * Math.PI * 2));
+  c = c.map(x => x * rib);
+  if (back) c = [c[0] * 0.8, c[1] * 0.84, c[2] * 0.7];
+  return paleColor(c, tip * (1 - groove) * 0.05);
 }
 
 function paintPink(u, v, back) {
   const edge = Math.abs(u - 0.5) * 2;
-  const tip = Math.pow(v, 1.25);
-  // 瓣根接近白，瓣尖略深；乘到浅粉材质上仍是浅粉
-  const deep = [0.84, 0.68, 0.76];
-  const pale = [1, 0.98, 0.99];
-  const c = [0, 1, 2].map(i => pale[i] * (1 - tip) + deep[i] * tip);
-  const edged = c.map(x => x * (1 - 0.06 * edge * tip));
-  if (back) return edged.map(x => Math.min(1, x * 0.9));
-  return paleColor(edged, (1 - tip) * 0.48);
+  const groove = Math.pow(edge, 1.1);
+  const tip = Math.pow(v, 1.05);
+  // 瓣根浅粉，瓣尖偏品红，管缝压暗
+  const pale = [1, 0.93, 0.96];
+  const deep = [0.7, 0.26, 0.48];
+  let c = pale.map((s, i) => s * (1 - tip) + deep[i] * tip);
+  c = c.map(x => x * (1 - 0.38 * groove));
+  const rib = 0.86 + 0.14 * (0.5 + 0.5 * Math.cos((u - 0.5) * Math.PI * 2));
+  c = c.map(x => x * rib);
+  if (back) c = c.map(x => x * 0.86);
+  return paleColor(c, (1 - tip) * (1 - groove) * 0.12);
 }
 
 const geoCache = new Map();
@@ -397,13 +407,13 @@ applyOrganMaps(leafMat, 'leaf', 0.55);
 
 const VARIANT = {
   ruiyundian_white: {
-    silk: true, disc: 0xb4d24e, leaves: 4,
-    rough: 0.38, sheen: 0.62, sheenRough: 0.42, backlight: 0.32, emissive: 0.02, normal: 0.16,
+    silk: true, disc: 0xb4d24e, leaves: 6,
+    rough: 0.55, sheen: 0.32, sheenRough: 0.55, backlight: 0.24, emissive: 0.012, normal: 0.32,
     paint: paintWhite,
   },
   ruiyundian_pink: {
-    silk: false, disc: 0xe6b03a, leaves: 4,
-    rough: 0.46, sheen: 0.34, sheenRough: 0.48, backlight: 0.28, emissive: 0.03, normal: 0.22,
+    silk: false, disc: 0xe6b03a, leaves: 6,
+    rough: 0.48, sheen: 0.16, sheenRough: 0.58, backlight: 0.22, emissive: 0.015, normal: 0.34,
     paint: paintPink,
   },
 };
@@ -474,16 +484,23 @@ function buildRuiyundian(type, length, random, color, detail) {
 
   const leafN = variant.leaves ? Math.max(0, Math.round(variant.leaves * ls)) : 0;
   const leaf = mumLeaf();
-  // 离花头的距离（cm）。最上一片约 10 cm，互生。
-  const leafGap = [10, 20, 31, 43];
+  // 花头下先 2 片小叶，再往下 4 片羽状深裂叶，互生。距离是离花头的厘米数。
+  const leafPlace = [
+    { gap: 3.2, scale: 0.4 },
+    { gap: 6.4, scale: 0.48 },
+    { gap: 15, scale: 1.02 },
+    { gap: 26, scale: 1.08 },
+    { gap: 37, scale: 0.94 },
+    { gap: 48, scale: 0.84 },
+  ];
   let topLeafGap = 0;
   for (let i = 0; i < leafN; i++) {
-    const gap = leafGap[i];
-    const t = Math.min(0.94, Math.max(0.12, 1 - (gap - 0.72) / L));
-    const yaw = i * Math.PI + i * 0.38;
+    const slot = leafPlace[i];
+    const t = Math.min(0.96, Math.max(0.1, 1 - (slot.gap - 0.72) / L));
+    const yaw = i * Math.PI + i * 0.42;
     const p = stem.getPointAt(t);
     if (i === 0) topLeafGap = neck.y + 0.72 - p.y;
-    B.add(leaf, leafMat, matYawPitch(p, yaw, 1.22 + (i % 2) * 0.12, (i % 2 ? 0.18 : -0.12), 0.92 + (i % 3) * 0.08));
+    B.add(leaf, leafMat, matYawPitch(p, yaw, 1.15 + (i % 2) * 0.14, (i % 2 ? 0.2 : -0.14), slot.scale));
   }
 
   return {
@@ -498,8 +515,8 @@ function buildRuiyundian(type, length, random, color, detail) {
   };
 }
 
-const NOTE_WHITE = '单头大菊「瑞云殿」，匙管瓣，花径约 15–20 cm。花心黄绿，瓣上带一点淡黄绿阴影。茎直立，有深绿羽状深裂叶。上市季节、瓶插天数、处理要点、价格：待确认。';
-const NOTE_PINK = '单头大菊「瑞云殿」，匙管瓣，花径约 15–20 cm。浅粉花瓣瓣尖略深、瓣根略浅，花心黄色，茎上有深绿羽状深裂叶。上市季节、瓶插天数、处理要点、价格：待确认。';
+const NOTE_WHITE = '单头大菊「瑞云殿」，匙管瓣，花径约 18–20 cm。花心黄绿，瓣根淡黄绿，管缝有阴影。茎直立，花头下有小叶，往下有羽状深裂叶。上市季节、瓶插天数、处理要点、价格：待确认。';
+const NOTE_PINK = '单头大菊「瑞云殿」，匙管瓣，花径约 18–20 cm。浅粉花瓣瓣尖偏品红、瓣根更浅，花心黄色。茎直立，花头下有小叶，往下有羽状深裂叶。上市季节、瓶插天数、处理要点、价格：待确认。';
 
 export const RUIYUNDIAN = {
   ruiyundian_white: {
