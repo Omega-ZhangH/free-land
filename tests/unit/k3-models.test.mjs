@@ -50,7 +50,35 @@ test('能建出船形苞、橙色萼片和箭头花瓣，侧面像鸟头', () =>
   const deep = bract.max.y - bract.min.y;
   assert.ok(beak > 12, 'spathe should stick out sideways, z-span ' + beak);
   assert.ok(beak > across, 'spathe is a beak, not a disc');
+  assert.ok(beak > deep * 3, 'spathe lies horizontal, not drooping, y-span ' + deep);
   assert.ok(deep > 1.2, 'spathe has vertical body, y-span ' + deep);
+
+  const petal = meshByRole(g, 'petal');
+  const pp = petal.geometry.attributes.position;
+  let ax = pp.getX(0), ay = pp.getY(0), az = pp.getZ(0), far = -1;
+  const pcx = (bboxOf(petal).max.x + bboxOf(petal).min.x) / 2;
+  const pcy = (bboxOf(petal).max.y + bboxOf(petal).min.y) / 2;
+  const pcz = (bboxOf(petal).max.z + bboxOf(petal).min.z) / 2;
+  for (let i = 0; i < pp.count; i++) {
+    const d = (pp.getX(i) - pcx) ** 2 + (pp.getY(i) - pcy) ** 2 + (pp.getZ(i) - pcz) ** 2;
+    if (d > far) { far = d; ax = pp.getX(i); ay = pp.getY(i); az = pp.getZ(i); }
+  }
+  far = -1;
+  let bx = ax, by = ay, bz = az;
+  for (let i = 0; i < pp.count; i++) {
+    const d = (pp.getX(i) - ax) ** 2 + (pp.getY(i) - ay) ** 2 + (pp.getZ(i) - az) ** 2;
+    if (d > far) { far = d; bx = pp.getX(i); by = pp.getY(i); bz = pp.getZ(i); }
+  }
+  const arrowLen = Math.sqrt(far);
+  const vx = bx - ax, vy = by - ay, vz = bz - az;
+  let rad = 0;
+  for (let i = 0; i < pp.count; i += 2) {
+    const qx = pp.getX(i) - ax, qy = pp.getY(i) - ay, qz = pp.getZ(i) - az;
+    const t = (qx * vx + qy * vy + qz * vz) / far;
+    rad = Math.max(rad, Math.hypot(qx - t * vx, qy - t * vy, qz - t * vz));
+  }
+  assert.ok(arrowLen > 5.2, 'arrow reaches forward, length ' + arrowLen);
+  assert.ok(rad < 0.7 && arrowLen > rad * 8, `arrow is slender, length ${arrowLen} radius ${rad}`);
 
   const stem = bboxOf(meshByRole(g, 'stem'));
   const sepal = bboxOf(meshByRole(g, 'sepal'));
