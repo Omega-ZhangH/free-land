@@ -35,7 +35,8 @@ test('P1-1 多头百合：逐朵花头点，花头点取最高一朵，不落在
   for (const t of LILIES) for (const [len, seed, hs] of [[110, 1, 1], [80, 7, 1], [95, 3, 1.5]]) {
     const g = buildPlant(t, len, seed, null, hs);
     const { head, headR, headPoints } = g.userData;
-    assert.equal(headPoints.length, 3, `${t} 3 朵开放花`);
+    assert.equal(headPoints.length, g.userData.stats.open, `${t} 开放花数`);
+    assert.equal(headPoints.length, { manissa: 3, tabledance: 3, siberia: 5, siberia_double: 3 }[t]);
     const maxY = Math.max(...headPoints.map(h => h.p.y));
     const nearest = headPoints.reduce((a, b) => (b.p.distanceTo(head) < a.p.distanceTo(head) ? b : a));
     assert.ok(head.distanceTo(nearest.p) < nearest.r, `${t} 花头点在某朵花的半径内`);
@@ -108,7 +109,7 @@ test('P2-3 / P2-4 数据：tabledance、siberia_double 单列条目；多头百�
   for (const [id, e] of Object.entries(D.flowers)) for (const k of ['season', 'price', 'vaseLife', 'care']) {
     if (e[k].value !== '待确认') assert.ok(e[k].source, `${id}.${k} 有值但没来源`);
   }
-  assert.equal(PLANTS.manissa.headCount, 5);
+  assert.equal(PLANTS.manissa.headCount, 6);
   assert.deepEqual(tierOf(flowerData().flowers.lily_yellow.price, PLANTS.manissa), [4.3, 5.3]);
   assert.equal(tierOf(flowerData().flowers.rose.price, PLANTS.rose), null);
 });

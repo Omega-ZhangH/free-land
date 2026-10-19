@@ -24,7 +24,7 @@ test('花材库：黄天霸，key manissa，数据走 lily_yellow 条目，界�
   assert.ok(fieldOf('manissa', 'price').source);
 });
 
-test('一枝多头：3 朵开放花 + 2 个花苞；三角形预算；按 125 cm 比例', () => {
+test('一枝多头：3 朵开放花 + 3 个花苞；三角形预算；按 125 cm 比例', () => {
   const g = buildPlant('manissa', 110, 3);
   const n = tris(g);
   assert.ok(n > 15000 && n < 40000, String(n));

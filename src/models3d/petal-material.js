@@ -37,3 +37,33 @@ export function applyOrganMaps(material, kind, normalScale) {
   }
   return material;
 }
+
+/**
+ * 顶点色「提白」：顶点色各分量 ≤ 1 时照旧相乘（压暗）；最大分量超出 1 的部分（夹到 0–1）
+ * 把乘完的颜色向白色混合。这样顶点色可以表达浅色瓣缘 / 浅色花喉，换色（material.color）仍然有效。
+ * 与已有的 onBeforeCompile（背光透射）串联，program 缓存键同时包含两者。
+ */
+export function addPaleMix(material) {
+  const previous = material.onBeforeCompile;
+  const previousKey = material.customProgramCacheKey;
+  material.onBeforeCompile = (shader, renderer) => {
+    if (previous) previous.call(material, shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <color_fragment>',
+      `#if defined( USE_COLOR )
+  float paleAmount = clamp(max(max(vColor.r, vColor.g), vColor.b) - 1.0, 0.0, 1.0);
+  diffuseColor.rgb *= min(vColor.rgb, vec3(1.0));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), paleAmount);
+#endif`,
+    );
+  };
+  material.customProgramCacheKey = () => `${previousKey ? previousKey.call(material) : ''}|pale-mix`;
+  return material;
+}
+
+/** 把「压暗系数 c（各分量 ≤ 1）+ 提白量 p（0–1）」编码成一个顶点色（供 addPaleMix 解码） */
+export function paleColor(c, p) {
+  const m = c.map(x => Math.min(1, x));
+  if (p > 0) m[0] = 1 + Math.min(1, p);
+  return m;
+}
