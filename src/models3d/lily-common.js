@@ -47,12 +47,19 @@ function spotList(seed, n) {
 }
 function tepal({
   phi, len, hw, segScale, lemon = false, pattern = '', lift = 0,
-  alpha0 = 0.5, alphaMid = 1.2, alphaTip = 1.62, wave = 0, waveN = 5, spots = 0, spotSeed = 1, cupK = 0.14,
+  alpha0 = 0.3, alphaMid = 1.45, alphaTip = 2.35, wave = 0, waveN = 5, spots = 0, spotSeed = 1, cupK = 0.14,
 }) {
   const fine = pattern === 'pinkOT';
   const nu = Math.max(4, Math.round((fine ? 10 : 8) * segScale));
-  const nv = Math.max(6, Math.round((fine ? 20 : 16) * segScale));
-  const angle = v => (v < 0.5 ? alpha0 + (alphaMid - alpha0) * smooth(0, 0.5, v) : alphaMid + (alphaTip - alphaMid) * smooth(0.5, 1, v));
+  const nv = Math.max(6, Math.round((fine ? 24 : 22) * segScale));
+  const angle = v => {
+    const p = v < 0.35 ? smooth(0, 0.35, v) : v < 0.6 ? smooth(0.35, 0.6, v) : v < 0.85 ? smooth(0.6, 0.85, v) : smooth(0.85, 1, v);
+    if (v < 0.35) return alpha0 + (0.75 - alpha0) * p;
+    if (v < 0.6) return 0.75 + (alphaMid - 0.75) * p;
+    const a3 = alphaMid + 0.6 * (alphaTip - alphaMid);
+    if (v < 0.85) return alphaMid + (a3 - alphaMid) * p;
+    return a3 + (alphaTip - a3) * p;
+  };
   // 中线：在 (径向 r, 轴向 y) 平面积分
   const STEPS = 48;
   const cr = [0], cy = [lift];
@@ -84,8 +91,8 @@ function tepal({
       const w = hw * width(v);
       const rr = at(cr, v), yy = at(cy, v);
       // 内侧法线（朝花心 / 朝花轴前方）：(-cos a 径向, sin a 轴向)
-      let off = cupK * hw * e * e * (0.4 + 0.6 * v); // 横向微凹：两边向内翘
-      off -= 0.12 * hw * (1 - smooth(0, 0.18, e)) * smooth(0.05, 0.3, v) * (1 - v); // 中脉浅沟
+      let off = 0.18 * hw * e * (1 - 0.65 * v); // V fold: margins turn toward the front
+      off -= 0.16 * hw * (1 - smooth(0, 0.12, e)) * smooth(0.03, 0.28, v) * (1 - v); // narrow midrib groove
       if (wave) off += wave * hw * Math.pow(e, 3) * Math.sin(v * waveN * Math.PI * 2 + phi * 3) * smooth(0.15, 0.5, v);
       if (spots) off += 0.14 * bump(s, v);
       const R = rr - off * Math.cos(a), Y = yy + off * Math.sin(a);
@@ -111,7 +118,9 @@ function tepal({
             if (b > 0.5) { c = [0.5, 0.05, 0.14]; pale = 0; }
           }
         }
-        return paleColor(c.map(q => q * (back ? 0.92 : 1)), pale);
+        // 白花层次：V 形折痕中线 + 花被片基部（被上层遮挡处）压暗，带一点冷绿
+        const foldShade = !lemon && !pattern ? (0.84 + 0.16 * smooth(0.1, 0.55, edge)) * (0.72 + 0.28 * smooth(0.04, 0.45, v)) : 1;
+        return paleColor(c.map(q => q * foldShade * (back ? 0.9 : 1)), pale);
       },
     },
   );
@@ -133,11 +142,11 @@ function leafGeo(len, wid) {
 }
 const TEPAL_LEN = 15;
 // 花位：drop = 着生点在茎顶以下 cm，az = 方位角（度，0 正对前方 +Z），elev = 花轴仰角（度，30–50），ped = 花梗长，roll = 绕花轴转角
-// （花位由穿插检测搜索得出：任意两朵花的花被片三角形互不相交，同时尽量紧凑）
+// （花位由穿插检测搜索得出：任意两朵花的花被片三角形互不相交，同时尽量紧凑；左右两朵高度、花梗长度错开，不成规则三角）
 export const OPEN3 = [
-  { drop: 10.9, az: -4.3, elev: 48.5, ped: 6.4, roll: 0 },
-  { drop: 24.9, az: -45.5, elev: 33, ped: 10.8, roll: 0 },
-  { drop: 26.2, az: 46.2, elev: 34.3, ped: 10.3, roll: Math.PI / 6 },
+  { drop: 9.3, az: -11.2, elev: 48.4, ped: 7.5, roll: Math.PI / 6 },
+  { drop: 24.4, az: -35.9, elev: 36.8, ped: 13.9, roll: 0 },
+  { drop: 20.8, az: 48, elev: 31.1, ped: 10.1, roll: 0 },
 ];
 function singleFlower(H, pm, { fm, am, gm }, v, ps) {
   // 外轮 3 片（萼片状，略窄）+ 内轮 3 片（较宽，略靠前避免穿插）
@@ -151,12 +160,15 @@ function singleFlower(H, pm, { fm, am, gm }, v, ps) {
           hw: TEPAL_LEN * (inner ? 0.25 : 0.2),
           lift: inner ? 0.18 : 0,
           alpha0: inner ? 0.46 : 0.52,
+          alphaMid: (v.recurve || 1) * 1.45,
+          alphaTip: (v.recurve || 1) * (inner ? 2.25 : 2.35),
           lemon: v.lemon,
           pattern: v.pattern,
-          wave: v.ruffle ? v.ruffle * (inner ? 0.25 : 0.15) : 0,
+          wave: v.ruffle ? v.ruffle * (inner ? 1 : 0.75) : 0,
+          waveN: 2.5,
           spots: v.pattern === 'pinkOT' ? 13 : 0,
           spotSeed: 11 + i,
-          segScale: ps,
+          segScale: ps * (v.segFactor || 1) * (ps < 0.75 ? 0.72 : ps < 0.9 ? 0.94 : 1),
         }),
       ),
       pm,
@@ -194,13 +206,12 @@ function doubleFlower(H, pm, gm, v, ps) {
   // 重瓣：外轮张开、中轮半立、内轮直立成凸起的花心，另加扭转的小瓣，正面看有体积
   const L0 = TEPAL_LEN;
   const ws = [
-    { n: 6, len: L0, hw: 0.25, a0: 0.55, am: 1.2, at: 1.6, r: 0, lift: 0, wave: 0.05 },
-    { n: 6, len: L0 * 0.78, hw: 0.28, a0: 0.38, am: 0.85, at: 1.2, r: Math.PI / 6, lift: 0.5, wave: 0.07 },
-    { n: 6, len: L0 * 0.52, hw: 0.32, a0: 0.2, am: 0.45, at: 0.75, r: 0, lift: 1.1, wave: 0.08 },
-    { n: 5, len: L0 * 0.32, hw: 0.3, a0: 0.12, am: 0.3, at: 0.55, r: 0.5, lift: 1.5, wave: 0.1 },
+    { n: 6, len: L0, hw: 0.25, a0: 0.3, am: 1.45, at: 2.45, r: 0, lift: 0, wave: 0.04 },
+    { n: 6, len: L0 * 0.8, hw: 0.28, a0: 0.4, am: 0.95, at: 1.9, r: Math.PI / 6, lift: 1.8, wave: 0.08 },
+    { n: 6, len: L0 * 0.56, hw: 0.32, a0: 0.22, am: 0.55, at: 1.25, r: 0, lift: 3.6, wave: 0.07 },
   ];
   ws.forEach((w, q) => {
-    const sc = q >= 2 ? Math.max(0.5, ps * 0.6) : ps * 0.8;
+    const sc = q >= 2 ? Math.max(0.5, ps * 0.55) : ps * 0.72;
     for (let i = 0; i < w.n; i++)
       H.add(
         cachedGeo(`dbl-${q}-${ps}-${i}`, () =>
@@ -289,7 +300,7 @@ export function buildLily(L, r, color, v, detail) {
   const tLow = Math.min(...open.map(tOf));
   // 互生窄叶：从 6% 到花簇下方每 ~2.6 cm 一片（黄金角），越往上越短
   const leafTop = tLow - 0.04;
-  const count = Math.max(4, Math.round(Math.min(Math.floor(((leafTop - 0.06) * L) / 2.6), nl) * ls));
+  const count = Math.max(4, Math.round(Math.min(Math.floor(((leafTop - 0.06) * L) / 2.6), nl) * ls * (v.leafFactor || 1)));
   for (let i = 0; i < count; i++) {
     const t = 0.06 + (i * (leafTop - 0.06)) / Math.max(1, count - 1);
     const p = stem.getPointAt(t);
@@ -324,14 +335,16 @@ export function buildLily(L, r, color, v, detail) {
     heads.push(end.clone().addScaledVector(axis, 2));
     tilts.push(Number(((Math.asin(axis.y) * 180) / Math.PI).toFixed(1)));
     azimuths.push(f.az);
+    // 花间叶：侧花花梗基部各一片，斜向外上方从花与花之间伸出（偏后，不挡花心）
+    if (Math.abs(f.az) > 20) B.add(cradle, lm, matYawPitch(p, ((f.az * 1.7) * Math.PI) / 180 + Math.PI, 0.6, 0, 0.7));
   }
   const top = stem.getPointAt(1);
   for (const [yaw, plen, blen] of v.buds) {
     const out = V3(Math.cos(yaw), 0, Math.sin(yaw));
     const axis = V3(0, 1, 0).multiplyScalar(Math.cos(0.18)).addScaledVector(out, Math.sin(0.18)).normalize();
     const p = top.clone().addScaledVector(out, 0.2);
-    const pl = plen * 1.2; // 花苞略高出花簇
-    const pc = new THREE.CatmullRomCurve3([p, p.clone().add(V3(0, pl * 0.6, 0)), p.clone().addScaledVector(axis, pl)]);
+    const pl = plen * 1.34; // long pedicels lift buds clearly above the flower cluster
+    const pc = new THREE.CatmullRomCurve3([p, p.clone().add(V3(0, pl * 0.62, 0)), p.clone().addScaledVector(axis, pl)]);
     B.add(
       taperTube(pc, t => 0.16 - 0.05 * t, 8, 5),
       sm,

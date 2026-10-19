@@ -2,8 +2,9 @@
 // 建模代码在 lily-common.js；这里只放品种参数。
 import { buildLily, buildLilyPlant, OPEN3 } from './lily-common.js';
 
-const VARIANT = {
+export const VARIANT = {
   tepal: { roughness: 0.7, specularIntensity: 0, sheen: 0, sheenRoughness: 0.7, sheenLerp: 0.2, emissiveIntensity: 0.2 }, // 无镜面高光、适度自发光：ACES 下保持柠檬金的饱和度（v2 的深芥末黄来自顶点色压暗 G 通道 + 哑光材质能量不足）
+  recurve: 0.92, ruffle: 0.07, segFactor: 0.98,
   colors: { fm: 0xb9cf7a, am: 0x6a2414, amRough: 0.85, bm: 0xc8cf66 },
   leaf: [18, 4.2, 42],
   filamentLen: 0.7, // 花丝较短，深褐红花药（参考照）

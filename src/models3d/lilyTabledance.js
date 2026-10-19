@@ -4,13 +4,14 @@ import { buildLily, buildLilyPlant } from './lily-common.js';
 
 // 花位（无穿插、紧凑），格式见 lily-common.js OPEN3
 const OPEN_TD = [
-  { drop: 9.8, az: 3.6, elev: 42.9, ped: 7.7, roll: 0 },
-  { drop: 22.4, az: -50, elev: 35.4, ped: 10.2, roll: Math.PI / 6 },
-  { drop: 23.1, az: 48.9, elev: 38, ped: 9.6, roll: 0 },
+  { drop: 9.6, az: -6.2, elev: 44.3, ped: 7.9, roll: 0 },
+  { drop: 19.9, az: -32.7, elev: 36, ped: 8.3, roll: Math.PI / 6 },
+  { drop: 24.1, az: 50.2, elev: 32.6, ped: 14.2, roll: Math.PI / 6 },
 ];
 
-const VARIANT = {
+export const VARIANT = {
   tepal: { roughness: 0.45, sheen: 0.35, sheenRoughness: 0.5, sheenLerp: 0.4, emissiveIntensity: 0.1 },
+  recurve: 1.1, ruffle: 0.2, segFactor: 0.94,
   colors: { fm: 0xb9cf7a, am: 0x5a2a12, amRough: 0.85, bm: 0xc8cf66 },
   leaf: [18, 4.2, 42],
   pattern: 'pinkOT', // 瓣缘发白 + 中脉深粉 + 浅色花喉

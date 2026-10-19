@@ -4,31 +4,32 @@ import { buildLily, buildLilyPlant } from './lily-common.js';
 
 const BASE = {
   // 纯白：自发光 0.045 → 0.12、粗糙度 0.55，默认光线下读作白而不是灰
-  tepal: { roughness: 0.55, sheen: 0.35, sheenRoughness: 0.5, sheenLerp: 0.4, emissiveIntensity: 0.1 },
+  tepal: { roughness: 0.55, sheen: 0.35, sheenRoughness: 0.5, sheenLerp: 0.4, emissiveIntensity: 0.03 },
   colors: { fm: 0x9fbd62, am: 0xd8401a, amRough: 0.7, bm: 0xdfe8c4 },
   antherRadius: 0.26, // 橙红花药更粗更长（参考照）
   antherLength: 1.7,
   leaf: [18, 4.2, 42],
-  ruffle: 0.12,
+  ruffle: 0.2,
+  recurve: 1.1, segFactor: 0.84, leafFactor: 0.72,
   budRuffle: 0.04,
   flowerSeed: true,
 };
 // 5 朵开放花：上中、左右、左下右下，花心都朝前上方
 const OPEN5 = [
-  { drop: 10.5, az: 7.5, elev: 46.2, ped: 5.3, roll: Math.PI / 6 },
-  { drop: 15.1, az: -48.6, elev: 38.2, ped: 17.9, roll: Math.PI / 6 },
-  { drop: 14.7, az: 46.4, elev: 40.2, ped: 19.4, roll: Math.PI / 6 },
-  { drop: 31.5, az: -39.7, elev: 36.6, ped: 19.3, roll: 0 },
-  { drop: 32.3, az: 40.4, elev: 37, ped: 19.3, roll: 0 },
+  { drop: 9.2, az: 10.1, elev: 45.1, ped: 7, roll: Math.PI / 6 },
+  { drop: 23.4, az: -37.1, elev: 33, ped: 13.7, roll: 0 },
+  { drop: 19, az: 53.3, elev: 37.9, ped: 6.1, roll: Math.PI / 6 },
+  { drop: 32.6, az: -39.8, elev: 33.8, ped: 9.1, roll: 0 },
+  { drop: 36.1, az: 7.1, elev: 32, ped: 19.4, roll: 0 },
 ];
 // 重瓣 3 朵：花瓣更多，花位单独搜索
 const OPEN_DBL = [
-  { drop: 11.3, az: 7.7, elev: 45.8, ped: 7.5, roll: 0 },
-  { drop: 23.5, az: -50.8, elev: 36.7, ped: 9.6, roll: Math.PI / 6 },
-  { drop: 25.6, az: 54.7, elev: 39.5, ped: 9.9, roll: Math.PI / 6 },
+  { drop: 9, az: -5.6, elev: 49.5, ped: 8, roll: 0 },
+  { drop: 25.9, az: -45.6, elev: 36.6, ped: 9.9, roll: 0 },
+  { drop: 19.7, az: 45.7, elev: 40.9, ped: 6.5, roll: Math.PI / 6 },
 ];
-const SINGLE = { ...BASE, open: OPEN5, buds: [[1.2, 5, 9], [2.5, 4, 8.5], [4, 3.5, 8]] };
-const DOUBLE = { ...BASE, double: true, open: OPEN_DBL, buds: [[1.4, 5, 9], [3.6, 3.5, 8]] };
+export const SINGLE = { ...BASE, open: OPEN5, buds: [[1.2, 5, 9], [2.5, 4, 8.5], [4, 3.5, 8]] };
+export const DOUBLE = { ...BASE, double: true, open: OPEN_DBL, buds: [[1.4, 5, 9], [3.6, 3.5, 8]] };
 const variantOf = type => (type === 'siberia_double' ? DOUBLE : SINGLE);
 
 export const SIBERIA_LEN = 125;
