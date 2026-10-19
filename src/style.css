@@ -143,7 +143,7 @@ input[type=color] { width: 30px; height: 28px; border: 1px solid var(--line); bo
   .top-actions .btn { padding: 7px 10px; font-size: 12px; }
   .layout { height: calc(100% - 50px); position: relative; }
   .stage { position: absolute; top: 0; left: 0; right: 0; bottom: calc(44% - 14px); transition: bottom .25s ease; }
-  body.sheet-collapsed .stage { bottom: 82px; }
+  body.sheet-collapsed .stage { bottom: calc(146px + env(safe-area-inset-bottom)); }
   .panel { position: absolute; left: 0; right: 0; bottom: 0; width: auto; z-index: 5; height: 44%; border-right: 0; border-top: 1px solid var(--line);
     border-radius: 16px 16px 0 0; box-shadow: 0 -8px 24px rgba(60, 45, 20, .12); padding: 0 12px calc(16px + env(safe-area-inset-bottom)); transition: height .25s ease;
     display: flex; flex-direction: column; }
@@ -153,7 +153,19 @@ input[type=color] { width: 30px; height: 28px; border: 1px solid var(--line); bo
   /* 花材页：卡片在器皿前面，首屏先看到花材 */
   #flowers-sec { order: 2; }
   #vessel-sec { order: 3; }
-  .panel.collapsed { height: 96px; overflow: hidden; }
+  /* 收起：把手 24 + 分页 51（按钮 44 高，不压扁）+ 一排紧凑花材卡（缩略图 40 + 名字），卡片仍能直接点 */
+  .panel.collapsed { height: calc(160px + env(safe-area-inset-bottom)); overflow: hidden; }
+  .panel.collapsed #flowers-sec > :not(.cards) { display: none; }
+  .panel.collapsed #flowers-sec { padding-top: 8px; }
+  .panel.collapsed .cards { scroll-snap-type: none; }
+  .panel.collapsed .card-group.is-open, .panel.collapsed .card-group.is-open .card-variants { display: contents; }
+  .panel.collapsed .card-group.is-open .card-family { display: none; }
+  .panel.collapsed .card { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; height: 52px; padding: 4px 10px 4px 4px; text-align: left; }
+  .panel.collapsed .card .thumb { width: 40px; flex: none; }
+  .panel.collapsed .card img { width: 40px; aspect-ratio: 1; }
+  .panel.collapsed .card .nm { margin-top: 0; white-space: nowrap; }
+  .panel.collapsed .card .tag, .panel.collapsed .card .sub, .panel.collapsed .card .info-btn,
+  .panel.collapsed .card .plus, .panel.collapsed .card .count { display: none; }
   .sheet-handle { display: flex; justify-content: center; align-items: center; width: 100%; height: 24px; border: 0; position: sticky; top: 0; background: var(--paper); z-index: 2; flex: 0 0 auto; }
   .sheet-handle span { width: 44px; height: 5px; border-radius: 3px; background: #cbbfa9; }
   .panel-nav { display: flex; gap: 4px; position: sticky; top: 24px; background: var(--paper); z-index: 2; padding-bottom: 6px; border-bottom: 1px solid var(--line); flex: 0 0 auto; }
