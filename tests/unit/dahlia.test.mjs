@@ -71,13 +71,13 @@ test('多个种子：顶点有限、网格挂在根上、单花头、上百枚�
   }
 });
 
-test('花头是直径约 9–14 cm 的扁球（层层展开的装饰型）', () => {
+test('花头是直径约 9–14 cm、有厚度的半球（黄金角螺旋杯状瓣）', () => {
   const g = buildPlant(ID, 45, 3, COLORS[0]);
   const petal = g.children.find((m) => m.material === g.userData.accent[0]);
   const box = new THREE.Box3().setFromBufferAttribute(petal.geometry.attributes.position);
   const size = box.getSize(new THREE.Vector3());
   for (const d of [size.x, size.z]) assert.ok(d >= 9 && d <= 14, `直径 ${d.toFixed(2)}`);
-  assert.ok(size.y >= 3 && size.y <= 8, `高 ${size.y.toFixed(2)}`);
+  assert.ok(size.y >= 4 && size.y <= 11, `高 ${size.y.toFixed(2)}`);
 });
 
 test('三档三角形在预算内且逐档递减（defLen 45）', () => {

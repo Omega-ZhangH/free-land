@@ -1,7 +1,9 @@
 // 真 3D 装饰型大丽花（Dahlia, informal decorative / 半仙人掌型，花市切花）。1 unit = 1 cm，入口点为原点，+Y 向上。
 // 形态依据（作品原图 + Wikimedia Commons 切花图，参考图只留本地，不进仓库）：
-// - 花头扁球形，直径约 11 cm、高约 5 cm；宽舌状花瓣按黄金角螺旋排列，从花心层层往外展开：
-//   花心几层小瓣直立内抱，往外越来越大、越平展，最外两三层水平略下垂，瓣尖略外卷，整体松而不齐。
+// - v5：花头偏半球形、有厚度（球型 / 装饰型之间），直径约 10 cm；约 170 枚舌状花按黄金角（137.5°）
+//   Vogel 螺旋排在压扁球冠上，正面可见两组反向螺旋线。每瓣向内卷成杯 / 短管，瓣口圆钝 U 形朝外；
+//   从花心到外圈瓣由小到大（长约 0.5 → 2.5 cm）、由紧到松（卷合角约 310° → 170°，越往外越贴球面）。
+//   花心是一团直立紧挤的闭合小杯，不做玫瑰式的旋裹。
 // - 颜色：中心深、往外越来越浅——花心和内层瓣杏橙色，中层过渡，外层瓣桃粉；瓣基暖黄橙，瓣尖偏粉偏浅。
 // - 花背一圈绿色反卷总苞片。
 // - 茎粗（约 1.3 cm）、中空，花下一段长花梗；中下部两节对生一回羽状复叶，3–5 片卵形小叶，钝锯齿，深绿。
@@ -34,41 +36,37 @@ function basis(pos, dir, zHint, scale = 1) {
   return m;
 }
 
-/* ---------------- 花瓣（装饰型舌状花） ---------------- */
+/* ---------------- 花瓣（v5：球型 / 装饰型的杯状管瓣） ---------------- */
 
 /**
- * 一枚宽舌状花瓣：局部 +Y 为瓣长方向，+Z 为瓣的内面（朝花心 / 朝上）。
- * cup：横向内凹程度；arch：纵向弯曲（>0 向内抱，<0 向外反卷下垂）；tipPt：瓣尖尖度（0 圆钝 → 1 略尖）。
+ * 一枚向内卷的杯状 / 短管状舌状花：局部 +Y 为瓣长方向，+Z 为瓣内面（卷口所在一侧）。
+ * 横截面是一段圆弧：wrap 为卷合角（≈2π 几乎卷成管，≈π 半开的勺），越往瓣口半径越大（杯口外张）；
+ * 瓣口是圆钝的 U 形（两侧略低于中间），瓣基收成窄爪。单位尺寸：长 1、瓣口最大横截半径约 0.5。
  */
-function petalGeo(nu, nv, cup, arch, tipPt, tint = [1, 1, 1], flip = 0, thick = 0) {
+function petalGeo(nu, nv, wrap, tint = [1, 1, 1]) {
   return paramSurface(
     (u, v0, out) => {
       const s = 2 * u - 1;
-      // 纵向采样往瓣尖加密（瓣尖圆弧处行距更小，轮廓不出折角）
-      const v = 1 - Math.pow(1 - v0, 1.45);
-      // 轮廓（v4）：基部窄爪 → 中上部最宽 → 瓣尖椭圆形圆头（不尖），处处平滑
-      const body = 0.42 + 0.58 * smooth(0, 0.35, v);
-      const e = Math.max(0, (v - 0.58) / 0.42);
-      const tip = Math.pow(Math.max(0, 1 - Math.pow(e, 2.2 - tipPt * 0.6)), 0.5);
-      const w = 0.5 * body * Math.max(0.05, tip);
-      const x = s * w;
-      // 横向内卷成槽：两侧边缘按圆弧向内面（+Z）卷起，越靠瓣尖卷得越轻
-      const curl = cup * 0.95 * w * (1 - Math.cos(s * Math.PI * 0.5)) * (1 - 0.4 * smooth(0.7, 1, v));
-      // 纵向弧度：整片花瓣顺长度方向弯成弧（arch>0 抱向花心）；外圈瓣尖往后翻（flip）
-      const z = curl + arch * (0.35 * v + 0.65 * v * v) - flip * smooth(0.6, 1, v) * smooth(0.6, 1, v);
-      out.set(x, v, z);
+      const v = 1 - Math.pow(1 - v0, 1.3); // 往瓣口加密
+      // 横截半径：基部窄爪 → 瓣口最宽
+      const r = 0.5 * (0.28 + 0.72 * Math.pow(smooth(0, 0.85, v), 0.8));
+      const a = s * wrap * 0.5;
+      // U 形瓣口：两侧边缘比中间短
+      const len = v * (1 - 0.28 * s * s * smooth(0.5, 1, v));
+      // 瓣口略向外翻一点，显出开口
+      const lip = 0.12 * smooth(0.8, 1, v);
+      out.set(r * Math.sin(a) * (1 + lip), len, r * (1 - Math.cos(a)) * (1 + lip) - 0.05 * v);
     },
     nu,
     nv,
     {
-      thickness: thick,
+      thickness: 0,
       color: (u, v) => {
-        const e = Math.abs(2 * u - 1);
-        // 瓣基暖黄橙 → 瓣尖偏粉、略浅；中肋略亮
-        const warm = 1 - smooth(0.0, 0.8, v);
-        const pink = smooth(0.55, 1, v);
-        const k = 0.92 + 0.06 * smooth(0, 0.6, v) + 0.03 * (1 - e);
-        return [k * tint[0], k * (0.9 + 0.16 * warm - 0.12 * pink) * tint[1], k * (0.9 - 0.5 * warm + 0.2 * pink) * tint[2]];
+        const e = Math.abs(2 * u - 1); // 0 = 瓣背中线（外面），1 = 卷边
+        // 杯内（卷边附近、瓣基）略深，瓣口与瓣背略亮
+        const k = (0.8 + 0.18 * smooth(0, 1, v)) * (1 - 0.1 * e * (1 - v));
+        const warm = 1 - smooth(0, 0.7, v);
+        return [k * tint[0], k * (0.93 + 0.08 * warm) * tint[1], k * (0.95 - 0.25 * warm) * tint[2]];
       },
     },
   );
@@ -89,59 +87,62 @@ function bandTints(color) {
 }
 
 function addHead(B, mat, H, random, tier, color) {
-  const N = tier === 'high' ? 144 : tier === 'medium' ? 120 : 90;
-  // v4：纵向细分加密（边缘和瓣尖更圆滑），花瓣数略减控制面数
-  const nu = tier === 'high' ? 7 : tier === 'medium' ? 6 : 5;
-  const nv = tier === 'high' ? 9 : tier === 'medium' ? 8 : 6;
-  // 几种瓣形：花心直立内抱 → 中层杯状 → 外层平展 → 最外反卷下垂
-  // [cup 内卷, arch 纵弧, tipPt, flip 瓣尖后翻, thick 厚度]：外圈两层瓣尖往后翻，最外层带厚度（双面）
-  const shapes = [
-    [0.75, 0.32, 0.1, 0, 0],
-    [0.7, 0.16, 0.2, 0, 0],
-    [0.62, 0.05, 0.3, 0.1, 0],
-    [0.55, -0.04, 0.35, 0.22, tier === 'low' ? 0 : 0.035],
-  ];
+  // v5：按黄金角 Vogel 螺旋把瓣基排在一个压扁的球冠上（半球形、有厚度）
+  const N = tier === 'high' ? 170 : tier === 'medium' ? 140 : 104;
+  const nu = tier === 'high' ? 8 : tier === 'medium' ? 7 : 5;
+  const nv = tier === 'high' ? 6 : tier === 'medium' ? 5 : 4;
+  const SHAPES = 7;
   const { out: tints, deep } = bandTints(color);
   const geoCache = new Map();
   const geoFor = (si, bi) => {
     const key = si * BANDS + bi;
-    if (!geoCache.has(key)) geoCache.set(key, petalGeo(nu, nv, ...shapes[si].slice(0, 3), tints[bi], shapes[si][3], shapes[si][4]));
+    if (!geoCache.has(key)) {
+      // 卷合角：花心几乎闭合成小杯（≈310°）→ 外圈半开的勺（≈170°）
+      const wrap = (5.4 - 2.45 * Math.pow(si / (SHAPES - 1), 0.9));
+      geoCache.set(key, petalGeo(nu, nv, wrap, tints[bi]));
+    }
     return geoCache.get(key);
   };
-  const up = V3(0, 1, 0);
-  const center = V3(0, 1.6, 0);
+  const Rs = 4.15; // 球冠半径
+  const SQ = 0.86; // 竖向压扁成半球
+  const cy = 1.7;
+  const center = V3(0, cy, 0);
+  const TH = 1.78; // 外圈瓣基极角约 102°，往花颈回包
   let petals = 0;
   for (let i = 0; i < N; i++) {
-    const f = (i + 0.5) / N; // 0 花心 → 1 最外圈
-    const phi = i * GOLDEN + (random() - 0.5) * 0.25;
-    // 与竖直方向夹角：花心近直立，外圈水平再略下垂（层层往外展开）
-    const el = 0.08 + 1.5 * Math.pow(f, 1.05) + (random() - 0.5) * 0.22;
-    const rb = 0.15 + 1.25 * Math.pow(f, 0.55);
-    const yb = 2.4 * (1 - Math.pow(f, 0.6)) + 0.35;
+    const f = (i + 0.6) / N; // 0 花心 → 1 最外圈
+    const phi = i * GOLDEN + (random() - 0.5) * 0.03;
+    const th = TH * Math.pow(f, 0.72);
+    const st = Math.sin(th), ct = Math.cos(th);
     const radial = V3(Math.cos(phi), 0, Math.sin(phi));
     const tang = V3(-Math.sin(phi), 0, Math.cos(phi));
-    const dir = radial.clone().multiplyScalar(Math.sin(el)).addScaledVector(up, Math.cos(el));
-    // 每瓣随机扭一点，显得松
-    dir.addScaledVector(tang, (random() - 0.5) * 0.25).normalize();
-    const inner = new THREE.Vector3().crossVectors(tang, dir).normalize();
-    const twist = (random() - 0.5) * 0.5;
-    inner.addScaledVector(tang, twist).normalize();
-    const L = (0.9 + 3.7 * Math.pow(f, 0.75)) * (0.9 + random() * 0.2);
-    const W = (0.8 + 1.9 * Math.pow(f, 0.7)) * (0.9 + random() * 0.2); // v4：内卷后视宽变窄，略加宽补回
-    const g = geoFor(Math.min(3, Math.floor(f * 4.2)), Math.min(BANDS - 1, Math.floor(f * BANDS)));
-    const base = V3(radial.x * rb, yb, radial.z * rb);
+    // 球面法线（压扁球按 1/SQ 校正）与沿球面朝外（远离花心）的切向
+    const nrm = radial.clone().multiplyScalar(st).addScaledVector(V3(0, 1, 0), ct / SQ).normalize();
+    const away = new THREE.Vector3().crossVectors(nrm, tang).normalize();
+    // 瓣与球面的夹角：花心直立紧挤，往外越来越贴着球面、越松
+    const alpha = 1.3 - 0.5 * Math.pow(f, 0.8);
+    const dir = away.clone().multiplyScalar(Math.cos(alpha)).addScaledVector(nrm, Math.sin(alpha)).normalize();
+    // 内面（卷口一侧）朝花心 / 朝上：在 (away, nrm) 平面里与 dir 垂直、偏向 nrm
+    const inner = nrm.clone().multiplyScalar(Math.cos(alpha)).addScaledVector(away, -Math.sin(alpha)).normalize();
+    const L = (0.5 + 2.0 * Math.pow(f, 0.85)) * (0.96 + random() * 0.08);
+    const W = (0.42 + 1.2 * Math.pow(f, 0.8)) * (0.96 + random() * 0.08);
+    const sink = 0.28 + 0.25 * f; // 瓣基埋进球面一点，挡住缝
+    const base = V3(radial.x * st * Rs * (1 - sink / Rs), cy + ct * Rs * SQ - nrm.y * sink, radial.z * st * Rs * (1 - sink / Rs));
+    const si = Math.min(SHAPES - 1, Math.floor(f * SHAPES));
+    const bi = Math.min(BANDS - 1, Math.floor(f * BANDS));
     const M = basis(base, dir, inner, 1);
     M.multiply(new THREE.Matrix4().makeScale(W, L, W));
-    B.add(g, mat, H.clone().multiply(M));
+    B.add(geoFor(si, bi), mat, H.clone().multiply(M));
     petals++;
   }
-  // 花托：藏在花瓣下的浅色垫，挡缝
-  const core = new THREE.SphereGeometry(1.6, tier === 'low' ? 10 : 14, tier === 'low' ? 6 : 9);
-  core.scale(1, 0.75, 1);
+  // 花托：压扁球，深色，藏在瓣下挡缝
+  const core = new THREE.SphereGeometry(Rs - 0.35, tier === 'low' ? 12 : 18, tier === 'low' ? 8 : 12);
+  core.scale(1, SQ, 1);
   const cc = new Float32Array(core.attributes.position.count * 3);
-  for (let i = 0; i < core.attributes.position.count; i++) cc.set(deep.map((d) => d * 0.8), i * 3);
+  for (let i = 0; i < core.attributes.position.count; i++) cc.set(deep.map((d) => d * 0.7), i * 3);
   core.setAttribute('color', new THREE.BufferAttribute(cc, 3));
-  B.add(core, mat, H.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.95, 0)));
+  B.add(core, mat, H.clone().multiply(new THREE.Matrix4().makeTranslation(0, cy, 0)));
+  const up = V3(0, 1, 0);
   // 花头背面：8 枚绿色总苞片，反卷
   const bract = paramSurface(
     (u, v, o) => {
@@ -378,7 +379,7 @@ export const DAHLIA = {
     defLen: 50,
     colors: ['#f6a272', '#f2907a', '#f8bc94', '#ee8c9c'],
     colorNames: ['桃粉', '橙粉', '浅蜜桃', '粉'],
-    note: '真 3D 装饰型大丽花（花市切花）：花头直径约 11 cm，约 150 枚宽舌状花瓣从花心层层往外展开，花心直立内抱、外圈平展略下垂；花心与内层瓣杏橙色、往外渐变到外层桃粉；花背绿色总苞片；粗壮中空的长茎，中下部对生深绿羽状复叶。高 / 中画质带一个花苞。品种、花期、价格 待确认。',
+    note: '真 3D 装饰型大丽花（花市切花）：花头直径约 10 cm、偏半球形，约 170 枚向内卷的杯状舌状花按黄金角螺旋一层层排列，从花心紧密的小杯到外圈半开的大勺由小到大、由紧到松；花心与内层瓣杏橙色、往外渐变到外层桃粉；花背绿色总苞片；粗壮中空的长茎，中下部对生深绿羽状复叶。高 / 中画质带一个花苞。品种、花期、价格 待确认。',
   },
 };
 
