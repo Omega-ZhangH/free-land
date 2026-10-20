@@ -13,7 +13,7 @@ import { $, $$, qs, toast } from './util.js';
 import { settings } from './settings.js';
 import { app, objects } from './store.js';
 import { isMobile, isMobileGpu } from './util.js';
-import { SCENES, DEFAULT_SCENE, parseScenePrefs, stageTierFor, stageCapsFor, heroPose, STAGE_TIMES, SCENE_PREF_KEY as PREF_KEY, stageFitScale, photoFrameBounds, isPhotoScene } from './scene-prefs.js';
+import { SCENES, DEFAULT_SCENE, parseScenePrefs, stageTierFor, stageCapsFor, heroPose, STAGE_TIMES, SCENE_PREF_KEY as PREF_KEY, stageFitScale, photoFrameBounds, studyFrameBounds, isPhotoScene } from './scene-prefs.js';
 import { directionalViewDepth, MING_KEY_SHADOW_PAD } from '../stage/photo-stages.js';
 
 export { STAGE_ID, STAGE_NAME, PLINTH_IDS, PLINTH_LABELS };
@@ -203,13 +203,21 @@ function stageView(v, aspect) {
   frameState.bouquetTop = sph.maxY;
   if (photoScene(prefs.scene)) {
     const ext = bouquetExtent();
-    const b = photoFrameBounds({
-      standH: stage.plinthTopY * k,
-      bouquetTop: ext.top,
-      bouquetRadius: ext.rad,
-      halfTop: Math.max(footprint.hw, footprint.hd) * k,
-    });
-    const p = frameSpherePose(v, { center: b.center, radius: b.radius, aspect, margin: aspect < 0.9 ? 0.14 : 0.12 });
+    const ming = prefs.scene === 'chinese_ming_table';
+    const b = ming
+      ? studyFrameBounds({
+        bouquetTop: ext.top,
+        bouquetRadius: ext.rad,
+        head: 8,
+      })
+      : photoFrameBounds({
+        standH: stage.plinthTopY * k,
+        bouquetTop: ext.top,
+        bouquetRadius: ext.rad,
+        halfTop: Math.max(footprint.hw, footprint.hd) * k,
+      });
+    const margin = ming ? (aspect < 0.9 ? 0.1 : 0.07) : (aspect < 0.9 ? 0.14 : 0.12);
+    const p = frameSpherePose(v, { center: b.center, radius: b.radius, aspect, margin });
     return { pos: new THREE.Vector3(...p.pos), target: new THREE.Vector3(...p.target), fov: p.fov };
   }
   const p = frameSpherePose(v, { center: sph.center, radius: sph.radius, aspect, margin: 0.24 });

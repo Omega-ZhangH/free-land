@@ -54,6 +54,30 @@ export function photoFrameBounds({ standH = 0, bouquetTop = 0, bouquetRadius = 0
   // 包围球比看得见的花和台子略高，近处台脚还会再往下投一点。1.40 让两套场景的台子加作品都落到画面高度的七成左右。
   return { center: [0, (feet + crown) / 2, 0], radius: Math.max(halfH * 1.4, halfX * 0.92) };
 }
+/**
+ * 中式书房取景。花从偏下的花身算到花顶，要超过画面高度的三分之一；
+ * 花顶上方留大约一个花头的空墙。几面留在画面下沿，不把 98 cm 的几腿全部装进来。
+ * 木展台仍用 photoFrameBounds。
+ */
+export function studyFrameBounds({ bouquetTop = 0, bouquetRadius = 0, head = 0 } = {}) {
+  const crown = Math.max(24, +bouquetTop || 0);
+  const rad = Math.max(8, +bouquetRadius || 0);
+  const bloom = Math.max(7, Math.min(10, +head > 0 ? +head : Math.max(8, Math.min(10, rad * 0.5))));
+  // 花头大约在花束上半段。用这段高度锁「花超过画面三分之一」，而不是把整条茎都算进花。
+  const flowerBottom = Math.max(12, crown * 0.55);
+  const flowerH = Math.max(14, crown - flowerBottom);
+  const top = crown + bloom;
+  // frameSpherePose 的 margin 0.12 让包围球占画面高度的 88%。花高 / 球直径 × 0.88 要大于三分之一。
+  const maxSpan = flowerH * (0.88 / 0.345);
+  const bottom = top - maxSpan;
+  const halfH = (top - bottom) / 2;
+  return {
+    center: [0, (top + bottom) / 2, 0],
+    radius: halfH,
+    flowerBottom,
+    bloom,
+  };
+}
 export const PLINTH_KEYS = ['wood', 'bamboo', 'slate', 'moss'];
 export const SCENE_PREF_KEY = 'zhujian.scene.v1';
 /** 展台光线（展台自己的三套预设）；默认与展台 hero 图一致：午后 */

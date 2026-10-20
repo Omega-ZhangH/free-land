@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { parseScenePrefs, DEFAULT_SCENE, SCENES, VASE_TEMPLATE_SCENE, WOOD_PLINTH, CHINESE_MING_TABLE, isPinghuaTemplate, sceneForTemplate, stageFitScale, photoFrameBounds, PLINTH_KEYS } from '../../src/app/scene-prefs.js';
+import { parseScenePrefs, DEFAULT_SCENE, SCENES, VASE_TEMPLATE_SCENE, WOOD_PLINTH, CHINESE_MING_TABLE, isPinghuaTemplate, sceneForTemplate, stageFitScale, photoFrameBounds, studyFrameBounds, PLINTH_KEYS } from '../../src/app/scene-prefs.js';
 import { PLINTH_IDS } from '../../src/stage/plinths.js';
 import { TEMPLATES } from '../../src/templates.js';
 import {
@@ -76,6 +76,20 @@ test('摄影棚取景盖住台脚到花顶，台子加作品约占画面七成',
   assert.ok(b.center[1] - b.radius <= -STAGE_A.height + 1, '取景盖住台脚');
 });
 
+test('中式书房取景让花超过画面三分之一，上方留一个花头', () => {
+  const crown = 70;
+  const b = studyFrameBounds({ bouquetTop: crown, bouquetRadius: 16, head: 12 });
+  const top = b.center[1] + b.radius;
+  const bottom = b.center[1] - b.radius;
+  const flowerH = crown - b.flowerBottom;
+  const fraction = (flowerH / (top - bottom)) * 0.88;
+  assert.ok(fraction > 1 / 3, fraction);
+  assert.ok(b.bloom >= 7 && b.bloom <= 12, b.bloom);
+  assert.ok(top - crown >= b.bloom - 0.01 && top - crown < 20, top - crown);
+  assert.ok(bottom < crown * 0.25, '几面留在画面下沿附近');
+  assert.ok(bottom > -40, '不把整条几腿装进画面把花缩小');
+});
+
 test('场景 A：两个竖盒错开立在地上，左前底部是横槽，顶面约两倍花器宽', () => {
   const { front, back } = STAGE_A;
   assert.ok(front.h < back.h, '左前较矮，右后较高');
@@ -120,7 +134,7 @@ test('场景 A：两个竖盒错开立在地上，左前底部是横槽，顶面
   assert.equal(capMat.color.getHex(), 0xc4a06a, '中暖橡木，不是胡桃');
 });
 
-test('场景 B：明式高花几，见方几面、细腿牙板、深色木', () => {
+test('场景 B：明式高香几，见方几面、细腿牙板、黄花梨', () => {
   assert.ok(STAGE_B.height >= 80 && STAGE_B.height <= 100, STAGE_B.height);
   assert.ok(STAGE_B.topW >= 35 && STAGE_B.topW <= 40, STAGE_B.topW);
   assert.equal(STAGE_B.topW, STAGE_B.topD, '几面见方');
@@ -163,8 +177,8 @@ test('场景 B：明式高花几，见方几面、细腿牙板、深色木', () 
   let topMat = null;
   built.group.traverse(o => { if (o.name === 'ming-top') topMat = o.material; });
   assert.equal(topMat.type, 'MeshStandardMaterial');
-  assert.equal(topMat.color.getHex(), 0x4a382c, '深色木，不是全黑漆');
-  assert.ok(topMat.roughness >= 0.5);
+  assert.equal(topMat.color.getHex(), 0xc4924a, '黄花梨色，不是黑漆');
+  assert.ok(topMat.roughness >= 0.45 && topMat.roughness < 0.7);
   const flags = {};
   built.group.traverse(o => {
     if (o.isMesh) flags[o.name] = { cast: o.castShadow, receive: o.receiveShadow };
@@ -185,13 +199,24 @@ test('场景 B：明式高花几，见方几面、细腿牙板、深色木', () 
   room.updateMatrixWorld(true);
   const found = new Set();
   room.traverse(o => { if (o.name) found.add(o.name); });
-  assert.ok(found.has('ming-floor'), '深色木地板');
-  for (const name of ['ming-window', 'ming-window-shadow', 'ming-scroll', 'ming-wall', 'ming-seat', 'ming-shelf']) {
-    assert.equal(found.has(name), false, `${name} 这轮不放`);
+  for (const name of ['ming-floor', 'ming-window', 'ming-window-shadow', 'ming-scroll', 'ming-wall', 'ming-desk']) {
+    assert.ok(found.has(name), name);
   }
+  assert.equal(found.has('ming-shelf'), false, '不放书架');
+  assert.equal(found.has('ming-seat'), false);
+  let floor = null;
+  let lattice = null;
   room.traverse(o => {
+    if (o.name === 'ming-floor') floor = o;
+    if (o.name === 'ming-window-shadow') lattice = o;
     if (o.isMesh) assert.equal(o.castShadow, false, `${o.name} 不把瓶子的影子投到地上`);
   });
+  assert.ok(floor.material.roughness > 0.45 && floor.material.roughness < 0.75, floor.material.roughness);
+  assert.ok(floor.material.envMapIntensity > 0.05 && floor.material.envMapIntensity < 0.45);
+  assert.equal(lattice.material.transparent, true);
+  assert.ok(lattice.material.opacity <= 0.35, lattice.material.opacity);
+  const wallBox = new THREE.Box3().setFromObject(room);
+  assert.ok(wallBox.max.x > 1400, wallBox.max.x);
   const woodCyc = buildCyclorama('wood_plinth');
   const woodBox = new THREE.Box3().setFromObject(woodCyc);
   const mingCyc = buildCyclorama('chinese_ming_table');
@@ -203,7 +228,7 @@ test('场景 B：明式高花几，见方几面、细腿牙板、深色木', () 
   const aim = new THREE.Vector3(-420, 80 + STAGE_B.height, -180);
   const dir = aim.clone().sub(origin).normalize();
   const sideHit = new THREE.Raycaster(origin, dir).intersectObject(room, true)[0];
-  assert.ok(sideHit, '±60° 的画面角要落在无缝背景上');
+  assert.ok(sideHit, '±60° 的画面角要落在墙上');
   assert.ok(sideHit.point.z < -40, sideHit.point.z);
 });
 

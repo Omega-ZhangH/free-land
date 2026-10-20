@@ -619,11 +619,19 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     caustics.setTime(reduced ? 0.4 : elapsed);
 
     if (bokeh && bokeh.enabled) {
-      focusTarget.set(0, topY + 1.2, 0);
+      if (look === 'chinese_ming_table') {
+        // 对焦在几面上方的花。后墙比花远一截，书案再远，同一道景深里会更虚。
+        focusTarget.set(0, 42, 0);
+        // 花在焦平面上。后墙只差一百多厘米，虚一点；书案更远，同一光圈下更虚，上限别把花也糊掉。
+        bokeh.uniforms.aperture.value = 0.000032 + dofAmount * 0.00005;
+        bokeh.uniforms.maxblur.value = 0.01 + dofAmount * 0.03;
+      } else {
+        focusTarget.set(0, topY + 1.2, 0);
+        bokeh.uniforms.aperture.value = 0.000012 + dofAmount * 0.000045;
+        bokeh.uniforms.maxblur.value = 0.00035 + dofAmount * 0.0011;
+      }
       const dist = camera.position.distanceTo(focusTarget);
       bokeh.uniforms.focus.value = dist;
-      bokeh.uniforms.aperture.value = 0.000012 + dofAmount * 0.000045;
-      bokeh.uniforms.maxblur.value = 0.00035 + dofAmount * 0.0011;
       bokeh.uniforms.aspect.value = camera.aspect || 1;
     }
     syncComposerSize();

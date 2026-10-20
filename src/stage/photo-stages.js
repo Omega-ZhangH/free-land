@@ -15,8 +15,8 @@ export const STAGE_A = Object.freeze({
   back: Object.freeze({ w: 38, d: 30, h: 58, ox: 6, oz: -3 }),
 });
 
-// 明式高花几 / 香几：几面 38 cm 见方，高 98 cm。梅瓶约 31 cm，瓶口约在站立时胸口（地面以上约 129 cm）。
-// 细圆腿、束腰、壸门牙板、托泥，深色木纹。
+// 明式高香几：几面 38 cm 见方，高 98 cm。梅瓶约 31 cm，瓶口约在站立时胸口（地面以上约 129 cm）。
+// 方几面、细方腿带马蹄、束腰、壸门牙板、托泥，黄花梨色。
 export const STAGE_B = Object.freeze({
   id: 'chinese_ming_table',
   topW: 38,
@@ -32,7 +32,7 @@ export const STAGE_B = Object.freeze({
   archRise: 8.2,
   baseH: 3.2,
   baseT: 2.3,
-  hoof: 1,
+  hoof: 1.2,
 });
 
 /** 左前侧光的暖灰白棚 / 上侧光的深灰偏青棚。下午是验收用的基准，晨光与夜灯只做轻微偏移。 */
@@ -46,13 +46,13 @@ export const PHOTO_LIGHTS = Object.freeze({
     env: 0.12, exp: 1.02, shadow: 0.09, shadowRadius: 7,
   }),
   chinese_ming_table: Object.freeze({
-    bg: 0x7c8a8e,
-    hemiSky: 0xb4c0c2, hemiGround: 0x738084, hemi: 0.82,
-    // 台面抬高后，主光再立一点，瓶花影子仍落在台面里，不滑到地上。
-    key: 0xfff8f2, keyI: 2.15, elev: 85, az: -30,
-    fill: 0xe7f0f1, fillI: 0.78, fillElev: 12, fillAz: 16,
-    rim: 0xfff4ea, rimI: 0.55, rimElev: 18, rimAz: 168,
-    env: 0.42, exp: 1.16, shadow: 0.5, shadowRadius: 8,
+    // 上午九点：主光仍几乎垂直，瓶花影子留在几面上。左侧补光是纸窗的冷白，环境光压得很低。
+    bg: 0x9a958c,
+    hemiSky: 0xe3ebe6, hemiGround: 0xc2b5a2, hemi: 0.4,
+    key: 0xf7f8f4, keyI: 2.45, elev: 85, az: -30,
+    fill: 0xe6eef6, fillI: 0.78, fillElev: 20, fillAz: -48,
+    rim: 0xf7f0e6, rimI: 0.2, rimElev: 10, rimAz: 142,
+    env: 0.24, exp: 1.12, shadow: 0.5, shadowRadius: 8,
   }),
 });
 
@@ -174,9 +174,16 @@ function paintGrain(mode, size, palette, rich = false) {
         shade = rich
           ? clamp01(0.46 + (line - 0.5) * 0.62 + wave * 0.1 + fine * 0.05)
           : clamp01(0.6 + (line - 0.5) * 0.32 + fine * 0.035);
+        if (rich) {
+          // 贴图不重复时，外圈就是几面的真实边。边角磨浅，中间保持原木色。
+          const edge = Math.min(u, 1 - u, v, 1 - v);
+          const wear = edge < 0.085 ? (0.085 - edge) / 0.085 : 0;
+          const scuff = noise(u * 26 + 3.1, v * 26 + 1.7);
+          shade = clamp01(shade + wear * (0.3 + (scuff - 0.5) * 0.35));
+        }
       } else {
         if (rich) {
-          // 深色木的竖纹：长条木射线、细孔和深色生长带。橡木展台不走这条。
+          // 黄花梨的竖纹：长条木射线、细孔和深浅生长带。橡木展台不走这条。
           const band = noise(u * 4.2, v * 0.05);
           const streak = noise(u * 16, v * 0.22);
           const pore = noise(u * 40, v * 70);
@@ -229,9 +236,9 @@ const OAK_PALETTE = {
   top: [[0.62, 0.44, 0.24], [0.96, 0.80, 0.54]],
   end: [[0.50, 0.34, 0.18], [0.84, 0.64, 0.40]],
 };
-const DARK_PALETTE = {
-  side: [[0.09, 0.06, 0.045], [0.58, 0.40, 0.27]],
-  top: [[0.11, 0.07, 0.05], [0.62, 0.43, 0.29]],
+const HUANG_PALETTE = {
+  side: [[0.40, 0.22, 0.07], [0.80, 0.56, 0.26]],
+  top: [[0.46, 0.26, 0.09], [0.86, 0.64, 0.32]],
 };
 
 function oakMaterial(mode, quality, tint) {
@@ -255,23 +262,24 @@ function oakMaterial(mode, quality, tint) {
   return mat;
 }
 
-function darkWoodMaterial(mode) {
+function huanghualiMaterial(mode) {
   const mat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
-    roughness: mode === 'top' ? 0.58 : 0.64,
+    roughness: mode === 'top' ? 0.52 : 0.62,
     metalness: 0,
-    envMapIntensity: 0.2,
+    envMapIntensity: 0.26,
   });
   if (canPaint()) {
-    const tex = paintGrain(mode === 'top' ? 'top' : 'side', 512, DARK_PALETTE[mode] || DARK_PALETTE.side, true);
+    const tex = paintGrain(mode === 'top' ? 'top' : 'side', 512, HUANG_PALETTE[mode] || HUANG_PALETTE.side, true);
     mat.map = tex.map;
     mat.normalMap = tex.normal;
-    mat.normalScale = new THREE.Vector2(0.32, 0.32);
+    mat.normalScale = new THREE.Vector2(0.38, 0.38);
     mat.userData.ownedTextures = [tex.map, tex.normal];
-    const rep = mode === 'top' ? [3.1, 2.5] : [2.2, 2.6];
+    // 几面贴图铺满一整面，磨旧落在真实边角上，不在台面中间重复一圈。
+    const rep = mode === 'top' ? [1, 1] : [1.15, 2.4];
     for (const t of [tex.map, tex.normal]) t.repeat.set(rep[0], rep[1]);
   } else {
-    mat.color.set(mode === 'top' ? 0x4a382c : 0x3a2c24);
+    mat.color.set(mode === 'top' ? 0xc4924a : 0xa67c38);
   }
   return mat;
 }
@@ -390,12 +398,6 @@ function apronGeometry(span, apronH, archRise, apronT) {
   return geo;
 }
 
-function roundLeg(bottom, top, h) {
-  const geo = new THREE.CylinderGeometry(top / 2, bottom / 2, h, 10);
-  geo.translate(0, h / 2, 0);
-  return geo;
-}
-
 function addBox(parent, w, h, d, x, y, z, mat, name, casts = false) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
   mesh.position.set(x, y, z);
@@ -417,8 +419,8 @@ function addFrame(parent, w, d, y, h, t, mat, name, casts = false) {
 export function buildMingTable(spec = STAGE_B) {
   const group = new THREE.Group();
   group.name = 'plinth-chinese_ming_table';
-  const legMat = darkWoodMaterial('side');
-  const topMat = darkWoodMaterial('top');
+  const legMat = huanghualiMaterial('side');
+  const topMat = huanghualiMaterial('top');
   const { topW, topD, topT, height, leg, legTop, inset, waistH, apronH, apronT, archRise, baseH, baseT } = spec;
   const topGeo = new RoundedBoxGeometry(topW, topT, topD, 2, 0.16);
   topGeo.translate(0, height - topT / 2, 0);
@@ -452,7 +454,7 @@ export function buildMingTable(spec = STAGE_B) {
   }
 
   const legH = apronY - baseH;
-  const legGeo = roundLeg(leg, legTop, legH);
+  const legGeo = taperedLeg(leg, legTop, legH, spec.hoof > 1 ? spec.hoof : 1.2);
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
       const mesh = shadow(new THREE.Mesh(legGeo, legMat));
@@ -481,35 +483,42 @@ function paintFloorBoards() {
   for (let i = 0; i < boards; i++) {
     const y0 = Math.round(i * size / boards);
     const h = Math.round(size / boards) - 2;
-    const tone = 34 + (i % 3) * 8;
-    ctx.fillStyle = `rgb(${tone + 28}, ${tone + 10}, ${tone - 2})`;
+    const tone = 18 + (i % 4) * 5;
+    ctx.fillStyle = `rgb(${tone + 16}, ${tone + 7}, ${Math.max(0, tone - 2)})`;
     ctx.fillRect(0, y0, size, h);
-    ctx.strokeStyle = 'rgba(72,42,22,0.22)';
+    ctx.strokeStyle = 'rgba(90,58,28,0.28)';
     ctx.lineWidth = 1;
-    for (let k = 0; k < 5; k++) {
-      const y = y0 + 6 + k * (h / 5);
+    for (let k = 0; k < 6; k++) {
+      const y = y0 + 4 + k * (h / 6);
+      const wobble = (noise(i * 1.7, k * 0.6) - 0.5) * 6;
       ctx.beginPath();
       ctx.moveTo(0, y);
-      ctx.bezierCurveTo(size * 0.3, y + 2, size * 0.7, y - 2, size, y + 1);
+      ctx.bezierCurveTo(size * 0.28, y + 2 + wobble, size * 0.68, y - 2, size, y + 1);
       ctx.stroke();
     }
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    ctx.fillRect(0, y0 + h, size, 2);
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(7, 4);
   tex.anisotropy = 8;
   tex.needsUpdate = true;
   return tex;
 }
 
 function floorMat() {
-  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, metalness: 0 });
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.58,
+    metalness: 0.03,
+    envMapIntensity: 0.22,
+  });
   const tex = paintFloorBoards();
   if (tex) {
     mat.map = tex;
     mat.userData.ownedTextures = [tex];
-  } else mat.color.set(0x8d6a46);
+  } else mat.color.set(0x5c4030);
   return mat;
 }
 
@@ -517,7 +526,7 @@ function floorMat() {
 export function buildCyclorama(id) {
   const look = CYC[id] || CYC.wood_plinth;
   const ming = id === 'chinese_ming_table';
-  // 木展台维持原宽。中式几架的墙要盖住绕到 ±60° 的画面角，否则左上角会露出墙的断口。墙上不加窗和挂画。
+  // 木展台维持原宽。中式几架若单独用这面无缝墙，也要盖住 ±60°。书房场景本身不再挂这面墙。
   const W = ming ? 5600 : 540;
   const cols = ming ? 280 : 60;
   const rows = 44;
@@ -612,22 +621,311 @@ export function buildCyclorama(id) {
   return mesh;
 }
 
-/** 中式场景这一轮只加一块深色木地板。墙仍是原来的无缝背景，不放窗、挂画或家具。 */
+function paintPlaster() {
+  if (!canPaint()) return null;
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const img = ctx.createImageData(size, size);
+  const data = img.data;
+  for (let y = 0; y < size; y++) {
+    const v = y / (size - 1);
+    for (let x = 0; x < size; x++) {
+      const u = x / (size - 1);
+      const n = noise(u * 5.5, v * 5.5);
+      const fine = noise(u * 16 + 2.2, v * 16);
+      const trowel = Math.sin((u * 2.4 + n) * Math.PI * 2) * 0.5 + 0.5;
+      const shade = clamp01(0.9 + (n - 0.5) * 0.07 + (fine - 0.5) * 0.045 + (trowel - 0.5) * 0.035);
+      const i = (y * size + x) * 4;
+      data[i] = 214 * shade;
+      data[i + 1] = 211 * shade;
+      data[i + 2] = 204 * shade;
+      data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2.2, 2.2);
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function plasterMaterial() {
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.94,
+    metalness: 0,
+    envMapIntensity: 0.04,
+  });
+  const tex = paintPlaster();
+  if (tex) {
+    mat.map = tex;
+    mat.userData.ownedTextures = [tex];
+  } else mat.color.set(0xd0ccc4);
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vRoomPos;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvRoomPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vRoomPos;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        vec2 win = vec2(-72.0, 70.0);
+        float wash = smoothstep(210.0, 36.0, length(vRoomPos.xy - win));
+        float corner = smoothstep(24.0, 240.0, length(vRoomPos.xy - vec2(0.0, 36.0)));
+        float roomShade = clamp(0.7 + wash * 0.3 - corner * 0.2, 0.52, 1.0);
+        diffuseColor.rgb *= roomShade;`);
+  };
+  mat.customProgramCacheKey = () => 'ming-plaster-v2';
+  return mat;
+}
+
+function quietMesh(geo, mat, name) {
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = name;
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+  return mesh;
+}
+
+function paintLatticeShadow() {
+  if (!canPaint()) return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 640;
+  const g = canvas.getContext('2d');
+  g.clearRect(0, 0, 512, 640);
+  g.strokeStyle = 'rgba(62, 70, 74, 0.72)';
+  g.lineWidth = 14;
+  g.lineCap = 'square';
+  for (let i = 0; i <= 4; i++) {
+    const x = 36 + i * 108;
+    g.beginPath();
+    g.moveTo(x + 36, 16);
+    g.lineTo(x - 8, 624);
+    g.stroke();
+  }
+  for (let i = 0; i <= 5; i++) {
+    const y = 28 + i * 112;
+    g.beginPath();
+    g.moveTo(12, y);
+    g.lineTo(500, y + 16);
+    g.stroke();
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function paintScroll() {
+  if (!canPaint()) return null;
+  const w = 256;
+  const h = 640;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const img = ctx.createImageData(w, h);
+  const data = img.data;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const n = noise(x * 0.08, y * 0.04);
+      const i = (y * w + x) * 4;
+      data[i] = 236 + (n - 0.5) * 16;
+      data[i + 1] = 230 + (n - 0.5) * 14;
+      data[i + 2] = 214 + (n - 0.5) * 12;
+      data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  ctx.strokeStyle = 'rgba(42, 40, 36, 0.82)';
+  ctx.lineCap = 'round';
+  const columns = [58, 108, 158, 206];
+  for (const x0 of columns) {
+    let y = 48;
+    while (y < h - 56) {
+      const len = 18 + noise(x0, y * 0.02) * 46;
+      ctx.lineWidth = 1.4 + noise(x0 + 3, y) * 2.2;
+      ctx.beginPath();
+      ctx.moveTo(x0 + (noise(y, x0) - 0.5) * 6, y);
+      ctx.quadraticCurveTo(
+        x0 + (noise(y, 2) - 0.5) * 14,
+        y + len * 0.5,
+        x0 + (noise(y + 4, x0) - 0.5) * 8,
+        y + len,
+      );
+      ctx.stroke();
+      y += len + 8 + noise(x0, y) * 10;
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+const MING_ROOM = Object.freeze({
+  halfW: 1700,
+  height: 460,
+  backZ: -156,
+  alcoveZ: -318,
+  alcoveX: 78,
+  sideZ: 640,
+});
+
+/** 明式书房：白灰手抹墙、左侧纸窗、右侧素条幅、深处半张书案。不放书架。 */
 export function buildMingRoom() {
   const room = new THREE.Group();
   room.name = 'ming-room';
-  const cyc = buildCyclorama('chinese_ming_table');
-  cyc.receiveShadow = false;
-  room.add(cyc);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(5000, 980), floorMat());
+  const { halfW, height, backZ, alcoveZ, alcoveX, sideZ } = MING_ROOM;
+  const plaster = plasterMaterial();
+  const wood = huanghualiMaterial('side');
+
+  const backW = halfW + alcoveX;
+  const back = quietMesh(new THREE.PlaneGeometry(backW, height), plaster, 'ming-wall');
+  back.position.set((-halfW + alcoveX) / 2, height / 2, backZ);
+  room.add(back);
+
+  const alcoveW = halfW - alcoveX;
+  const alcove = quietMesh(new THREE.PlaneGeometry(alcoveW, height), plaster, 'ming-wall-alcove');
+  alcove.position.set((alcoveX + halfW) / 2, height / 2, alcoveZ);
+  room.add(alcove);
+
+  const returnW = backZ - alcoveZ;
+  const cheek = quietMesh(new THREE.PlaneGeometry(returnW, height), plaster, 'ming-wall-return');
+  cheek.position.set(alcoveX, height / 2, (backZ + alcoveZ) / 2);
+  cheek.rotation.y = -Math.PI / 2;
+  room.add(cheek);
+
+  const sideD = sideZ - alcoveZ;
+  const left = quietMesh(new THREE.PlaneGeometry(sideD, height), plaster, 'ming-wall-side');
+  left.position.set(-halfW, height / 2, (sideZ + alcoveZ) / 2);
+  left.rotation.y = Math.PI / 2;
+  room.add(left);
+  const right = quietMesh(new THREE.PlaneGeometry(sideD, height), plaster, 'ming-wall-side');
+  right.position.set(halfW, height / 2, (sideZ + alcoveZ) / 2);
+  right.rotation.y = -Math.PI / 2;
+  room.add(right);
+
+  const ceiling = quietMesh(new THREE.PlaneGeometry(halfW * 2, sideZ - alcoveZ), plaster, 'ming-ceiling');
+  ceiling.rotation.x = Math.PI / 2;
+  ceiling.position.set(0, height, (sideZ + alcoveZ) / 2);
+  room.add(ceiling);
+
+  const floorW = halfW * 2;
+  const floorD = sideZ - alcoveZ + 40;
+  const floor = quietMesh(new THREE.PlaneGeometry(floorW, floorD), floorMat(), 'ming-floor');
   floor.rotation.x = -Math.PI / 2;
-  // 盖住镜头里的地面。后沿停在墙根，不插进弧形墙。
-  floor.position.set(0, 0.08, 462);
-  floor.name = 'ming-floor';
-  if (floor.material.map) floor.material.map.repeat.set(28, 60);
-  floor.receiveShadow = false;
-  floor.castShadow = false;
+  floor.position.set(0, 0.06, (sideZ + alcoveZ) / 2);
+  if (floor.material.map) floor.material.map.repeat.set(floorW / 160, floorD / 18);
   room.add(floor);
+
+  const win = new THREE.Group();
+  win.name = 'ming-window';
+  const winW = 76;
+  const winH = 98;
+  const winX = -72;
+  const winY = 168;
+  const paperMat = new THREE.MeshStandardMaterial({
+    color: 0xf6f3ec,
+    roughness: 1,
+    metalness: 0,
+    emissive: 0xd7e6ee,
+    emissiveIntensity: 0.7,
+  });
+  const paper = quietMesh(new THREE.PlaneGeometry(winW - 6, winH - 6), paperMat, 'ming-window-paper');
+  paper.position.set(winX, winY, backZ + 0.6);
+  win.add(paper);
+  const barMat = new THREE.MeshStandardMaterial({ color: 0x8d6a3e, roughness: 0.72, metalness: 0 });
+  const frameT = 2.4;
+  const bars = [
+    [winW + frameT, frameT, winX, winY + winH / 2, frameT / 2],
+    [winW + frameT, frameT, winX, winY - winH / 2, frameT / 2],
+    [frameT, winH, winX - winW / 2, winY, frameT / 2],
+    [frameT, winH, winX + winW / 2, winY, frameT / 2],
+  ];
+  for (const [w, h, x, y, d] of bars) {
+    const mesh = quietMesh(new THREE.BoxGeometry(w, h, d), barMat, 'ming-window-bar');
+    mesh.position.set(x, y, backZ + 1.4);
+    win.add(mesh);
+  }
+  const cols = 4;
+  const rows = 5;
+  const innerW = winW - 6;
+  const innerH = winH - 6;
+  for (let i = 1; i < cols; i++) {
+    const mesh = quietMesh(new THREE.BoxGeometry(1.15, innerH, 1.1), barMat, 'ming-window-bar');
+    mesh.position.set(winX - innerW / 2 + (innerW * i) / cols, winY, backZ + 1.5);
+    win.add(mesh);
+  }
+  for (let i = 1; i < rows; i++) {
+    const mesh = quietMesh(new THREE.BoxGeometry(innerW, 1.15, 1.1), barMat, 'ming-window-bar');
+    mesh.position.set(winX, winY - innerH / 2 + (innerH * i) / rows, backZ + 1.5);
+    win.add(mesh);
+  }
+  room.add(win);
+
+  const shadowTex = paintLatticeShadow();
+  const shadowMat = new THREE.MeshBasicMaterial({
+    color: 0x3e464a,
+    transparent: true,
+    opacity: shadowTex ? 0.28 : 0.14,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  if (shadowTex) {
+    shadowMat.map = shadowTex;
+    shadowMat.color.set(0xffffff);
+    shadowMat.userData.ownedTextures = [shadowTex];
+  }
+  const lattice = quietMesh(new THREE.PlaneGeometry(120, 150), shadowMat, 'ming-window-shadow');
+  lattice.position.set(winX + 46, winY - 8, backZ + 1.15);
+  lattice.renderOrder = 2;
+  room.add(lattice);
+
+  const scroll = new THREE.Group();
+  scroll.name = 'ming-scroll';
+  const scrollTex = paintScroll();
+  const scrollMat = new THREE.MeshStandardMaterial({ color: 0xf3efe4, roughness: 0.92, metalness: 0 });
+  if (scrollTex) {
+    scrollMat.map = scrollTex;
+    scrollMat.userData.ownedTextures = [scrollTex];
+  }
+  const sheet = quietMesh(new THREE.PlaneGeometry(28, 64), scrollMat, 'ming-scroll-sheet');
+  sheet.position.set(40, 158, backZ + 1.3);
+  scroll.add(sheet);
+  const rodGeo = new THREE.CylinderGeometry(0.65, 0.65, 34, 8);
+  rodGeo.rotateZ(Math.PI / 2);
+  for (const dy of [33, -33]) {
+    const rod = quietMesh(rodGeo, wood, 'ming-scroll-rod');
+    rod.position.set(40, 158 + dy, backZ + 1.6);
+    scroll.add(rod);
+  }
+  room.add(scroll);
+
+  const desk = new THREE.Group();
+  desk.name = 'ming-desk';
+  const deskMat = huanghualiMaterial('top');
+  const top = quietMesh(new THREE.BoxGeometry(140, 3.6, 62), deskMat, 'ming-desk-top');
+  top.position.set(156, 74, -272);
+  desk.add(top);
+  const legGeo = new THREE.BoxGeometry(3.2, 72, 3.2);
+  const leg = quietMesh(legGeo, wood, 'ming-desk-leg');
+  leg.position.set(96, 36, -248);
+  desk.add(leg);
+  const cup = quietMesh(
+    new THREE.CylinderGeometry(3.1, 2.7, 4.6, 12),
+    new THREE.MeshStandardMaterial({ color: 0x7d948c, roughness: 0.38, metalness: 0.02, envMapIntensity: 0.35 }),
+    'ming-celadon',
+  );
+  cup.position.set(108, 78.2, -250);
+  desk.add(cup);
+  room.add(desk);
+
   return room;
 }
 
@@ -635,9 +933,9 @@ export function buildMingRoom() {
 export function buildEnvScene(id) {
   const env = new THREE.Scene();
   const geo = new THREE.BoxGeometry();
-  const dark = id === 'chinese_ming_table';
+  const study = id === 'chinese_ming_table';
   const room = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
-    color: dark ? 0x3e4a4e : 0xe4e6e8,
+    color: study ? 0xd4d0c8 : 0xe4e6e8,
     roughness: 1,
     metalness: 0,
     side: THREE.BackSide,
@@ -651,9 +949,9 @@ export function buildEnvScene(id) {
     m.scale.set(sx, sy, sz);
     env.add(m);
   };
-  if (dark) {
-    panel(0xfff1e0, -11, 12, 4, 0.35, 5.5, 3.2);
-    panel(0x8aa0a4, 9, 7, 11, 5, 2.2, 0.2);
+  if (study) {
+    panel(0xdfe8ec, -11, 11, 3, 0.45, 5.5, 3.4);
+    panel(0xe7e0d4, 8, 7, 11, 5, 2.2, 0.2);
   } else {
     panel(0xf4f6f7, -12, 8, 3, 0.3, 8, 6);
     panel(0xe8eaec, 6, 10, 12, 8, 3, 0.25);
