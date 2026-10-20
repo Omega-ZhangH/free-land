@@ -77,26 +77,30 @@ test('针叶小枝注册为叶材，松枝和文竹保持原样', () => {
   assert.equal(PHYS.pine, undefined);
 });
 
-test('一枝 36 cm：多级细枝、短针成团、深绿到翠绿、三档面数下降', () => {
+test('一枝 36 cm：多级细枝铺满上段，针叶密生成蛋形，三档面数下降', () => {
   setPlantQuality(1);
   const high = buildPlant('needlesprig', PLANTS.needlesprig.defLen, 4, PLANTS.needlesprig.colors[0]);
   finiteGeometry(high);
   const size = bounds(high).getSize(new THREE.Vector3());
-  assert.ok(size.y >= 30 && size.y <= 45, `height ${size.y}`);
-  assert.ok(size.x > 10, `width ${size.x}`);
-  assert.ok(size.z > 6, `depth ${size.z}`);
+  assert.ok(size.y >= 30 && size.y <= 48, `height ${size.y}`);
+  assert.ok(size.x > 16, `width ${size.x}`);
+  assert.ok(size.z > 14, `depth ${size.z}`);
   const st = high.userData.stats;
-  assert.ok(st.primaries >= 6, `primaries ${st.primaries}`);
+  assert.ok(st.primaries >= 16, `primaries ${st.primaries}`);
   assert.ok(st.secondaries > st.primaries, `secondaries ${st.secondaries}`);
   assert.ok(st.tertiaries > st.secondaries, `tertiaries ${st.tertiaries}`);
-  assert.equal(st.orders, 3);
-  assert.ok(st.needles > 800, `needles ${st.needles}`);
-  assert.ok(st.needleLenMin >= 0.6 && st.needleLenMax <= 1.55, `${st.needleLenMin} ${st.needleLenMax}`);
+  assert.ok(st.quaternaries > 80, `quaternaries ${st.quaternaries}`);
+  assert.equal(st.orders, 4);
+  assert.ok(st.needles > 4400, `needles ${st.needles}`);
+  assert.ok(st.needleLenMin >= 0.8 && st.needleLenMax <= 2.05, `${st.needleLenMin} ${st.needleLenMax}`);
+  assert.ok(st.needleLenMax >= 1.7, `long needle ${st.needleLenMax}`);
+  assert.ok(st.tipLean > 3, `lean ${st.tipLean}`);
   assert.equal(high.userData.modelDetail.tier, 'high');
   assert.equal(high.userData.detailTier, 'high');
+  assert.ok(high.userData.stemR >= 0.24, `stemR ${high.userData.stemR}`);
   assert.ok(high.userData.head.y > 12 && high.userData.head.y < 32);
   const nHigh = triangles(high);
-  assert.ok(nHigh > 8000 && nHigh < 40000 && nHigh < TRIANGLE_BUDGET, `tris ${nHigh}`);
+  assert.ok(nHigh > 35000 && nHigh < 80000 && nHigh < TRIANGLE_BUDGET, `tris ${nHigh}`);
 
   let mesh = null;
   high.traverse((o) => { if (o.isInstancedMesh) mesh = o; });
@@ -110,6 +114,31 @@ test('一枝 36 cm：多级细枝、短针成团、深绿到翠绿、三档面�
     if (g > maxG) maxG = g;
   }
   assert.ok(maxG - minG > 0.18, `green ${minG}..${maxG}`);
+  assert.ok(mesh.material.color.g > 0.75, `material g ${mesh.material.color.g}`);
+  let deep = 0;
+  let yellow = 0;
+  let lowBand = 0;
+  let midBand = 0;
+  let topBand = 0;
+  const pos = new THREE.Vector3();
+  const mat = new THREE.Matrix4();
+  for (let i = 0; i < mesh.count; i++) {
+    const r = mesh.instanceColor.getX(i);
+    const g = mesh.instanceColor.getY(i);
+    const b = mesh.instanceColor.getZ(i);
+    if (g < 0.62) deep++;
+    if (r > 0.9 && g > 0.95 && b < 0.7) yellow++;
+    mesh.getMatrixAt(i, mat);
+    const y = pos.setFromMatrixPosition(mat).y;
+    if (y < 36 * 0.55) lowBand++;
+    else if (y < 36 * 0.78) midBand++;
+    else topBand++;
+  }
+  assert.ok(deep > mesh.count * 0.08, `deep ${deep}`);
+  assert.ok(yellow > mesh.count * 0.04, `yellow ${yellow}`);
+  assert.ok(lowBand > mesh.count * 0.12, `low band ${lowBand}`);
+  assert.ok(midBand > mesh.count * 0.18, `mid band ${midBand}`);
+  assert.ok(topBand > mesh.count * 0.08, `top band ${topBand}`);
 
   const stemHex = high.userData.stemMat.color.getHex();
   const before = high.userData.accent[0].color.getHex();
