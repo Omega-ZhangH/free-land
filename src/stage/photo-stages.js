@@ -46,13 +46,13 @@ export const PHOTO_LIGHTS = Object.freeze({
     env: 0.12, exp: 1.02, shadow: 0.09, shadowRadius: 7,
   }),
   chinese_ming_table: Object.freeze({
-    bg: 0x6e6054,
-    hemiSky: 0xe6d9cc, hemiGround: 0x8d7462, hemi: 0.76,
+    bg: 0x7c8a8e,
+    hemiSky: 0xb4c0c2, hemiGround: 0x738084, hemi: 0.82,
     // 台面抬高后，主光再立一点，瓶花影子仍落在台面里，不滑到地上。
-    key: 0xfff6ec, keyI: 2.05, elev: 85, az: -30,
-    fill: 0xfff3e6, fillI: 0.68, fillElev: 14, fillAz: 12,
-    rim: 0xfff0dc, rimI: 0.4, rimElev: 22, rimAz: 176,
-    env: 0.34, exp: 1.12, shadow: 0.5, shadowRadius: 8,
+    key: 0xfff8f2, keyI: 2.15, elev: 85, az: -30,
+    fill: 0xe7f0f1, fillI: 0.78, fillElev: 12, fillAz: 16,
+    rim: 0xfff4ea, rimI: 0.55, rimElev: 18, rimAz: 168,
+    env: 0.42, exp: 1.16, shadow: 0.5, shadowRadius: 8,
   }),
 });
 
@@ -481,8 +481,8 @@ function paintFloorBoards() {
   for (let i = 0; i < boards; i++) {
     const y0 = Math.round(i * size / boards);
     const h = Math.round(size / boards) - 2;
-    const tone = 58 + (i % 3) * 10;
-    ctx.fillStyle = `rgb(${tone + 36}, ${tone + 14}, ${tone - 6})`;
+    const tone = 34 + (i % 3) * 8;
+    ctx.fillStyle = `rgb(${tone + 28}, ${tone + 10}, ${tone - 2})`;
     ctx.fillRect(0, y0, size, h);
     ctx.strokeStyle = 'rgba(72,42,22,0.22)';
     ctx.lineWidth = 1;
@@ -503,35 +503,6 @@ function paintFloorBoards() {
   return tex;
 }
 
-function paintScroll() {
-  if (!canPaint()) return null;
-  const canvas = document.createElement('canvas');
-  canvas.width = 160;
-  canvas.height = 420;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#efe4d0';
-  ctx.fillRect(0, 0, 160, 420);
-  ctx.strokeStyle = '#3a342c';
-  ctx.lineWidth = 2.2;
-  ctx.beginPath();
-  ctx.moveTo(18, 250);
-  ctx.quadraticCurveTo(48, 150, 78, 230);
-  ctx.quadraticCurveTo(108, 176, 142, 248);
-  ctx.stroke();
-  ctx.strokeStyle = 'rgba(70,62,52,0.55)';
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  ctx.moveTo(22, 278);
-  ctx.quadraticCurveTo(80, 250, 138, 286);
-  ctx.stroke();
-  ctx.fillStyle = '#7a2e28';
-  ctx.fillRect(112, 300, 16, 16);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.needsUpdate = true;
-  return tex;
-}
-
 function floorMat() {
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, metalness: 0 });
   const tex = paintFloorBoards();
@@ -542,216 +513,13 @@ function floorMat() {
   return mat;
 }
 
-function paintPlaster() {
-  if (!canPaint()) return null;
-  const size = 512;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#d5c6b0';
-  ctx.fillRect(0, 0, size, size);
-  for (let i = 0; i < 46; i++) {
-    const y = (i * 97) % size;
-    const x = (i * 53) % size;
-    ctx.strokeStyle = i % 2 ? 'rgba(120,100,78,0.16)' : 'rgba(255,248,236,0.2)';
-    ctx.lineWidth = 6 + (i % 4);
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.bezierCurveTo(x + 80, y + 18, x + 160, y - 12, Math.min(size, x + 240), y + 8);
-    ctx.stroke();
-  }
-  for (let y = 0; y < size; y += 2) {
-    for (let x = 0; x < size; x += 2) {
-      if (((x * 13 + y * 7) % 29) > 2) continue;
-      const g = 186 + ((x + y) % 18);
-      ctx.fillStyle = `rgba(${g},${g - 16},${g - 36},0.35)`;
-      ctx.fillRect(x, y, 2, 2);
-    }
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(14, 6);
-  tex.anisotropy = 8;
-  tex.needsUpdate = true;
-  return tex;
-}
-
-function plaster(color) {
-  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.94, metalness: 0 });
-  const tex = color === 0xffffff ? paintPlaster() : null;
-  if (tex) {
-    mat.map = tex;
-    mat.userData.ownedTextures = [tex];
-  }
-  return mat;
-}
-
-function paintLatticeShadow() {
-  if (!canPaint()) return null;
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 512;
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, 512, 512);
-  ctx.save();
-  ctx.translate(70, 40);
-  ctx.transform(1, 0.18, -0.42, 1, 0, 0);
-  ctx.fillStyle = 'rgba(42,32,24,0.9)';
-  ctx.fillRect(0, 0, 360, 14);
-  ctx.fillRect(0, 346, 360, 14);
-  ctx.fillRect(0, 0, 14, 360);
-  ctx.fillRect(346, 0, 14, 360);
-  for (let i = 1; i <= 3; i++) ctx.fillRect(90 * i, 14, 9, 332);
-  for (let j = 1; j <= 3; j++) ctx.fillRect(14, 86 * j, 332, 9);
-  ctx.restore();
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.needsUpdate = true;
-  return tex;
-}
-
-/** 中式室内只留四样：手抹灰泥墙、一侧木格窗和斜投在墙上的窗格影子、一幅浅色小条幅、一只绣墩。地面是深色木地板。 */
-export function buildMingRoom() {
-  const room = new THREE.Group();
-  room.name = 'ming-room';
-  const wall = plaster(0xffffff);
-  const wood = darkWoodMaterial('side');
-  const backZ = -178;
-  const halfX = 1480;
-  const wallH = 430;
-  const sideFar = 1100;
-
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(halfX * 2, sideFar - backZ + 40), floorMat());
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.set(0, 0.02, (backZ + sideFar) / 2);
-  floor.name = 'ming-floor';
-  floor.receiveShadow = false;
-  floor.castShadow = false;
-  room.add(floor);
-
-  addBox(room, halfX * 2, wallH, 8, 0, wallH / 2, backZ, wall, 'ming-wall');
-  addBox(room, 8, wallH, sideFar - backZ, -halfX, wallH / 2, (backZ + sideFar) / 2, wall, 'ming-wall');
-  addBox(room, 8, wallH, sideFar - backZ, halfX, wallH / 2, (backZ + sideFar) / 2, wall, 'ming-wall');
-  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(halfX * 2, 420), plaster(0x675c52));
-  ceil.rotation.x = Math.PI / 2;
-  ceil.position.set(0, wallH - 2, backZ + 210);
-  ceil.name = 'ming-wall';
-  room.add(ceil);
-
-  const winW = 96;
-  const winH = 104;
-  const winX = -172;
-  const winY = 146;
-  const glow = new THREE.Mesh(
-    new THREE.PlaneGeometry(winW - 10, winH - 10),
-    new THREE.MeshStandardMaterial({
-      color: 0xfff1dc,
-      emissive: 0xffd9a8,
-      emissiveIntensity: 0.42,
-      roughness: 1,
-    }),
-  );
-  glow.position.set(winX, winY, backZ + 5.2);
-  glow.name = 'ming-window';
-  room.add(glow);
-  const wash = new THREE.Mesh(
-    new THREE.PlaneGeometry(winW + 36, winH + 28),
-    plaster(0xb3a08c),
-  );
-  wash.position.set(winX, winY, backZ + 4.4);
-  wash.name = 'ming-window';
-  room.add(wash);
-  const frameT = 5.4;
-  const bar = 3.1;
-  const fz = backZ + 7.2;
-  addBox(room, winW, frameT, 3.4, winX, winY + winH / 2 - frameT / 2, fz, wood, 'ming-window');
-  addBox(room, winW, frameT, 3.4, winX, winY - winH / 2 + frameT / 2, fz, wood, 'ming-window');
-  addBox(room, frameT, winH - frameT * 2, 3.4, winX - winW / 2 + frameT / 2, winY, fz, wood, 'ming-window');
-  addBox(room, frameT, winH - frameT * 2, 3.4, winX + winW / 2 - frameT / 2, winY, fz, wood, 'ming-window');
-  const innerW = winW - frameT * 2;
-  const innerH = winH - frameT * 2;
-  for (let i = 1; i <= 4; i++) {
-    const x = winX - innerW / 2 + (innerW * i) / 5;
-    addBox(room, bar, innerH, 2.2, x, winY, fz + 0.4, wood, 'ming-window');
-  }
-  for (let j = 1; j <= 3; j++) {
-    const y = winY - innerH / 2 + (innerH * j) / 4;
-    addBox(room, innerW, bar, 2.2, winX, y, fz + 0.4, wood, 'ming-window');
-  }
-
-  const scroll = new THREE.Group();
-  scroll.name = 'ming-scroll';
-  scroll.position.set(112, 150, backZ + 10);
-  const silk = new THREE.Mesh(
-    new THREE.PlaneGeometry(36, 78),
-    new THREE.MeshStandardMaterial({ color: 0x8a5a52, roughness: 0.84 }),
-  );
-  silk.position.z = -0.3;
-  silk.name = 'ming-scroll';
-  scroll.add(silk);
-  const paperMat = new THREE.MeshStandardMaterial({ color: 0xefe4d0, roughness: 0.9 });
-  const painted = paintScroll();
-  if (painted) {
-    paperMat.map = painted;
-    paperMat.color.set(0xffffff);
-    paperMat.userData.ownedTextures = [painted];
-  }
-  const paper = new THREE.Mesh(new THREE.PlaneGeometry(26, 64), paperMat);
-  paper.name = 'ming-scroll';
-  scroll.add(paper);
-  const rollerGeo = new THREE.CylinderGeometry(1.35, 1.35, 34, 10);
-  for (const y of [34, -34]) {
-    const roller = new THREE.Mesh(rollerGeo, wood);
-    roller.rotation.z = Math.PI / 2;
-    roller.position.set(0, y, 0.5);
-    roller.name = 'ming-scroll';
-    scroll.add(roller);
-  }
-  room.add(scroll);
-
-  const shadowTex = paintLatticeShadow();
-  const shadowMat = new THREE.MeshBasicMaterial({
-    color: 0x3a2c22,
-    transparent: true,
-    opacity: 0.34,
-    depthWrite: false,
-  });
-  if (shadowTex) {
-    shadowMat.map = shadowTex;
-    shadowMat.color.set(0xffffff);
-    shadowMat.opacity = 0.72;
-    shadowMat.userData.ownedTextures = [shadowTex];
-  }
-  const latticeShadow = new THREE.Mesh(new THREE.PlaneGeometry(150, 118), shadowMat);
-  latticeShadow.position.set(-28, 118, backZ + 6.4);
-  latticeShadow.name = 'ming-window-shadow';
-  latticeShadow.castShadow = false;
-  latticeShadow.receiveShadow = false;
-  room.add(latticeShadow);
-
-  const stool = new THREE.Group();
-  stool.name = 'ming-seat';
-  stool.position.set(-228, 0, -118);
-  const drum = new THREE.Mesh(
-    new THREE.CylinderGeometry(15, 16, 38, 16),
-    wood,
-  );
-  drum.position.y = 19;
-  drum.name = 'ming-seat';
-  stool.add(drum);
-  const drumTop = new THREE.Mesh(new THREE.CylinderGeometry(16.5, 16.5, 2.2, 16), wood);
-  drumTop.position.y = 39;
-  drumTop.name = 'ming-seat';
-  stool.add(drumTop);
-  room.add(stool);
-  return room;
-}
 
 export function buildCyclorama(id) {
   const look = CYC[id] || CYC.wood_plinth;
-  const W = 540;
-  const cols = 60;
+  const ming = id === 'chinese_ming_table';
+  // 木展台维持原宽。中式几架的墙要盖住绕到 ±60° 的画面角，否则左上角会露出墙的断口。墙上不加窗和挂画。
+  const W = ming ? 5600 : 540;
+  const cols = ming ? 280 : 60;
   const rows = 44;
   const coveR = look.cove || 28, floorLen = 210, wallH = 250, zFront = 180;
   const zCove0 = zFront - floorLen;
@@ -779,8 +547,10 @@ export function buildCyclorama(id) {
       z = zCove0 - coveR;
     }
     for (let i = 0; i <= cols; i++) {
-      const u = i / cols;
-      const x = (u - 0.5) * W;
+      const uSpan = i / cols;
+      const x = (uSpan - 0.5) * W;
+      // 中式加宽后，明暗仍按原来 540 cm 的位置算，超出旧墙的部分沿用旧边缘的颜色。
+      const u = ming ? Math.min(1, Math.max(0, x / 540 + 0.5)) : uSpan;
       positions[p++] = x;
       positions[p++] = y;
       positions[p++] = z;
@@ -842,13 +612,32 @@ export function buildCyclorama(id) {
   return mesh;
 }
 
+/** 中式场景这一轮只加一块深色木地板。墙仍是原来的无缝背景，不放窗、挂画或家具。 */
+export function buildMingRoom() {
+  const room = new THREE.Group();
+  room.name = 'ming-room';
+  const cyc = buildCyclorama('chinese_ming_table');
+  cyc.receiveShadow = false;
+  room.add(cyc);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(5000, 980), floorMat());
+  floor.rotation.x = -Math.PI / 2;
+  // 盖住镜头里的地面。后沿停在墙根，不插进弧形墙。
+  floor.position.set(0, 0.08, 462);
+  floor.name = 'ming-floor';
+  if (floor.material.map) floor.material.map.repeat.set(28, 60);
+  floor.receiveShadow = false;
+  floor.castShadow = false;
+  room.add(floor);
+  return room;
+}
+
 /** 环境贴图用的房间（调用方负责 PMREM 和释放）。 */
 export function buildEnvScene(id) {
   const env = new THREE.Scene();
   const geo = new THREE.BoxGeometry();
   const dark = id === 'chinese_ming_table';
   const room = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
-    color: dark ? 0x6a5c50 : 0xe4e6e8,
+    color: dark ? 0x3e4a4e : 0xe4e6e8,
     roughness: 1,
     metalness: 0,
     side: THREE.BackSide,
@@ -863,8 +652,8 @@ export function buildEnvScene(id) {
     env.add(m);
   };
   if (dark) {
-    panel(0xfff1dc, 0, 11, -12, 7, 4.2, 0.25);
-    panel(0x6a4e3c, -10, 6, 2, 0.4, 9, 6);
+    panel(0xfff1e0, -11, 12, 4, 0.35, 5.5, 3.2);
+    panel(0x8aa0a4, 9, 7, 11, 5, 2.2, 0.2);
   } else {
     panel(0xf4f6f7, -12, 8, 3, 0.3, 8, 6);
     panel(0xe8eaec, 6, 10, 12, 8, 3, 0.25);

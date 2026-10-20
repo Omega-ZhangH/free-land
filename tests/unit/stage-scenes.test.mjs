@@ -185,24 +185,26 @@ test('场景 B：明式高花几，见方几面、细腿牙板、深色木', () 
   room.updateMatrixWorld(true);
   const found = new Set();
   room.traverse(o => { if (o.name) found.add(o.name); });
-  for (const name of ['ming-floor', 'ming-window', 'ming-window-shadow', 'ming-scroll', 'ming-wall', 'ming-seat']) {
-    assert.ok(found.has(name), name);
+  assert.ok(found.has('ming-floor'), '深色木地板');
+  for (const name of ['ming-window', 'ming-window-shadow', 'ming-scroll', 'ming-wall', 'ming-seat', 'ming-shelf']) {
+    assert.equal(found.has(name), false, `${name} 这轮不放`);
   }
-  assert.equal(found.has('ming-shelf'), false, '背景不再放一整架博古架');
   room.traverse(o => {
-    if (o.isMesh) assert.equal(o.castShadow, false, `${o.name} 不把房间影子投到地上`);
+    if (o.isMesh) assert.equal(o.castShadow, false, `${o.name} 不把瓶子的影子投到地上`);
   });
   const woodCyc = buildCyclorama('wood_plinth');
   const woodBox = new THREE.Box3().setFromObject(woodCyc);
+  const mingCyc = buildCyclorama('chinese_ming_table');
+  const mingBox = new THREE.Box3().setFromObject(mingCyc);
   assert.ok(Math.abs(woodBox.max.x - 270) < 1, woodBox.max.x);
+  assert.ok(mingBox.max.x > 2400, mingBox.max.x);
   assert.equal(woodCyc.receiveShadow, true);
-  // 机位在世界坐标；房间跟着展台根节点下移了台面高度。
   const origin = new THREE.Vector3(416, 175 + STAGE_B.height, 240);
   const aim = new THREE.Vector3(-420, 80 + STAGE_B.height, -180);
   const dir = aim.clone().sub(origin).normalize();
   const sideHit = new THREE.Raycaster(origin, dir).intersectObject(room, true)[0];
-  assert.ok(sideHit, '±60° 的画面角要落在室内墙上');
-  assert.ok(sideHit.point.z < -100, sideHit.point.z);
+  assert.ok(sideHit, '±60° 的画面角要落在无缝背景上');
+  assert.ok(sideHit.point.z < -40, sideHit.point.z);
 });
 
 test('木展台光线保持已通过的参数', () => {
