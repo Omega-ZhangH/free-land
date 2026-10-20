@@ -1,7 +1,7 @@
-// 针叶小枝：花市蓬莱松的一枝切枝。下段是略偏褐绿的细杆。
-// 侧枝偏短、向上斜，长短不一，向四周散开，外形蓬松成片但不对称。
-// 每条侧枝上密生短分枝，末端是较大的放射针簇，簇与簇互相堆叠，只在局部露出细枝。
-// 整体是参考那种鲜黄绿，簇心只稍深一点。高档面数控制在 13 万以内。1 unit = 1 cm。
+// 针叶小枝：花市蓬莱松的一枝切枝。下段是略偏褐绿的细杆，枝梢略往一侧弯。
+// 侧枝从主杆以 40–60° 向外斜伸，越往下越长，往上渐短，收成偏三角的一片。
+// 侧枝上再分出二级小枝，小枝上排着许多小针簇。针长 1–1.5 cm，簇径 2–3 cm，略硬。
+// 枝与枝之间能看见杆子和空隙。整体黄绿，枝梢更浅。高档面数在 13 万以内。1 unit = 1 cm。
 import * as THREE from 'three';
 import { Builder, naturalCurve, matAlong, V3, rng } from '../geom.js';
 import { seg, sampleCurve, polyTube, toneMat, finishPlant } from './k6-kit.js';
@@ -10,13 +10,13 @@ const COLORS = ['#7ed24a', '#3d8a28', '#c6e86a'];
 const geoCache = new Map();
 
 const SPEC = {
-  high: { primaries: 18, perCluster: 42, spacing: 1.08, fans: 2, secondaries: true },
-  medium: { primaries: 12, perCluster: 18, spacing: 2.05, fans: 1, secondaries: true },
-  low: { primaries: 6, perCluster: 8, spacing: 3.3, fans: 1, secondaries: true },
+  high: { primaries: 9, perCluster: 14, along: 1.05, secondaries: true },
+  medium: { primaries: 7, perCluster: 8, along: 1.55, secondaries: true },
+  low: { primaries: 5, perCluster: 5, along: 2.3, secondaries: true },
 };
 
 function needleGeometry() {
-  const key = 'cluster-needle-bright';
+  const key = 'stiff-short-needle';
   const hit = geoCache.get(key);
   if (hit) return hit;
   const radial = 3;
@@ -29,18 +29,18 @@ function needleGeometry() {
   const idx = [];
   for (let i = 0; i < rings; i++) {
     const v = i / (rings - 1);
-    const bow = Math.sin(v * Math.PI) * 0.9;
-    const taper = Math.pow(1 - v, 0.8);
-    const radius = 0.055 * (0.12 + 0.88 * taper);
+    const bow = Math.sin(v * Math.PI) * 0.16;
+    const taper = Math.pow(1 - v, 0.85);
+    const radius = 0.072 * (0.22 + 0.78 * taper);
     for (let j = 0; j <= radial; j++) {
       const a = (j / radial) * Math.PI * 2;
       const c = Math.cos(a);
       const s = Math.sin(a);
       pos.push(c * radius + bow, v, s * radius);
       const nl = Math.hypot(c, s) || 1;
-      nrm.push(c / nl, 0.08, s / nl);
+      nrm.push(c / nl, 0.06, s / nl);
       uv.push(j / radial, v);
-      col.push(0.82 + 0.18 * v, 0.88 + 0.12 * v, 0.55 + 0.2 * v);
+      col.push(0.86 + 0.14 * v, 0.9 + 0.1 * v, 0.58 + 0.16 * v);
     }
   }
   for (let i = 0; i < rings - 1; i++) {
@@ -86,6 +86,17 @@ function pointAlong(pts, segLens, total, cursor) {
   return { p, tangent: tangent.normalize(), u: cursor / Math.max(1e-4, total) };
 }
 
+function arcOf(pts) {
+  const segLens = [];
+  let total = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const d = pts[i].distanceTo(pts[i - 1]);
+    segLens.push(d);
+    total += d;
+  }
+  return { segLens, total };
+}
+
 /**
  * @param {number} length
  * @param {() => number} random
@@ -99,19 +110,20 @@ export function buildNeedleSprig(length, random, color, detail) {
   const L = Math.max(12, length || 36);
   const S = L / 36;
   const B = new Builder();
-  const stemMat = toneMat(0x5f8a34, { roughness: 0.62, sheen: 0.08, emissiveIntensity: 0.04 });
-  const twigMat = toneMat(0x3f6a28, { roughness: 0.6, sheen: 0.08, emissiveIntensity: 0.03 });
+  const stemMat = toneMat(0x6a8a3a, { roughness: 0.6, sheen: 0.1, emissiveIntensity: 0.04 });
+  const twigMat = toneMat(0x5c8a32, { roughness: 0.55, sheen: 0.12, emissiveIntensity: 0.04 });
   const needleMat = toneMat(color || COLORS[0], {
-    roughness: 0.46,
-    sheen: 0.28,
-    sheenRoughness: 0.48,
-    emissiveIntensity: 0.06,
+    roughness: 0.42,
+    sheen: 0.24,
+    sheenRoughness: 0.5,
+    emissiveIntensity: 0.05,
   });
   needleMat.userData.role = 'needle';
 
   const matrices = [];
   const colors = [];
   const diameters = [];
+  const angles = [];
   let needleLenMin = Infinity;
   let needleLenMax = 0;
   const gaps = [];
@@ -129,147 +141,142 @@ export function buildNeedleSprig(length, random, color, detail) {
     clusterGap: 0,
     clusterDiam: 0,
     asym: 0,
+    lateralAngle: 0,
   };
 
   function pushNeedle(origin, dir, len, fresh) {
-    if (dir.lengthSq() < 1e-8) return;
-    const cap = Math.max(0.55, Math.min(1, S));
-    const nlen = Math.max(1.15, Math.min(5.2 * cap, len));
+    if (dir.lengthSq() < 1e-8) return 0;
+    const nlen = Math.max(1, Math.min(1.5, len));
     needleLenMin = Math.min(needleLenMin, nlen);
     needleLenMax = Math.max(needleLenMax, nlen);
-    const thick = 0.68 + random() * 0.16;
-    matrices.push(matAlong(origin, dir, random() * Math.PI * 2, V3(thick, nlen, thick * 0.8)));
-    const k = 0.74 + fresh * 0.26;
-    const yel = 0.78 + fresh * 0.32;
-    tone.setRGB(Math.min(1.15, k * yel), k * (0.92 + fresh * 0.08), k * (0.32 + (1 - fresh) * 0.06));
+    const thick = 0.82 + random() * 0.16;
+    matrices.push(matAlong(origin, dir, random() * Math.PI * 2, V3(thick, nlen, thick * 0.9)));
+    const k = 0.8 + fresh * 0.2;
+    const yel = 0.84 + fresh * 0.22;
+    tone.setRGB(Math.min(1.12, k * yel), k * (0.94 + fresh * 0.06), k * (0.38 + (1 - fresh) * 0.05));
     colors.push(tone.clone());
+    return nlen;
   }
 
   function addCluster(origin, axis, branchU) {
-    const n = Math.max(6, Math.round(spec.perCluster * (0.72 + random() * 0.5)));
+    const n = Math.max(6, Math.round(spec.perCluster * (0.85 + random() * 0.3)));
     const frame = perp(axis);
-    let reach = 0;
+    let sum = 0;
+    let count = 0;
     for (let k = 0; k < n; k++) {
-      const theta = k * 2.399963 + random() * 0.45;
-      const z = 0.08 + random() * 0.92;
+      const theta = k * 2.399963 + random() * 0.35;
+      const z = 0.12 + random() * 0.88;
       const rad = Math.sqrt(Math.max(0, 1 - z * z));
       const dir = axis.clone().multiplyScalar(z)
         .addScaledVector(frame.side, Math.cos(theta) * rad)
-        .addScaledVector(frame.up, Math.sin(theta) * rad)
-        .add(V3((random() - 0.5) * 0.28, (random() - 0.5) * 0.28, (random() - 0.5) * 0.28));
+        .addScaledVector(frame.up, Math.sin(theta) * rad);
       if (dir.lengthSq() < 1e-8) continue;
       dir.normalize();
-      const nlen = (2.55 + random() * 2.15) * Math.max(0.58, Math.min(1, S));
-      reach = Math.max(reach, nlen);
+      const want = (1.05 + random() * 0.42) * Math.max(0.72, Math.min(1, S));
       const outward = Math.max(0, dir.dot(axis));
-      const fresh = Math.min(1, 0.42 + outward * 0.38 + branchU * 0.22);
-      const o = origin.clone().addScaledVector(dir, random() * 0.12);
-      pushNeedle(o, dir, nlen, fresh);
+      const fresh = Math.min(1, 0.12 + outward * 0.28 + branchU * 0.72);
+      const nlen = pushNeedle(origin, dir, want, fresh);
+      if (!nlen) continue;
+      sum += nlen;
+      count++;
     }
-    const diam = Math.max(1.3, reach);
+    const diam = count ? (sum / count) * 2 : 2.2;
     diameters.push(diam);
     stats.clusters++;
     return diam;
   }
 
-  function branchlet(start, dir, len, branchU) {
+  function layClusters(pts, branchU) {
+    const { segLens, total } = arcOf(pts);
+    if (total < 0.8) return;
+    const placed = [];
+    let cursor = 0.2;
+    let guard = 0;
+    while (cursor < total - 0.12 && guard < 14) {
+      guard++;
+      const hit = pointAlong(pts, segLens, total, cursor);
+      const shoot = Math.min(1, branchU * 0.65 + hit.u * 0.55);
+      const diam = addCluster(hit.p, hit.tangent, shoot);
+      placed.push({ p: hit.p.clone(), r: diam * 0.5 });
+      cursor += spec.along * (0.88 + random() * 0.24) * Math.max(0.75, S);
+    }
+    for (let i = 1; i < placed.length; i++) {
+      gaps.push(placed[i].p.distanceTo(placed[i - 1].p) - placed[i].r - placed[i - 1].r);
+    }
+  }
+
+  function secondary(start, dir, len, branchU) {
     const steps = 4;
     const pts = [start.clone()];
     let p = start.clone();
     let d = dir.clone().normalize();
-    const { side } = perp(d);
-    const sway = (random() - 0.5) * 0.2;
     for (let i = 1; i <= steps; i++) {
       const t = i / steps;
-      d = d.clone().add(V3(0, -0.18 * t * t, 0)).addScaledVector(side, sway * t).normalize();
+      d = d.clone().add(V3(0, 0.04 * (1 - t), 0)).normalize();
       p = p.clone().addScaledVector(d, len / steps);
       pts.push(p);
     }
-    B.add(polyTube(pts, (t) => Math.max(0.012, 0.02 * (1 - 0.35 * t)), 3, {
+    B.add(polyTube(pts, (t) => Math.max(0.012, 0.02 * (1 - 0.4 * t)), 3, {
       color: (t) => {
-        const k = 0.55 + 0.45 * t;
-        return [k * 0.45, k * 0.72, k * 0.28];
+        const k = 0.75 + 0.25 * t;
+        return [k * 0.7, k * 0.95, k * 0.38];
       },
     }), twigMat);
     stats.secondaries++;
-    const tip = pts[pts.length - 1];
-    const axis = pts[pts.length - 1].clone().sub(pts[pts.length - 2]).normalize();
-    const diam = addCluster(tip, axis, branchU);
-    return { p: tip, r: diam * 0.55 };
+    layClusters(pts, branchU);
   }
 
-  function lateral(start, dir, len, branchU) {
-    const steps = 8;
+  function lateral(start, dir, len, branchU, angleDeg) {
+    const steps = 7;
     const pts = [start.clone()];
     let p = start.clone();
     let d = dir.clone().normalize();
     const { side } = perp(d);
-    const sway = (random() - 0.5) * 0.22;
-    const sagK = 0.02 + random() * 0.04;
+    const sway = (random() - 0.5) * 0.08;
     for (let i = 1; i <= steps; i++) {
       const t = i / steps;
-      d = d.clone().add(V3(0, -sagK * t * t, 0)).addScaledVector(side, sway * t * 0.5).normalize();
+      d = d.clone().add(V3(0, -0.035 * t * t, 0)).addScaledVector(side, sway * t).normalize();
       p = p.clone().addScaledVector(d, len / steps);
       pts.push(p);
     }
-    B.add(polyTube(pts, (t) => Math.max(0.016, 0.034 * (1 - 0.4 * t)), 4, {
+    B.add(polyTube(pts, (t) => Math.max(0.016, 0.032 * (1 - 0.45 * t)), 4, {
       color: (t) => {
-        const k = 0.62 + 0.38 * t;
-        return [k * 0.5, k * 0.78, k * 0.3];
+        const k = 0.7 + 0.3 * t;
+        return [k * 0.62, k * 0.9, k * 0.34];
       },
     }), twigMat);
     stats.primaries++;
+    angles.push(angleDeg);
 
-    let total = 0;
-    const segLens = [];
-    for (let i = 1; i < pts.length; i++) {
-      const dist = pts[i].distanceTo(pts[i - 1]);
-      segLens.push(dist);
-      total += dist;
-    }
-    const placed = [];
-    if (total > 2.2 * S && spec.secondaries) {
-      let cursor = 0.9 * Math.max(0.7, S);
+    const { segLens, total } = arcOf(pts);
+    if (total > 1.6 * S && spec.secondaries) {
+      let cursor = 0.7 * Math.max(0.7, S);
       let guard = 0;
       let k = 0;
-      const spacing = spec.spacing * (0.9 + random() * 0.2) * Math.max(0.72, S);
-      const fans = spec.fans || 1;
-      while (cursor < total - 0.45 * S && guard < 24) {
+      while (cursor < total - 0.45 * S && guard < 12) {
         guard++;
         const hit = pointAlong(pts, segLens, total, cursor);
         const frame = perp(hit.tangent);
-        for (let f = 0; f < fans; f++) {
-          const az = k * 1.7 + f * (Math.PI * 2 / fans) + random() * 0.55;
-          const nd = hit.tangent.clone().multiplyScalar(0.42 + random() * 0.2)
-            .addScaledVector(frame.side, Math.cos(az) * 0.85)
-            .addScaledVector(frame.up, Math.sin(az) * 0.7 + 0.35)
-            .add(V3(0, 0.18 + random() * 0.16, 0));
-          if (nd.lengthSq() < 1e-8) continue;
+        const sideSign = k % 2 === 0 ? 1 : -1;
+        const nd = hit.tangent.clone().multiplyScalar(0.38)
+          .addScaledVector(frame.side, sideSign * (0.82 + random() * 0.2))
+          .addScaledVector(frame.up, 0.12 + random() * 0.16)
+          .add(V3(0, 0.08, (random() - 0.5) * 0.2));
+        if (nd.lengthSq() > 1e-8) {
           nd.normalize();
-          const blen = (0.65 + random() * 0.7) * Math.max(0.65, Math.min(1, S));
-          const shoot = Math.min(1, 0.35 + branchU * 0.4 + hit.u * 0.25);
-          placed.push(branchlet(hit.p, nd, blen, shoot));
+          const blen = Math.max(1.6 * S, Math.min(3.8 * Math.max(S, 0.7), len * (0.16 + random() * 0.08)));
+          secondary(hit.p, nd, blen, Math.min(1, branchU + hit.u * 0.4));
         }
-        cursor += spacing * (0.88 + random() * 0.24);
+        cursor += (1.55 + random() * 0.45) * Math.max(0.72, S);
         k++;
       }
     }
-    const tip = pts[pts.length - 1];
-    const axis = tip.clone().sub(pts[pts.length - 2]);
-    if (axis.lengthSq() > 1e-8) {
-      const diam = addCluster(tip, axis.normalize(), Math.min(1, branchU + 0.28));
-      placed.push({ p: tip, r: diam * 0.55 });
-    }
-    for (let i = 1; i < placed.length; i++) {
-      const surface = placed[i].p.distanceTo(placed[i - 1].p) - placed[i].r - placed[i - 1].r;
-      gaps.push(surface);
-    }
   }
 
-  const curve = naturalCurve(L, random, { bend: 0.11, wobble: 0.02, droop: 0.035 });
+  const curve = naturalCurve(L, random, { bend: 0.12, wobble: 0.016, droop: 0.02 });
   const mainPts = sampleCurve(curve, seg(18, ps, 10));
-  B.add(polyTube(mainPts, (t) => 0.11 * (1 - 0.32 * t), seg(5, ps, 4), {
-    color: (t) => [1 - 0.38 * t, 0.42 + 0.5 * t, 0.28 + 0.08 * t],
+  B.add(polyTube(mainPts, (t) => 0.11 * (1 - 0.28 * t), seg(5, ps, 4), {
+    color: (t) => [0.85 - 0.2 * t, 0.55 + 0.4 * t, 0.3 + 0.08 * t],
   }), stemMat);
   const tip = curve.getPointAt(1);
   stats.tipLean = Math.hypot(tip.x, tip.z);
@@ -277,23 +284,24 @@ export function buildNeedleSprig(length, random, color, detail) {
 
   const nP = spec.primaries;
   for (let i = 0; i < nP; i++) {
-    const u0 = (i + 0.35) / nP;
-    const u = Math.min(0.94, Math.max(0.14, u0 + (random() - 0.5) * 0.1));
-    const t = u;
+    const u = nP === 1 ? 0.5 : i / (nP - 1);
+    const t = Math.min(0.94, 0.2 + u * 0.72);
     const p = curve.getPointAt(t);
     const tg = curve.getTangentAt(t);
-    const yaw = bias + i * 2.399 + (random() - 0.5) * 0.7;
-    const horiz = V3(Math.cos(yaw), 0, Math.sin(yaw));
-    const pitch = (i % 7 === 0 ? 0.1 : 0.36) + random() * 0.32;
-    const dir = horiz.clone().multiplyScalar(Math.cos(pitch))
-      .add(V3(0, Math.sin(pitch), 0))
-      .addScaledVector(tg, 0.06);
-    if (dir.lengthSq() < 1e-8) dir.copy(horiz);
+    const sideSign = i % 2 === 0 ? 1 : -1;
+    const angleDeg = 42 + random() * 16;
+    const angle = angleDeg * Math.PI / 180;
+    const yaw = (sideSign > 0 ? 0 : Math.PI) + (random() - 0.5) * 0.32;
+    const dir = V3(
+      Math.cos(yaw) * Math.sin(angle),
+      Math.cos(angle),
+      Math.sin(yaw) * Math.sin(angle),
+    ).addScaledVector(tg, 0.04);
+    if (dir.lengthSq() < 1e-8) dir.set(sideSign, 0.6, 0);
     dir.normalize();
-    const side = Math.cos(yaw - bias);
-    const reach = (0.12 + random() * 0.12) * (side > 0 ? 1.12 : 0.84);
-    const len = Math.max(2.6 * S, L * reach);
-    lateral(p.clone().addScaledVector(horiz, 0.05), dir, len, u);
+    const reach = (0.48 - u * 0.33) * (sideSign > 0 ? 1.05 : 0.9);
+    const len = Math.max(2.4 * S, L * reach);
+    lateral(p.clone().addScaledVector(dir, 0.08), dir, len, 0.15 + u * 0.8, angleDeg);
   }
 
   if (gaps.length) {
@@ -304,12 +312,16 @@ export function buildNeedleSprig(length, random, color, detail) {
     const sorted = diameters.slice().sort((a, b) => a - b);
     stats.clusterDiam = sorted[Math.floor(sorted.length / 2)];
   }
+  if (angles.length) {
+    const sorted = angles.slice().sort((a, b) => a - b);
+    stats.lateralAngle = sorted[Math.floor(sorted.length / 2)];
+  }
   if (!stats.secondaries) stats.orders = 1;
-
   if (!matrices.length) {
     needleLenMin = 0;
     needleLenMax = 0;
   }
+
   const mesh = new THREE.InstancedMesh(needleGeometry(), needleMat, Math.max(1, matrices.length));
   matrices.forEach((m, i) => mesh.setMatrixAt(i, m));
   colors.forEach((c, i) => mesh.setColorAt(i, c));
@@ -344,7 +356,7 @@ export function buildNeedleSprig(length, random, color, detail) {
   return {
     B,
     head,
-    headR: Math.max(8, L * 0.22),
+    headR: Math.max(6, L * 0.2),
     stemR: 0.12,
     stemMat,
     accent: [needleMat],
@@ -362,7 +374,7 @@ export const NEEDLESPRIG = {
     defLen: 36,
     colors: COLORS,
     colorNames: ['草绿', '深绿', '黄绿'],
-    note: '花市蓬莱松切枝。侧枝偏短、向上斜，长短不一。短分枝末端是较大的放射针簇，簇与簇堆叠成蓬松的一片，只在局部露出细枝。整体鲜黄绿，簇心稍深。',
+    note: '花市蓬莱松切枝。下部长侧枝、往上渐短，收成偏三角的一片，枝梢略侧弯。侧枝以 40–60° 斜出，上有二级小枝和 1–1.5 cm 的小针簇。黄绿，枝梢更浅。',
   },
 };
 

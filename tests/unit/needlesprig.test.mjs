@@ -77,23 +77,26 @@ test('针叶小枝注册为叶材，松枝和文竹保持原样', () => {
   assert.equal(PHYS.pine, undefined);
 });
 
-test('一枝 36 cm：短分枝末端是放射针簇，轮廓不规则', () => {
+test('一枝 36 cm：羽状三角，针长 1–1.5 cm，簇径 2–3 cm', () => {
   setPlantQuality(1);
   const high = buildPlant('needlesprig', PLANTS.needlesprig.defLen, 4, PLANTS.needlesprig.colors[0]);
   finiteGeometry(high);
   const size = bounds(high).getSize(new THREE.Vector3());
   assert.ok(size.y >= 30 && size.y <= 60, `height ${size.y}`);
-  assert.ok(size.x > 16 && size.z > 16, `spread ${size.x} ${size.z}`);
+  const wide = Math.max(size.x, size.z);
+  const ratio = wide / size.y;
+  assert.ok(ratio >= 0.6 && ratio <= 0.8, `aspect ${ratio} (${wide.toFixed(1)}/${size.y.toFixed(1)})`);
   const st = high.userData.stats;
   assert.ok(st.primaries >= 8, `primaries ${st.primaries}`);
   assert.ok(st.secondaries >= 4, `secondaries ${st.secondaries}`);
   assert.equal(st.orders, 2);
-  assert.ok(st.clusters >= 160, `clusters ${st.clusters}`);
+  assert.ok(st.clusters >= 80, `clusters ${st.clusters}`);
   assert.ok(st.clusterGap < 0.4, `gap ${st.clusterGap}`);
-  assert.ok(st.clusterDiam > 2.2 && st.clusterDiam < 6.2, `diam ${st.clusterDiam}`);
+  assert.ok(st.clusterDiam >= 2 && st.clusterDiam <= 3, `diam ${st.clusterDiam}`);
+  assert.ok(st.lateralAngle >= 40 && st.lateralAngle <= 60, `angle ${st.lateralAngle}`);
   assert.ok(st.asym > 0.51, `asym ${st.asym}`);
   assert.ok(st.needles > 2000, `needles ${st.needles}`);
-  assert.ok(st.needleLenMin >= 1.8 && st.needleLenMax <= 5.3, `${st.needleLenMin} ${st.needleLenMax}`);
+  assert.ok(st.needleLenMin >= 1 && st.needleLenMax <= 1.5, `${st.needleLenMin} ${st.needleLenMax}`);
   assert.ok(st.needleLenMax - st.needleLenMin > 0.2, `len spread ${st.needleLenMin} ${st.needleLenMax}`);
   assert.ok(st.tipLean > 2, `lean ${st.tipLean}`);
   assert.equal(high.userData.modelDetail.tier, 'high');
