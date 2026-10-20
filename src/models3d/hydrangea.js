@@ -174,29 +174,32 @@ function faceOutward(geo) {
 }
 
 function sepalSurface(nu, nv) {
-  // 圆钻加宽，邻瓣从基部就叠住。边缘微微上翻，中心只留花心那个小点。
+  // 近圆的椭圆瓣。根部互相盖住，外端收圆，瓣间留浅 V（深约瓣长三成）。
   return paramSurface((u, v, out) => {
     const s = u * 2 - 1;
     const t = Math.min(1, Math.max(0, v));
-    const tTip = t * 0.92;
-    const diamond = Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(Math.max(tTip, 0.001), 0.7))), 0.5);
-    const basePinch = smoothstep(0.0, 0.16, t);
-    const halfW = 0.98 * Math.max(diamond, 0.34 * basePinch) * (0.62 + 0.38 * basePinch);
-    const len = 0.06 + 1.08 * t;
+    const a = 0.545;
+    const b = 0.54;
+    const zc = 0.58;
+    const z = zc + b * (t * 2 - 1);
+    const vell = Math.max(0, 1 - ((z - zc) * (z - zc)) / (b * b));
+    const halfW = a * Math.sqrt(vell);
     const x = s * halfW;
-    const z = len;
-    const dish = -0.015 * t * t;
-    const arch = 0.045 * Math.sin(Math.PI * t) * (1 - 0.4 * s * s);
-    const sideUp = 0.13 * s * s * smoothstep(0.1, 0.72, t);
-    const curl = 0.14 * Math.pow(smoothstep(0.55, 1, t), 1.1) * (1 - 0.18 * s * s);
-    out.set(x, dish + arch + sideUp + curl, z);
+    const along = Math.min(1, Math.max(0, (z - (zc - b)) / (2 * b)));
+    const dish = -0.02 * along * along;
+    const arch = 0.12 * Math.sin(Math.PI * along) * (1 - 0.35 * s * s);
+    const sideUp = 0.055 * s * s * smoothstep(0.2, 0.75, along);
+    // 先端略向球心收，轮廓上不再伸出细刺。
+    const tuck = -0.035 * Math.pow(smoothstep(0.78, 1, along), 1.15);
+    out.set(x, dish + arch + sideUp + tuck, z);
   }, nu, nv, {
     thickness: 0,
     color: (u, v) => {
       const t = Math.min(1, Math.max(0, v));
       const across = Math.abs(u - 0.5) * 2;
-      const body = 0.28 + 0.62 * Math.pow(t, 0.55) * (1 - 0.12 * across);
-      const pale = 0.08 * Math.pow(t, 1.6) * across;
+      const body = 0.34 + 0.52 * Math.pow(t, 0.6) * (1 - 0.08 * across);
+      // 边缘比中部亮一档，写进 R 的 1–2。
+      const pale = 0.62 * Math.pow(across, 1.35) * smoothstep(0.15, 0.45, t);
       return edgePaleColor(Math.min(1, Math.max(0.22, body)), pale, false);
     },
   });
@@ -290,24 +293,24 @@ function coloredPrimitive(geo, rgb) {
 }
 
 function pistilParts() {
-  // 直径约 2.6 mm 的实心圆点。G 要留得够高，乘上实例色后仍大于 1.15。
-  // 着色器画成深蓝或黄绿。贴图坐标收成一点，避免花心采到浅色方块。
-  const eye = coloredPrimitive(new THREE.CircleGeometry(0.13, 10), [0.2, 8, 0.25]);
+  // 约 1.8 mm 的淡黄绿点。G 留得够高，乘上实例色后仍大于 1.15，着色器才认成花心。
+  const eye = coloredPrimitive(new THREE.CircleGeometry(0.16, 10), [0.62, 24, 0.32]);
   const uv = eye.attributes.uv;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5, 0.5);
   eye.rotateX(-Math.PI / 2);
-  eye.translate(0, 0.07, 0);
+  // 抬到瓣缝之上，避免中心落进阴影里看成腐点。
+  eye.translate(0, 0.26, 0);
   return [eye];
 }
 
 function floretGeometry(nu, nv, thick) {
-    return cached(`floret-v38-${nu}x${nv}-${thick ? 1 : 0}`, () => {
-    // 对生的两片差不多高，邻片抬起来压住缝。不要四片摊在一个平面上露出星形亮缝。
+    return cached(`floret-v44-${nu}x${nv}-${thick ? 1 : 0}`, () => {
+    // 邻片只在基部略高，压住根部。外端分开，才看得出四瓣。
     const specs = [
       { yaw: 0, lift: 0.0, sc: 1 },
-      { yaw: Math.PI / 2, lift: 0.06, sc: 0.98 },
-      { yaw: Math.PI, lift: 0.015, sc: 0.99 },
-      { yaw: Math.PI * 1.5, lift: 0.075, sc: 0.96 },
+      { yaw: Math.PI / 2, lift: 0.028, sc: 0.98 },
+      { yaw: Math.PI, lift: 0.008, sc: 0.99 },
+      { yaw: Math.PI * 1.5, lift: 0.036, sc: 0.97 },
     ];
     const parts = [];
     for (const spec of specs) {
@@ -427,24 +430,21 @@ function addEdgeTranslucency(material) {
   float eyeW = step(1.15, vColor.g);
   float rimAmt = smoothstep(0.55, 0.88, edgePale) * (1.0 - dotW) * (1.0 - eyeW);
   float heartAmt = (1.0 - smoothstep(0.0, 0.04, edgePale)) * (1.0 - dotW) * (1.0 - eyeW);
-  // 粉蓝为主，色相大约 200–230。尾部才带一点紫，不要整球偏紫。
+  // 粉蓝：色相 215–230，饱和度大约 0.35–0.5。少数高色相带一点紫，不要洗成灰白。
   float lit = smoothstep(0.12, 0.88, bodyN);
-  float paleFloret = smoothstep(222.0, 230.0, vHue);
-  float hueSat = mix(0.36, 0.50, fract(vHue * 0.173));
-  hueSat = mix(hueSat, 0.26, paleFloret);
-  float lightness = mix(0.46, 0.68, lit);
-  lightness = mix(lightness, 0.76, paleFloret);
+  float violet = smoothstep(236.0, 246.0, vHue);
+  float hueSat = mix(0.62, 0.74, fract(vHue * 0.173));
+  hueSat = mix(hueSat, 0.55, violet);
+  float lightness = mix(0.44, 0.56, lit);
   float heartPale = (1.0 - smoothstep(0.0, 0.48, bodyN)) * (1.0 - eyeW);
-  lightness = mix(lightness, min(0.84, lightness + 0.10), heartPale);
+  lightness = mix(lightness, max(0.36, lightness - 0.05), heartPale * 0.55);
   vec3 blueCol = hydrangeaHsl(vHue, hueSat, lightness);
-  float cobalt = 1.0 - smoothstep(226.0, 234.0, vHue);
-  blueCol.g = mix(blueCol.g, min(blueCol.g, blueCol.b * 0.90), cobalt * 0.55);
-  blueCol.r = mix(blueCol.r, min(blueCol.r, blueCol.g * 0.82), cobalt * 0.8);
-  blueCol *= mix(0.76, 1.0, clamp(vShade, 0.0, 1.0));
+  float cobalt = 1.0 - smoothstep(230.0, 240.0, vHue);
+  blueCol.g = mix(blueCol.g, min(blueCol.g, blueCol.b * 0.94), cobalt * 0.22);
+  blueCol *= mix(0.82, 1.0, clamp(vShade, 0.0, 1.0));
   tinted = mix(tinted, blueCol, blueW);
-  tinted = mix(tinted, mix(blueCol, vec3(0.74, 0.84, 0.97), 0.4), blueW * heartPale * 0.55);
-  vec3 blueRim = vec3(tinted.r * 0.94, min(1.0, tinted.g * 1.02), min(1.0, tinted.b * 1.08));
-  tinted = mix(tinted, blueRim, blueW * rimAmt * 0.35);
+  vec3 blueRim = min(vec3(1.0), blueCol + vec3(0.07, 0.08, 0.05));
+  tinted = mix(tinted, blueRim, blueW * rimAmt * 0.65);
   tinted = mix(tinted, vec3(0.72, 0.82, 0.97), dotW * 0.8 * (1.0 - eyeW));
   // 白：每朵花心自己偏黄绿。内层和未开的小花偏绿，散在整球，不要按视角涂成中心一块。
   float rim = clamp(vFloretRim, 0.0, 1.0);
@@ -470,11 +470,7 @@ function addEdgeTranslucency(material) {
   greenCol = mix(greenCol, vec3(0.68, 0.90, 0.60), dotW);
   tinted = mix(tinted, greenCol, greenW);
   tinted = mix(tinted, vec3(0.58, 0.72, 0.46), purpleW * max(coreW, dotW) * 0.30 * (1.0 - eyeW));
-  vec3 eyeCol = vec3(0.10, 0.22, 0.52);
-  eyeCol = mix(eyeCol, vec3(0.70, 0.80, 0.46), whiteW);
-  eyeCol = mix(eyeCol, vec3(0.28, 0.48, 0.16), greenW);
-  eyeCol = mix(eyeCol, vec3(0.42, 0.10, 0.24), pinkW);
-  eyeCol = mix(eyeCol, vec3(0.28, 0.16, 0.48), purpleW);
+  vec3 eyeCol = vec3(0.86, 0.94, 0.30);
   tinted = mix(tinted, eyeCol, eyeW);
   #ifdef USE_MAP
     vec3 veil = texture2D(map, vMapUv).rgb;
@@ -482,10 +478,13 @@ function addEdgeTranslucency(material) {
     tinted = mix(tinted, tinted * vec3(0.72, 0.78, 0.74), vein * 0.28 * (1.0 - eyeW));
   #endif
   float tt = smoothstep(0.48, 0.98, rim);
-  vec3 edgeCol = mix(edge * src, blueCol * 0.86, blueW);
+  vec3 edgeCol = mix(edge * src, min(vec3(1.0), blueCol + vec3(0.06, 0.07, 0.04)), blueW);
   edgeCol = mix(edgeCol, vec3(0.72, 0.84, 0.99), whiteW);
   edgeCol = mix(edgeCol, vec3(0.70, 0.90, 0.66), greenW);
-  diffuseColor.rgb = mix(tinted, edgeCol, mix(tt, rimPale * 0.62 * (1.0 - young), whiteW));
+  // 蓝不要按高度把底部整圈洗淡。亮边只留在每片萼片的外缘。
+  float mixAmt = mix(tt, rimPale * 0.62 * (1.0 - young), whiteW);
+  mixAmt = mix(mixAmt, rimPale * 0.22, blueW);
+  diffuseColor.rgb = mix(tinted, edgeCol, mixAmt);
   diffuseColor.a = 1.0;
 #elif defined( USE_COLOR_ALPHA )
   diffuseColor *= vColor;
@@ -509,7 +508,10 @@ function addEdgeTranslucency(material) {
   reflectedLight.indirectDiffuse *= mix(0.58, 1.0, dotLit);
   reflectedLight.directDiffuse *= 1.22;
 #endif
-#include <lights_fragment_end>`,
+#include <lights_fragment_end>
+#if defined( USE_COLOR )
+  reflectedLight.indirectDiffuse += vec3(0.48, 0.56, 0.14) * eyeW;
+#endif`,
       );
   };
   material.customProgramCacheKey = () => 'hydrangea-edge-v16-solid';
@@ -933,9 +935,10 @@ function buildHydrangea(length, random, color, detail) {
     face.normalize();
     const value = 0.78 + random() * 0.4;
     const pick = random();
-    // 粉蓝 200–230，只有 pick 靠上的一截带一点紫。凹处和靠里的小花压暗。
+    // 粉蓝，成片后落在 215–230，少数再偏一点紫。凹处和靠里的小花压暗。
     const hue = pick < 0.5 ? [0.55, 0.95, 1.22] : pick < 0.78 ? [0.92, 0.78, 1.12] : [1.02, 0.68, 1.08];
-    let hueDeg = 200 + pick * 30;
+    let hueDeg = 220 + pick * 8;
+    if (pick > 0.94) hueDeg += (pick - 0.94) * 80;
     let shade = 1;
     if (shell.layer === 1) shade = 0.72;
     if (shell.layer === 2) shade = 0.55;
