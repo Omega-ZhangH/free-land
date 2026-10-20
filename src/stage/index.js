@@ -215,7 +215,7 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
 
   const mingFloor = new THREE.Mesh(
     new THREE.PlaneGeometry(260, 260),
-    new THREE.ShadowMaterial({ opacity: 0.34, color: 0x1a2426 }),
+    new THREE.ShadowMaterial({ opacity: 0.5, color: 0x140e0a }),
   );
   mingFloor.rotation.x = -Math.PI / 2;
   mingFloor.position.y = -0.08;

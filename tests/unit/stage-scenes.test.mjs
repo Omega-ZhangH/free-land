@@ -120,10 +120,13 @@ test('场景 A：两个竖盒错开立在地上，左前底部是横槽，顶面
   assert.equal(capMat.color.getHex(), 0xc4a06a, '中暖橡木，不是胡桃');
 });
 
-test('场景 B：高花几，细腿、束腰、托泥，深色木', () => {
-  assert.ok(STAGE_B.height >= 85 && STAGE_B.height <= 100, STAGE_B.height);
+test('场景 B：明式高花几，见方几面、细腿牙板、深色木', () => {
+  assert.ok(STAGE_B.height >= 80 && STAGE_B.height <= 100, STAGE_B.height);
+  assert.ok(STAGE_B.topW >= 35 && STAGE_B.topW <= 40, STAGE_B.topW);
+  assert.equal(STAGE_B.topW, STAGE_B.topD, '几面见方');
   assert.ok(STAGE_B.height / STAGE_B.topW > 1.8, '高而窄，不是矮几');
   assert.ok(STAGE_B.leg <= 2.4, '腿要细');
+  assert.ok(STAGE_B.apronH > 8 && STAGE_B.archRise < STAGE_B.apronH, '牙板带壸门，拱顶上面还留一条边');
   assert.ok(STAGE_B.waistH > 3, '台面下有束腰');
   assert.ok(STAGE_B.baseH > 2, '脚下有托泥');
   assert.equal(humenY(0, 8), 0);
@@ -137,8 +140,16 @@ test('场景 B：高花几，细腿、束腰、托泥，深色木', () => {
   const named = {};
   built.group.traverse(o => { if (o.name) named[o.name] = (named[o.name] || 0) + 1; });
   assert.equal(named['ming-leg'], 4);
+  assert.equal(named['ming-apron'], 4, '四面都有牙板');
   assert.equal(named['ming-waist'], 4, '束腰是一圈');
   assert.equal(named['ming-base'], 4, '托泥是一圈，中间留空');
+  const y0 = STAGE_B.height - STAGE_B.topT - STAGE_B.waistH - STAGE_B.apronH;
+  const aprons = [];
+  built.group.traverse(o => { if (o.name === 'ming-apron') aprons.push(o); });
+  const miss = new THREE.Raycaster(new THREE.Vector3(0, y0 + 0.8, 40), new THREE.Vector3(0, 0, -1));
+  const hit = new THREE.Raycaster(new THREE.Vector3(0, y0 + STAGE_B.apronH - 0.6, 40), new THREE.Vector3(0, 0, -1));
+  assert.equal(miss.intersectObjects(aprons, false).length, 0, '壸门中间是空的');
+  assert.ok(hit.intersectObjects(aprons, false).length >= 1, '牙板拱顶以上还在');
   const legs = [];
   built.group.traverse(o => { if (o.name === 'ming-leg') legs.push(o); });
   const legBox = new THREE.Box3().setFromObject(legs[0]);
@@ -174,9 +185,10 @@ test('场景 B：高花几，细腿、束腰、托泥，深色木', () => {
   room.updateMatrixWorld(true);
   const found = new Set();
   room.traverse(o => { if (o.name) found.add(o.name); });
-  for (const name of ['ming-floor', 'ming-window', 'ming-shelf', 'ming-scroll', 'ming-wall']) {
+  for (const name of ['ming-floor', 'ming-window', 'ming-window-shadow', 'ming-scroll', 'ming-wall', 'ming-seat']) {
     assert.ok(found.has(name), name);
   }
+  assert.equal(found.has('ming-shelf'), false, '背景不再放一整架博古架');
   room.traverse(o => {
     if (o.isMesh) assert.equal(o.castShadow, false, `${o.name} 不把房间影子投到地上`);
   });
