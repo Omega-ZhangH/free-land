@@ -405,12 +405,12 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
       keyTarget.set(0, 100, -40);
       fill.position.set(110, 188, 86);
       fill.target.position.set(0, 30, 0);
-      // 扁圆浅色花冠：聚光放宽、强度压低，照在花冠正面。瓶肩留在锥外，免得青瓷冲白。
-      flowerSpot.intensity = 1550;
-      flowerSpot.angle = 0.64;
-      flowerSpot.penumbra = 0.55;
-      flowerSpot.position.set(0, 168, 56);
-      flowerSpotTarget.position.set(0, 148, 16);
+      // 半球花冠从顶到瓶口都在光里。锥心对着花冠中部，淡粉受光面停在中灰。
+      flowerSpot.intensity = 5400;
+      flowerSpot.angle = 0.56;
+      flowerSpot.penumbra = 0.32;
+      flowerSpot.position.set(0, 200, 92);
+      flowerSpotTarget.position.set(0, 172, 18);
     } else {
       flowerSpot.intensity = 0;
       keyTarget.set(0, topY + 18, 0);
