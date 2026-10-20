@@ -71,13 +71,13 @@ test('多个种子：顶点有限、网格挂在根上、单花头、上百枚�
   }
 });
 
-test('三档花头是直径约 9–14 cm、接近整球的绒球（厚宽比 0.95–1.05）', () => {
+test('三档花头直径 9.6–10 cm、接近整球的绒球（厚宽比 0.95–1.05）', () => {
   for (const q of [1, 0.85, 0.6]) {
     const g = withQuality(q, () => buildPlant(ID, 45, 3, COLORS[0]));
     const petal = g.children.find((m) => m.material === g.userData.accent[0]);
     const box = new THREE.Box3().setFromBufferAttribute(petal.geometry.attributes.position);
     const size = box.getSize(new THREE.Vector3());
-    for (const d of [size.x, size.y]) assert.ok(d >= 9 && d <= 14, `q ${q} 直径 ${d.toFixed(2)}`);
+    for (const d of [size.x, size.y]) assert.ok(d >= 9.6 && d <= 10, `q ${q} 直径 ${d.toFixed(2)}`);
     const ratio = size.z / Math.max(size.x, size.y);
     assert.ok(ratio >= 0.95 && ratio <= 1.05, `q ${q} 厚宽比 ${ratio.toFixed(3)}`);
   }
