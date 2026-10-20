@@ -53,7 +53,7 @@ test('千穗谷注册为精细模型（新 id，带物理参数）', () => {
   assert.equal(g.userData.modelDetail.tier, 'high');
 });
 
-test('多个种子：顶点有限、网格挂在根上、1 主穗 + 2 侧穗、上千个串珠花簇、互生叶', () => {
+test('多个种子：顶点有限、网格挂在根上、1 主穗 + 3–4 侧穗、上千个串珠花簇、只留小叶', () => {
   for (const seed of [1, 2, 5, 9]) {
     const g = buildPlant(ID, 50, seed, COLORS[seed % COLORS.length]);
     g.traverse((o) => {
@@ -62,20 +62,20 @@ test('多个种子：顶点有限、网格挂在根上、1 主穗 + 2 侧穗、�
       for (const v of o.geometry.attributes.position.array) assert.ok(Number.isFinite(v), `seed ${seed}`);
     });
     const s = g.userData.stats;
-    assert.equal(s.tassels, 3);
+    assert.ok(s.tassels >= 4 && s.tassels <= 5, `tassels ${s.tassels}`);
     assert.ok(s.clusters >= 1000, `clusters ${s.clusters}`);
-    assert.ok(s.leaves >= 3, `leaves ${s.leaves}`);
+    assert.ok(s.leaves <= 2, `leaves ${s.leaves}`);
     assert.ok(g.userData.flattened);
   }
 });
 
-test('穗是垂下的：花穗最低点比茎顶低 25 cm 以上，主穗总长约 30–45 cm', () => {
+test('穗是垂下的：花穗最低点比茎顶低 30 cm 以上（从瓶口垂到瓶外）', () => {
   const L = 50;
   const g = buildPlant(ID, L, 3, COLORS[0]);
   const tassel = g.children.find((m) => m.material === g.userData.accent[0]);
   const box = new THREE.Box3().setFromBufferAttribute(tassel.geometry.attributes.position);
-  assert.ok(box.max.y - box.min.y >= 25, `垂穗高差 ${(box.max.y - box.min.y).toFixed(1)}`);
-  assert.ok(box.min.y < L - 25 && box.min.y > 0, `最低点 ${box.min.y.toFixed(1)}`);
+  assert.ok(box.max.y - box.min.y >= 30, `垂穗高差 ${(box.max.y - box.min.y).toFixed(1)}`);
+  assert.ok(box.min.y < L - 30 && box.min.y > -20, `最低点 ${box.min.y.toFixed(1)}`);
 });
 
 test('三档三角形在预算内且逐档递减（defLen 50）', () => {

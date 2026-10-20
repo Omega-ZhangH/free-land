@@ -1,10 +1,10 @@
 // 真 3D 千穗谷（垂吊绿色尾穗苋 Amaranthus caudatus 'Viridis'，切花）。1 unit = 1 cm，入口点为原点，+Y 向上。
-// 形态依据（Wikimedia Commons 实拍，参考图只留本地，不进仓库）：
-// - 花序是从茎顶和上部叶腋垂下的长穗：主穗约 35 cm、粗约 1.8 cm，像一条绒线绳（chenille），
-//   从茎端先拱出再垂直下垂，末端变细、打一个小弯。
-// - 穗面由密集的小圆球花簇（直径约 0.4–0.8 cm）串成，近看像串珠，轮廓起伏。
-// - 主穗旁 2 条较短侧穗从上部叶腋垂下，长短不一，彼此分开。
-// - 茎粗壮有纵棱；叶互生，宽卵形、全缘、叶脉明显、长叶柄，切花留上部几片。
+// 形态依据（作品原图 + Wikimedia Commons 花市切花 / 绿色品种图，参考图只留本地，不进仓库）：
+// - 作品里是一串从瓶口垂下来的绿穗：茎只比瓶口略高，茎顶一小段同时垂下 4–5 条穗。
+// - 主穗约 40 cm，侧穗 15–30 cm，粗约 1.2–1.6 cm，像软绒线绳：先短短拱出，然后像软绳一样下坠，
+//   越往下越竖直，末端变细、打一个小弯。
+// - 穗面由密集的小圆球花簇串成，一节一节鼓成绒团，颜色黄绿到嫩绿、深浅不一。
+// - 切花把大叶都打掉了：只在穗基留两片很小的叶。
 import * as THREE from 'three';
 import { Builder, paramSurface, taperTube, V3, rng, smooth } from '../geom.js';
 import { applyOrganMaps } from './petal-material.js';
@@ -33,32 +33,31 @@ function basis(pos, dir, zHint, scale = 1) {
 }
 
 /**
- * 垂穗的中轴：从 p0 沿 out 方向先拱出（向上约 2 cm），再垂下 drop，末端向一侧打小弯。
+ * 垂穗的中轴：从 p0 沿 out 方向先短短拱出，再在重力下像软绳一样垂下 drop（悬链线式：
+ * 出口段水平分量迅速衰减，越往下越接近竖直），途中轻微左右摆、末端向外勾一个小弯。
  */
-function tasselCurve(p0, out, drop, random) {
+function tasselCurve(p0, out, drop, reach, random) {
   const up = V3(0, 1, 0);
   const side = new THREE.Vector3().crossVectors(out, up).normalize();
   const sway = (random() - 0.5) * 2;
-  const pts = [
-    p0.clone(),
-    p0.clone().addScaledVector(out, 1.8).addScaledVector(up, 1.8),
-    p0.clone().addScaledVector(out, 3.8).addScaledVector(up, 1.2),
-    p0.clone().addScaledVector(out, 5.0).addScaledVector(up, -2.0),
-  ];
-  const n = 5;
+  const pts = [p0.clone(), p0.clone().addScaledVector(out, 1.2).addScaledVector(up, 0.9)];
+  const n = 10;
   for (let i = 1; i <= n; i++) {
     const t = i / n;
+    // 水平：快速到达 reach 后几乎不再外伸；竖直：先慢后快（软绳下坠）
+    const hx = 1.6 + reach * (1 - Math.exp(-4 * t));
+    const vy = 0.6 - drop * (t * 0.25 + 0.75 * t * t) ;
     pts.push(
       p0
         .clone()
-        .addScaledVector(out, 5.4 + 0.6 * t)
-        .addScaledVector(side, sway * Math.sin(t * Math.PI) * 1.2)
-        .addScaledVector(up, -2 - drop * t),
+        .addScaledVector(out, hx)
+        .addScaledVector(side, sway * Math.sin(t * Math.PI * 1.3) * 1.4)
+        .addScaledVector(up, vy),
     );
   }
   // 末端小弯：往外、往上勾一点
   const last = pts[pts.length - 1];
-  pts.push(last.clone().addScaledVector(out, 1.3).addScaledVector(side, sway * 0.6).addScaledVector(up, 0.4));
+  pts.push(last.clone().addScaledVector(out, 1.0).addScaledVector(side, sway * 0.5).addScaledVector(up, -0.6));
   return new THREE.CatmullRomCurve3(pts, false, 'centripetal');
 }
 
@@ -85,7 +84,8 @@ function addTassel(B, mat, curve, thick, cfg, random) {
     const taper = smooth(0, 0.06, t) * (1 - 0.7 * smooth(0.6, 1, t));
     const rr = thick * 0.5 * (0.35 + 0.65 * taper);
     // 局部「结」：每隔几环鼓一点（串珠感）
-    const knot = 1 + 0.18 * Math.sin(i * 1.7 + random() * 0.6);
+    // 每隔几环鼓成一团（作品里的穗是一节一节的绒团）
+    const knot = 0.85 + 0.45 * Math.pow(Math.sin(i * 0.42 + cfg.phase), 2) + 0.1 * Math.sin(i * 1.7 + random() * 0.6);
     const k = Math.max(3, Math.round(cfg.perRing * (0.55 + 0.45 * taper)));
     const a0 = random() * TAU;
     for (let j = 0; j < k; j++) {
@@ -96,7 +96,7 @@ function addTassel(B, mat, curve, thick, cfg, random) {
         .addScaledVector(e1, Math.cos(a) * rad)
         .addScaledVector(e2, Math.sin(a) * rad)
         .addScaledVector(T, (random() - 0.5) * cfg.spacing * 0.6);
-      const s = (0.2 + 0.2 * taper) * (0.75 + 0.5 * random()) * knot;
+      const s = cfg.beadR * (0.6 + 0.4 * taper) * (0.75 + 0.5 * random()) * knot;
       const m = new THREE.Matrix4().compose(
         pos,
         new THREE.Quaternion().setFromEuler(new THREE.Euler(random() * TAU, random() * TAU, 0)),
@@ -138,7 +138,7 @@ function buildAmaranthus(length, random, color, detail) {
   const ls = detail?.leafScale ?? 1;
   const tier = detail?.tier || 'high';
   const B = new Builder();
-  const stemLen = Math.max(18, length - 2);
+  const stemLen = Math.max(8, length - 2); // 允许很短：茎只比瓶口高一点，穗从瓶口垂下
   const lean = random() * TAU;
   const lx = Math.cos(lean);
   const lz = Math.sin(lean);
@@ -146,13 +146,13 @@ function buildAmaranthus(length, random, color, detail) {
     [
       V3(0, -0.4, 0),
       V3(lx * 0.3, stemLen * 0.4, lz * 0.3),
-      V3(lx * 0.8, stemLen * 0.8, lz * 0.8),
-      V3(lx * 1.4, stemLen, lz * 1.4),
+      V3(lx * 1.0, stemLen * 0.8, lz * 1.0),
+      V3(lx * 2.6, stemLen, lz * 2.6),
     ],
     false,
     'centripetal',
   );
-  const stemR = 0.5;
+  const stemR = 0.42;
   // 茎：粗壮，上部颜色略浅
   B.add(
     taperTube(stem, (t) => stemR * (1 - 0.3 * t), Math.max(18, Math.round(30 * ps)), tier === 'low' ? 7 : 10, {
@@ -173,10 +173,10 @@ function buildAmaranthus(length, random, color, detail) {
 
   const cfg =
     tier === 'high'
-      ? { spacing: 0.42, perRing: 7 }
+      ? { spacing: 0.6, perRing: 6, beadR: 0.46 }
       : tier === 'medium'
-        ? { spacing: 0.48, perRing: 6 }
-        : { spacing: 0.58, perRing: 5 };
+        ? { spacing: 0.7, perRing: 5, beadR: 0.52 }
+        : { spacing: 0.85, perRing: 4, beadR: 0.6 };
   // 花簇：低多边形小球（球面法线，平滑着色），三种深浅轮换
   cfg.bead = [0, 1, 2].map((k) => {
     const g = new THREE.IcosahedronGeometry(1, 0);
@@ -196,54 +196,42 @@ function buildAmaranthus(length, random, color, detail) {
   const tOfY = (y) => Math.min(0.999, Math.max(0, (y + 0.4) / (stemLen + 0.4)));
   let clusters = 0;
   let tassels = 0;
-  // 主穗：从茎顶拱出后垂下
-  const mainOut = V3(lx, 0, lz);
-  const mainDrop = tier === 'low' ? 26 : 30;
-  const main = tasselCurve(top, mainOut, mainDrop, random);
-  clusters += addTassel(B, tasselMat, main, 1.8, cfg, random);
-  tassels++;
-  // 侧穗：上部两个叶腋，方向错开 ±110°
-  const sideDefs = [
-    { y: stemLen - 3.5, yaw: lean + 1.9, drop: 15, thick: 1.4 },
-    { y: stemLen - 7.5, yaw: lean - 1.95, drop: 11, thick: 1.25 },
+  // 一串穗都从茎顶一小段垂下：主穗最长，侧穗 3–4 条长短不一，方向错开，彼此分开
+  const ls2 = Math.max(0.9, Math.min(1.05, length / 45)); // 穗长基本不随茎长变：短茎插在瓶口也照样长长垂下
+  const defs = [
+    { y: stemLen, yaw: lean, drop: 40 * ls2, reach: 7.5, thick: 1.6 },
+    { y: stemLen - 1.2, yaw: lean + 1.0, drop: 29 * ls2, reach: 7, thick: 1.4 },
+    { y: stemLen - 2.0, yaw: lean - 0.95, drop: 24 * ls2, reach: 6.5, thick: 1.35 },
+    { y: stemLen - 3.0, yaw: lean + 2.1, drop: 18 * ls2, reach: 5.5, thick: 1.25 },
   ];
-  for (const sd of sideDefs) {
-    const p = stem.getPointAt(tOfY(sd.y));
-    clusters += addTassel(B, tasselMat, tasselCurve(p, V3(Math.cos(sd.yaw), 0, Math.sin(sd.yaw)), sd.drop, random), sd.thick, cfg, random);
+  if (tier !== 'low') defs.push({ y: stemLen - 3.8, yaw: lean - 2.1, drop: 15 * ls2, reach: 5, thick: 1.15 });
+  defs.forEach((sd, k) => {
+    const p = k === 0 ? top : stem.getPointAt(tOfY(sd.y));
+    const c = tasselCurve(p, V3(Math.cos(sd.yaw), 0, Math.sin(sd.yaw)), sd.drop, sd.reach, random);
+    cfg.phase = random() * TAU;
+    clusters += addTassel(B, tasselMat, c, sd.thick, cfg, random);
     tassels++;
-  }
+  });
 
-  // 叶：上部互生，螺旋 137.5°
-  const nLeaves = ls >= 0.75 ? 4 : 3;
-  const lnu = tier === 'high' ? 8 : 6;
-  const lnv = tier === 'high' ? 12 : tier === 'medium' ? 10 : 7;
+  // 叶：切花把大叶都打掉了，只在穗基留 2 片很小的叶（长约 2.5 cm）
+  const nLeaves = ls >= 0.75 ? 2 : 1;
+  const lnu = tier === 'high' ? 6 : 5;
+  const lnv = tier === 'high' ? 6 : 5;
   let leaves = 0;
   for (let i = 0; i < nLeaves; i++) {
-    const y = stemLen - 5.5 - i * 4.2;
-    if (y < 6) break;
-    const p = stem.getPointAt(tOfY(y));
-    const yaw = lean + 0.9 + i * 2.4;
+    const p = stem.getPointAt(tOfY(stemLen - 1.5 - i * 2.2));
+    const yaw = lean + Math.PI + 0.6 + i * 2.4;
     const out = V3(Math.cos(yaw), 0, Math.sin(yaw));
-    const scale = 0.9 + 0.12 * i;
-    // 叶柄：斜向上伸出约 4 cm
-    const pet = new THREE.CatmullRomCurve3([
-      p.clone(),
-      p.clone().addScaledVector(out, 1.8 * scale).addScaledVector(V3(0, 1, 0), 1.8 * scale),
-      p.clone().addScaledVector(out, 3.8 * scale).addScaledVector(V3(0, 1, 0), 2.4 * scale),
-    ]);
-    B.add(taperTube(pet, (t) => 0.12 - 0.04 * t, 8, 5), stemMat);
-    const end = pet.getPointAt(1);
-    const dir = out.clone().multiplyScalar(0.9).add(V3(0, 0.15, 0));
-    // 叶面朝上偏外，并绕叶轴随机扭一点（真叶不会都正对同一个方向）
+    const dir = out.clone().multiplyScalar(0.9).add(V3(0, 0.35, 0));
     const side = new THREE.Vector3().crossVectors(out, V3(0, 1, 0));
-    const face = V3(0, 1, 0).addScaledVector(out, -0.6).addScaledVector(side, (random() - 0.5) * 1.6);
-    B.add(leafGeo(10.5 * scale, 6.4 * scale, lnu, lnv), leafMat, basis(end, dir, face));
+    const face = V3(0, 1, 0).addScaledVector(out, -0.6).addScaledVector(side, (random() - 0.5) * 1.2);
+    B.add(leafGeo(2.5, 1.5, lnu, lnv), leafMat, basis(p, dir, face));
     leaves++;
   }
 
   return {
     B,
-    head: main.getPointAt(0.35),
+    head: top.clone().add(V3(Math.cos(lean) * 4, -8, Math.sin(lean) * 4)),
     headR: 4.5,
     stemR,
     accent: [tasselMat],
@@ -258,10 +246,10 @@ export const AMARANTHUS = {
     tag: '精细建模',
     en: 'Hanging amaranth · true 3D',
     cat: 'main',
-    defLen: 50,
-    colors: ['#8fae4e', '#a9c26a', '#6f8f3a'],
-    colorNames: ['绿色', '浅绿', '深绿'],
-    note: '真 3D 垂吊绿色尾穗苋（Amaranthus caudatus，千穗谷）切花：茎顶拱出一条约 35 cm 的绒线绳状主穗，由密集小圆球花簇串成，末端收细打弯；上部叶腋另垂 2 条短侧穗；粗茎，上部互生宽卵形叶。品种、花期、价格 待确认。',
+    defLen: 16,
+    colors: ['#a9c45a', '#b8cf6a', '#8fae4e'],
+    colorNames: ['黄绿', '嫩绿', '绿色'],
+    note: '真 3D 垂吊绿色尾穗苋（Amaranthus caudatus，千穗谷）切花：从瓶口垂下的一串黄绿色绒穗：主穗约 40 cm，另有 3–4 条 15–30 cm 的侧穗，都由一节节小圆球花簇串成，软软下坠、末端收细打弯；去掉了大叶，只在穗基留两片小叶。品种、花期、价格 待确认。',
   },
 };
 
