@@ -175,6 +175,19 @@ test('场景 B：矮宽小几，直腿，牙板壸门中间拱起', () => {
   assert.equal(cyc.castShadow, false);
   assert.equal(cyc.receiveShadow, true, '地面网格能接收实影，不是另贴的假影子');
   assert.equal(cyc.material.type, 'MeshStandardMaterial');
+  const woodCyc = buildCyclorama('wood_plinth');
+  const woodBox = new THREE.Box3().setFromObject(woodCyc);
+  const mingBox = new THREE.Box3().setFromObject(cyc);
+  assert.ok(Math.abs(woodBox.max.x - 270) < 1, woodBox.max.x);
+  assert.ok(mingBox.max.x > 2400, mingBox.max.x);
+  // 60° 机位的左上角光线要打在中式墙上，不能从旧的侧边漏出去。
+  const origin = new THREE.Vector3(416, 217, 240);
+  const aim = new THREE.Vector3(-920, 56, -66);
+  const dir = aim.clone().sub(origin).normalize();
+  const sideHit = new THREE.Raycaster(origin, dir).intersectObject(cyc, false)[0];
+  assert.ok(sideHit, '±60° 的画面角要落在无缝背景上');
+  assert.ok(sideHit.point.x < -800, sideHit.point.x);
+  assert.equal(new THREE.Raycaster(origin, dir).intersectObject(woodCyc, false).length, 0);
 });
 
 test('木展台光线保持已通过的参数', () => {

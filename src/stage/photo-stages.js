@@ -422,7 +422,11 @@ export function buildMingTable(spec = STAGE_B) {
 
 export function buildCyclorama(id) {
   const look = CYC[id] || CYC.wood_plinth;
-  const W = 540, cols = 60, rows = 44;
+  const ming = id === 'chinese_ming_table';
+  // 木展台维持原宽。中式几架的墙要盖住绕到 ±60°、拉远到展台最远机位时的画面角，否则左上角会露出墙的断口。
+  const W = ming ? 5600 : 540;
+  const cols = ming ? 280 : 60;
+  const rows = 44;
   const coveR = look.cove || 28, floorLen = 210, wallH = 250, zFront = 180;
   const zCove0 = zFront - floorLen;
   const arc = coveR * Math.PI / 2;
@@ -449,8 +453,10 @@ export function buildCyclorama(id) {
       z = zCove0 - coveR;
     }
     for (let i = 0; i <= cols; i++) {
-      const u = i / cols;
-      const x = (u - 0.5) * W;
+      const uSpan = i / cols;
+      const x = (uSpan - 0.5) * W;
+      // 中式加宽后，明暗仍按原来 540 cm 的位置算，避免把高光拉扁；超出旧墙的部分沿用旧边缘的颜色，不另起一块。
+      const u = ming ? Math.min(1, Math.max(0, x / 540 + 0.5)) : uSpan;
       positions[p++] = x;
       positions[p++] = y;
       positions[p++] = z;
