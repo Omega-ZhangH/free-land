@@ -133,7 +133,14 @@ test('外圈细长放射，内圈瓣尾向内合抱，横截面是弯槽', () =>
   assert.ok(il.r[il.r.length - 1] < iMax - 0.03, `内圈瓣尾应向花心收 tip ${il.r.at(-1).toFixed(2)} max ${iMax.toFixed(2)}`);
   assert.ok(il.a[il.a.length - 1] < inner.a0 - 0.45, '内圈末端转向花心');
   const ol = petalCenterline(outer);
-  assert.ok(ol.a[ol.a.length - 1] > Math.PI / 2, '外圈应从水平往下垂');
+  const droopDeg = (a) => (a - Math.PI / 2) * 180 / Math.PI;
+  const tipDroop = droopDeg(ol.a[ol.a.length - 1]);
+  const secondLine = petalCenterline(second);
+  const secondDroop = droopDeg(secondLine.a[secondLine.a.length - 1]);
+  assert.ok(tipDroop >= 18 && tipDroop <= 36, `最外轮末端下垂 ${tipDroop.toFixed(1)}°，应在 20–35° 附近`);
+  assert.ok(secondDroop >= -8 && secondDroop <= 16, `次外轮应接近水平，下垂 ${secondDroop.toFixed(1)}°`);
+  const avgDroop = (tipDroop + Math.max(0, secondDroop)) / 2;
+  assert.ok(avgDroop >= 0 && avgDroop <= 35, `外两轮平均下垂 ${avgDroop.toFixed(1)}°，应在 0–35°`);
   assert.ok(ol.y[ol.y.length - 1] < outer.y0, '外圈瓣尖低于瓣根');
 });
 
