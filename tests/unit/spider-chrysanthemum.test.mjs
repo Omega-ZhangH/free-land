@@ -52,8 +52,8 @@ test('多个种子：顶点有限、单头、外圈长于内圈、少量菊叶�
     });
     const s = g.userData.stats;
     assert.equal(s.heads, 1);
-    assert.ok(s.whorls >= 6 && s.whorls <= 8, `whorls ${s.whorls}`);
-    assert.ok(s.petals >= 640 && s.petals <= 900, `petals ${s.petals}`);
+    assert.ok(s.whorls >= 4 && s.whorls <= 6, `whorls ${s.whorls}`);
+    assert.ok(s.petals >= 140 && s.petals < 420, `petals ${s.petals}，应少于上一版 840 的一半`);
     assert.ok(s.outer > s.inner);
     assert.ok(s.outerLen + 0.2 > s.innerLen, `outer ${s.outerLen} inner ${s.innerLen}`);
     assert.ok(s.innerLen > 3.4 && s.innerLen < 5.8, `inner ${s.innerLen}`);
@@ -76,11 +76,11 @@ test('花径约 10–12 cm，侧面花头高度约为花径的 50–60%', () => 
   }
 });
 
-test('管瓣细圆；外圈下垂、末端只微弯；内圈较直立并向花心收', () => {
+test('匙瓣宽而圆钝；外圈下垂、末端只微弯；内圈较直立并向花心收', () => {
   const still = () => 0.5;
   const outer = rayRecipe(0.96, still, 'high', 1);
-  const width = outer.tube * 2;
-  assert.ok(width >= 0.12 && width <= 0.24, `外圈管径 ${width.toFixed(3)} cm`);
+  const ratio = outer.width / outer.len;
+  assert.ok(ratio >= 1 / 8.2 && ratio <= 1 / 5.8, `瓣宽/瓣长 ${ratio.toFixed(3)}，应在 1/8–1/6`);
   assert.ok(outer.a0 > 1.05, `外圈应接近水平 a0 ${outer.a0.toFixed(2)}`);
   assert.ok(outer.bend < -0.02, '外圈应下垂');
   assert.ok(outer.curl > 0.02 && outer.curl < 0.5, `末端弯度 ${outer.curl}`);
@@ -93,7 +93,8 @@ test('管瓣细圆；外圈下垂、末端只微弯；内圈较直立并向花�
   for (let i = 0; i < n; i++) maxR = Math.max(maxR, line.r[i]);
   assert.ok(line.r[n - 1] > maxR - 1.4, `不应收成小钩 tip ${line.r[n - 1].toFixed(2)} max ${maxR.toFixed(2)}`);
   const inner = rayRecipe(0.05, still, 'high', 1);
-  assert.ok(inner.tube * 2 >= 0.12 && inner.tube * 2 <= 0.22, `内圈管径 ${(inner.tube * 2).toFixed(3)}`);
+  const innerRatio = inner.width / inner.len;
+  assert.ok(innerRatio >= 1 / 8.2 && innerRatio <= 1 / 5.8, `内圈瓣宽/瓣长 ${innerRatio.toFixed(3)}`);
   assert.ok(inner.a0 < 0.55 && inner.bend > 0.05 && inner.a0 < outer.a0 - 0.7);
   const il = petalCenterline(inner);
   assert.ok(il.a[Math.floor(il.a.length * 0.7)] < inner.a0 - 0.05, '内圈应向花心收');
@@ -111,7 +112,7 @@ test('内圈更直立、外圈更长（配方），同一位置的瓣有明显�
     aIn += inn.a0;
     aOut += out.a0;
     assert.ok(out.len > 3.1 && out.len < 6.6, `outer len ${out.len}`);
-    assert.ok(inn.len > 3.2 && inn.len < 7.2, `inner len ${inn.len}`);
+    assert.ok(inn.len > 2.7 && inn.len < 6.4, `inner len ${inn.len}`);
     assert.ok(inn.a0 < out.a0);
   }
   assert.ok(aOut / n > aIn / n + 0.45, '外圈更平展');
@@ -165,11 +166,11 @@ test('换色只改花瓣，花心保持绿黄、叶不变', () => {
   const beforeLeaf = g.children.find((m) => m.material.color.getHex() === 0x5ea348).material.color.getHex();
   const c = new THREE.Color(beforeCenter);
   assert.ok(c.g >= c.r * 0.95 && c.r > c.b && c.b < 0.5, `花心不是绿黄 ${c.r.toFixed(2)} ${c.g.toFixed(2)} ${c.b.toFixed(2)}`);
-  assert.equal(new THREE.Color(PLANTS[ID].colors[0]).getHexString(), 'f6a400');
+  assert.equal(new THREE.Color(PLANTS[ID].colors[0]).getHexString(), 'f5c800');
   const petal = g.userData.accent[0].color;
-  assert.equal(petal.getHexString(), 'f6a400');
+  assert.equal(petal.getHexString(), 'f5c800');
   const srgb = petal.clone().convertLinearToSRGB();
-  assert.ok(srgb.r > 0.9 && srgb.g > 0.5 && srgb.g < 0.78 && srgb.b < 0.12 && srgb.r > srgb.g + 0.2, '默认花瓣是浓郁金黄');
+  assert.ok(srgb.r > 0.92 && srgb.g > 0.72 && srgb.g < 0.86 && srgb.b < 0.08 && srgb.r > srgb.g + 0.08, '默认花瓣是明亮金黄');
   assert.ok(g.userData.accent[0].sheen > 0.4, '花瓣应有光泽');
   assert.ok(g.userData.accent[0].roughness > 0.25 && g.userData.accent[0].clearcoat < 0.12, '不要像塑料');
   for (const hex of PLANTS[ID].colors) {
