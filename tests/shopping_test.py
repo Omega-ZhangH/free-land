@@ -50,13 +50,15 @@ with sync_playwright() as p:
     ok("flag_prices_off", E("__ikebana.features && __ikebana.features.showPrices")==False)
     noprice=lambda s: ('¥' not in s) and ('参考价' not in s) and ('单价' not in s) and ('合计' not in s) and ('小计' not in s)
     # ---- 2. 花材卡片 ⓘ → 信息卡
-    n=E("document.querySelectorAll('#cards .info-btn').length"); ok("info_btn_on_cards", n>0 and n==E("document.querySelectorAll('#cards .card').length"), n)
+    # 主花里玫瑰 / 百合是分组卡（.card-family），本身没有 ⓘ；品种卡收在分组里，默认不在 DOM 中
+    n=E("document.querySelectorAll('#cards .card:not(.card-family) .info-btn').length"); ok("info_btn_on_cards", n>0 and n==E("document.querySelectorAll('#cards .card:not(.card-family)').length"), n)
     ok("info_btn_title_no_price", '参考价' not in E("document.querySelector('#cards .info-btn').title"))
     before=E("__ikebana.state.stems.length")
     pg.click('#cards .card .info-btn')
     ok("info_btn_no_add_stem", E("__ikebana.state.stems.length")==before)
     ok("info_modal_open", vis(pg,'#info-modal'))
-    txt=E("document.querySelector('#info-body').innerText")
+    # 待确认字段收在折叠的 details 里，innerText 读不到；textContent 仍包含季节 / 瓶插 / 处理要点
+    txt=E("document.querySelector('#info-body').textContent")
     ok("info_has_fields", all(k in txt for k in ("上市季节","瓶插","处理要点")), txt[:120])
     ok("info_no_price_row", noprice(txt) and '参考价格区间' not in txt, txt[:200])
     ok("info_marks_pending", E("document.querySelectorAll('#info-body .pending').length")>=1)
