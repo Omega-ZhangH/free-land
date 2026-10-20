@@ -1,9 +1,11 @@
 // 真 3D 千穗谷（垂吊绿色尾穗苋 Amaranthus caudatus 'Viridis'，切花）。1 unit = 1 cm，入口点为原点，+Y 向上。
 // 形态依据（作品原图 + Wikimedia Commons 花市切花 / 绿色品种图，参考图只留本地，不进仓库）：
-// - 作品里是一串从瓶口垂下来的绿穗：茎只比瓶口略高，茎顶一小段同时垂下 4–5 条穗。
-// - 主穗约 40 cm，侧穗 15–30 cm，粗约 1.2–1.6 cm，像软绒线绳：先短短拱出，然后像软绳一样下坠，
-//   越往下越竖直，末端变细、打一个小弯。
-// - 穗面由密集的小圆球花簇串成，一节一节鼓成绒团，颜色黄绿到嫩绿、深浅不一。
+// - 作品里是一簇从瓶口同一侧挂下来的绿穗：茎只比瓶口略高，4–5 条穗都挂向同一边，贴着瓶身往下坠。
+// - 穗粗短（粗约 2–2.5 cm），长短错开（约 7–22 cm，不等差、不对称），一节一节鼓成粗大团块，往穗尖逐渐变细，
+//   末端打一个小弯。
+// - 颜色黄绿到嫩绿、深浅不一。
+// - 不穿瓶：原点 = 瓶口入口点；穗先拱过瓶口沿，下垂段离瓶轴的距离按「贴瓶包络」只增不减
+//   （瓶口附近越过 4.6 cm 竹筒口，往下越过窄口陶瓶 6.5 cm 的瓶腹，再加穗半径和余量）。
 // - 切花把大叶都打掉了：只在穗基留两片很小的叶。
 import * as THREE from 'three';
 import { Builder, paramSurface, taperTube, V3, rng, smooth } from '../geom.js';
@@ -33,36 +35,33 @@ function basis(pos, dir, zHint, scale = 1) {
 }
 
 /**
- * 垂穗的中轴（v3）：从茎顶 p0 先向上、向外拱出一道弧（约 3 cm 高），水平离开茎顶 reach（≥ 10 cm，
- * 越过窄口陶瓶最宽 6.5 cm 的瓶腹再留出团块半径），然后像软绳一样下垂 drop；下垂段水平距离只增不减，
- * 不会缩回去穿进瓶身。途中轻微左右摆、末端向外勾一个小弯。
+ * 垂穗的中轴（v4）：原点是瓶口入口点，穗要挂到瓶口以下、贴着瓶身往下坠。
+ * 从茎顶 p0 向外、略向上拱过瓶口沿，然后下垂 drop；下垂段离瓶轴的水平距离按「贴瓶包络」给：
+ *   瓶口附近 nearR（越过瓶口 / 竹筒口外沿 4.6 cm + 穗半径），往下渐增到 bellyR（越过窄口陶瓶 6.5 cm 的瓶腹 + 穗半径），
+ * 只增不减，所以不会回缩穿进瓶身。dir 是穗所在的方位（单位水平向量，从瓶轴量）。
  */
-function tasselCurve(p0, out, drop, reach, random) {
+function tasselCurve(p0, dir, drop, nearR, bellyR, random) {
   const up = V3(0, 1, 0);
-  const side = new THREE.Vector3().crossVectors(out, up).normalize();
+  const side = new THREE.Vector3().crossVectors(dir, up).normalize();
   const sway = (random() - 0.5) * 2;
-  const rise = 3.0;
-  const ta = 0.32; // 拱出段占的参数比例
+  const at = (h, y, sw) => V3(dir.x * h, y, dir.z * h).addScaledVector(side, sw);
+  const h0 = p0.x * dir.x + p0.z * dir.z;
   const pts = [p0.clone()];
-  const n = 16;
+  // 拱出：先略向上、向外，越过瓶口沿
+  pts.push(at(h0 + 0.45 * (nearR - h0), p0.y + 1.2, 0));
+  pts.push(at(nearR, p0.y + 0.6, 0));
+  const n = Math.max(6, Math.round(drop / 2.2));
   for (let i = 1; i <= n; i++) {
     const t = i / n;
-    const a = Math.min(1, t / ta);
-    const d = Math.max(0, (t - ta) / (1 - ta));
-    // 水平：拱出段快速到达 reach，之后只缓缓再外伸一点
-    const hx = reach * (1 - (1 - a) * (1 - a)) + 1.5 * d;
-    // 竖直：拱出段先上后回到茎顶高度，下垂段先慢后快
-    const vy = rise * Math.sin(Math.PI * a) * (a < 0.5 ? 1 : 0.5 + 0.5 * Math.cos(Math.PI * (a - 0.5))) - drop * Math.pow(d, 1.25);
-    pts.push(
-      p0
-        .clone()
-        .addScaledVector(out, hx)
-        .addScaledVector(side, sway * Math.sin(d * Math.PI * 1.3) * 1.2)
-        .addScaledVector(up, vy),
-    );
+    const dy = drop * Math.pow(t, 1.1) + 0.6;
+    const yy = p0.y - dy + 0.6;
+    // 越往下越贴瓶腹包络；瓶口以下 3–15 cm 从 nearR 过渡到 bellyR
+    const h = nearR + (bellyR - nearR) * smooth(3, 15, Math.max(0, -yy)) + 0.25 * t;
+    pts.push(at(h, yy, sway * 0.8 * Math.sin(t * Math.PI)));
   }
+  // 穗尖：往外勾一点
   const last = pts[pts.length - 1];
-  pts.push(last.clone().addScaledVector(out, 1.0).addScaledVector(side, sway * 0.5).addScaledVector(up, -0.6));
+  pts.push(last.clone().addScaledVector(dir, 0.7).addScaledVector(side, sway * 0.4).addScaledVector(up, -0.7));
   return new THREE.CatmullRomCurve3(pts, false, 'centripetal');
 }
 
@@ -143,8 +142,8 @@ function buildAmaranthus(length, random, color, detail) {
   const ls = detail?.leafScale ?? 1;
   const tier = detail?.tier || 'high';
   const B = new Builder();
-  // 茎至少 26 cm：插在瓶底（22 cm 窄口陶瓶）时茎顶仍高出瓶口约 4 cm，穗从瓶口上方拱出，不在瓶里起穗
-  const stemLen = Math.max(26, length - 2);
+  // 原点 = 瓶口入口点：茎只比瓶口高几厘米，穗从瓶口一侧挂下来
+  const stemLen = Math.max(4.5, length - 2);
   const lean = random() * TAU;
   const lx = Math.cos(lean);
   const lz = Math.sin(lean);
@@ -202,21 +201,23 @@ function buildAmaranthus(length, random, color, detail) {
   const tOfY = (y) => Math.min(0.999, Math.max(0, (y + 0.4) / (stemLen + 0.4)));
   let clusters = 0;
   let tassels = 0;
-  // 一串穗都从茎顶一小段垂下：主穗最长，侧穗 3–4 条长短不一，方向错开，彼此分开
-  const ls2 = Math.max(0.9, Math.min(1.05, length / 45)); // 穗长基本不随茎长变：短茎插在瓶口也照样长长垂下
-  // reach 从茎顶算；茎顶偏离瓶轴不到 1 cm，所以离瓶轴 ≥ 9 cm，减去团块半径仍在 6.5 cm 瓶腹之外。
-  // 下垂量不超过茎顶高度（穗尖停在桌面以上）。
-  const dmax = (y) => Math.max(8, y - 2);
+  // v4：一簇穗都从茎顶挂到瓶口同一侧（lean 方向 ±0.75 rad，不对称），贴着瓶身往下坠；
+  // 粗短、一节一节，长短错开（22/16/12.5/9.5/7 cm，不等差）。
+  const dmax = 24;
   const defs = [
-    { y: stemLen - 0.3, yaw: lean, drop: Math.min(dmax(stemLen), 34 * ls2), reach: 10.5, thick: 1.6 },
-    { y: stemLen - 0.9, yaw: lean + 1.25, drop: Math.min(dmax(stemLen), 27 * ls2), reach: 10, thick: 1.45 },
-    { y: stemLen - 1.5, yaw: lean - 1.2, drop: Math.min(dmax(stemLen), 22 * ls2), reach: 10, thick: 1.4 },
-    { y: stemLen - 2.1, yaw: lean + 2.5, drop: Math.min(dmax(stemLen), 17 * ls2), reach: 10.5, thick: 1.3 },
+    { dy: 0.2, yaw: -0.12, drop: 22, thick: 2.5 },
+    { dy: 0.6, yaw: 0.34, drop: 16, thick: 2.35 },
+    { dy: 1.0, yaw: -0.5, drop: 12.5, thick: 2.2 },
+    { dy: 1.3, yaw: 0.66, drop: 9.5, thick: 2.1 },
   ];
-  if (tier !== 'low') defs.push({ y: stemLen - 2.7, yaw: lean - 2.5, drop: Math.min(dmax(stemLen), 14 * ls2), reach: 10.5, thick: 1.2 });
-  defs.forEach((sd, k) => {
-    const p = stem.getPointAt(tOfY(sd.y));
-    const c = tasselCurve(p, V3(Math.cos(sd.yaw), 0, Math.sin(sd.yaw)), sd.drop, sd.reach, random);
+  if (tier !== 'low') defs.push({ dy: 1.7, yaw: -0.75, drop: 7, thick: 1.9 });
+  defs.forEach((sd) => {
+    const p = stem.getPointAt(tOfY(Math.max(3, stemLen - sd.dy))); // 穗基至少高出瓶口 3 cm，粗穗基部不压到瓶口沿
+    const yaw = lean + sd.yaw;
+    const dir = V3(Math.cos(yaw), 0, Math.sin(yaw));
+    // 穗团块最大半径约 0.67·thick + 1.2·beadR；瓶口处再留 1.6 cm、瓶腹处 2.6 cm 余量（植株倾斜到 8° 也不碰瓶）
+    const rad = 0.67 * sd.thick + 1.2 * cfg.beadR;
+    const c = tasselCurve(p, dir, Math.min(dmax, sd.drop * (0.92 + 0.16 * random())), 4.6 + rad + 1.6, 6.5 + rad + 2.6, random);
     cfg.phase = Math.floor(random() * cfg.nodeRings);
     clusters += addTassel(B, tasselMat, c, sd.thick, cfg, random);
     tassels++;
@@ -228,7 +229,7 @@ function buildAmaranthus(length, random, color, detail) {
   const lnv = tier === 'high' ? 6 : 5;
   let leaves = 0;
   for (let i = 0; i < nLeaves; i++) {
-    const p = stem.getPointAt(tOfY(stemLen - 3.2 - i * 1.6));
+    const p = stem.getPointAt(tOfY(Math.max(0.5, stemLen - 2.4 - i * 1.0)));
     const yaw = lean + Math.PI + 0.6 + i * 2.4;
     const out = V3(Math.cos(yaw), 0, Math.sin(yaw));
     const dir = out.clone().multiplyScalar(0.9).add(V3(0, 0.35, 0));
@@ -240,7 +241,7 @@ function buildAmaranthus(length, random, color, detail) {
 
   return {
     B,
-    head: top.clone().add(V3(Math.cos(lean) * 6, -6, Math.sin(lean) * 6)),
+    head: top.clone().add(V3(Math.cos(lean) * 7, -8, Math.sin(lean) * 7)),
     headR: 6,
     stemR,
     accent: [tasselMat],
@@ -255,10 +256,10 @@ export const AMARANTHUS = {
     tag: '精细建模',
     en: 'Hanging amaranth · true 3D',
     cat: 'main',
-    defLen: 30,
+    defLen: 8,
     colors: ['#a9c45a', '#b8cf6a', '#8fae4e'],
     colorNames: ['黄绿', '嫩绿', '绿色'],
-    note: '真 3D 垂吊绿色尾穗苋（Amaranthus caudatus，千穗谷）切花：从瓶口垂下的一串黄绿色绒穗：主穗约 40 cm，另有 3–4 条 15–30 cm 的侧穗，都由一节节小圆球花簇串成，软软下坠、末端收细打弯；去掉了大叶，只在穗基留两片小叶。品种、花期、价格 待确认。',
+    note: '真 3D 垂吊绿色尾穗苋（Amaranthus caudatus，千穗谷）切花：从瓶口同一侧挂下来的一簇黄绿色粗短绒穗：4–5 条、长约 7–22 cm 长短错开，一节一节的粗大团块往穗尖渐细，贴着瓶身往下坠、末端打弯；去掉了大叶，只在穗基留两片小叶。品种、花期、价格 待确认。',
   },
 };
 
