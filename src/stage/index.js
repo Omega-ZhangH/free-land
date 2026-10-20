@@ -664,11 +664,10 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
 
     if (bokeh && bokeh.enabled) {
       if (look === 'chinese_ming_table') {
-        // 对焦在几面上方的花。后墙比花远一截，书案再远，同一道景深里会更虚。
-        focusTarget.set(0, 42, 0);
-        // 对焦在花上。近处地板只虚一两像素，后墙侧的书案离焦点五百厘米，同一光圈下明显更虚。
-        bokeh.uniforms.aperture.value = 0.00002 + dofAmount * 0.00115;
-        bokeh.uniforms.maxblur.value = 0.02 + dofAmount * 0.55;
+        // 焦点放在花冠下缘和瓶身之间，花瓣和瓶都清楚。书案更远，仍然更虚。
+        focusTarget.set(0, 38, 14);
+        bokeh.uniforms.aperture.value = 0.000015 + dofAmount * 0.00028;
+        bokeh.uniforms.maxblur.value = 0.006 + dofAmount * 0.14;
       } else {
         focusTarget.set(0, topY + 1.2, 0);
         bokeh.uniforms.aperture.value = 0.000012 + dofAmount * 0.000045;
