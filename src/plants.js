@@ -28,6 +28,7 @@ import { BUNNYTAIL, buildBunnyTailPlant } from './models3d/bunnytail.js';
 import { BIRD, buildBirdPlant } from './models3d/bird.js'; // 真 3D 鹤望兰（覆盖程序模型，id 仍是 bird）
 import { CARNATION, buildCarnationPlant } from './models3d/carnation.js';
 import { CALLA, buildCallaPlant } from './models3d/calla.js'; // 真 3D 马蹄莲（替换 calla 的程序模型）
+import { ORCHID, buildOrchidPlant } from './models3d/orchid.js'; // 真 3D 蝴蝶兰
 import { modelDetail, MODEL3D_TYPES } from './model-detail.js';
 /* ---------------- 材质 ---------------- */
 const mc = new Map();
@@ -846,6 +847,7 @@ Object.assign(PLANTS, HYDRANGEA); // 精细建模绣球，覆盖原程序条目�
 Object.assign(PLANTS, BIRD); // 真 3D 鹤望兰（src/models3d/bird.js）；换色仍是蓝 / 青 / 紫花瓣
 PLANTS.calla = { ...PLANTS.calla, ...CALLA.calla }; // 马蹄莲沿用原 id / 颜色，只加 tag 与说明（src/models3d/calla.js）
 Object.assign(PLANTS, CAMELLIA); // 真 3D 山茶（src/models3d/camellia.js）：沿用原 id camellia 与原颜色
+PLANTS.orchid = { ...PLANTS.orchid, ...ORCHID.orchid }; // 蝴蝶兰沿用原 id / 颜色 / defLen，只加 tag 与说明（src/models3d/orchid.js）
 PLANTS.twlily.thumb = 'scans/twlily.thumb.png'; // 静态缩略图（不为卡片提前下载模型）
 PLANTS.cindicum.thumb = 'scans/cindicum.thumb.png';
 PLANTS.twlily.note = '3D 扫描枝（台湾百合 Lilium formosanum，floraZia 扫描，按 Flora of China 花被片长 13 cm 换算成真实尺寸，全高约 31 cm）。插进器皿后水线以下的叶自动摘除；花头大小、着色可调。上市季节、瓶插天数、处理要点、价格、物理手感参数：待确认（暂无可靠来源，物理按通用默认值）。与程序建模的「百合」不是同一条数据。';
@@ -902,7 +904,7 @@ let QUALITY = 1;
 /** 设置花材细节档位；返回是否发生变化（v3.0-C′：画质切换只重建受影响的花材） */
 export function setPlantQuality(q) { const ch = q !== QUALITY; QUALITY = q; setFlowerQuality(q); return ch; }
 /** 受画质档位影响（build 时用到 q）的花材 */
-export const QUALITY_TYPES = new Set(['hydrangea', 'gypsophila', 'azalea', 'rose', ...FLOWER_QUALITY, ...MODEL3D_TYPES]);
+export const QUALITY_TYPES = new Set(['hydrangea', 'gypsophila', 'azalea', 'rose', 'orchid', ...FLOWER_QUALITY, ...MODEL3D_TYPES]);
 
 /** 原有花材的构建（v3.0 行为不变） */
 export function buildBasePlant(type, length, seed, color) {
@@ -1014,6 +1016,7 @@ export function buildPlant(type, length, seed, color, headScale = 1, opts = {}) 
   if (CARNATION[type]) return applyHeadScale(tagModelDetail(buildCarnationPlant(type, length, seed, color, detail), detail), hs);
   if (CALLA[type]) return flattenPlant(applyHeadScale(tagModelDetail(buildCallaPlant(type, length, seed, color, detail), detail), hs));
   if (CAMELLIA[type]) return applyHeadScale(tagModelDetail(buildCamelliaPlant(type, length, seed, color, detail), detail), hs);
+  if (ORCHID[type]) return flattenPlant(applyHeadScale(tagModelDetail(buildOrchidPlant(type, length, seed, color, detail), detail), hs));
   if (isScanType(type)) {
     // v3.2 扫描花：GLB 懒加载；没下载完时返回占位（并开始下载）
     return buildScanPlant(type, length, { cutY: opts.cutY ?? length - SCAN_SPECS[type].neckY, stripCm: opts.stripCm ?? null, color: scanTintOf(type, color, PLANTS[type].colors), headScale: hs });
