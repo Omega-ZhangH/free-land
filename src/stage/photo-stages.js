@@ -562,14 +562,15 @@ function paintFloorBoards() {
     for (let y = 0; y < th; y++) {
       const n = noise(x * 0.035 + board, y * 0.02);
       const grain = (noise(x * 0.012, y * 0.08 + board * 1.7) - 0.5) * 10;
-      let g = 214 + tone + (n - 0.5) * 8 + grain;
-      if (Math.abs(y - jy) < 2) g -= 28;
-      if (seam) g -= 36;
-      g = Math.max(150, Math.min(236, g));
+      let g = 198 + tone * 0.45 + (n - 0.5) * 6 + grain * 0.45;
+      if (Math.abs(y - jy) < 2) g -= 16;
+      if (seam) g -= 20;
+      g = Math.max(160, Math.min(220, g));
       const i = (y * tw + x) * 4;
-      data[i] = g;
-      data[i + 1] = g - 4;
-      data[i + 2] = g - 8;
+      // 红通道比绿略抬，乘上 #6F5840 并加自发光后，开阔地板接近 (111, 88, 64)。
+      data[i] = g + 4;
+      data[i + 1] = g + 6;
+      data[i + 2] = g + 18;
       data[i + 3] = 255;
     }
   }
@@ -589,7 +590,7 @@ function floorMat() {
     metalness: 0.02,
     envMapIntensity: 0.12,
     emissive: 0x6f5840,
-    emissiveIntensity: 1.35,
+    emissiveIntensity: 1.9,
   });
   const tex = paintFloorBoards();
   if (tex) {
@@ -752,7 +753,7 @@ function plasterMaterial() {
     // 手抹墙的底色。直射光再提亮中部；角落由着色器压暗，自发光一起压。
     emissive: 0xe8e1d5,
     // 直射被压低后，自发光负责把受光墙面停在色板附近。
-    emissiveIntensity: 0.46,
+    emissiveIntensity: 0.4,
   });
   const tex = paintPlaster();
   if (tex) {
@@ -772,7 +773,7 @@ function plasterMaterial() {
         float edgeX = smoothstep(72.0, 178.0, ax);
         float edgeY = smoothstep(34.0, 96.0, ay);
         float corner = smoothstep(0.18, 0.72, edgeX * edgeY);
-        flRoomShade = mix(1.0, 0.78, corner);
+        flRoomShade = mix(1.0, 0.58, corner);
         // 墙的底色靠自发光。直射只留一成五，主光才能把花和几面提亮而不把墙冲成白。
         diffuseColor.rgb *= flRoomShade * 0.05;`)
       .replace(
@@ -780,7 +781,7 @@ function plasterMaterial() {
         'vec3 outgoingLight = totalDiffuse + totalSpecular + totalEmissiveRadiance * flRoomShade;',
       );
   };
-  mat.customProgramCacheKey = () => 'ming-plaster-v12';
+  mat.customProgramCacheKey = () => 'ming-plaster-v13';
   return mat;
 }
 
@@ -875,8 +876,8 @@ export const MING_ROOM = Object.freeze({
   height: 460,
   backZ: -168,
   sideZ: 860,
-  deskX: 660,
-  deskZ: -140,
+  deskX: -175,
+  deskZ: -138,
 });
 
 function mingBackWallGeometry(halfW, height) {
@@ -890,6 +891,8 @@ export function buildMingRoom() {
   const { halfW, height, backZ, sideZ, deskX, deskZ } = MING_ROOM;
   const plaster = plasterMaterial();
   const wood = huanghualiMaterial('side');
+  wood.emissive.set(0x3a2418);
+  wood.emissiveIntensity = 0.22;
 
   const back = quietMesh(mingBackWallGeometry(halfW, height), plaster, 'ming-wall');
   back.position.set(0, height / 2, backZ);
@@ -920,22 +923,97 @@ export function buildMingRoom() {
   if (floor.material.map) floor.material.map.repeat.set(floorW / FLOOR_PATCH_W, floorD / FLOOR_PATCH_L);
   room.add(floor);
 
-  // 书案贴后墙、再往右偏。60° 里与香几至少隔开一个几面宽，离焦点更远，景深里会虚。
+  // 半张深色书案放在左侧后墙。案面是一块厚板，下面有裙板，不再是三根细腿。
   const desk = new THREE.Group();
   desk.name = 'ming-desk';
   const deskMat = huanghualiMaterial('top');
-  const top = quietMesh(new THREE.BoxGeometry(110, 3.2, 48), deskMat, 'ming-desk-top');
-  top.position.set(deskX, 72, deskZ);
+  deskMat.emissive.set(0x4a3020);
+  deskMat.emissiveIntensity = 0.28;
+  const topW = 170;
+  const topD = 58;
+  const top = quietMesh(new THREE.BoxGeometry(topW, 5.6, topD), deskMat, 'ming-desk-top');
+  top.position.set(deskX, 74, deskZ);
   desk.add(top);
-  const legGeo = new THREE.BoxGeometry(3.4, 70, 3.4);
-  for (const [dx, dz] of [[-46, 16], [-46, -16], [46, 16]]) {
+  const skirt = quietMesh(new THREE.BoxGeometry(topW - 10, 16, topD - 8), wood, 'ming-desk-skirt');
+  skirt.position.set(deskX, 62, deskZ);
+  desk.add(skirt);
+  const legGeo = new THREE.BoxGeometry(7.2, 54, 7.2);
+  for (const [dx, dz] of [[-76, 20], [-76, -20], [76, 20], [76, -20]]) {
     const leg = quietMesh(legGeo, wood, 'ming-desk-leg');
-    leg.position.set(deskX + dx, 35, deskZ + dz);
+    leg.position.set(deskX + dx, 27, deskZ + dz);
     desk.add(leg);
   }
+  const bookMat = new THREE.MeshStandardMaterial({ color: 0x6b4030, roughness: 0.72, metalness: 0, emissive: 0x3a2418, emissiveIntensity: 0.35 });
+  const book2 = new THREE.MeshStandardMaterial({ color: 0x8a6844, roughness: 0.8, metalness: 0, emissive: 0x4a3420, emissiveIntensity: 0.3 });
+  const books = [
+    [deskX + 62, 79.2, deskZ + 4, 22, 3.6, 16, bookMat],
+    [deskX + 64, 82.6, deskZ + 2, 20, 3.2, 15, book2],
+    [deskX + 38, 78.4, deskZ - 8, 16, 2.4, 22, book2],
+  ];
+  for (const [x, y, z, w, h, d, mat] of books) {
+    const book = quietMesh(new THREE.BoxGeometry(w, h, d), mat, 'ming-desk-book');
+    book.position.set(x, y, z);
+    desk.add(book);
+  }
+  const pot = quietMesh(
+    new THREE.CylinderGeometry(5.2, 4.6, 14, 16),
+    new THREE.MeshStandardMaterial({ color: 0x3a2a22, roughness: 0.58, metalness: 0.04, emissive: 0x2a1c14, emissiveIntensity: 0.4 }),
+    'ming-desk-pot',
+  );
+  pot.position.set(deskX + 28, 84, deskZ + 10);
+  desk.add(pot);
   room.add(desk);
 
+  // 后墙右侧一幅立轴。名字不用 ming-scroll，景深里会虚，只用来打破空墙。
+  const scroll = quietMesh(new THREE.PlaneGeometry(72, 168), scrollMaterial(), 'ming-hanging');
+  scroll.position.set(150, 220, backZ + 1.4);
+  room.add(scroll);
+
   return room;
+}
+
+function scrollMaterial() {
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0xd9d0c2,
+    roughness: 0.86,
+    metalness: 0,
+    emissive: 0xe6dccb,
+    emissiveIntensity: 1.35,
+  });
+  if (!canPaint()) return mat;
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 512;
+  const g = canvas.getContext('2d');
+  g.fillStyle = '#6a5344';
+  g.fillRect(0, 0, 256, 512);
+  g.fillStyle = '#e6dccb';
+  g.fillRect(28, 36, 200, 440);
+  g.fillStyle = '#3a2a22';
+  g.fillRect(28, 36, 200, 10);
+  g.fillRect(28, 466, 200, 10);
+  g.strokeStyle = 'rgba(40,32,28,0.55)';
+  g.lineWidth = 3;
+  g.beginPath();
+  g.moveTo(70, 90);
+  g.bezierCurveTo(120, 150, 90, 220, 130, 300);
+  g.stroke();
+  g.beginPath();
+  g.moveTo(150, 120);
+  g.bezierCurveTo(170, 180, 140, 240, 180, 320);
+  g.stroke();
+  g.fillStyle = '#8e2a2a';
+  g.beginPath();
+  g.arc(168, 390, 14, 0, Math.PI * 2);
+  g.fill();
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  mat.map = tex;
+  mat.emissiveMap = tex;
+  mat.color.set(0xffffff);
+  mat.userData.ownedTextures = [tex];
+  return mat;
 }
 
 /** 环境贴图用的房间（调用方负责 PMREM 和释放）。 */

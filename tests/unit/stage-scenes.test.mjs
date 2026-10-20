@@ -242,7 +242,7 @@ test('场景 B：明式高香几，见方几面、细腿束腰、深色木', () 
 
   let deskTop = null;
   room.traverse(o => { if (o.name === 'ming-desk-top') deskTop = o; });
-  assert.ok(deskTop.position.x > 140, '书案偏到一侧');
+  assert.ok(Math.abs(deskTop.position.x) > 140, '书案偏到一侧');
   assert.ok(deskTop.position.z > MING_ROOM.backZ && deskTop.position.z < MING_ROOM.backZ + 80, '书案贴在后墙侧后方');
   const leak = new THREE.Raycaster(
     new THREE.Vector3(220, 120, 80),

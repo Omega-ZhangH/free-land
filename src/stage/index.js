@@ -72,8 +72,8 @@ const CREAM_GRADE = {
       vec3 lifted = min(c.rgb + vec3(0.04, 0.038, 0.032), vec3(1.0));
       vec3 color = mix(c.rgb, lifted, backdrop);
       vec3 gain = mix(vec3(1.0), vec3(0.97, 0.95, 0.91), vig);
-      float ming = smoothstep(0.34, 0.98, length(p));
-      gain *= mix(1.0, 0.58, ming * uCorner);
+      float ming = smoothstep(0.24, 0.92, length(p));
+      gain *= mix(1.0, 0.46, ming * uCorner);
       gl_FragColor = vec4(color * gain, c.a);
     }
   `,
@@ -407,11 +407,12 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
       fill.target.position.set(0, 30, 0);
       // 灯放在花冠侧面、与花同一高度，锥角收在花束上，瓶肩落在锥外，青瓷才不会被聚光冲白。
       // 从正面照亮整束花和瓶身。花心、叶背和青瓷不再落成黑块，锥边留出余量免得瓶肩冲白。
-      flowerSpot.intensity = 76000;
-      flowerSpot.angle = 0.85;
-      flowerSpot.penumbra = 0.5;
-      flowerSpot.position.set(-64, 188, 78);
-      flowerSpotTarget.position.set(-2, 160, 8);
+      // 锥收在花冠上，墙不进这盏灯，花上的一块亮才看得出来。
+      flowerSpot.intensity = 40000;
+      flowerSpot.angle = 0.62;
+      flowerSpot.penumbra = 0.45;
+      flowerSpot.position.set(-36, 176, 96);
+      flowerSpotTarget.position.set(0, 158, 6);
     } else {
       flowerSpot.intensity = 0;
       keyTarget.set(0, topY + 18, 0);
@@ -668,8 +669,8 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
         // 对焦在几面上方的花。后墙比花远一截，书案再远，同一道景深里会更虚。
         focusTarget.set(0, 42, 0);
         // 对焦在花上。近处地板只虚一两像素，后墙侧的书案离焦点五百厘米，同一光圈下明显更虚。
-        bokeh.uniforms.aperture.value = 0.000016 + dofAmount * 0.00062;
-        bokeh.uniforms.maxblur.value = 0.012 + dofAmount * 0.42;
+        bokeh.uniforms.aperture.value = 0.00002 + dofAmount * 0.00115;
+        bokeh.uniforms.maxblur.value = 0.02 + dofAmount * 0.55;
       } else {
         focusTarget.set(0, topY + 1.2, 0);
         bokeh.uniforms.aperture.value = 0.000012 + dofAmount * 0.000045;
