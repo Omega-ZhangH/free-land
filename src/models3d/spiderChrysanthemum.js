@@ -148,10 +148,10 @@ export function tubePetal(o) {
         const g = o.green ?? 0.15;
         return [1 - 0.18 * g, 1, 0.12 + 0.35 * g];
       }
-      // 瓣面保持材质本色（柠檬金黄）。只有瓣基和槽心压暗，而且不把色相拧成赭黄。
-      const root = 1 - smooth(0.0, 0.38, v);
-      const groove = Math.exp(-((u - 0.5) * (u - 0.5)) / 0.01);
-      const dark = Math.min(0.42, root * 0.38 + groove * 0.16);
+      // 瓣面保持材质本色（柠檬金黄）。只把瓣基和很窄的槽心压暗，色相不再拧成赭黄。
+      const root = 1 - smooth(0.0, 0.22, v);
+      const groove = Math.exp(-((u - 0.5) * (u - 0.5)) / 0.006);
+      const dark = Math.min(0.32, root * 0.32 + groove * 0.1);
       const k = 1 - dark;
       return [k, k, k];
     },
@@ -212,7 +212,7 @@ function capGeo(radius) {
   }, nu, nv, {
     thickness: 0,
     color: (_u, v) => {
-      const k = lerp(0.82, 0.95, v);
+      const k = lerp(0.9, 1, v);
       return [k, k, k];
     },
   });
