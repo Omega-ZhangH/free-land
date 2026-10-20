@@ -1,19 +1,23 @@
 // 真 3D「绿针菊」（针管型单头菊，花市常见品种 Anastasia Green）。1 unit = 1 cm，原点为茎基，+Y 向上。
 // 形态依据（参考图来自 Wikimedia Commons，只留本地，见 PR）：
-// - 花头是完整的毛球：直径约 11 cm，细管瓣从花心向四面八方放射，上半球、赤道、下半球都有瓣，
-//   下半球的瓣一直包到花托边，侧面看是圆球而不是碗、蛋糕或烟花。
-// - 每枚花瓣是细长圆管（舌状花卷成管），根细、中段略粗，末端约 1/4 向内卷成钩；钩尖朝花头轴或侧向，长短略参差。
-// - 花心一小簇短管瓣向内抱合，颜色偏黄绿；外圈浅柠檬绿。
-// - 着生方式：一枝一头，花头直接坐在茎顶的绿色杯状花托（总苞）上，总苞片三角形覆瓦排列；
-//   茎直立、顶端略偏，茎中段互生 3–4 片深裂菊叶（切花下段叶已摘除）。
+// - 花头是偏扁的半球毛团（厚度约为宽度 0.8）：上半部细管瓣密集、从花心向四周放射；
+//   外圈一圈瓣从花托上沿近水平伸出后往下、往外垂，露出花托和一截花茎。
+// - 每枚花瓣是细长圆管（舌状花卷成管），根细、中段略粗，末端向内卷成钩；钩的长短、朝向错开。
+// - 花心一簇短管瓣向内抱合，偏黄；外圈瓣尖转深绿。
+// - 着生方式：一枝一头，花头坐在茎顶的绿色杯状花托（总苞）上，总苞片三角形覆瓦排列；
+//   茎直立、顶端略偏，茎中段互生 6–7 片深裂菊叶（切花下段叶已摘除）。
+// v3：侧形改为偏扁半球 + 下垂外圈（露出花托和花茎）；压低高光、去掉 sheen，底色改饱和柠檬黄绿，花心偏黄、外圈瓣尖深绿；中层管瓣方向偏转加大。
 // v2：花心改为更短更密、向内卷的管瓣并打乱方向；整体更亮更偏黄绿，花心浅、外圈瓣尖略深；外圈钩长短方向错开；叶加大加密。
-// 代码由 Grok Bot 编写（v1、v2 时 Codex 三档模型均满载，见 PR）。
+// 代码作者：v1、v2 由 Grok Bot 编写（Codex 三档均满载）；v3 中 Codex gpt-6-astra 在满载退出前改了材质参数、
+// 单测高宽比和中层瓣偏转，其余（侧形、颜色、单测）由 Grok Bot 编写，见 PR。
 import * as THREE from 'three';
 import { Builder, taperTube, matAlong, matYawPitch, V3, rng, smooth } from '../geom.js';
 import { applyOrganMaps, addBacklight } from './petal-material.js';
 
 const TAU = Math.PI * 2;
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
+const lerp = (a, b, t) => a + (b - a) * t;
+const DOWN = new THREE.Vector3(0, -1, 0);
 
 const stemMat = new THREE.MeshStandardMaterial({ color: 0x5c8a48, roughness: 0.7, vertexColors: true });
 const leafMat = new THREE.MeshStandardMaterial({ color: 0x3f6e3a, roughness: 0.62, vertexColors: true, side: THREE.DoubleSide });
@@ -64,18 +68,28 @@ export function tubePetals(list, segAll, radial) {
           N.set(N.x * c - T.x * sn, N.y * c - T.y * sn, N.z * c - T.z * sn);
           T.set(tx, ty, tz);
         }
+        if (o.droop && s <= straight) {
+          // 外圈下垂：瓣身逐步往下弯，再把 N 正交回 T
+          T.addScaledVector(DOWN, o.droop * ds).normalize();
+          N.addScaledVector(T, -N.dot(T)).normalize();
+        }
         P.addScaledVector(T, ds * 0.5);
       }
       B.crossVectors(T, N);
       // 根细、中段最粗、末端收尖
       const r = o.rad * (0.55 + 0.45 * smooth(0, 0.25, t)) * (1 - 0.6 * smooth(0.7, 1, t));
-      const g = (o.shade + (1 - o.shade) * smooth(0, 0.55, t)) * (1 - (o.tipDark || 0) * smooth(0.7, 1, t));
+      // 顶点色：花心偏黄（R 提、B 压）；外圈瓣尖往深绿走（R、G 一起压，R 压得更多）
+      const g = o.shade + (1 - o.shade) * smooth(0, 0.55, t);
+      const tip = (o.tipDark || 0) * smooth(0.55, 1, t);
+      const yl = o.yellow ? 0.18 : 0;
+      const cr = Math.min(1, g * (0.9 + yl) * (1 - 0.6 * tip));
+      const cg = g * (1 - 0.32 * tip);
+      const cb = g * Math.max(0, 0.55 - 1.4 * yl) * (1 - 0.5 * tip);
       for (let j = 0; j < radial; j++) {
         const a = (j / radial) * TAU;
         O.copy(N).multiplyScalar(Math.cos(a)).addScaledVector(B, Math.sin(a));
         pos.push(P.x + O.x * r, P.y + O.y * r, P.z + O.z * r);
-        const yl = o.yellow ? 0.12 : 0;
-        col.push(g * (0.94 + 0.06 * t + yl), g, g * (0.6 + 0.1 * t - yl));
+        col.push(cr, cg, cb);
       }
     }
     for (let i = 0; i < seg; i++) {
@@ -105,26 +119,30 @@ export function tubePetals(list, segAll, radial) {
  */
 export function petalLayout(n, random) {
   const C = V3(0, HEAD_C, 0);
-  const maxTheta = 2.55; // 约 146°，再往下是花托
+  const maxTheta = 1.95; // 约 120°：再往下不长瓣，露出花托和花茎
   const cosMax = Math.cos(maxTheta);
   const list = [];
   const up = V3(0, 1, 0);
   for (let i = 0; i < n; i++) {
     const f = (i + 0.5) / n;
-    const cy = 1 - f * (1 - cosMax);
-    const theta = Math.acos(cy) + (random() - 0.5) * 0.14;
+    const cy = 1 - Math.pow(f, 1.8) * (1 - cosMax); // 上半部更密
+    const theta = Math.max(0.02, Math.acos(cy) + (random() - 0.5) * 0.14);
     const phi = i * GOLDEN + (random() - 0.5) * 0.35;
     const d = V3(Math.sin(theta) * Math.cos(phi), Math.cos(theta), Math.sin(theta) * Math.sin(phi));
     // 起点：花心一带从球心附近出发，下半球的瓣从花托边出发
     const low = smooth(1.3, 2.5, theta);
     const off = V3(d.x, Math.max(d.y, -0.2), d.z);
-    const p0 = C.clone().lerp(V3(0, 0.9, 0), low).addScaledVector(off, 0.5 + 0.9 * low);
+    const outerSag = smooth(1.65, 2.5, theta);
+    const p0 = C.clone().lerp(V3(0, 0.9, 0), low)
+      .addScaledVector(off, (0.5 + 0.9 * low) * (1 + 0.18 * outerSag));
+    p0.y -= 0.08 * outerSag;
     // 钩的转向：大多朝花轴（上方）卷回，掺一些侧向
     let bend = up.clone().addScaledVector(d, -d.dot(up));
     if (bend.lengthSq() < 1e-4) bend.set(Math.cos(phi + 1.7), 0, Math.sin(phi + 1.7));
     bend.normalize();
     const side = V3().crossVectors(d, bend).normalize();
-    const mix = (random() - 0.5) * 3.6;
+    const midTurn = smooth(0.35, 0.9, theta) * (1 - smooth(1.3, 1.6, theta));
+    const mix = (random() - 0.5) * (3.6 + 1.8 * midTurn);
     bend.multiplyScalar(Math.cos(mix)).addScaledVector(side, Math.sin(mix)).normalize();
     // 花心：短瓣强烈内抱
     const inner = 1 - smooth(0.15, 0.55, theta);
@@ -135,8 +153,24 @@ export function petalLayout(n, random) {
     const outer = smooth(0.6, 1.4, theta);
     const reach = 0.92 + 0.1 * random() + outer * (random() < 0.3 ? 0.14 * random() : -0.1 * random());
     const toSphere = sphereHit(p0, d, C, HEAD_R * reach);
-    const len = toSphere * (1 + 0.32 * hook * (1 + 0.2 * inner));
+    let len = toSphere * (1 + 0.32 * hook * (1 + 0.2 * inner));
+    // 外圈下垂瓣（极角 > ~80°）：从花托上沿出发，先近水平伸出，再往下、往外垂，瓣尖钩向上翻
+    const ring = smooth(1.45, 1.75, theta);
+    let droop = 0;
+    if (ring > 0) {
+      const h = V3(d.x, 0, d.z).normalize();
+      p0.lerp(V3(0, 2.0, 0).addScaledVector(h, 1.8), ring);
+      d.lerp(h.clone().multiplyScalar(Math.cos(0.25)).add(V3(0, Math.sin(0.25), 0)), ring).normalize();
+      droop = ring * (0.46 + 0.12 * random());
+      len = lerp(len, 4.8 + 1.8 * random(), ring);
+      bend = V3(0, 1, 0).addScaledVector(d, -d.y).normalize();
+      const sd = V3().crossVectors(d, bend).normalize();
+      const mx = (random() - 0.5) * 1.6;
+      bend.multiplyScalar(Math.cos(mx)).addScaledVector(sd, Math.sin(mx)).normalize();
+    }
+    bend.addScaledVector(d, -bend.dot(d)).normalize();
     list.push({
+      droop,
       p0,
       d,
       bendDir: bend,
@@ -144,9 +178,9 @@ export function petalLayout(n, random) {
       hook,
       curl,
       arc,
-      rad: 0.13 + 0.045 * random() - 0.03 * inner,
+      rad: 0.145 + 0.05 * random() - 0.03 * inner,
       shade: 0.62 + 0.12 * random() - 0.05 * inner,
-      tipDark: 0.22 * outer,
+      tipDark: 0.25 + 0.45 * outer,
       theta,
     });
   }
@@ -184,7 +218,7 @@ function sphereHit(p, d, c, r) {
 function fillerGeo() {
   const g = new THREE.SphereGeometry(HEAD_R * 0.3, 12, 8);
   g.translate(0, HEAD_C, 0);
-  const col = new Float32Array(g.attributes.position.count * 3).fill(0.4);
+  const col = new Float32Array(g.attributes.position.count * 3).fill(0.75);
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return g;
 }
@@ -284,7 +318,7 @@ function stemCurve(len, random) {
 }
 
 const TIERS = {
-  high: { n: 540, seg: 14, radial: 6 },
+  high: { n: 620, seg: 13, radial: 6 },
   medium: { n: 440, seg: 10, radial: 5 },
   low: { n: 320, seg: 7, radial: 4 },
 };
@@ -308,13 +342,14 @@ function buildNeedlemum(length, random, color, detail) {
   const petalMat = new THREE.MeshPhysicalMaterial({
     color,
     vertexColors: true,
-    roughness: 0.45,
-    sheen: 0.15,
-    sheenRoughness: 0.6,
-    sheenColor: new THREE.Color(color),
+    // 发粉白的原因：细管瓣大部分以掠射角对着镜头，默认 specularIntensity=1 的菲涅尔反射把米色/粉色的环境光
+    // 叠成一层白膜，再加上 sheen 白光和偏低的底色饱和度。这里压低高光、去掉 sheen，底色改为饱和柠檬黄绿。
+    roughness: 0.62,
+    specularIntensity: 0.3,
+    sheen: 0,
     side: THREE.DoubleSide,
     emissive: new THREE.Color(color),
-    emissiveIntensity: 0.08,
+    emissiveIntensity: 0,
   });
   petalMat.userData.role = 'petal';
   petalMat.userData.owned = true;
@@ -370,9 +405,9 @@ export const NEEDLEMUM = {
     en: 'Green spider mum · true 3D',
     cat: 'main',
     defLen: 50,
-    colors: ['#a8d414', '#c8e640', '#8cbc1c'],
+    colors: ['#b2d600', '#cfe62a', '#86b800'],
     colorNames: ['绿色', '浅绿', '深绿'],
-    note: '单头针管型菊（绿针菊），花径约 11 cm：约 540 枚外圈细管瓣与 190 枚花心短卷瓣细管瓣从花心向四面放射，瓣尖弯成钩，整体是完整的毛球；'
+    note: '单头针管型菊（绿针菊），花径约 12 cm、偏扁半球：约 620 枚细管瓣与 220 枚花心短卷瓣从花心向四面放射，瓣尖弯成钩，外圈一圈下垂；'
       + '花头坐在杯状绿花托上，茎中段互生 6–7 片深裂菊叶。',
   },
 };

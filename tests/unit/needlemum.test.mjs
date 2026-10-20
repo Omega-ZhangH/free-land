@@ -48,8 +48,8 @@ test('多个种子：顶点有限、一枝一头、数百枚花瓣、少量叶',
 
 // 形态在花头局部坐标里检查（花托中心为原点，+Y 为花轴，球心在 (0, HEAD_C, 0)）
 function headPoints() {
-  const list = petalLayout(540, rng(7));
-  const geo = tubePetals(list, 18, 6);
+  const list = petalLayout(620, rng(7));
+  const geo = tubePetals(list, 13, 6);
   const p = geo.attributes.position;
   const C = new THREE.Vector3(0, HEAD_C, 0);
   const v = new THREE.Vector3();
@@ -58,24 +58,44 @@ function headPoints() {
   return { list, pts };
 }
 
-test('花头是完整的球：各方向外缘半径一致，高宽比接近 1（不是平顶圆柱 / 碗）', () => {
+test('v3 侧形：偏扁半球 + 下垂外圈，厚度 = 宽度 0.75–0.85（防平顶圆柱 / 碗 / 散须烟花）', () => {
   const { pts } = headPoints();
-  // 按方向分 12 个极角带，取每带最远点
-  const far = new Array(12).fill(0);
-  for (const q of pts) {
-    const th = Math.acos(Math.max(-1, Math.min(1, q.y / q.length())));
-    const k = Math.min(11, Math.floor((th / Math.PI) * 12));
-    far[k] = Math.max(far[k], q.length());
-  }
-  // 0°–135° 每个带都要到球面附近（顶部不平、下半球不空）
-  for (let k = 0; k < 9; k++) assert.ok(far[k] > HEAD_R * 0.85 && far[k] < HEAD_R * 1.15, `band ${k}: ${far[k].toFixed(2)}`);
   const box = new THREE.Box3().setFromPoints(pts);
   const s = box.getSize(new THREE.Vector3());
-  const ratio = s.y / Math.max(s.x, s.z);
-  assert.ok(ratio > 0.82 && ratio < 1.1, `高宽比 ${ratio.toFixed(2)}`);
-  // 不是散须烟花：外缘半径的离散度小
-  const rs = pts.map((q) => q.length()).sort((a, b) => a - b);
-  assert.ok(rs[rs.length - 1] < HEAD_R * 1.25);
+  const W = Math.max(s.x, s.z);
+  const ratio = s.y / W;
+  assert.ok(ratio >= 0.75 && ratio <= 0.85, `高宽比 ${ratio.toFixed(3)}`);
+  // 按到花轴的水平距离分环，取每环最高点 → 顶部轮廓
+  const topAt = (r0, r1) => {
+    let m = -Infinity;
+    for (const q of pts) {
+      const r = Math.hypot(q.x, q.z);
+      if (r >= r0 && r < r1) m = Math.max(m, q.y);
+    }
+    return m;
+  };
+  const yMax = box.max.y;
+  const top0 = topAt(0, 1.2);
+  const topMid = topAt(0.55 * (W / 2), 0.7 * (W / 2));
+  const topEdge = topAt(0.85 * (W / 2), W);
+  // 防碗形：花心不凹，中央就是最高处附近
+  assert.ok(top0 > yMax - 0.6, `花心 ${top0.toFixed(2)} vs 最高 ${yMax.toFixed(2)}`);
+  // 防平顶圆柱：从中心到边缘逐步下降成穹顶
+  assert.ok(top0 - topMid > 0.8, `穹顶落差（中） ${(top0 - topMid).toFixed(2)}`);
+  assert.ok(topMid - topEdge > 0.8, `穹顶落差（边） ${(topMid - topEdge).toFixed(2)}`);
+  // 防散须烟花：没有远远伸出去的须，外缘都在半宽 1.4 倍以内
+  const rs = pts.map((q) => q.length());
+  assert.ok(Math.max(...rs) < HEAD_R * 1.4, `最远 ${Math.max(...rs).toFixed(2)}`);
+  // 上半部密：中心线以上的点数多于以下
+  const above = pts.filter((q) => q.y > 0).length;
+  assert.ok(above > pts.length * 0.55, `上半部占比 ${(above / pts.length).toFixed(2)}`);
+});
+
+test('v3：下部露出花托和一截花茎（花托下方轴心附近没有花瓣）', () => {
+  const { pts } = headPoints();
+  // 局部坐标里花托中心在 y = -HEAD_C；花托下沿及以下 1.6 cm 半径内应为空
+  const blocked = pts.filter((q) => q.y + HEAD_C < 0.6 && Math.hypot(q.x, q.z) < 1.6).length;
+  assert.equal(blocked, 0);
 });
 
 test('v2：花心短瓣更密，外圈伸出长度错开（边缘不是整齐圆剪影）', () => {
@@ -95,10 +115,10 @@ test('花瓣从花心放射且彼此相连：起点都在花托 / 球心附近�
     assert.ok(r < 3.6, `起点离球心 ${r.toFixed(2)}`);
     assert.ok(o.p0.y > 0.5, '起点在花托以上');
   }
-  // 下半球瓣（极角 > 100°）的起点贴近花托
-  const low = list.filter((o) => o.theta > 2.0);
-  assert.ok(low.length > 40);
-  for (const o of low) assert.ok(o.p0.y < HEAD_C, '下半球瓣从花托边出发');
+  // 外圈下垂瓣从花托上沿出发，往下垂
+  const low = list.filter((o) => o.droop > 0.3);
+  assert.ok(low.length > 40, `下垂瓣 ${low.length}`);
+  for (const o of low) assert.ok(o.p0.y < HEAD_C, '下垂瓣从花托上沿出发');
 });
 
 test('瓣尖弯成钩：每枚都有末段卷曲，转角 ≥ 100°', () => {
