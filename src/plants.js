@@ -24,6 +24,7 @@ import { LOTUS, buildLotusPlant } from './models3d/lotus.js';
 import { DRIEDREED, buildDriedReedPlant } from './models3d/driedreed.js';
 import { BUNNYTAIL, buildBunnyTailPlant } from './models3d/bunnytail.js';
 import { BIRD, buildBirdPlant } from './models3d/bird.js'; // 真 3D 鹤望兰（覆盖程序模型，id 仍是 bird）
+import { CARNATION, buildCarnationPlant } from './models3d/carnation.js';
 import { modelDetail, MODEL3D_TYPES } from './model-detail.js';
 /* ---------------- 材质 ---------------- */
 const mc = new Map();
@@ -818,6 +819,7 @@ export const PLANTS = {
 /** v3.1：原有 17 种（新花材并入前的快照）；PLANTS 字面量保持原样，方便 Codex 静态检查按 `export const PLANTS =` 解析 */
 export const BASE_PLANTS = { ...PLANTS };
 Object.assign(PLANTS, FLOWERS); // v3.1 新花材（flowers-next.js）
+Object.assign(PLANTS, CARNATION); // 真 3D 康乃馨覆盖旧程序模型
 // v3.2 扫描花材（ikebana-codex/scan-stems out-v2，真实尺寸 1 unit = 1 cm）。程序建模的「百合」保留，用 tag 区分。
 // colors[0] = 「扫描原色」（不着色）；其余是 scan-stems README 里用过的四种着色（natural 模式）。
 // defLen / 枝长范围按扫描的真实长度：枝长 = 入口到 head_0 花颈，剪口至少留在入口以下约 2 cm（见 solver.scanLenRange）。
@@ -1002,6 +1004,7 @@ export function buildPlant(type, length, seed, color, headScale = 1, opts = {}) 
   if (k6) return applyHeadScale(tagModelDetail(k6(type, length, seed, color, detail), detail), hs);
   // 花头是子 Group，弯曲变形只认根上的网格，所以先按花头缩放再压平（与 flowers-next 相同）
   if (BIRD[type]) return flattenPlant(applyHeadScale(tagModelDetail(buildBirdPlant(type, length, seed, color, detail), detail), hs));
+  if (CARNATION[type]) return applyHeadScale(tagModelDetail(buildCarnationPlant(type, length, seed, color, detail), detail), hs);
   if (isScanType(type)) {
     // v3.2 扫描花：GLB 懒加载；没下载完时返回占位（并开始下载）
     return buildScanPlant(type, length, { cutY: opts.cutY ?? length - SCAN_SPECS[type].neckY, stripCm: opts.stripCm ?? null, color: scanTintOf(type, color, PLANTS[type].colors), headScale: hs });
