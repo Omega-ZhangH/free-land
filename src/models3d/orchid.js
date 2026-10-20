@@ -43,16 +43,29 @@ const S = ORCHID_SHAPE;
  * 花被片：局部 +Y 为长轴，+Z 为正面。halfW(v) 给出半宽（v 为 0 基部到 1 瓣尖），
  * cup 让两侧边缘向前微翻（浅杯），back 让瓣尖向后微反卷，wave 为边缘轻微起伏。
  */
-function tepalGeo(key, len, halfW, { cup = 0.25, back = 0.2, wave = 0, nu = 10, nv = 12, shade = 0.12 } = {}) {
-  return cachedGeo(`${key}-${nu}-${nv}`, () =>
+function tepalGeo(key, len, halfW, opts = {}) {
+  const { cup = 0.25, back = 0.2, wave = 0, nu = 10, nv = 12, shade = 0.12, variant = 0 } = opts;
+  // variant 0 / 1：两种略不对称的版本（扭转方向、宽侧、边缘波相位不同），按花随机取，三角形数不变
+  const sg = variant ? -1 : 1;
+  const twist = 0.1 * sg; // 沿长轴的轻微扭转（弧度，瓣尖处）
+  const asym = 0.07 * sg; // 一侧略宽
+  const phase = variant ? 1.7 : 0;
+  return cachedGeo(`${key}-${nu}-${nv}-${variant}`, () =>
     paramSurface(
       (u, v, out) => {
         const s = (u - 0.5) * 2;
-        const w = halfW(v);
-        const x = s * w;
-        const y = v * len;
+        const w = halfW(v) * (1 + asym * s);
+        let x = s * w;
+        let y = v * len;
+        // 浅杯 + 瓣尖反卷 + 边缘轻微反折起伏
         let z = cup * s * s * (w / 1.5) * smooth(0, 0.5, v) - back * v * v * v;
-        z += wave * Math.sin(s * 3.2 + v * 5) * Math.abs(s) * smooth(0.3, 1, v);
+        z += wave * Math.sin(s * 3.2 + v * 5 + phase) * Math.abs(s) * smooth(0.3, 1, v);
+        z -= 0.06 * Math.pow(Math.abs(s), 4) * smooth(0.25, 0.8, v); // 边缘微微向后翻
+        // 扭转：绕长轴转一个随 v 增大的小角度
+        const a = twist * v * v;
+        const xz = x * Math.cos(a) - z * Math.sin(a);
+        z = x * Math.sin(a) + z * Math.cos(a);
+        x = xz;
         out.set(x, y, z);
       },
       nu,
@@ -60,9 +73,15 @@ function tepalGeo(key, len, halfW, { cup = 0.25, back = 0.2, wave = 0, nu = 10, 
       {
         thickness: S.thickness,
         // 基部略深（瓣基常带一点脉色），正面比背面亮；换色只改材质颜色
+        // 顶点色乘在材质色上：基部偏奶绿、放射状细脉、边缘略亮（透光感），正面比背面亮
         color: (u, v, backSide) => {
-          const k = (1 - shade * (1 - smooth(0, 0.35, v))) * (backSide ? 0.9 : 1);
-          return [k, k, k];
+          const s = (u - 0.5) * 2;
+          const base = 1 - smooth(0, 0.3, v);
+          const k = (1 - shade * base) * (backSide ? 0.9 : 1);
+          const vein = 1 - 0.05 * Math.pow(Math.abs(Math.cos(s * 9 * (0.6 + 0.4 * v))), 6) * smooth(0.05, 0.4, v) * (1 - smooth(0.75, 1, v));
+          const rim = 1 + 0.04 * smooth(0.7, 1, Math.max(Math.abs(s), v));
+          const m = Math.min(1, k * vein * rim);
+          return [m * (1 - 0.06 * base), m, m * (1 - 0.14 * base)];
         },
       },
     ),
@@ -84,18 +103,25 @@ function lipMidGeo(nu, nv) {
         const s = (u - 0.5) * 2;
         // 菱形：基部窄，中部最宽，末端收成两条卷须的起点
         const w = 0.16 + 0.46 * Math.sin(Math.PI * Math.min(1, v * 1.05)) ** 0.9;
-        out.set(s * w, v * S.lipLen, 0.38 * s * s * w + 0.25 * v * v);
+        out.set(s * w * 0.85, v * S.lipLen * 0.85, 0.38 * s * s * w + 0.22 * v * v);
       },
       nu,
       nv,
       {
         thickness: 0.06,
         // 顶点色即最终颜色（唇瓣材质为白色）：喉部黄色 → 中裂片深玫红，末端更深
+        // 白花常见唇瓣：喉部奶黄 → 中裂片白里透淡玫红，带几条淡粉脉，末端略深
         color: (u, v, back) => {
-          const y = smooth(0.0, 0.32, v);
-          const c = [0.98 + (0.7 - 0.98) * y, 0.8 + (0.16 - 0.8) * y, 0.25 + (0.4 - 0.25) * y];
-          const d = back ? 0.85 : 1;
-          return c.map((x) => x * d * (1 - 0.15 * smooth(0.6, 1, v)));
+          const y = smooth(0.0, 0.35, v);
+          const vein = Math.pow(Math.abs(Math.cos((u - 0.5) * 14)), 8) * smooth(0.2, 0.6, v);
+          const rose = 0.25 + 0.35 * smooth(0.5, 1, v) + 0.25 * vein;
+          const c = [
+            0.98 + (0.95 - 0.98) * y,
+            0.86 + (0.95 - 0.86 - 0.42 * rose) * y,
+            0.5 + (0.93 - 0.5 - 0.3 * rose) * y,
+          ];
+          const d = back ? 0.88 : 1;
+          return c.map((x) => x * d);
         },
       },
     ),
@@ -115,10 +141,13 @@ function lipSideGeo(nu, nv) {
       nv,
       {
         thickness: 0.05,
+        // 侧裂片：奶黄底、细红橙条纹，外缘渐白
         color: (u, v) => {
-          const stripe = 0.5 + 0.5 * Math.cos((u - 0.5) * 22);
-          const red = Math.max(smooth(0.45, 1, v), 0.55 * stripe * smooth(0.1, 0.5, v));
-          return [0.98 - 0.25 * red, 0.84 - 0.66 * red, 0.3 + 0.1 * red];
+          const stripe = Math.pow(0.5 + 0.5 * Math.cos((u - 0.5) * 26), 4);
+          const red = 0.55 * stripe * smooth(0.05, 0.35, v) * (1 - smooth(0.55, 0.9, v));
+          const white = smooth(0.6, 1, v);
+          const c = [1 - 0.08 * red, 0.93 - 0.42 * red, 0.66 - 0.3 * red];
+          return c.map((x, i) => x + ([0.99, 0.96, 0.92][i] - x) * white);
         },
       },
     ),
@@ -131,22 +160,41 @@ function budGeo(radial, rows) {
     const pts = [];
     for (let i = 0; i <= rows; i++) {
       const t = i / rows;
-      const r = 0.62 * Math.pow(Math.sin(Math.PI * t), 0.75) * (1 - 0.25 * t);
+      const r = 0.7 * Math.pow(Math.sin(Math.PI * t), 0.6) * (1 - 0.18 * t);
       pts.push(new THREE.Vector2(Math.max(1e-3, r), t * 1.7));
     }
     const g = new THREE.LatheGeometry(pts, radial);
     const n = g.attributes.position.count;
     const col = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
+      // 基部和顶端偏绿，中部奶白绿；三条萼片缝线略深
       const y = g.attributes.position.getY(i) / 1.7;
-      const k = smooth(0.05, 0.7, y);
-      col.set([0.72 + 0.28 * k, 0.86 + 0.14 * k, 0.6 + 0.4 * k], i * 3);
+      const ang = Math.atan2(g.attributes.position.getZ(i), g.attributes.position.getX(i));
+      const seam = Math.pow(Math.abs(Math.cos(ang * 1.5)), 12) * smooth(0.2, 0.9, y);
+      const k = smooth(0.05, 0.6, y) * (1 - 0.6 * smooth(0.85, 1, y));
+      const d = 1 - 0.12 * seam;
+      col.set([(0.62 + 0.28 * k) * d, (0.8 + 0.14 * k) * d, (0.48 + 0.34 * k) * d], i * 3);
     }
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     return g;
   });
 }
 
+/** 胼胝体：黄橙底，细小红斑点（顶点色） */
+function callusGeo(w, h) {
+  return cachedGeo(`callus-${w}`, () => {
+    const g = new THREE.SphereGeometry(0.2, w, h);
+    const n = g.attributes.position.count;
+    const col = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      const x = g.attributes.position.getX(i), y = g.attributes.position.getY(i), z = g.attributes.position.getZ(i);
+      const spot = Math.sin(x * 61 + y * 37) * Math.sin(y * 53 - z * 41) > 0.55 ? 1 : 0;
+      col.set(spot ? [0.85, 0.28, 0.12] : [0.98, 0.72, 0.18], i * 3);
+    }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    return g;
+  });
+}
 const sphere = (key, r, w, h) => cachedGeo(`${key}-${w}`, () => new THREE.SphereGeometry(r, w, h));
 
 /* ---------------- 材质 ---------------- */
@@ -155,8 +203,8 @@ function petalMat(color) {
   const m = new THREE.MeshPhysicalMaterial({
     color: c,
     vertexColors: true,
-    roughness: 0.42,
-    sheen: 0.55,
+    roughness: 0.5,
+    sheen: 0.7,
     sheenRoughness: 0.4,
     sheenColor: c.clone().lerp(new THREE.Color(0xffffff), 0.45),
     emissive: c.clone(),
@@ -164,7 +212,7 @@ function petalMat(color) {
     side: THREE.FrontSide,
   });
   applyOrganMaps(m, 'petal', 0.18);
-  addBacklight(m, 0.3);
+  addBacklight(m, 0.45);
   m.userData.role = 'petal';
   m.userData.owned = true;
   return m;
@@ -180,14 +228,14 @@ function budMat(color) {
 const lipMat = () =>
   cachedMat('lip', () => {
     const m = new THREE.MeshPhysicalMaterial({
-      color: 0xffffff, vertexColors: true, roughness: 0.38, sheen: 0.4, sheenRoughness: 0.4, emissive: 0x401020, emissiveIntensity: 0.12,
+      color: 0xffffff, vertexColors: true, roughness: 0.38, sheen: 0.4, sheenRoughness: 0.4, emissive: 0x201010, emissiveIntensity: 0.04,
     });
     m.userData.role = 'lip';
     return m;
   });
 const callusMat = () =>
   cachedMat('callus', () => {
-    const m = new THREE.MeshStandardMaterial({ color: 0xf3c22c, roughness: 0.6, emissive: 0xb07a08, emissiveIntensity: 0.25 });
+    const m = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.55, emissive: 0x6a3a04, emissiveIntensity: 0.12 });
     m.userData.role = 'callus';
     return m;
   });
@@ -200,7 +248,7 @@ const columnMat = () =>
 const stemMat = () =>
   cachedMat('stem', () => {
     // 花梗：橄榄绿略带紫褐（大花蝴蝶兰花梗常见）
-    const m = new THREE.MeshStandardMaterial({ color: 0x5e7a3c, roughness: 0.5, vertexColors: true });
+    const m = new THREE.MeshStandardMaterial({ color: 0x4f5a2e, roughness: 0.55, vertexColors: true });
     m.userData.role = 'stem';
     return m;
   });
@@ -235,15 +283,17 @@ const tr = (x, y, z) => M4().makeTranslation(x, y, z);
  */
 function addFlower(HB, g, pm, open, r) {
   const fold = (1 - open) * 1.15; // 花被片向前（+Z）收拢的角度
-  const petal = tepalGeo('petal', S.petalLen, petalHalfW, { cup: 0.22, back: 0.18, wave: 0.05, nu: g.pu, nv: g.pv });
-  const dorsal = tepalGeo('dorsal', S.sepalLen, sepalHalfW(S.sepalWid), { cup: 0.3, back: 0.15, nu: g.su, nv: g.sv });
-  const lateral = tepalGeo('lateral', S.latSepalLen, sepalHalfW(S.sepalWid * 0.95), { cup: 0.3, back: 0.12, nu: g.su, nv: g.sv });
+  // 每枚花被片随机取两种不对称版本之一，左右两侧也不一定相同
+  const vr = () => (r() < 0.5 ? 0 : 1);
+  const petalV = (variant) => tepalGeo('petal', S.petalLen, petalHalfW, { cup: 0.26, back: 0.2, wave: 0.07, nu: g.pu, nv: g.pv, variant });
+  const lateralV = (variant) => tepalGeo('lateral', S.latSepalLen, sepalHalfW(S.sepalWid * 0.95), { cup: 0.34, back: 0.14, wave: 0.03, nu: g.su, nv: g.sv, variant });
+  const dorsal = tepalGeo('dorsal', S.sepalLen, sepalHalfW(S.sepalWid), { cup: 0.34, back: 0.17, wave: 0.03, nu: g.su, nv: g.sv, variant: vr() });
   const j = () => (r() - 0.5) * 0.08;
   // 萼片在后（z 0），侧花瓣压在前面（z +0.12）
   HB.add(dorsal, pm, rotZ(j()).multiply(tr(0, 0.15, 0)).multiply(rotX(fold * 0.9 + 0.05)));
   for (const sd of [-1, 1]) {
-    HB.add(lateral, pm, rotZ(sd * (S.latSepalAngle + j())).multiply(tr(0, 0.15, -0.02)).multiply(rotX(fold + 0.06)));
-    HB.add(petal, pm, rotZ(sd * (S.petalAngle + j())).multiply(tr(0, 0.25, 0.12)).multiply(rotX(fold * 1.1 + 0.04)));
+    HB.add(lateralV(vr()), pm, rotZ(sd * (S.latSepalAngle + j())).multiply(tr(0, 0.15, -0.02)).multiply(rotX(fold + 0.06)));
+    HB.add(petalV(vr()), pm, rotZ(sd * (S.petalAngle + j())).multiply(tr(0, 0.25, 0.12)).multiply(rotX(fold * 1.1 + 0.04)));
   }
   // 唇瓣：中裂片向下（绕 Z 转 π），从花心前方伸出并向前下方翘
   const lipBase = tr(0, -0.15, 0.42 + 0.25 * (1 - open));
@@ -255,14 +305,15 @@ function addFlower(HB, g, pm, open, r) {
   }
   // 喉部黄色胼胝体（两瓣状小凸起）
   for (const sd of [-1, 1]) {
-    HB.add(sphere('callus', 0.2, g.sph, Math.max(5, g.sph - 3)), callusMat(),
+    HB.add(callusGeo(g.sph, Math.max(5, g.sph - 3)), callusMat(),
       tr(sd * 0.13, -0.45, 0.72).multiply(M4().makeScale(1, 1.3, 0.75)));
   }
   // 卷须：中裂片末端两条细须，向两侧后卷
-  const tipM = lipBase.clone().multiply(rotZ(Math.PI)).multiply(rotX(0.55)).multiply(tr(0, S.lipLen * 0.98, 0.25));
+  const tipM = lipBase.clone().multiply(rotZ(Math.PI)).multiply(rotX(0.55)).multiply(tr(0, S.lipLen * 0.83, 0.2));
   for (const sd of [-1, 1]) {
-    const c = new THREE.CatmullRomCurve3([V3(0, 0, 0), V3(sd * 0.25, 0.35, 0.05), V3(sd * 0.55, 0.45, -0.15), V3(sd * 0.7, 0.25, -0.3)]);
-    HB.add(taperTube(c, (t) => 0.05 - 0.03 * t, 8, 4), lipMat(), tipM);
+    // 卷须缩到原来约 60%，更细
+    const c = new THREE.CatmullRomCurve3([V3(0, 0, 0), V3(sd * 0.15, 0.21, 0.03), V3(sd * 0.33, 0.27, -0.09), V3(sd * 0.42, 0.15, -0.18)]);
+    HB.add(taperTube(c, (t) => 0.032 - 0.02 * t, 8, 4), lipMat(), tipM);
   }
   // 蕊柱：白色短柱，从花心向前下方伸出，末端药帽
   const col = new THREE.CatmullRomCurve3([V3(0, 0.35, 0.1), V3(0, 0.3, 0.55), V3(0, 0.12, 0.95)]);
@@ -288,6 +339,12 @@ function spikeCurve(length, r) {
     V3(0.43, a + 0.02 - 0.05 * (droop - 1), 0),
     V3(0.47, a - 0.07 - 0.08 * (droop - 1), 0),
   ];
+  // 拱弧不完全规整：控制点加一点种子化的小扰动（含少许出平面的 Z 偏移）
+  for (let i = 3; i < raw.length; i++) {
+    raw[i].x += (r() - 0.5) * 0.02;
+    raw[i].y += r() * 0.012; // 只往上抖，末端不会垂得比原来低
+    raw[i].z += r() * 0.012; // 只往观赏面一侧偏，花不会跑到背面
+  }
   const c0 = new THREE.CatmullRomCurve3(raw, false, 'centripetal');
   const k = length / c0.getLength();
   return new THREE.CatmullRomCurve3(raw.map((p) => p.multiplyScalar(k)), false, 'centripetal');
@@ -305,7 +362,11 @@ function buildOrchid(length, r, color, detail) {
   // 花梗：一根连续锥管；颜色基部偏紫褐，上部偏绿
   SB.add(
     taperTube(curve, (t) => S.stemR0 + (S.stemR1 - S.stemR0) * Math.pow(t, 0.8), g.stemT, g.stemRad, {
-      color: (t) => [0.95 + 0.1 * t, 0.85 + 0.15 * t, 0.85 + 0.1 * t],
+      // 基部紫褐，往上转暗绿，带一点不均匀的紫晕
+      color: (t) => {
+        const pur = 0.35 * (1 - smooth(0, 0.6, t)) + 0.08 * (0.5 + 0.5 * Math.sin(t * 47));
+        return [0.95 + 0.1 * t + 0.1 * pur, 0.9 + 0.12 * t - 0.3 * pur, 0.82 + 0.08 * t + 0.05 * pur];
+      },
     }),
     sm,
   );
@@ -333,6 +394,13 @@ function buildOrchid(length, r, color, detail) {
     items.push({ s, kind: 'open', size: 0.74 + (0.13 * (i + 1)) / nOpen });
   }
   items.reverse(); // 自下而上
+  // 单朵大小 ±8% 随机，但开花仍自下而上严格递减
+  let prev = Infinity;
+  for (const it of items) {
+    if (it.kind !== 'open') continue;
+    it.size = Math.min(it.size * (1 + (r() - 0.5) * 0.16), prev - 0.005);
+    prev = it.size;
+  }
 
   const heads = [];
   const Z = V3(0, 0, 1);
@@ -360,6 +428,12 @@ function buildOrchid(length, r, color, detail) {
         .addScaledVector(Z, (r() - 0.5) * 0.12 * k);
     }
     const pc = new THREE.CatmullRomCurve3([p, mid, c]);
+    // 花柄基部的小鞘状苞片（开口小锥，很少面）
+    {
+      const q = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), pc.getTangentAt(0.05));
+      SB.add(new THREE.ConeGeometry(0.13, 0.42, 5, 1, true), sm,
+        M4().compose(p.clone().addScaledVector(pc.getTangentAt(0), 0.12), q, V3(1, 1, 0.7)));
+    }
     // 花柄 + 子房：越近花越粗
     SB.add(taperTube(pc, (u) => 0.07 + 0.05 * u * u, g.pedT, g.pedRad, { color: () => [1.05, 1.1, 1.0] }), sm);
 
