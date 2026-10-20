@@ -606,12 +606,14 @@ function buildHydrangea(length, random, color, detail) {
   const L = Math.max(8, length || 24);
   const stemLen = Math.max(12, L - 2.4);
   const B = new Builder();
-  // 茎保持弯曲。花头一端只收掉大约一半倾斜，开口不要正对镜头，侧面底边也不要甩成一截尾巴。
+  // 茎保持弯曲。花头一端只收掉大约一半倾斜：开口不要正对镜头，否则侧面会看见底洞。
   const curvePts = naturalCurve(stemLen, random, { bend: 0.2, wobble: 0.02 }).points.map((p) => p.clone());
   const prev = curvePts[curvePts.length - 2];
   const last = curvePts[curvePts.length - 1];
-  last.x = prev.x * 0.45 + last.x * 0.55;
-  last.z = prev.z * 0.45 + last.z * 0.55;
+  // 花头一端收掉大约一半倾斜。开口不要正对镜头，侧面才看不见底洞。
+  const straighten = 0.58;
+  last.x = prev.x * straighten + last.x * (1 - straighten);
+  last.z = prev.z * straighten + last.z * (1 - straighten);
   const curve = new THREE.CatmullRomCurve3(curvePts, false, 'centripetal');
   const top = curve.getPointAt(1);
   const dir = curve.getTangentAt(1).normalize();
@@ -728,11 +730,11 @@ function buildHydrangea(length, random, color, detail) {
       });
     }
   }
-  // 下口只把过大的方位角缝收一点。整圈强行等分会跟上面一圈撞到间距下限。
-  const rim = shells.filter((s) => s.layer === 0 && s.nl.y < -0.38);
+  // 下口只把过大的方位角缝收一点。整圈强行等高会在侧面透视里掉成台阶。
   const outerAll = shells.filter((s) => s.layer === 0);
+  const rim = outerAll.filter((s) => s.nl.y < -0.38);
   if (rim.length >= 6) {
-    const tooClose = (local, self) => outerAll.some((o) => o !== self && o.local.distanceTo(local) < 2.02);
+    const tooClose = (local, self) => outerAll.some((o) => o !== self && o.local.distanceTo(local) < 1.9);
     for (let pass = 0; pass < 4; pass++) {
       const ordered = rim
         .map((s) => ({ s, a: Math.atan2(s.nl.z, s.nl.x) }))
@@ -746,7 +748,7 @@ function buildHydrangea(length, random, color, detail) {
           at = i;
         }
       }
-      if (widest < 0.42) break;
+      if (widest < 0.38) break;
       for (const side of [at, (at + 1) % ordered.length]) {
         const item = ordered[side];
         const nl = item.s.nl;
@@ -768,6 +770,87 @@ function buildHydrangea(length, random, color, detail) {
     const lift = raw * (1 - 0.7 * lowT) + 0.22 * 0.7 * lowT;
     shell.lift = lift;
     shell.local.addScaledVector(shell.nl, lift);
+  }
+  // 侧面镜头的左右就是茎的弯向。花头轴顺着弯向一歪，较短的一侧先收住，底边多出一截台阶。
+  // 不挪开原来的小花（一挪，开口就正对镜头）。把较长一侧的底边镜像到短侧，只补缺口。
+  {
+    const bendH = new THREE.Vector3(top.x, 0, top.z);
+    if (bendH.lengthSq() < 1e-4) bendH.set(1, 0, 0);
+    bendH.normalize();
+    // 和侧面镜头同一方向。补上的小花正对这侧，圆盘才能挡住台阶后面的缝。
+    const faceBias = new THREE.Vector3(-bendH.z, 0.08, bendH.x).normalize();
+    const worldOf = (local) => new THREE.Vector3(
+      headX.x * local.x + dir.x * local.y + headZ.x * local.z,
+      headX.y * local.x + dir.y * local.y + headZ.y * local.z,
+      headX.z * local.x + dir.z * local.y + headZ.z * local.z,
+    );
+    const toLocal = (w) => new THREE.Vector3(w.dot(headX), w.dot(dir), w.dot(headZ));
+    const outers = shells.filter((s) => s.layer === 0);
+    const info = outers.map((s) => {
+      const w = worldOf(s.local);
+      return { w, r: w.x * bendH.x + w.z * bendH.z };
+    });
+    const leftMin = Math.min(...info.filter((o) => o.r < -5).map((o) => o.w.y));
+    const rightMin = Math.min(...info.filter((o) => o.r > 5).map((o) => o.w.y));
+    const shortSign = leftMin > rightMin ? -1 : 1;
+    const occupied = info.map((o) => o.w.clone());
+    const nearest = (p) => {
+      let best = Infinity;
+      for (const o of occupied) best = Math.min(best, o.distanceTo(p));
+      return best;
+    };
+    const long = info
+      .filter((o) => o.r * shortSign < -4.2 && o.w.y < -3.0)
+      .sort((a, b) => a.w.y - b.w.y);
+    let added = 0;
+    const spawn = (w, { maxGap = 2.55 } = {}) => {
+      if (added >= 9) return false;
+      let gap = nearest(w);
+      if (gap < 1.96) {
+        const push = Math.min(0.7, 1.96 - gap + 0.08);
+        w.y -= push;
+        gap = nearest(w);
+      }
+      if (gap < 1.92 || gap > maxGap) return false;
+      if (w.y < -6.4) return false;
+      const local = toLocal(w);
+      const nx = local.x / DOME_RX;
+      const ny = local.y / DOME_RY;
+      const nz = local.z / DOME_RX;
+      const len = Math.hypot(nx, ny, nz) || 1;
+      const nl = new THREE.Vector3(nx / len, ny / len, nz / len);
+      // 叶位按花心局部高度算。补花可以比开口更低，但不能把叶子一起拽下去。
+      const localForLeaf = local.clone();
+      localForLeaf.y = Math.max(local.y, -4.6);
+      shells.push({
+        nl,
+        horiz: Math.hypot(nl.x, nl.z),
+        rx: DOME_RX,
+        ry: DOME_RY,
+        poke: false,
+        inner: false,
+        layer: 0,
+        scale: 1,
+        local: localForLeaf,
+        worldOverride: center.clone().add(w),
+        faceBias,
+        lift: 0,
+      });
+      occupied.push(w);
+      added += 1;
+      return true;
+    };
+    for (const o of long) {
+      if (added >= 6) break;
+      const w = o.w.clone().addScaledVector(bendH, -2 * o.r);
+      spawn(w);
+    }
+    // 开口正中没有小花，侧面稍往下看就会透出背景。补一排正对镜头的，盖住底洞。
+    for (const r of [4.6, 2.4, 0.2, -2.0]) {
+      const w = new THREE.Vector3(0, -5.95, 0).addScaledVector(bendH, r * shortSign);
+      w.addScaledVector(faceBias, 0.35);
+      spawn(w, { maxGap: 8 });
+    }
   }
   const protrude = CLUSTER_N;
 
@@ -791,7 +874,7 @@ function buildHydrangea(length, random, color, detail) {
     const { nl, local } = shell;
     const style = shell.inner ? 'b' : 'a';
     minLocalY = Math.min(minLocalY, local.y);
-    const shellPos = center.clone()
+    const shellPos = shell.worldOverride ? shell.worldOverride.clone() : center.clone()
       .addScaledVector(headX, local.x)
       .addScaledVector(dir, local.y)
       .addScaledVector(headZ, local.z);
@@ -800,6 +883,7 @@ function buildHydrangea(length, random, color, detail) {
       .addScaledVector(headZ, nl.z);
     if (face.lengthSq() < 1e-6) face.copy(dir);
     face.normalize();
+    if (shell.faceBias) face.lerp(shell.faceBias, 0.75).normalize();
     // 外层贴在球面上朝外，不往里缩。里层略低，只用来挡缝。
     const stand = shell.layer === 2 ? -0.12 : shell.layer === 1 ? -0.05 : 0;
     const pos = shellPos.clone().addScaledVector(face, stand);
@@ -824,7 +908,8 @@ function buildHydrangea(length, random, color, detail) {
         const cross = new THREE.Vector3().crossVectors(ref, tangent);
         const ang = Math.atan2(cross.dot(face), ref.dot(tangent));
         const blend = smoothstep(-0.05, -0.32, nl.y);
-        roll = roll * (1 - blend) + (ang + Math.PI / 4) * blend;
+        const tipDown = ang + Math.PI / 4;
+        roll = roll * (1 - blend) + tipDown * blend;
       }
     }
     // 渐变跟高度走。用水平半径的话，正对镜头的赤道会被涂成边缘色。
