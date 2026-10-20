@@ -77,7 +77,7 @@ test('针叶小枝注册为叶材，松枝和文竹保持原样', () => {
   assert.equal(PHYS.pine, undefined);
 });
 
-test('一枝 36 cm：侧枝错落，针叶收成小绿球，三档面数下降', () => {
+test('一枝 36 cm：侧枝向外弧出、上短下长，细针叠成羽片', () => {
   setPlantQuality(1);
   const high = buildPlant('needlesprig', PLANTS.needlesprig.defLen, 4, PLANTS.needlesprig.colors[0]);
   finiteGeometry(high);
@@ -90,10 +90,10 @@ test('一枝 36 cm：侧枝错落，针叶收成小绿球，三档面数下降',
   assert.equal(st.orders, 2);
   assert.ok(st.clusters >= 40, `clusters ${st.clusters}`);
   assert.ok(st.clusterGap < 0.4, `gap ${st.clusterGap}`);
-  assert.ok(st.clusterDiam > 1.2 && st.clusterDiam < 4.2, `diam ${st.clusterDiam}`);
-  assert.ok(st.asym > 0.62, `asym ${st.asym}`);
+  assert.ok(st.clusterDiam > 1.2 && st.clusterDiam < 5.2, `diam ${st.clusterDiam}`);
+  assert.ok(st.asym > 0.54, `asym ${st.asym}`);
   assert.ok(st.needles > 2000, `needles ${st.needles}`);
-  assert.ok(st.needleLenMin >= 0.7 && st.needleLenMax <= 2.1, `${st.needleLenMin} ${st.needleLenMax}`);
+  assert.ok(st.needleLenMin >= 1.6 && st.needleLenMax <= 4.6, `${st.needleLenMin} ${st.needleLenMax}`);
   assert.ok(st.needleLenMax - st.needleLenMin > 0.2, `len spread ${st.needleLenMin} ${st.needleLenMax}`);
   assert.ok(st.tipLean > 2, `lean ${st.tipLean}`);
   assert.equal(high.userData.modelDetail.tier, 'high');
