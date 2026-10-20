@@ -1,6 +1,6 @@
 // 真 3D「黄蜘蛛菊」切花（管状匙瓣单头菊）。1 unit = 1 cm，原点为茎基，+Y 向上。
 // 形态（对照花市黄蜘蛛菊）：
-// - 外圈瓣长大约是内圈的 2–3 倍。瓣从根到尖由细到宽平滑展开，外圈宽约瓣长的 1/7。外两轮更密。
+// - 最外两轮瓣长是最内轮的 2.5–3 倍，向外再下垂。末端约 25% 收成封口圆匙。外圈宽约瓣长的 1/7。
 // - 侧面是圆顶：高约为花径的 0.45–0.55。内圈立起合抱，外圈从水平往下垂。
 // - 瓣面是明亮的柠檬金黄（约 #ffd21a）。只有瓣缝和瓣下是暗黄。花心正中一点黄绿。
 // - 茎直立。3–4 片同一中绿色的宽卵形叶：主脉、3–5 个圆裂片、叶面微弯。
@@ -97,12 +97,14 @@ export function tubePetal(o) {
   const line = petalCenterline(o);
   const cp = Math.cos(o.phi);
   const sp = Math.sin(o.phi);
-  const surf = (u, v, out) => {
+  const surf = (u, gv, out) => {
+    // 网格的后一半用来画末端 25% 的圆匙，避免四分之一圆只有三四段、看起来像齐口。
+    const v = gv <= 0.5 ? gv * 1.5 : 0.75 + (gv - 0.5) * 0.5;
     const bx = -sp;
     const by = 0;
     const bz = cp;
-    // 最后两成改成圆匙帽：中线停住，端面沿切线鼓出半圆，不是齐平的方切口。
-    const capStart = 0.8;
+    // 末端约 25% 是封口圆匙：中线停住，平面收成半圆，尖端并成一点，不留管口。
+    const capStart = 0.75;
     const vUse = Math.min(v, capStart);
     const lat = (o.drift || 0) * Math.sin(Math.PI * vUse);
     const [j0, j1, tv] = rowAt(line.w, vUse);
@@ -117,19 +119,22 @@ export function tubePetal(o) {
     const ncx = -caC * cp;
     const ncy = saC;
     const ncz = -caC * sp;
-    // 从瓣根到瓣尖平滑变宽，不要细杆末端再鼓一个圆球。
-    const flare = smooth(0.0, 0.9, vUse);
+    // 瓣身由细到宽。末端 25% 把深槽展成浅匙，再沿切线收成半圆并封口。
+    const flare = smooth(0.0, 0.75, vUse);
     const tipW = o.width || 0.5;
-    const chord = lerp(tipW * 0.46, tipW, flare);
-    const span = lerp(3.05, 2.25, flare);
+    const spoonT = v <= capStart ? 0 : (v - capStart) / (1 - capStart);
+    const chord = lerp(tipW * 0.42, tipW, flare);
+    // 一进匙区就把深槽展成浅弧，避免末端还露着圆管断口。
+    const opened = spoonT <= 0 ? 0 : smooth(0.0, 0.35, spoonT);
+    const span = lerp(lerp(2.55, 2.05, flare), 0.9, opened);
     const rad = chord / (2 * Math.sin(span / 2));
-    const polar = v <= capStart ? 0 : ((v - capStart) / (1 - capStart)) * Math.PI * 0.5;
-    const shrink = Math.cos(polar);
+    const rim = spoonT * Math.PI * 0.5;
+    const shrink = Math.cos(rim);
     const ang = (u - 0.5) * span;
     const across = Math.sin(ang) * rad * shrink;
-    // 槽心低于两侧，开口朝外法线（朝上 / 朝外），正对花心时看见匙面。
+    // 槽心低于两侧，开口朝外法线（朝上 / 朝外）。匙尖并拢后不再看见管口。
     const bowl = (Math.cos(span / 2) - Math.cos(ang)) * rad * shrink;
-    const fwd = Math.sin(polar) * rad * 0.28;
+    const fwd = Math.sin(rim) * tipW * 0.5;
     const roll = o.roll || 0;
     const cr = Math.cos(roll);
     const sr = Math.sin(roll);
@@ -143,7 +148,8 @@ export function tubePetal(o) {
   };
   return paramSurface(surf, o.nu, o.nv, {
     thickness: 0,
-    color: (u, v) => {
+    color: (u, gv) => {
+      const v = gv <= 0.5 ? gv * 1.5 : 0.75 + (gv - 0.5) * 0.5;
       if (o.center) {
         const g = o.green ?? 0.15;
         return [1 - 0.18 * g, 1, 0.12 + 0.35 * g];
@@ -251,20 +257,23 @@ export function rayRecipe(f, random, tier, petalScale = 1, reach = 1) {
   const vary = (base, frac) => base * (1 + (random() - 0.5) * 2 * frac);
   const seg = SEG[tier] || SEG.high;
   const q = Math.min(1, Math.max(0, f));
-  const len0 = lerp(3.05, 6.45, q);
-  const a00 = lerp(0.38, 1.52, Math.pow(q, 0.7));
-  const bend0 = lerp(0.16, -0.115, Math.pow(q, 0.42));
-  const len = Math.max(1.2, vary(len0, 0.18) * reach);
-  const clasp = q < 0.2;
+  // 前几轮留短并立起。最外两轮（q≥0.75）落到最内轮的 2.5–3 倍，向外再下垂。
+  const len0 = q <= 0.5
+    ? lerp(2.8, 4.4, q / 0.5)
+    : lerp(4.4, 7.9, Math.pow((q - 0.5) / 0.5, 0.35));
+  const a00 = lerp(0.28, 1.46, Math.pow(q, 0.5));
+  const bend0 = lerp(0.2, -0.148, Math.pow(q, 0.32));
+  const len = Math.max(1.2, vary(len0, 0.14) * reach);
+  const clasp = q < 0.18;
   return {
     phi: 0,
     r0: lerp(0.3, 0.42, q),
-    y0: lerp(0.42, 0.18, q),
-    a0: Math.min(1.58, Math.max(0.28, vary(a00, 0.08))),
+    y0: lerp(0.48, 0.2, q),
+    a0: Math.min(1.55, Math.max(0.22, vary(a00, 0.08))),
     len,
-    bend: bend0 + (random() - 0.5) * 0.015,
-    curl: clasp ? 0.22 : 0.02,
-    rad: clasp ? 0.9 : 1.8,
+    bend: bend0 + (random() - 0.5) * 0.018,
+    curl: clasp ? 0.28 : 0,
+    rad: clasp ? 0.95 : 1.7,
     tube: Math.max(0.06, len * 0.02),
     width: len / lerp(6.2, 7, q),
     drift: (random() - 0.5) * 0.03,

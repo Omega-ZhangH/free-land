@@ -56,9 +56,9 @@ test('多个种子：顶点有限、单头、外圈长于内圈、少量菊叶�
     assert.ok(s.petals >= 140 && s.petals < 420, `petals ${s.petals}`);
     assert.equal(s.outer, Math.round(s.inner * 1.5), `外两轮应更密 inner ${s.inner} outer ${s.outer}`);
     const lenRatio = s.outerLen / s.innerLen;
-    assert.ok(lenRatio >= 2 && lenRatio <= 3.15, `外圈/内圈瓣长 ${lenRatio.toFixed(2)}，应在 2–3`);
-    assert.ok(s.innerLen > 2.5 && s.innerLen < 3.8, `inner ${s.innerLen}`);
-    assert.ok(s.outerLen > 5.6 && s.outerLen < 7.4, `outer ${s.outerLen}`);
+    assert.ok(lenRatio >= 2.5 && lenRatio <= 3.05, `外圈/内圈瓣长 ${lenRatio.toFixed(2)}，应在 2.5–3`);
+    assert.ok(s.innerLen > 2.4 && s.innerLen < 3.3, `inner ${s.innerLen}`);
+    assert.ok(s.outerLen > 7.1 && s.outerLen < 8.8, `outer ${s.outerLen}`);
     assert.equal(s.center, 1);
     assert.ok(s.leaves >= 3 && s.leaves <= 4, `leaves ${s.leaves}`);
     assert.ok(s.leafMin >= 6 && s.leafMax <= 8.2, `leaf ${s.leafMin}–${s.leafMax}`);
@@ -72,7 +72,7 @@ test('侧面是圆顶：高约为花径的一半', () => {
     const size = box.getSize(new THREE.Vector3());
     const d = Math.max(size.x, size.z);
     const ratio = size.y / d;
-    assert.ok(d >= 11 && d <= 15, `seed ${seed} 花径 ${d.toFixed(2)}`);
+    assert.ok(d >= 12 && d <= 16, `seed ${seed} 花径 ${d.toFixed(2)}`);
     assert.ok(ratio >= 0.45 && ratio <= 0.55, `seed ${seed} 高/径 ${ratio.toFixed(3)}，应在 0.45–0.55`);
   }
 });
@@ -82,7 +82,10 @@ test('外圈细长放射，内圈瓣尾向内合抱，横截面是弯槽', () =>
   const outer = rayRecipe(1, still, 'high', 1);
   const inner = rayRecipe(0, still, 'high', 1);
   const lenRatio = outer.len / inner.len;
-  assert.ok(lenRatio >= 2 && lenRatio <= 3.2, `外/内瓣长 ${lenRatio.toFixed(2)}`);
+  assert.ok(lenRatio >= 2.5 && lenRatio <= 3.05, `外/内瓣长 ${lenRatio.toFixed(2)}`);
+  const second = rayRecipe(0.75, still, 'high', 1);
+  const secondRatio = second.len / inner.len;
+  assert.ok(secondRatio >= 2.5 && secondRatio <= 3.05, `次外轮/内圈 ${secondRatio.toFixed(2)}`);
   const outerW = outer.width / outer.len;
   const innerW = inner.width / inner.len;
   assert.ok(outerW >= 1 / 7.5 && outerW <= 1 / 6.5, `外圈瓣宽/瓣长 ${outerW.toFixed(3)}，应约 1/7`);
@@ -97,11 +100,19 @@ test('外圈细长放射，内圈瓣尾向内合抱，横截面是弯槽', () =>
   const geo = tubePetal(outer);
   const pos = geo.attributes.position.array;
   const cols = outer.nu + 1;
-  const row = Math.round(outer.nv * 0.72);
+  const row = Math.round(outer.nv * 0.3);
   const at = (i) => new THREE.Vector3(pos[(row * cols + i) * 3], pos[(row * cols + i) * 3 + 1], pos[(row * cols + i) * 3 + 2]);
   const chord = at(0).clone().add(at(outer.nu)).multiplyScalar(0.5);
   const bow = at(Math.round(outer.nu / 2)).distanceTo(chord);
   assert.ok(bow > outer.width * 0.12, `横截面弓高 ${bow.toFixed(3)}，应是弯槽`);
+  const tipJ = outer.nv;
+  const spoonJ = Math.round(outer.nv * 0.5);
+  const atRow = (j, i) => new THREE.Vector3(pos[(j * cols + i) * 3], pos[(j * cols + i) * 3 + 1], pos[(j * cols + i) * 3 + 2]);
+  const tipC = atRow(tipJ, Math.round(outer.nu / 2));
+  let spread = 0;
+  for (let i = 0; i <= outer.nu; i++) spread = Math.max(spread, atRow(tipJ, i).distanceTo(tipC));
+  assert.ok(spread < outer.width * 0.05, `瓣尖应封口，散开 ${spread.toFixed(3)}`);
+  assert.ok(tipC.distanceTo(atRow(spoonJ, Math.round(outer.nu / 2))) > outer.width * 0.35, '末端应收成圆匙而不是平切');
   assert.ok(inner.bend > 0.05 && inner.bend > outer.bend, '内圈应立起向内收，外圈向外打开');
   const il = petalCenterline(inner);
   let iMax = -Infinity;
@@ -128,8 +139,8 @@ test('内圈更直立、外圈更长（配方），同一位置的瓣有明显�
     const out = rayRecipe(0.88 + 0.1 * (i / (n - 1)), random, 'high', 1);
     aIn += inn.a0;
     aOut += out.a0;
-    assert.ok(out.len > 4.7 && out.len < 7.8, `outer len ${out.len}`);
-    assert.ok(inn.len > 2.4 && inn.len < 4.5, `inner len ${inn.len}`);
+    assert.ok(out.len > 6.2 && out.len < 9.8, `outer len ${out.len}`);
+    assert.ok(inn.len > 2.2 && inn.len < 4.2, `inner len ${inn.len}`);
     assert.ok(out.len > inn.len);
   }
   assert.ok(aOut / n > aIn / n + 0.22, '外圈更平展');
@@ -144,7 +155,7 @@ test('内圈更直立、外圈更长（配方），同一位置的瓣有明显�
   }
   const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
   const rel = (a) => (Math.max(...a) - Math.min(...a)) / Math.abs(mean(a));
-  assert.ok(rel(lens) > 0.28, `长度相对极差 ${rel(lens).toFixed(2)}，应约 ±15–25%`);
+  assert.ok(rel(lens) >= 0.25, `长度相对极差 ${rel(lens).toFixed(2)}，轮廓应参差`);
   assert.ok(rel(angs) > 0.12 && rel(angs) < 0.35, `角度相对极差 ${rel(angs).toFixed(2)}，要有参差但不能拧成束`);
   // 弯曲只留小差：大的弯曲差会把相邻瓣拧成一束。均匀放射优先。
   assert.ok(Math.max(...bends) - Math.min(...bends) > 0.01, '弯曲完全没有差别');
