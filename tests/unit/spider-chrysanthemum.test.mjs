@@ -58,7 +58,7 @@ test('多个种子：顶点有限、单头、外圈长于内圈、少量菊叶�
     const lenRatio = s.outerLen / s.innerLen;
     assert.ok(lenRatio >= 2.5 && lenRatio <= 3.05, `外圈/内圈瓣长 ${lenRatio.toFixed(2)}，应在 2.5–3`);
     assert.ok(s.innerLen > 2.15 && s.innerLen < 3.0, `inner ${s.innerLen}`);
-    assert.ok(s.outerLen > 6.0 && s.outerLen < 7.2, `outer ${s.outerLen}`);
+    assert.ok(s.outerLen > 5.5 && s.outerLen < 6.8, `outer ${s.outerLen}`);
     assert.equal(s.center, 1);
     assert.ok(s.leaves >= 3 && s.leaves <= 4, `leaves ${s.leaves}`);
     assert.ok(s.leafMin >= 6 && s.leafMax <= 8.2, `leaf ${s.leafMin}–${s.leafMax}`);
@@ -175,7 +175,7 @@ test('内圈更直立、外圈更长（配方），同一位置的瓣有明显�
     const out = rayRecipe(0.88 + 0.1 * (i / (n - 1)), random, 'high', 1);
     aIn += inn.a0;
     aOut += out.a0;
-    assert.ok(out.len > 5.8 && out.len < 7.6, `outer len ${out.len}`);
+    assert.ok(out.len > 5.4 && out.len < 7.2, `outer len ${out.len}`);
     assert.ok(inn.len > 2.2 && inn.len < 4.2, `inner len ${inn.len}`);
     assert.ok(out.len > inn.len);
   }

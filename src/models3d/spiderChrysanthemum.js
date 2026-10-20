@@ -265,9 +265,9 @@ function segCount(base, petalScale) {
 }
 
 // 内端是 599b004 的内卷圆丘，外端是那一版的长瓣轻垂。中间不设台阶，按 q 平滑插值。
-// 0.86 把整朵收进俯视和侧面镜头，高/径不变。
-const FIT = 0.82;
-const INNER = { a0: 0.32, bend: 0.045, curl: 1.45, rad: 1.40 * FIT, y0: 2.95 * FIT + 0.42, r0: 0.34 * FIT, len: 2.92 * FIT };
+// 0.80 把整朵收进俯视和侧面镜头，高/径不变。
+const FIT = 0.80;
+const INNER = { a0: 0.32, bend: 0.045, curl: 1.45, rad: 1.40 * FIT, y0: 2.95 * FIT + 0.40, r0: 0.34 * FIT, len: 2.92 * FIT };
 const OUTER = { a0: 1.94, bend: -0.038, curl: 0.28, rad: 1.28 * FIT, y0: 2.10 * FIT, r0: 0.28 * FIT, len: 7.45 * FIT };
 
 /** 瓣长先在圆丘里保持短，再平滑拉到外轮。倾角从内卷一直开到轻垂，每步都小。 */
@@ -377,7 +377,7 @@ function buildSpider(length, random, color, detail) {
     for (let i = 0; i < nRays; i++) {
       const o = rayRecipe(f, random, tier, ps, 1);
       const widthRatio = o.width / o.len;
-      const lenJitter = o.kind === 'mound' ? (f < 0.1 ? 0.03 : 0.06) : 0.012;
+      const lenJitter = o.kind === 'mound' ? 0.03 : 0.012;
       o.len *= 1 + lenJitter * Math.sin((petalIndex + 0.37) * 2.15);
       o.width = o.len * widthRatio;
       if (f > 0.35 && f < 0.8) o.curl += (random() - 0.5) * 0.04;
