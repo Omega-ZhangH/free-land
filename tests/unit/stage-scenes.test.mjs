@@ -8,7 +8,8 @@ import { PLINTH_IDS } from '../../src/stage/plinths.js';
 import { TEMPLATES } from '../../src/templates.js';
 import {
   STAGE_A, STAGE_B, humenY, woodColumnAabbs, openingProbe, aabbHasPoint,
-  buildWoodColumn, buildMingTable,
+  buildWoodColumn, buildMingTable, buildCyclorama, PHOTO_LIGHTS,
+  directionalViewDepth, MING_KEY_SHADOW_PAD,
 } from '../../src/stage/photo-stages.js';
 
 const read = f => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
@@ -156,4 +157,82 @@ test('场景 B：矮宽小几，直腿，牙板壸门中间拱起', () => {
   assert.equal(topMat.type, 'MeshStandardMaterial');
   assert.equal(topMat.color.getHex(), 0x4a382c, '深色木，不是全黑漆');
   assert.ok(topMat.roughness >= 0.5);
+  const flags = {};
+  built.group.traverse(o => {
+    if (o.isMesh) flags[o.name] = { cast: o.castShadow, receive: o.receiveShadow };
+  });
+  assert.equal(flags['ming-top'].cast, true);
+  assert.equal(flags['ming-top'].receive, true);
+  assert.equal(flags['ming-leg'].cast, true);
+  assert.equal(flags['ming-leg'].receive, true);
+  assert.equal(flags['ming-apron'].cast, true);
+  if (flags['photo-contact']) {
+    assert.equal(flags['photo-contact'].cast, false, '台面暗斑不投影');
+    assert.equal(flags['photo-contact'].receive, false);
+  }
+  assert.match(read('src/stage/photo-stages.js'), /mesh\.receiveShadow = false;\n  mesh\.castShadow = false;\n  mesh\.name = 'photo-contact'/);
+  const cyc = buildCyclorama('chinese_ming_table');
+  assert.equal(cyc.castShadow, false);
+  assert.equal(cyc.receiveShadow, true, '地面网格能接收实影，不是另贴的假影子');
+  assert.equal(cyc.material.type, 'MeshStandardMaterial');
+});
+
+test('木展台光线保持已通过的参数', () => {
+  const L = PHOTO_LIGHTS.wood_plinth;
+  assert.equal(L.elev, 62);
+  assert.equal(L.az, -28);
+  assert.equal(L.keyI, 1.35);
+  assert.equal(L.fillI, 0.72);
+  assert.equal(L.shadow, 0.09);
+  assert.equal(L.shadowRadius, 7);
+  assert.equal(L.exp, 1.02);
+  assert.equal(L.bg, 0xe6e8ea);
+});
+
+test('中式几架主光阴影停在桌面外，瓶影落点还在地面更远处', () => {
+  const L = PHOTO_LIGHTS.chinese_ming_table;
+  assert.equal(L.elev, 82);
+  assert.equal(L.az, -30);
+  // 瓶口以上约 70 cm 的花，影子要落在台面里，而不是越过后沿落到地上。
+  const elev = L.elev * Math.PI / 180;
+  const az = L.az * Math.PI / 180;
+  const dist = 190;
+  const h = Math.cos(elev) * dist;
+  const light = { x: Math.sin(az) * h, y: Math.sin(elev) * dist, z: Math.cos(az) * h };
+  const target = { x: 0, y: STAGE_B.height + 18, z: 0 };
+  const dx = target.x - light.x;
+  const dy = target.y - light.y;
+  const dz = target.z - light.z;
+  const len = Math.hypot(dx, dy, dz);
+  const flowerH = 70;
+  const t = (STAGE_B.height - (STAGE_B.height + flowerH)) / (dy / len);
+  const hitX = (dx / len) * t;
+  const hitZ = (dz / len) * t;
+  assert.ok(Math.abs(hitX) < STAGE_B.topW / 2 - 2, hitX);
+  assert.ok(Math.abs(hitZ) < STAGE_B.topD / 2 - 2, hitZ);
+  const depth = (p) => directionalViewDepth(light, target, p);
+  const hw = STAGE_B.topW / 2;
+  const hd = STAGE_B.topD / 2;
+  const y = STAGE_B.height;
+  let table = 0;
+  let farCorner = null;
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      const p = { x: sx * hw, y, z: sz * hd };
+      const d = depth(p);
+      if (d > table) { table = d; farCorner = p; }
+    }
+  }
+  const far = table + MING_KEY_SHADOW_PAD;
+  const ray = {
+    x: (farCorner.x - light.x) / Math.hypot(farCorner.x - light.x, farCorner.y - light.y, farCorner.z - light.z),
+    y: (farCorner.y - light.y) / Math.hypot(farCorner.x - light.x, farCorner.y - light.y, farCorner.z - light.z),
+    z: (farCorner.z - light.z) / Math.hypot(farCorner.x - light.x, farCorner.y - light.y, farCorner.z - light.z),
+  };
+  const drop = (farCorner.y - 0) / Math.max(0.2, -ray.y);
+  const floorPoint = { x: farCorner.x + ray.x * drop, y: 0, z: farCorner.z + ray.z * drop };
+  const floorD = depth(floorPoint);
+  assert.ok(far > table);
+  assert.ok(far < floorD - 20, `far ${far.toFixed(1)} 应停在地面瓶影 ${floorD.toFixed(1)} 之前`);
+  assert.ok(Math.hypot(dx, dy, dz) > 0 && len > 0);
 });

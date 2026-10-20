@@ -199,6 +199,47 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
   const rim = new THREE.DirectionalLight(TIMES.afternoon.rim, TIMES.afternoon.rimI);
   root.add(hemi, key, key.target, fill, rim, rim.target);
 
+  // 中式几架专用：不照亮物体（强度 0），只给地面那张阴影贴图。瓶和花不写入这张图。
+  const floorKey = new THREE.DirectionalLight(0xfff6ee, 0);
+  floorKey.name = 'ming-floor-key';
+  floorKey.castShadow = false;
+  floorKey.visible = false;
+  floorKey.shadow.mapSize.copy(key.shadow.mapSize);
+  floorKey.shadow.bias = key.shadow.bias;
+  floorKey.shadow.normalBias = key.shadow.normalBias;
+  floorKey.shadow.radius = 14;
+  floorKey.shadow.intensity = 1;
+  floorKey.shadow.camera.near = 10;
+  floorKey.shadow.camera.far = 480;
+  root.add(floorKey, floorKey.target);
+
+  const mingFloor = new THREE.Mesh(
+    new THREE.PlaneGeometry(260, 260),
+    new THREE.ShadowMaterial({ opacity: 0.34, color: 0x1a2426 }),
+  );
+  mingFloor.rotation.x = -Math.PI / 2;
+  mingFloor.position.y = -0.08;
+  mingFloor.receiveShadow = true;
+  mingFloor.castShadow = false;
+  mingFloor.material.depthWrite = false;
+  mingFloor.material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      'gl_FragColor = vec4( color, opacity * ( 1.0 - getShadowMask() ) );',
+      // 场景图里第一盏投影方向光是主光（含瓶花），第二盏才是地面光（只有几架）。
+      `float mingFloorShadow = 1.0;
+#if NUM_DIR_LIGHT_SHADOWS > 1
+	DirectionalLightShadow mingFloorDir = directionalLightShadows[ 1 ];
+	mingFloorShadow = getShadow( directionalShadowMap[ 1 ], mingFloorDir.shadowMapSize, mingFloorDir.shadowIntensity, mingFloorDir.shadowBias, mingFloorDir.shadowRadius, vDirectionalShadowCoord[ 1 ] );
+#endif
+	gl_FragColor = vec4( color, opacity * ( 1.0 - mingFloorShadow ) );`,
+    );
+  };
+  mingFloor.material.customProgramCacheKey = () => 'ming-floor-shadow-v1';
+  mingFloor.renderOrder = 1;
+  mingFloor.visible = false;
+  mingFloor.name = 'ming-floor-shadow';
+  root.add(mingFloor);
+
   const shadowFade = { uInner: { value: 18 }, uOuter: { value: 30 } };
   const shadowCatcher = new THREE.Mesh(
     new THREE.PlaneGeometry(120, 120),
@@ -346,6 +387,22 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     placeDirectional(fill, L.fillElev, L.fillAz + lightAngle * 0.25, 210, keyTarget);
     placeDirectional(rim, L.rimElev, L.rimAz + lightAngle * 0.25, 180, keyTarget);
     shadowCam.updateProjectionMatrix();
+    syncMingFloor(id);
+  }
+  function syncMingFloor(id) {
+    const ming = id === 'chinese_ming_table';
+    floorKey.visible = ming;
+    floorKey.castShadow = ming;
+    floorKey.intensity = 0;
+    mingFloor.visible = ming;
+    // 无缝背景不再接收主光阴影，否则瓶花会顺着同一张贴图落到地上。地面只留下方的几架影子。
+    if (photo?.cyc) photo.cyc.receiveShadow = !ming;
+    if (!ming) return;
+    floorKey.position.copy(key.position);
+    floorKey.target.position.copy(keyTarget);
+    floorKey.color.copy(key.color);
+    floorKey.shadow.radius = q === 'low' ? 8 : 14;
+    if (photo?.cyc) photo.cyc.receiveShadow = false;
   }
   /**
    * miniature：四种底座 + 原展台光线。
@@ -357,6 +414,7 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
       const hadPhoto = !!photo || look !== 'miniature';
       clearPhoto();
       look = 'miniature';
+      syncMingFloor('miniature');
       if (!plinth) setPlinth(plinthId || 'wood');
       if (hadPhoto) applyTime(timeName);
       return look;
@@ -624,6 +682,8 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     caustics.dispose();
     shadowCatcher.geometry.dispose();
     shadowCatcher.material.dispose();
+    mingFloor.geometry.dispose();
+    mingFloor.material.dispose();
     contact.geometry.dispose();
     contact.material.dispose();
     blobMap.dispose();
@@ -661,6 +721,7 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     exhibit,
     anchor,
     get plinthTopY() { return topY; },
+    get mingFloorKey() { return floorKey; },
     get quality() { return q; },
     getState() {
       return {

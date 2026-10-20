@@ -42,14 +42,26 @@ export const PHOTO_LIGHTS = Object.freeze({
     env: 0.12, exp: 1.02, shadow: 0.09, shadowRadius: 7,
   }),
   chinese_ming_table: Object.freeze({
-    bg: 0x59666a,
-    hemiSky: 0x738084, hemiGround: 0x3e4a4e, hemi: 0.26,
-    key: 0xfff6ee, keyI: 2.35, elev: 64, az: -30,
-    fill: 0xa8b8ba, fillI: 0.2, fillElev: 14, fillAz: 148,
-    rim: 0xfff1e4, rimI: 0.85, rimElev: 20, rimAz: 168,
-    env: 0.24, exp: 1.02, shadow: 0.16, shadowRadius: 12,
+    bg: 0x7c8a8e,
+    hemiSky: 0xb4c0c2, hemiGround: 0x738084, hemi: 0.82,
+    key: 0xfff8f2, keyI: 2.15, elev: 82, az: -30,
+    fill: 0xe7f0f1, fillI: 0.78, fillElev: 12, fillAz: 16,
+    rim: 0xfff4ea, rimI: 0.55, rimElev: 18, rimAz: 168,
+    env: 0.42, exp: 1.16, shadow: 0.5, shadowRadius: 8,
   }),
 });
+
+/** 方向光视线上的深度（光指向目标为正）。用来把桌面留在主光阴影里、把地面留在外面。 */
+export function directionalViewDepth(light, target, point) {
+  const dx = target.x - light.x;
+  const dy = target.y - light.y;
+  const dz = target.z - light.z;
+  const len = Math.hypot(dx, dy, dz) || 1;
+  return ((point.x - light.x) * dx + (point.y - light.y) * dy + (point.z - light.z) * dz) / len;
+}
+
+/** 主光阴影 far 比桌面最远角多出的余量（cm）。沿同一条光线，地面还要再远大约一截几高。 */
+export const MING_KEY_SHADOW_PAD = 6;
 
 export const PHOTO_TIME = Object.freeze({
   morning: Object.freeze({ key: 0.94, fill: 1.18, exp: 0.98, bg: 1.03 }),
@@ -59,7 +71,7 @@ export const PHOTO_TIME = Object.freeze({
 
 const CYC = Object.freeze({
   wood_plinth: Object.freeze({ wall: 0xe7e8ea, floor: 0xe7e8ea, shade: 0xe7e8ea, mood: 'cool', cove: 12 }),
-  chinese_ming_table: Object.freeze({ wall: 0x627074, floor: 0x556266, shade: 0x3e4a4e, mood: 'dusk', cove: 36 }),
+  chinese_ming_table: Object.freeze({ wall: 0x7d8c90, floor: 0x6c7a7e, shade: 0x526064, mood: 'dusk', cove: 36 }),
 });
 
 /** 壸门下沿：两端落在牙板底，正中是一段明显的圆弧。 */

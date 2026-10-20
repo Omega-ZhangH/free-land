@@ -14,6 +14,7 @@ import { settings } from './settings.js';
 import { app, objects } from './store.js';
 import { isMobile, isMobileGpu } from './util.js';
 import { SCENES, DEFAULT_SCENE, parseScenePrefs, stageTierFor, stageCapsFor, heroPose, STAGE_TIMES, SCENE_PREF_KEY as PREF_KEY, stageFitScale, photoFrameBounds, isPhotoScene } from './scene-prefs.js';
+import { directionalViewDepth, MING_KEY_SHADOW_PAD } from '../stage/photo-stages.js';
 
 export { STAGE_ID, STAGE_NAME, PLINTH_IDS, PLINTH_LABELS };
 export { SCENES, DEFAULT_SCENE, parseScenePrefs, stageTierFor, heroPose };
@@ -91,6 +92,9 @@ function vesselRadius() {
   return vrCache.r;
 }
 const _b = new THREE.Box3();
+const _lightPos = new THREE.Vector3();
+const _targetPos = new THREE.Vector3();
+const _corner = new THREE.Vector3();
 /** 整束花（含器皿）的最高点与最大半径（世界坐标，cm） */
 function bouquetExtent() {
   let top = app.vessel?.visualH || app.vessel?.height || 20, rad = vesselRadius();
@@ -108,15 +112,28 @@ export function fit() {
     if (keyLight) {
       const { top, rad } = bouquetExtent();
       const photo = photoScene(prefs.scene);
-      // 摄影棚的影子只罩住台子和近处地面。木展台、中式几架用同一套范围，花和瓶不要投到远处的地面或墙上。
+      const ming = prefs.scene === 'chinese_ming_table';
+      // 摄影棚的主光阴影只罩住台面附近。木展台 far = 240，影子停在台子旁边。
+      // 中式几架再把 far 收到桌面外侧几厘米：瓶和花的影子落在几面上，不再沿同一张贴图落到地面。
       const reach = photo
         ? Math.max(52, Math.hypot(footprint.hw, footprint.hd) * k + 18)
         : Math.max(Math.hypot(footprint.hw, footprint.hd) * k + 16, rad + 12, top * 0.62 + 14);
       const c = keyLight.shadow.camera;
       c.left = -reach; c.right = reach; c.top = reach; c.bottom = -reach;
       c.near = 10;
-      c.far = photo ? 240 : Math.max(240, 150 * k + top * 1.5 + 40);
+      c.far = photo ? (ming ? mingKeyShadowFar() : 240) : Math.max(240, 150 * k + top * 1.5 + 40);
       c.updateProjectionMatrix();
+      const floorLight = stage.mingFloorKey;
+      if (floorLight) {
+        const fc = floorLight.shadow.camera;
+        if (ming) {
+          const floorReach = Math.max(96, Math.hypot(footprint.hw, footprint.hd) * k + 48);
+          fc.left = -floorReach; fc.right = floorReach; fc.top = floorReach; fc.bottom = -floorReach;
+          fc.near = 10;
+          fc.far = Math.max(480, c.far + 160);
+          fc.updateProjectionMatrix();
+        }
+      }
     }
   }
   // 花束长高到超出当前取景时，用包围球再适配（工作室、展台都算；用户自己转过视角就不动）
@@ -131,6 +148,54 @@ export function fit() {
 
 for (const ev of ['pointerup', 'pointercancel']) window.addEventListener(ev, () => setTimeout(() => { if (!app.drag) fit(); }, 0));
 
+/** 主光阴影的 far：盖住几面最远角，停在地面上的瓶影之前。 */
+function mingKeyShadowFar() {
+  const r = rootOf();
+  _lightPos.setFromMatrixPosition(keyLight.matrixWorld);
+  _targetPos.setFromMatrixPosition(keyLight.target.matrixWorld);
+  let maxD = _targetPos.distanceTo(_lightPos);
+  const top = stage.plinthTopY;
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      _corner.set(sx * footprint.hw, top, sz * footprint.hd);
+      r.localToWorld(_corner);
+      maxD = Math.max(maxD, directionalViewDepth(_lightPos, _targetPos, _corner));
+    }
+  }
+  return maxD + MING_KEY_SHADOW_PAD;
+}
+/** 瓶和花不写入地面那张阴影贴图。只在地面光的阴影相机上跳过，主光仍让它们落在几面上。 */
+function armMeshFloorSkip(mesh) {
+  if (!mesh?.isMesh || mesh.userData.mingFloorSkip) return;
+  mesh.userData.mingFloorSkip = true;
+  const prevBefore = mesh.onBeforeShadow;
+  const prevAfter = mesh.onAfterShadow;
+  mesh.onBeforeShadow = function (renderer, object, camera, shadowCamera, geometry, depthMaterial, group) {
+    const floorCam = stage?.mingFloorKey?.shadow?.camera;
+    if (floorCam && shadowCamera === floorCam && prefs.scene === 'chinese_ming_table') {
+      depthMaterial.userData._flColorWrite = depthMaterial.colorWrite;
+      depthMaterial.userData._flDepthWrite = depthMaterial.depthWrite;
+      depthMaterial.colorWrite = false;
+      depthMaterial.depthWrite = false;
+      depthMaterial.userData._flSkip = true;
+    }
+    prevBefore.call(this, renderer, object, camera, shadowCamera, geometry, depthMaterial, group);
+  };
+  mesh.onAfterShadow = function (renderer, object, camera, shadowCamera, geometry, depthMaterial, group) {
+    if (depthMaterial.userData._flSkip) {
+      depthMaterial.colorWrite = depthMaterial.userData._flColorWrite;
+      depthMaterial.depthWrite = depthMaterial.userData._flDepthWrite;
+      depthMaterial.userData._flSkip = false;
+    }
+    prevAfter.call(this, renderer, object, camera, shadowCamera, geometry, depthMaterial, group);
+  };
+}
+function armMingBouquet() {
+  if (prefs.scene !== 'chinese_ming_table') return;
+  const visit = (root) => { if (root) root.traverse((o) => armMeshFloorSkip(o)); };
+  visit(app.vessel?.group);
+  for (const o of objects.values()) visit(o.root);
+}
 /** 展台机位（renderer.viewPose 调用）；工作室场景返回 null。取景用整束花的包围球。 */
 function stageView(v, aspect) {
   if (!stage) return null;
@@ -197,6 +262,7 @@ sceneHook.label = () => (stage ? (SCENES[prefs.scene] || '微缩展台') : '');
 frameHooks.push((t, dt) => {
   if (!stage) return false;
   if (!!settings.wind !== windOn) { windOn = !!settings.wind; stage.setWind(windOn ? 0.18 : 0); }
+  armMingBouquet();
   return stage.update(dt, null);
 });
 
