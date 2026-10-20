@@ -47,17 +47,18 @@ function tasselCurve(p0, dir, drop, nearR, bellyR, random) {
   const at = (h, y, sw) => V3(dir.x * h, y, dir.z * h).addScaledVector(side, sw);
   const h0 = p0.x * dir.x + p0.z * dir.z;
   const pts = [p0.clone()];
-  // 拱出：先略向上、向外，越过瓶口沿
-  pts.push(at(h0 + 0.45 * (nearR - h0), p0.y + 1.2, 0));
-  pts.push(at(nearR, p0.y + 0.6, 0));
+  // v6：不再在瓶口上方拱起一大团——几乎平着伸到瓶口沿外，马上往下垂
+  pts.push(at(h0 + 0.5 * (nearR - h0), p0.y + 0.15, 0));
+  pts.push(at(nearR, p0.y - 0.7, 0));
   const n = Math.max(6, Math.round(drop / 2.2));
   for (let i = 1; i <= n; i++) {
     const t = i / n;
-    const dy = drop * Math.pow(t, 1.1) + 0.6;
-    const yy = p0.y - dy + 0.6;
-    // 越往下越贴瓶腹包络；瓶口以下 3–15 cm 从 nearR 过渡到 bellyR
-    const h = nearR + (bellyR - nearR) * smooth(3, 15, Math.max(0, -yy)) + 0.25 * t;
-    pts.push(at(h, yy, sway * 0.8 * Math.sin(t * Math.PI)));
+    const dy = drop * Math.pow(t, 1.05) + 0.7;
+    const yy = p0.y - dy;
+    // 越往下越贴瓶腹包络；瓶口以下 3–15 cm 从 nearR 过渡到 bellyR。
+    // v6：下垂时带一点弯——左右摆两次，外侧（只往外、不往瓶身方向）轻微起伏
+    const h = nearR + (bellyR - nearR) * smooth(3, 15, Math.max(0, -yy)) + 0.25 * t + 0.5 * Math.pow(Math.sin(t * Math.PI * 2.2 + sway), 2);
+    pts.push(at(h, yy, sway * 0.8 * Math.sin(t * Math.PI) + 0.7 * Math.sin(t * Math.PI * 3 + sway * 2)));
   }
   // 穗尖：往外勾一点
   const last = pts[pts.length - 1];
@@ -87,15 +88,17 @@ function addTassel(B, mat, curve, thick, cfg, random) {
     // v5：粗细从穗基往穗尖逐渐收细，末端收成尖
     const taper = smooth(0, 0.03, t) * Math.pow(1 - t, 0.75);
     const rr = thick * 0.5 * (0.08 + 0.92 * taper);
-    // 节感只留一点轻微起伏（毛茸茸的绒穗，不再是一颗颗大团块）
-    const ph = ((i + cfg.phase) % cfg.nodeRings) / cfg.nodeRings;
-    const knot = 0.88 + 0.22 * Math.pow(Math.sin(Math.PI * ph), 2) + 0.06 * (random() - 0.5);
-    const k = Math.max(3, Math.round(cfg.perRing * (0.25 + 0.75 * taper)));
-    const a0 = random() * TAU;
+    // v6：一节一节鼓起来的疙瘩——按弧长每 cfg.nodeLen 一节（越往穗尖节越短），节处约 1.55 倍、节间约 0.5 倍
+    const nodeLen = cfg.nodeLen * (1 - 0.45 * t);
+    const ph = (((t * len) / nodeLen + cfg.phase) % 1 + 1) % 1;
+    const knot = 0.5 + 1.05 * Math.pow(Math.sin(Math.PI * ph), 2.2) + 0.05 * (random() - 0.5);
+    // 绒粒数按该处周长给（鼓包多、节间少），总数从 v5 匀出来
+    const k = Math.max(3, Math.round(cfg.perRing * (0.25 + 0.75 * taper) * knot * 0.85));
+    const a0 = random() * TAU + i * cfg.twist; // v6：绕穗轴扭转
     for (let j = 0; j < k; j++) {
       const a = a0 + (j / k) * TAU + (random() - 0.5) * 0.6;
       // 绒粒密密堆在穗表层：大多在外层，少数埋在里面填实
-      const rad = rr * knot * (0.55 + 0.45 * Math.sqrt(random()));
+      const rad = rr * knot * (0.62 + 0.38 * Math.sqrt(random()));
       const nx = Math.cos(a), ny = Math.sin(a);
       const pos = p
         .clone()
@@ -189,10 +192,10 @@ function buildAmaranthus(length, random, color, detail) {
 
   const cfg =
     tier === 'high'
-      ? { spacing: 0.31, perRing: 13, beadR: 0.3, nodeRings: 6, fuzz: 0.3 }
+      ? { spacing: 0.31, perRing: 13, beadR: 0.3, nodeLen: 2.4, twist: 0.35, fuzz: 0.3 }
       : tier === 'medium'
-        ? { spacing: 0.38, perRing: 12, beadR: 0.34, nodeRings: 5, fuzz: 0.25 }
-        : { spacing: 0.5, perRing: 9, beadR: 0.42, nodeRings: 4, fuzz: 0.15 };
+        ? { spacing: 0.38, perRing: 12, beadR: 0.34, nodeLen: 2.4, twist: 0.35, fuzz: 0.25 }
+        : { spacing: 0.5, perRing: 9, beadR: 0.42, nodeLen: 2.5, twist: 0.35, fuzz: 0.15 };
   // 花簇：低多边形小球（球面法线，平滑着色），三种深浅轮换
   cfg.bead = [0, 1, 2].map((k) => {
     const g = new THREE.OctahedronGeometry(1, 0); // v5：细绒粒，8 面小粒（球面法线，平滑着色）
@@ -216,20 +219,21 @@ function buildAmaranthus(length, random, color, detail) {
   // 粗短、一节一节，长短错开（22/16/12.5/9.5/7 cm，不等差）。
   const dmax = 24;
   const defs = [
-    { dy: 0.2, yaw: -0.12, drop: 22, thick: 3.2 },
-    { dy: 0.6, yaw: 0.34, drop: 16, thick: 3.0 },
-    { dy: 1.0, yaw: -0.5, drop: 12.5, thick: 2.85 },
-    { dy: 1.3, yaw: 0.66, drop: 9.5, thick: 2.7 },
+    // v6：粗细拉开——主穗最粗，最细的约为主穗一半
+    { dy: 0.2, yaw: -0.12, drop: 22, thick: 3.4 },
+    { dy: 0.6, yaw: 0.34, drop: 16, thick: 2.8 },
+    { dy: 1.0, yaw: -0.5, drop: 12.5, thick: 2.3 },
+    { dy: 1.3, yaw: 0.66, drop: 9.5, thick: 2.0 },
   ];
-  if (tier !== 'low') defs.push({ dy: 1.7, yaw: -0.75, drop: 7, thick: 2.5 });
+  if (tier !== 'low') defs.push({ dy: 1.7, yaw: -0.75, drop: 7, thick: 1.7 });
   defs.forEach((sd) => {
     const p = stem.getPointAt(tOfY(Math.max(3, stemLen - sd.dy))); // 穗基至少高出瓶口 3 cm，粗穗基部不压到瓶口沿
     const yaw = lean + sd.yaw;
     const dir = V3(Math.cos(yaw), 0, Math.sin(yaw));
-    // 穗团块最大半径约 0.67·thick + 1.2·beadR；瓶口处再留 1.6 cm、瓶腹处 2.6 cm 余量（植株倾斜到 8° 也不碰瓶）
-    const rad = 0.67 * sd.thick + 1.2 * cfg.beadR;
+    // 穗最大半径（鼓包处）约 0.8·thick + 1.2·beadR；瓶口处再留 1.6 cm、瓶腹处 2.6 cm 余量（植株倾斜到 8° 也不碰瓶）
+    const rad = 0.8 * sd.thick + 1.2 * cfg.beadR; // v6：鼓包处半径约 1.5 倍
     const c = tasselCurve(p, dir, Math.min(dmax, sd.drop * (0.92 + 0.16 * random())), 4.6 + rad + 1.6, 6.5 + rad + 2.6, random);
-    cfg.phase = Math.floor(random() * cfg.nodeRings);
+    cfg.phase = random();
     clusters += addTassel(B, tasselMat, c, sd.thick, cfg, random);
     tassels++;
   });
@@ -267,7 +271,7 @@ export const AMARANTHUS = {
     tag: '精细建模',
     en: 'Hanging amaranth · true 3D',
     cat: 'main',
-    defLen: 8,
+    defLen: 6,
     colors: ['#a9c45a', '#b8cf6a', '#8fae4e'],
     colorNames: ['黄绿', '嫩绿', '绿色'],
     note: '真 3D 垂吊绿色尾穗苋（Amaranthus caudatus，千穗谷）切花：从瓶口同一侧挂下来的一簇黄绿色粗短绒穗：4–5 条、长约 7–22 cm 长短错开，由很细的绒粒密密堆成、表面毛茸茸，往穗尖收细成尖，贴着瓶身往下坠、末端打弯；去掉了大叶，只在穗基留两片小叶。品种、花期、价格 待确认。',
