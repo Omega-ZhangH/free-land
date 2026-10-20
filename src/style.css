@@ -46,6 +46,7 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 .glaze-qinghua i { background: radial-gradient(circle at 35% 35%, #fff 0 30%, #2a4aa0 32% 52%, #f3f5f1 54%); }
 .glaze-yingqing i { background: #bcd9cf; }
 .glaze-jilan i { background: #1d2f74; }
+.glaze-lvdi i { background: radial-gradient(circle at 35% 35%, #4e8054 0 30%, #2a4aa0 32% 52%, #4e8054 54%); }
 
 .tabs { display: flex; gap: 4px; margin-bottom: 10px; }
 .tabs button { flex: 1; padding: 7px 2px; border: 1px solid var(--line); background: #fff; border-radius: 6px; font-size: 12px; }

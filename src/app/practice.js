@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { PLANTS } from '../plants.js';
 import { TEMPLATES, ROLES, ROLE_COLORS, dirOf, scoreArrangement } from '../templates.js';
 import { VESSELS } from '../vessels.js';
+import { GLAZES } from '../porcelain.js';
 import { resolvePlant, resolveVessel, subNote } from '../substitutes.js';
 import { $, isMobile, toast, rand } from './util.js';
 import { app, objects, analysis, stemById } from './store.js';
@@ -68,7 +69,11 @@ export function templateDesc(t) {
   const keys = [t.vessel, ...t.stems.map(s => s.mat), ...(t.extras || []).map(s => s.mat), ...(t.fill || [])];
   const vk = resolveVessel(t.vessel, VESSELS);
   const note = subNote(keys, PLANTS, VESSELS);
-  return `${t.desc} 建议器皿：${VESSELS[vk]?.name || '任意'}。${note ? note + ' ' : ''}（数值由照片估计，仅供练习参考；灰色细线为辅助枝，不计分。）`;
+  // 作品模板的花材替身（placeholder）：「荷花苞暂用「干莲蓬」代替」
+  const ph = [...new Map([...t.stems, ...(t.extras || [])].filter(s => s.placeholder)
+    .map(s => [s.intended, `${s.intendedName}暂用「${PLANTS[s.mat]?.name || s.mat}」代替`])).values()].join('；');
+  const glaze = t.glaze && VESSELS[vk]?.glazes?.includes(t.glaze) ? `（${GLAZES[t.glaze]?.name}）` : '';
+  return `${t.desc} 建议器皿：${VESSELS[vk]?.name || '任意'}${glaze}。${note ? note + ' ' : ''}${ph ? ph + '。 ' : ''}（数值由照片估计，仅供练习参考；灰色细线为辅助枝，不计分。）`;
 }
 /** P2-7：练习可用花材。精细模型（多头 3D 百合 / 切花玫瑰）只在勾选「包含精细模型」时加入。 */
 function practiceEligible(k) {
@@ -88,18 +93,23 @@ export function demoThree() {
   if ((tpl.photo || tpl.vessel) && !pool) {
     const vk = resolveVessel(tpl.vessel, VESSELS);
     if (vk && vk !== app.state.vessel) switchVessel(vk);
+    // 作品模板指定了釉色（如 罐 · 绿地青花）：换器皿后套上该釉
+    if (tpl.glaze && app.state.vessel === vk && VESSELS[vk]?.glazes?.includes(tpl.glaze) && app.state.glaze !== tpl.glaze) {
+      app.state.glaze = tpl.glaze; sync();
+    }
   }
   const matOf = (t, fb) => (!pool && t.mat && resolvePlant(t.mat, PLANTS)) || fb;
   const types = [pick(['line'], 0), pick(['foliage'], 1), pick(['main'], 2)].slice(0, tpl.stems.length).map((fb, i) => matOf(tpl.stems[i], fb));
   const S = app.vessel.size;
   tpl.stems.forEach((t, i) => {
     const d = dirOf(Math.min(t.tilt, 85), t.rot), R = app.vessel.openR * 0.5;
-    addStem(types[i], { length: Math.round(t.len * S), tilt: t.tilt, rot: t.rot, x: d[0] * R + (tpl.stems.length > 1 ? (i - 1) * 0.4 : 0), z: d[2] * R, role: i });
+    const col = !pool && t.color && types[i] === t.mat ? { color: t.color } : {};
+    addStem(types[i], { length: Math.round(t.len * S), tilt: t.tilt, rot: t.rot, x: d[0] * R + (tpl.stems.length > 1 ? (i - 1) * 0.4 : 0), z: d[2] * R, role: i, ...col });
   });
   if (!pool) for (const t of tpl.extras || []) {
     const ty = matOf(t, null); if (!ty) continue;
     const d = dirOf(Math.min(t.tilt, 85), t.rot), R = app.vessel.openR * 0.5;
-    addStem(ty, { length: Math.round(t.len * S), tilt: t.tilt, rot: t.rot, x: d[0] * R, z: d[2] * R });
+    addStem(ty, { length: Math.round(t.len * S), tilt: t.tilt, rot: t.rot, x: d[0] * R, z: d[2] * R, ...(t.color && ty === t.mat ? { color: t.color } : {}) });
   }
 }
 $('#btn-fill-guide').onclick = demoThree;

@@ -17,7 +17,7 @@ test('四个照片模板已并入 TEMPLATES，名称正确，原 5 个模板不�
   for (const k of ['rishin', 'keisha', 'triangle', 'lshape', 'crescent']) assert.ok(TEMPLATES[k] && !TEMPLATES[k].photo);
   const names = NEW.map(k => TEMPLATES[k]?.name);
   for (const n of ['高脚杯不对称新月形', '圆头花束形', '现代自由式', '水盘剑山莲花式']) assert.ok(names.some(x => x.includes(n)), n);
-  assert.equal(Object.keys(TEMPLATES).length, 10); // v3.3 + 一枝独插（ikkarin）
+  assert.equal(Object.keys(TEMPLATES).length, 13); // v3.3 + 一枝独插（ikkarin）；2026-10-20 + 3 个作品模板（yoongcu）
 });
 
 test('结构：三枝 + 多边形轮廓 + 辅助枝，数值合法', () => {
