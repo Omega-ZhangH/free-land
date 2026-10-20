@@ -1,0 +1,241 @@
+// K2 绣球精细模型：能构建、标记、三角形预算、换色、半球留缝、画质分档。
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { PLANTS, buildPlant, setPlantColor } from '../../src/plants.js';
+import { buildHydrangeaPlant } from '../../src/models3d/hydrangea.js';
+import { modelDetail, TRIANGLE_BUDGET } from '../../src/model-detail.js';
+import { prepareDeform, applyDeform, Spine } from '../../src/physics.js';
+import { setHeadScale } from '../../src/flowers-next.js';
+
+const COLORS = ['#8fa6d6', '#b7a6d6', '#e6eef0', '#d97fa6', '#a6c48a'];
+
+function renderedTris(group) {
+  let n = 0;
+  group.traverse((o) => {
+    if (!o.isMesh) return;
+    const base = o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3;
+    n += base * (o.isInstancedMesh ? o.count : 1);
+  });
+  return n;
+}
+
+function named(group, name) {
+  let found = null;
+  group.traverse((o) => { if (o.name === name) found = o; });
+  return found;
+}
+
+function floretMeshes(group) {
+  const list = [];
+  group.traverse((o) => { if (o.isInstancedMesh && o.name === 'hydrangea-florets') list.push(o); });
+  return list;
+}
+
+function instancePoints(mesh) {
+  const m = new THREE.Matrix4();
+  const p = new THREE.Vector3();
+  const pts = [];
+  for (let i = 0; i < mesh.count; i++) {
+    mesh.getMatrixAt(i, m);
+    pts.push(p.setFromMatrixPosition(m).clone());
+  }
+  return pts;
+}
+
+function minPairDistance(pts) {
+  let min = Infinity;
+  for (let i = 0; i < pts.length; i++) {
+    for (let j = i + 1; j < pts.length; j++) min = Math.min(min, pts[i].distanceTo(pts[j]));
+  }
+  return min;
+}
+
+test('绣球注册为精细建模，沿用原来的 id 和五色', () => {
+  const p = PLANTS.hydrangea;
+  assert.equal(p.tag, '精细建模');
+  assert.equal(p.name, '绣球');
+  assert.equal(p.cat, 'main');
+  assert.equal(p.defLen, 24);
+  assert.deepEqual(p.colors, COLORS);
+  assert.equal(p.colorNames.length, COLORS.length);
+});
+
+function leafMeshOf(group) {
+  let found = null;
+  group.traverse((o) => {
+    if (o.isMesh && !o.isInstancedMesh && o.material?.name === 'hydrangea-leaf') found = o;
+  });
+  return found;
+}
+
+test('能构建：圆头向下包、对生大叶，三角形在预算内', () => {
+  const g = buildPlant('hydrangea', 24, 3, COLORS[0]);
+  assert.equal(g.userData.modelDetail.tier, 'high');
+  assert.equal(g.userData.detailTier, 'high');
+  assert.equal(g.userData.stats.hollow, true);
+  const n = g.userData.stats.florets;
+  assert.ok(n >= 150 && n <= 250, String(n));
+  assert.equal(g.userData.stats.petals, n * 4);
+  assert.equal(g.userData.stats.leaves, 4);
+  assert.ok(g.userData.stats.leafGaps.length === 2);
+  for (const gap of g.userData.stats.leafGaps) {
+    assert.ok(gap >= 2 && gap <= 5, `叶节离花头 ${gap}`);
+  }
+  assert.ok(g.userData.stats.protrude >= 8, `探出的小花 ${g.userData.stats.protrude}`);
+  assert.ok(g.userData.head && Number.isFinite(g.userData.headR));
+  const diam = g.userData.stats.headDiam;
+  assert.ok(diam >= 15 && diam <= 20, `花头直径 ${diam}`);
+  assert.ok(Math.abs(g.userData.headR * 2 - diam) < 0.2);
+  assert.ok(diam / (g.userData.stemR * 2) >= 7, `花头/茎 ${diam / (g.userData.stemR * 2)}`);
+  for (const len of g.userData.stats.leafLens) {
+    const ratio = len / diam;
+    assert.ok(ratio >= 0.6 && ratio <= 0.8, `叶/花头 ${ratio}`);
+  }
+  const pairs = g.userData.stats.leafPairs;
+  assert.equal(pairs.length, 2);
+  let yawSep = Math.abs(pairs[0].yaw - pairs[1].yaw) % Math.PI;
+  if (yawSep > Math.PI / 2) yawSep = Math.PI - yawSep;
+  assert.ok(Math.abs(yawSep - Math.PI / 2) < 0.25, `两对叶夹角 ${yawSep}`);
+  assert.ok(g.userData.stemR >= 0.8, String(g.userData.stemR));
+  const stemCol = g.userData.stemMat.color;
+  assert.ok(stemCol.r > stemCol.b && stemCol.g > stemCol.b, '茎要偏褐绿');
+  assert.ok(g.userData.stats.pedicelMax < 1.05, String(g.userData.stats.pedicelMax));
+
+  const tris = renderedTris(g);
+  assert.ok(tris > 20000 && tris < 220000 && tris < TRIANGLE_BUDGET, String(tris));
+
+  const meshes = floretMeshes(g);
+  assert.ok(meshes.length >= 2);
+  const counted = meshes.reduce((s, m) => s + m.count, 0);
+  assert.equal(counted, n);
+  const florets = meshes[0];
+  florets.geometry.computeBoundingBox();
+  const size = florets.geometry.boundingBox.getSize(new THREE.Vector3());
+  const span = Math.max(size.x, size.z);
+  assert.ok(span > 2.2, `小花展开 ${span}`);
+  assert.ok(size.y > 0.12 && size.y < span, `瓣片卷翘 ${size.y}`);
+  assert.ok(florets.geometry.getAttribute('floretRim'), '缺边缘渐变');
+
+  const pts = meshes.flatMap(instancePoints);
+  const gap = minPairDistance(pts);
+  assert.ok(gap < span * 0.85, `小花太疏 ${gap}，单朵直径约 ${span}`);
+  assert.ok(gap > 0.3, `小花叠在同一点 ${gap}`);
+
+  const head = g.userData.head;
+  let minDy = Infinity;
+  let maxDy = -Infinity;
+  let maxH = 0;
+  for (const p of pts) {
+    const dy = p.y - head.y;
+    minDy = Math.min(minDy, dy);
+    maxDy = Math.max(maxDy, dy);
+    maxH = Math.max(maxH, Math.hypot(p.x - head.x, p.z - head.z));
+  }
+  const upper = maxDy / (2 * maxH);
+  assert.ok(upper < 0.55, `穹顶太高 ${upper}`);
+  const full = (maxDy - minDy) / (2 * maxH);
+  assert.ok(full > 0.4 && full < 0.9, `整体高/直径 ${full}`);
+  assert.ok(minDy < -1.2, `底部没有小花包下来 ${minDy}`);
+  assert.ok(minDy > -g.userData.headR * 0.6, `小花掉得太低 ${minDy}`);
+
+  const leaf = leafMeshOf(g);
+  assert.ok(leaf, '没有叶片');
+  const lp = leaf.geometry.attributes.position;
+  let maxLeafR = 0;
+  let bladeBelow = 0;
+  for (let i = 0; i < lp.count; i++) {
+    const r = Math.hypot(lp.getX(i) - head.x, lp.getZ(i) - head.z);
+    maxLeafR = Math.max(maxLeafR, r);
+    if (lp.getY(i) < head.y - 1.5 && r > g.userData.headR * 0.45) bladeBelow++;
+  }
+  assert.ok(maxLeafR > g.userData.headR, `叶尖没有伸出花头 ${maxLeafR} vs ${g.userData.headR}`);
+  assert.ok(bladeBelow > 40, `花头下方看不见叶片 ${bladeBelow}`);
+
+  g.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh) return;
+    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+    const sphere = o.geometry.boundingSphere;
+    if (o.material?.name === 'hydrangea-leaf') return;
+    const d = sphere.center.distanceTo(head);
+    assert.ok(!(d < 2.5 && sphere.radius > 3), `花心有实心块 r=${sphere.radius} d=${d}`);
+  });
+
+  assert.equal(florets.material.userData.edgeTranslucent, true);
+  assert.equal(florets.material.userData.rimGradient, true);
+  assert.equal(florets.material.alphaHash, true);
+  assert.match(florets.material.customProgramCacheKey(), /hydrangea-edge-v2/);
+});
+
+test('换色只改花瓣，茎和五色预设都生效', () => {
+  const g = buildPlant('hydrangea', 24, 2, COLORS[0]);
+  const stem = g.userData.stemMat.color.getHex();
+  const before = g.userData.accent[0].color.getHexString();
+  setPlantColor(g, '#d97fa6');
+  assert.equal(g.userData.accent[0].color.getHexString(), 'd97fa6');
+  assert.notEqual(before, 'd97fa6');
+  assert.equal(g.userData.accent[0].emissive.getHexString(), 'd97fa6');
+  assert.equal(g.userData.stemMat.color.getHex(), stem);
+  for (const hex of COLORS) {
+    setPlantColor(g, hex);
+    assert.equal(g.userData.accent[0].color.getHexString(), hex.slice(1));
+  }
+});
+
+test('花头缩放放大实例，茎顶点不动；同一种子稳定', () => {
+  const g = buildPlant('hydrangea', 24, 4, COLORS[2]);
+  const florets = floretMeshes(g)[0];
+  const stem = g.userData.stemMat;
+  let stemPos = null;
+  g.traverse((o) => {
+    if (!stemPos && o.isMesh && !o.isInstancedMesh && o.material === stem) stemPos = o.geometry.attributes.position.array.slice();
+  });
+  const head = g.userData.head.clone();
+  const before = instancePoints(florets)[0];
+  const dist0 = before.distanceTo(head);
+  const hr = g.userData.headR;
+  setHeadScale(g, 1.6);
+  assert.ok(g.userData.headR > hr * 1.45);
+  const after = instancePoints(florets)[0];
+  assert.ok(after.distanceTo(g.userData.head) > dist0 * 1.4);
+  g.traverse((o) => {
+    if (o.isMesh && !o.isInstancedMesh && o.material === stem) {
+      const arr = o.geometry.attributes.position.array;
+      for (let i = 0; i < stemPos.length; i++) assert.equal(arr[i], stemPos[i]);
+    }
+  });
+
+  const a = instancePoints(named(buildPlant('hydrangea', 24, 4, COLORS[2]), 'hydrangea-florets'));
+  const b = instancePoints(named(buildPlant('hydrangea', 24, 4, COLORS[2]), 'hydrangea-florets'));
+  const c = instancePoints(named(buildPlant('hydrangea', 24, 9, COLORS[2]), 'hydrangea-florets'));
+  assert.equal(a.length, b.length);
+  for (let i = 0; i < a.length; i++) assert.ok(a[i].distanceTo(b[i]) < 1e-4);
+  assert.ok(a[0].distanceTo(c[0]) > 0.05);
+});
+
+test('画质分档：低 < 中 < 高，低档花梗不投阴影', () => {
+  const build = (q) => buildHydrangeaPlant('hydrangea', 24, 1, COLORS[0], modelDetail(q));
+  const hi = build(1);
+  const mid = build(0.85);
+  const low = build(0.6);
+  const th = renderedTris(hi);
+  const tm = renderedTris(mid);
+  const tl = renderedTris(low);
+  assert.ok(tl < tm && tm < th, `${tl} < ${tm} < ${th}`);
+  assert.equal(hi.userData.stats.leaves, 4);
+  assert.equal(mid.userData.stats.leaves, 2);
+  assert.equal(low.userData.stats.leaves, 2);
+  assert.equal(named(low, 'hydrangea-pedicels').castShadow, false);
+  assert.equal(named(hi, 'hydrangea-pedicels').castShadow, true);
+  assert.equal(buildHydrangeaPlant('hydrangea', 24, 1, COLORS[0]).userData.detailTier, 'high');
+  assert.equal(renderedTris(buildHydrangeaPlant('hydrangea', 24, 1, COLORS[0])), th);
+});
+
+test('茎可弯曲：实例矩阵能跟着物理变形', () => {
+  const g = buildPlant('hydrangea', 30, 6, COLORS[4]);
+  const def = prepareDeform(g);
+  assert.ok(def.inst.length >= 2);
+  const spine = new Spine(30, 0.2, 0.25, def.ymax);
+  const out = applyDeform(def, spine, 0.6);
+  assert.ok(Number.isFinite(out.tip) && out.tip > 8, String(out.tip));
+});
