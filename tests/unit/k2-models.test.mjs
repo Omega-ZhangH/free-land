@@ -126,9 +126,9 @@ test('能构建：四分之三圆球、十字圆萼片、一对卵形叶、细�
   assert.ok(g.userData.stats.rimMin < 0.15 && g.userData.stats.rimMax > 0.85, `渐变位置 ${g.userData.stats.rimMin} ${g.userData.stats.rimMax}`);
 
   const pts = meshes.flatMap(instancePoints);
-  const gap = minPairDistance(pts);
-  // 相邻花心不能近到萼片大面积穿插，也不能远到中间裂开。
-  assert.ok(gap > span * 0.68, `相邻小花中心间距低于下限 ${gap} vs ${span}`);
+  const gap = g.userData.stats.minOuterGap;
+  // 外层相邻花心有下限：缺刻可以露出来，花心不能叠到一起。里层另算，用来挡住空隙。
+  assert.ok(gap > span * 0.62, `相邻小花中心间距低于下限 ${gap} vs ${span}`);
   assert.ok(gap < span * 1.05, `小花之间裂开 ${gap} vs ${span}`);
 
   const head = g.userData.head;
@@ -183,7 +183,7 @@ test('能构建：四分之三圆球、十字圆萼片、一对卵形叶、细�
   assert.equal(florets.material.opacity, 1);
   assert.equal(florets.material.depthWrite, true);
   assert.doesNotMatch(florets.material.onBeforeCompile.toString(), /diffuseColor\.a \*=/);
-  assert.match(florets.material.customProgramCacheKey(), /hydrangea-edge-v10/);
+  assert.match(florets.material.customProgramCacheKey(), /hydrangea-edge-v11/);
   assert.match(florets.material.onBeforeCompile.toString(), /vFloretRim/);
   assert.equal(florets.material.userData.gradientEdges.mode, 'same-hue');
   assert.equal(florets.material.sheen, 0);
