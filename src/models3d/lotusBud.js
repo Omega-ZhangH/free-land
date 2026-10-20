@@ -2,7 +2,7 @@
 // 形态依据（Wikimedia Commons 实拍，参考图只留本地，不进仓库）：
 // - 闭合花苞倒卵形（上胖下瘦）、上端收成尖，长约 8 cm，最宽处在约 0.58 高度，直径约 4.6 cm；下半部明显收瘦接花托。
 // - 宽卵形、先端尖的花瓣覆瓦状包裹（这里 3 层 × 5 片，层间错开 36°）：外层短、内层长，层层递高，接缝和瓣尖清楚可见，最内层在顶上汇成一个尖。
-// - 每片花瓣有从瓣基向瓣尖汇聚的明显平行纵脉（颜色深浅条纹 + 微棱）；花市青荷苞是嫩黄绿色；v3 起基部偏嫩绿、苞尖压一点淡粉，整体提高饱和度。
+// - 每片花瓣有从瓣基向瓣尖汇聚的明显平行纵脉（颜色深浅条纹 + 微棱）；花市青荷苞是青绿色；v5 起整体改为青绿，仅苞尖带一点浅粉。
 // - 花苞底部 2 片小萼片贴在外面，花托平滑收细接茎。
 // - 花梗细长（直径约 0.6 cm），略弯，花苞微微点头；表面散生小刺状突起。切花不带叶。
 import * as THREE from 'three';
@@ -11,9 +11,9 @@ import { applyOrganMaps, addBacklight } from './petal-material.js';
 
 const TAU = Math.PI * 2;
 
-const stemMat = new THREE.MeshStandardMaterial({ color: 0x8aa65a, roughness: 0.5, vertexColors: true });
-const prickleMat = new THREE.MeshStandardMaterial({ color: 0x5d6e36, roughness: 0.7, vertexColors: true });
-const sepalMat = new THREE.MeshStandardMaterial({ color: 0x6f8f45, roughness: 0.6, vertexColors: true });
+const stemMat = new THREE.MeshStandardMaterial({ color: 0x6f9b62, roughness: 0.5, vertexColors: true });
+const prickleMat = new THREE.MeshStandardMaterial({ color: 0x4f7650, roughness: 0.7, vertexColors: true });
+const sepalMat = new THREE.MeshStandardMaterial({ color: 0x5f9560, roughness: 0.6, vertexColors: true });
 
 const BUD_H = 8.0; // 花苞长
 const BUD_R = 2.2; // 最大半径
@@ -149,10 +149,10 @@ function buildLotusBud(length, random, color, detail) {
   // 配色：基部嫩绿、苞尖压一点淡粉，中段用所选颜色并提高饱和度（不发灰）
   const baseC = new THREE.Color(color);
   const midC = baseC.clone().offsetHSL(0, 0.18, -0.02);
-  const greenC = new THREE.Color(0x92c83c);
-  const pinkC = new THREE.Color(0xf29ab4);
+  const greenC = new THREE.Color(0x6fa86a);
+  const pinkC = new THREE.Color(0xe9b6bd);
   const tint = (sh) => {
-    const c = greenC.clone().lerp(midC, smooth(0.02, 0.5, sh)).lerp(pinkC, 0.88 * smooth(0.7, 0.97, sh));
+    const c = greenC.clone().lerp(midC, smooth(0.02, 0.5, sh)).lerp(pinkC, 0.42 * smooth(0.85, 0.995, sh));
     return [c.r / Math.max(0.04, baseC.r), c.g / Math.max(0.04, baseC.g), c.b / Math.max(0.04, baseC.b)];
   };
   const petalMat = new THREE.MeshPhysicalMaterial({
@@ -235,9 +235,9 @@ export const LOTUS_BUD = {
     en: 'Lotus bud · true 3D',
     cat: 'main',
     defLen: 55,
-    colors: ['#cfe04a', '#dcedae', '#aed655'],
-    colorNames: ['嫩黄绿', '绿白', '嫩绿'],
-    note: '真 3D 荷花花苞（Nelumbo nucifera）切花：嫩黄绿色闭合花苞（基部嫩绿、苞尖带一点淡粉）长约 8 cm，上胖下瘦、上端收尖；三层覆瓦状、层层递高的尖卵形花瓣，纵脉清楚；底部两片小萼片；细长花梗略弯，散生小刺。品种、花期、价格 待确认。',
+    colors: ['#78b06e', '#6fa86a', '#8fbe8a'],
+    colorNames: ['青绿色', '荷叶青', '浅青绿'],
+    note: '真 3D 荷花花苞（Nelumbo nucifera）切花：青绿色闭合花苞（花市荷花苞那种青绿，仅苞尖带一点浅粉）长约 8 cm，上胖下瘦、上端收尖；三层覆瓦状、层层递高的尖卵形花瓣，纵脉清楚；底部两片小萼片；细长花梗略弯，散生小刺。品种、花期、价格 待确认。',
   },
 };
 
