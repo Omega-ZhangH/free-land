@@ -6,7 +6,8 @@
 // - 花心一小簇短管瓣向内抱合，颜色偏黄绿；外圈浅柠檬绿。
 // - 着生方式：一枝一头，花头直接坐在茎顶的绿色杯状花托（总苞）上，总苞片三角形覆瓦排列；
 //   茎直立、顶端略偏，茎中段互生 3–4 片深裂菊叶（切花下段叶已摘除）。
-// 代码由 Grok Bot 编写（Codex 三档模型均满载，见 PR）。
+// v2：花心改为更短更密、向内卷的管瓣并打乱方向；整体更亮更偏黄绿，花心浅、外圈瓣尖略深；外圈钩长短方向错开；叶加大加密。
+// 代码由 Grok Bot 编写（v1、v2 时 Codex 三档模型均满载，见 PR）。
 import * as THREE from 'three';
 import { Builder, taperTube, matAlong, matYawPitch, V3, rng, smooth } from '../geom.js';
 import { applyOrganMaps, addBacklight } from './petal-material.js';
@@ -29,7 +30,7 @@ export const HEAD_C = 3.4;
  * 把一批细管花瓣写进同一个 BufferGeometry（数百枚，单独建几何太慢）。
  * 每枚：起点 p0、方向 d（单位向量）、长度 len、钩的转向 bendDir（与 d 垂直）、钩总转角 curl、管半径 rad。
  */
-export function tubePetals(list, seg, radial) {
+export function tubePetals(list, segAll, radial) {
   const pos = [];
   const col = [];
   const idx = [];
@@ -39,6 +40,7 @@ export function tubePetals(list, seg, radial) {
   const B = new THREE.Vector3();
   const O = new THREE.Vector3();
   for (const o of list) {
+    const seg = o.seg || segAll;
     const base = pos.length / 3;
     const hookLen = o.len * o.hook;
     const straight = o.len - hookLen;
@@ -67,13 +69,13 @@ export function tubePetals(list, seg, radial) {
       B.crossVectors(T, N);
       // 根细、中段最粗、末端收尖
       const r = o.rad * (0.55 + 0.45 * smooth(0, 0.25, t)) * (1 - 0.6 * smooth(0.7, 1, t));
-      const g = o.shade + (1 - o.shade) * smooth(0, 0.55, t);
+      const g = (o.shade + (1 - o.shade) * smooth(0, 0.55, t)) * (1 - (o.tipDark || 0) * smooth(0.7, 1, t));
       for (let j = 0; j < radial; j++) {
         const a = (j / radial) * TAU;
         O.copy(N).multiplyScalar(Math.cos(a)).addScaledVector(B, Math.sin(a));
         pos.push(P.x + O.x * r, P.y + O.y * r, P.z + O.z * r);
         const yl = o.yellow ? 0.12 : 0;
-        col.push(g * (0.92 + 0.08 * t + yl), g, g * (0.85 + 0.15 * t - yl));
+        col.push(g * (0.94 + 0.06 * t + yl), g, g * (0.6 + 0.1 * t - yl));
       }
     }
     for (let i = 0; i < seg; i++) {
@@ -110,8 +112,8 @@ export function petalLayout(n, random) {
   for (let i = 0; i < n; i++) {
     const f = (i + 0.5) / n;
     const cy = 1 - f * (1 - cosMax);
-    const theta = Math.acos(cy) + (random() - 0.5) * 0.05;
-    const phi = i * GOLDEN + (random() - 0.5) * 0.1;
+    const theta = Math.acos(cy) + (random() - 0.5) * 0.14;
+    const phi = i * GOLDEN + (random() - 0.5) * 0.35;
     const d = V3(Math.sin(theta) * Math.cos(phi), Math.cos(theta), Math.sin(theta) * Math.sin(phi));
     // 起点：花心一带从球心附近出发，下半球的瓣从花托边出发
     const low = smooth(1.3, 2.5, theta);
@@ -122,15 +124,17 @@ export function petalLayout(n, random) {
     if (bend.lengthSq() < 1e-4) bend.set(Math.cos(phi + 1.7), 0, Math.sin(phi + 1.7));
     bend.normalize();
     const side = V3().crossVectors(d, bend).normalize();
-    const mix = (random() - 0.5) * 2.4;
+    const mix = (random() - 0.5) * 3.6;
     bend.multiplyScalar(Math.cos(mix)).addScaledVector(side, Math.sin(mix)).normalize();
     // 花心：短瓣强烈内抱
     const inner = 1 - smooth(0.15, 0.55, theta);
-    const curl = 2.3 + 1.2 * random() + 0.8 * inner;
-    const hook = 0.16 + 0.06 * random() + 0.1 * inner;
+    const curl = 1.9 + 1.9 * random() + 0.8 * inner;
+    const hook = 0.12 + 0.16 * random() + 0.1 * inner;
     const arc = 0.03 + 0.04 * random();
     // 球面上到起点的距离，钩会让外缘回缩约 hookLen*(1-sinc) → 略加长补偿
-    const toSphere = sphereHit(p0, d, C, HEAD_R * (0.9 + 0.14 * random()));
+    const outer = smooth(0.6, 1.4, theta);
+    const reach = 0.92 + 0.1 * random() + outer * (random() < 0.3 ? 0.14 * random() : -0.1 * random());
+    const toSphere = sphereHit(p0, d, C, HEAD_R * reach);
     const len = toSphere * (1 + 0.32 * hook * (1 + 0.2 * inner));
     list.push({
       p0,
@@ -140,26 +144,28 @@ export function petalLayout(n, random) {
       hook,
       curl,
       arc,
-      rad: 0.12 + 0.04 * random() - 0.03 * inner,
-      shade: 0.55 + 0.12 * random() - 0.12 * inner,
+      rad: 0.13 + 0.045 * random() - 0.03 * inner,
+      shade: 0.62 + 0.12 * random() - 0.05 * inner,
+      tipDark: 0.22 * outer,
       theta,
     });
   }
   // 花心一簇短管瓣：从球心上方出发，强烈内抱，偏黄绿，填满顶部（避免中心露空）
-  const nc = Math.round(n * 0.14);
+  const nc = Math.round(n * 0.36);
   for (let i = 0; i < nc; i++) {
     const f = (i + 0.5) / nc;
-    const theta = 0.75 * Math.sqrt(f);
-    const phi = i * GOLDEN + 0.4;
+    const theta = 0.95 * Math.sqrt(f) + (random() - 0.5) * 0.12;
+    const phi = i * GOLDEN + 0.4 + (random() - 0.5) * 0.6;
     const d = V3(Math.sin(theta) * Math.cos(phi), Math.cos(theta), Math.sin(theta) * Math.sin(phi));
-    const p0 = C.clone().addScaledVector(d, 1.2);
-    const toSphere = sphereHit(p0, d, C, HEAD_R * (0.86 + 0.08 * random()));
+    const p0 = C.clone().addScaledVector(d, 2.2 + 0.6 * random());
+    const toSphere = sphereHit(p0, d, C, HEAD_R * (0.84 + 0.1 * random()));
     let bend = V3(-d.x, 0, -d.z);
     if (bend.lengthSq() < 1e-4) bend.set(Math.cos(phi), 0, Math.sin(phi));
+    bend.normalize().add(V3(random() - 0.5, random() - 0.5, random() - 0.5).multiplyScalar(1.4));
     bend.addScaledVector(d, -bend.dot(d)).normalize();
     list.push({
-      p0, d, bendDir: bend, len: toSphere * 1.05, hook: 0.35, curl: 2.6 + random(), arc: 0.05,
-      rad: 0.1, shade: 0.5, yellow: 1, theta,
+      p0, d, bendDir: bend, len: toSphere * 1.12, hook: 0.45 + 0.15 * random(), curl: 2.8 + 1.4 * random(), arc: 0.08,
+      rad: 0.085 + 0.02 * random(), shade: 0.95, yellow: 1, theta, seg: 10,
     });
   }
   return list;
@@ -174,6 +180,14 @@ function sphereHit(p, d, c, r) {
 }
 
 /* ---------------- 花托 ---------------- */
+
+function fillerGeo() {
+  const g = new THREE.SphereGeometry(HEAD_R * 0.3, 12, 8);
+  g.translate(0, HEAD_C, 0);
+  const col = new Float32Array(g.attributes.position.count * 3).fill(0.4);
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return g;
+}
 
 function receptacleGeo() {
   // 杯状花托：从茎顶（半径 0.3）鼓到 1.5 cm，顶面平收在花瓣根部之下
@@ -270,9 +284,9 @@ function stemCurve(len, random) {
 }
 
 const TIERS = {
-  high: { n: 480, seg: 18, radial: 6 },
-  medium: { n: 400, seg: 12, radial: 5 },
-  low: { n: 300, seg: 8, radial: 4 },
+  high: { n: 540, seg: 14, radial: 6 },
+  medium: { n: 440, seg: 10, radial: 5 },
+  low: { n: 320, seg: 7, radial: 4 },
 };
 
 function buildNeedlemum(length, random, color, detail) {
@@ -295,12 +309,12 @@ function buildNeedlemum(length, random, color, detail) {
     color,
     vertexColors: true,
     roughness: 0.45,
-    sheen: 0.4,
-    sheenRoughness: 0.5,
-    sheenColor: new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.4),
+    sheen: 0.15,
+    sheenRoughness: 0.6,
+    sheenColor: new THREE.Color(color),
     side: THREE.DoubleSide,
     emissive: new THREE.Color(color),
-    emissiveIntensity: 0.04,
+    emissiveIntensity: 0.08,
   });
   petalMat.userData.role = 'petal';
   petalMat.userData.owned = true;
@@ -311,6 +325,8 @@ function buildNeedlemum(length, random, color, detail) {
   const list = petalLayout(cfg.n, random);
   B.add(tubePetals(list, cfg.seg, cfg.radial), petalMat, H);
   B.add(receptacleGeo(), calyxMat, H);
+  // 花瓣根部的填充：球心处一团黄绿小球，挡住瓣间透出的背景（中间白点）
+  B.add(fillerGeo(), petalMat, H);
   // 总苞片两轮，覆瓦
   for (let ring = 0; ring < 2; ring++) {
     const m = 9 + ring * 2;
@@ -325,14 +341,14 @@ function buildNeedlemum(length, random, color, detail) {
   }
 
   // 叶：互生 2/5 叶序，只在茎的中段（切花下段叶已摘、上段花梗无叶）
-  const leafCount = Math.max(3, Math.round(4 * ls));
+  const leafCount = Math.max(4, Math.round(7 * ls));
   const yaw0 = random() * TAU;
   let leaves = 0;
   for (let i = 0; i < leafCount; i++) {
-    const t = 0.4 + (0.3 * i) / Math.max(1, leafCount - 1);
+    const t = 0.3 + (0.45 * i) / Math.max(1, leafCount - 1);
     const p = stem.getPointAt(t);
-    const len = 7 + 1.5 * (1 - i / leafCount) + random();
-    B.add(leafGeo(len, len * 0.36, ls), leafMat, matYawPitch(p, yaw0 + i * TAU * 0.4, 0.8 + 0.2 * random(), 0, 1));
+    const len = 10 + 2.5 * (1 - i / leafCount) + 1.5 * random();
+    B.add(leafGeo(len, len * 0.44, ls), leafMat, matYawPitch(p, yaw0 + i * TAU * 0.4, 0.8 + 0.2 * random(), 0, 1));
     leaves++;
   }
 
@@ -354,10 +370,10 @@ export const NEEDLEMUM = {
     en: 'Green spider mum · true 3D',
     cat: 'main',
     defLen: 50,
-    colors: ['#9fcc2e', '#c4e04a', '#7fae2a'],
+    colors: ['#a8d414', '#c8e640', '#8cbc1c'],
     colorNames: ['绿色', '浅绿', '深绿'],
-    note: '单头针管型菊（绿针菊），花径约 11 cm：约 480 枚细管瓣从花心向四面放射，瓣尖弯成钩，整体是完整的毛球；'
-      + '花头坐在杯状绿花托上，茎中段互生少量深裂菊叶。',
+    note: '单头针管型菊（绿针菊），花径约 11 cm：约 540 枚外圈细管瓣与 190 枚花心短卷瓣细管瓣从花心向四面放射，瓣尖弯成钩，整体是完整的毛球；'
+      + '花头坐在杯状绿花托上，茎中段互生 6–7 片深裂菊叶。',
   },
 };
 
