@@ -69,13 +69,13 @@ function leafMeshOf(group) {
   return found;
 }
 
-test('能构建：四分之三圆球、大而疏的四瓣小花、一对锯齿叶、细褐绿茎', () => {
+test('能构建：四分之三圆球、叠压的圆萼片、一对卵形叶、细褐绿茎', () => {
   const g = buildPlant('hydrangea', 24, 3, COLORS[0]);
   assert.equal(g.userData.modelDetail.tier, 'high');
   assert.equal(g.userData.detailTier, 'high');
   assert.equal(g.userData.stats.hollow, true);
   const n = g.userData.stats.florets;
-  assert.ok(n >= 70 && n <= 110, String(n));
+  assert.ok(n >= 80 && n <= 120, String(n));
   assert.equal(g.userData.stats.petals, n * 4);
   assert.equal(g.userData.stats.leaves, 2);
   assert.equal(g.userData.stats.leafGaps.length, 1);
@@ -104,7 +104,7 @@ test('能构建：四分之三圆球、大而疏的四瓣小花、一对锯齿�
   assert.ok(g.userData.stats.pedicelMax < 1.05, String(g.userData.stats.pedicelMax));
 
   const tris = renderedTris(g);
-  assert.ok(tris > 20000 && tris < 220000 && tris < TRIANGLE_BUDGET, String(tris));
+  assert.ok(tris > 20000 && tris <= 150000 && tris < TRIANGLE_BUDGET, String(tris));
 
   const meshes = floretMeshes(g);
   assert.ok(meshes.length >= 2);
@@ -114,9 +114,9 @@ test('能构建：四分之三圆球、大而疏的四瓣小花、一对锯齿�
   florets.geometry.computeBoundingBox();
   const size = florets.geometry.boundingBox.getSize(new THREE.Vector3());
   const span = Math.max(size.x, size.z);
-  assert.ok(size.x > 2.4 && size.x < 3.6 && size.z > 2.4 && size.z < 3.6, `四瓣直径 ${size.x} ${size.z}`);
-  assert.ok(span >= 2.5 && span <= 3.5, `小花直径 ${span}`);
-  assert.ok(size.y > 0.12 && size.y < span * 0.28, `萼片要平展 ${size.y}`);
+  assert.ok(size.x > 3.4 && size.x < 5.2 && size.z > 3.4 && size.z < 5.2, `四瓣直径 ${size.x} ${size.z}`);
+  assert.ok(span >= 3.6 && span <= 5.0, `小花直径 ${span}`);
+  assert.ok(size.y > 0.2 && size.y < span * 0.38, `萼片要微拱 ${size.y}`);
   assert.ok(florets.geometry.getAttribute('floretRim'), '缺边缘渐变');
   const depths = meshes.map((m) => {
     m.geometry.computeBoundingBox();
@@ -127,8 +127,8 @@ test('能构建：四分之三圆球、大而疏的四瓣小花、一对锯齿�
 
   const pts = meshes.flatMap(instancePoints);
   const gap = minPairDistance(pts);
-  assert.ok(gap > span * 1.02, `小花还粘在一起 ${gap} vs ${span}`);
-  assert.ok(gap < span * 1.45, `小花太疏 ${gap}`);
+  assert.ok(gap < span * 0.82, `小花没有叠压 ${gap} vs ${span}`);
+  assert.ok(gap > span * 0.4, `小花堆成一点 ${gap}`);
 
   const head = g.userData.head;
   let minDy = Infinity;
@@ -157,33 +157,30 @@ test('能构建：四分之三圆球、大而疏的四瓣小花、一对锯齿�
     maxLeafR = Math.max(maxLeafR, r);
     if (lp.getY(i) < head.y - 1.2 && r > g.userData.headR * 0.1) bladeBelow++;
   }
-  assert.ok(maxLeafR > g.userData.headR * 0.55 && maxLeafR < g.userData.headR * 1.45, `叶子过长或缩在茎里 ${maxLeafR} vs ${g.userData.headR}`);
+  assert.ok(maxLeafR > g.userData.headR * 0.55 && maxLeafR < g.userData.headR * 1.75, `叶子过长或缩在茎里 ${maxLeafR} vs ${g.userData.headR}`);
   assert.ok(bladeBelow > 40, `花头下方看不见叶片 ${bladeBelow}`);
   let minLeafY = Infinity;
   for (let i = 0; i < lp.count; i++) minLeafY = Math.min(minLeafY, lp.getY(i));
   assert.ok(minLeafY > head.y - 16, `茎中段还有叶子 ${minLeafY} head ${head.y}`);
 
   g.updateMatrixWorld(true);
-  let core = null;
   g.traverse((o) => {
     if (!o.isMesh || o.isInstancedMesh) return;
     if (o.material?.name === 'hydrangea-leaf') return;
+    assert.notEqual(o.name, 'hydrangea-core', '花核会从缝里露出来');
     if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
     const sphere = o.geometry.boundingSphere.clone().applyMatrix4(o.matrixWorld);
-    if (o.name === 'hydrangea-core') {
-      core = sphere;
-      assert.ok(sphere.radius < g.userData.headR * 0.72, `暗核太大，花头会被填实 ${sphere.radius}`);
-      assert.ok(sphere.center.distanceTo(head) < 1.2, '暗核不在花心');
-      return;
-    }
-    assert.ok(!(sphere.center.distanceTo(head) < 2.5 && sphere.radius > 3), `花心有实心块 r=${sphere.radius}`);
+    assert.ok(!(sphere.center.distanceTo(head) < 2.5 && sphere.radius > 2), `花心有实心块 r=${sphere.radius}`);
   });
-  assert.ok(core, '缺花心暗核，缝里会透出背景');
 
   assert.equal(florets.material.userData.edgeTranslucent, true);
   assert.equal(florets.material.userData.rimGradient, true);
-  assert.equal(florets.material.alphaHash, true);
-  assert.match(florets.material.customProgramCacheKey(), /hydrangea-edge-v4/);
+  assert.equal(florets.material.alphaHash, false);
+  assert.equal(florets.material.transparent, false);
+  assert.equal(florets.material.opacity, 1);
+  assert.equal(florets.material.depthWrite, true);
+  assert.doesNotMatch(florets.material.onBeforeCompile.toString(), /diffuseColor\.a \*=/);
+  assert.match(florets.material.customProgramCacheKey(), /hydrangea-edge-v5/);
   assert.match(florets.material.onBeforeCompile.toString(), /vFloretRim/);
   assert.equal(florets.material.userData.gradientEdges.mode, 'same-hue');
   assert.equal(florets.material.sheen, 0);
