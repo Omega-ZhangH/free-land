@@ -34,6 +34,52 @@ function finiteGeometry(group) {
   });
 }
 
+function fanWidths(group) {
+  const m = new THREE.Matrix4();
+  const p = new THREE.Vector3();
+  const tip = new THREE.Vector3();
+  const pts = [];
+  let minY = Infinity;
+  let maxY = -Infinity;
+  group.traverse((o) => {
+    if (!o.isMesh) return;
+    if (o.isInstancedMesh) {
+      for (let i = 0; i < o.count; i++) {
+        o.getMatrixAt(i, m);
+        p.setFromMatrixPosition(m);
+        tip.set(0, 1, 0).applyMatrix4(m);
+        pts.push(p.x, p.y, tip.x, tip.y);
+        minY = Math.min(minY, p.y, tip.y);
+        maxY = Math.max(maxY, p.y, tip.y);
+      }
+      return;
+    }
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    const bb = o.geometry.boundingBox;
+    minY = Math.min(minY, bb.min.y);
+    maxY = Math.max(maxY, bb.max.y);
+  });
+  const span = Math.max(1e-6, maxY - minY);
+  const cut = minY + span / 3;
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let loMin = Infinity;
+  let loMax = -Infinity;
+  for (let i = 0; i < pts.length; i += 2) {
+    const x = pts[i];
+    const y = pts[i + 1];
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+    if (y <= cut) {
+      if (x < loMin) loMin = x;
+      if (x > loMax) loMax = x;
+    }
+  }
+  const full = maxX - minX;
+  const low = loMax > loMin ? loMax - loMin : 0;
+  return { ratio: full > 0 ? low / full : 1, low, full, minY, maxY };
+}
+
 function bounds(group) {
   const box = new THREE.Box3();
   const m = new THREE.Matrix4();
@@ -78,7 +124,7 @@ test('针叶小枝注册为叶材，松枝和文竹保持原样', () => {
   assert.equal(PHYS.pine, undefined);
 });
 
-test('一枝 36 cm：针叶连成云，针长 1–1.5 cm，簇径 2–3 cm，厚宽比 0.5–0.6，正面像素覆盖率 ≥ 70%', () => {
+test('一枝 36 cm：扇形叶团，下部不到最宽处的四成，针长 1–1.5 cm，簇径 2–3 cm，厚宽比 0.5–0.6，正面像素覆盖率 ≥ 70%', () => {
   setPlantQuality(1);
   const high = buildPlant('needlesprig', PLANTS.needlesprig.defLen, 4, PLANTS.needlesprig.colors[0]);
   finiteGeometry(high);
@@ -101,6 +147,8 @@ test('一枝 36 cm：针叶连成云，针长 1–1.5 cm，簇径 2–3 cm，厚
   assert.ok(st.lateralAngle >= 40 && st.lateralAngle <= 60, `angle ${st.lateralAngle}`);
   assert.ok(st.angleSpread > 18, `angle spread ${st.angleSpread}`);
   assert.ok(st.droops >= 1, `droops ${st.droops}`);
+  const fan = fanWidths(high);
+  assert.ok(fan.ratio < 0.4, `lower third ${fan.ratio.toFixed(3)} (${fan.low.toFixed(1)}/${fan.full.toFixed(1)})`);
   const cover = frontPixelCoverage(high);
   assert.ok(Math.abs(cover - st.cover) < 1e-9, `cover stat ${st.cover} measured ${cover}`);
   assert.ok(cover >= 0.7, `cover ${cover}`);

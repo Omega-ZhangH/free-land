@@ -1,7 +1,7 @@
-// 针叶小枝：花市蓬莱松的一枝切枝。下段是浅一点的细杆，靠近顶端被叶簇盖住。
-// 高档叶团向上向外张开，边缘有凸有缺，下部侧枝只微微外伸下垂，不垂成帘子。
-// 针簇互相叠压连成大块，内部稍深、外缘稍亮。正面按针叶真实像素算外包络覆盖率。
-// 侧面边缘同样起伏，厚宽比仍在一半左右。针长 1–1.5 cm，簇径 2–3 cm。高档不超过 10 万面。1 unit = 1 cm。
+// 针叶小枝：花市蓬莱松的一枝切枝。下段露出一截浅色主茎，叶团向上散成扇形。
+// 下部约为最宽处的三分之一，上部向两侧和上方张开。外圈有几组侧枝突出主体，边缘更疏、更蓬。
+// 扇心的针簇互相叠压。正面按针叶真实像素算外包络覆盖率。厚宽比仍在一半左右。
+// 针长 1–1.5 cm，簇径 2–3 cm。高档不超过 10 万面。1 unit = 1 cm。
 import * as THREE from 'three';
 import { Builder, naturalCurve, matAlong, V3, rng } from '../geom.js';
 import { seg, sampleCurve, polyTube, toneMat, finishPlant } from './k6-kit.js';
@@ -538,8 +538,8 @@ export function buildNeedleSprig(length, random, color, detail) {
       let angleDeg = low ? 50 + random() * 18 : 38 + random() * 18;
       const foreSign = Math.floor(i / 2) % 2 === 0 ? 1 : -1;
       let yaw = (sideSign > 0 ? 0 : Math.PI) + foreSign * (0.28 + random() * 0.22);
-      let reach = (0.11 + u * 0.1) * (sideSign > 0 ? 1.05 : 0.88) * (0.72 + random() * 0.4);
-      let sag = low ? 0.95 + random() * 0.45 : (random() - 0.55) * 0.1;
+      let reach = (low ? 0.07 : 0.18 + (u - 0.34) * 0.1) * (sideSign > 0 ? 1.05 : 0.88) * (0.78 + random() * 0.32);
+      let sag = low ? 1.35 + random() * 0.45 : (random() - 0.55) * 0.08;
       if (i === nP - 1) {
         angleDeg = 18 + random() * 36;
         yaw = (random() < 0.5 ? 0.42 : Math.PI - 0.42) + (random() - 0.5) * 0.35;
@@ -563,35 +563,60 @@ export function buildNeedleSprig(length, random, color, detail) {
       lateralCloud(p.clone().addScaledVector(dir, 0.06), dir, len, 0.1 + u * 0.8, angleDeg, sag);
     }
     const phase = random() * Math.PI * 2;
-    const rows = 16;
-    const cols = 15;
-    for (let row = 0; row < rows; row++) {
-      for (let col = 0; col < cols; col++) {
-        const u = Math.min(0.96, 0.06 + ((row + 0.12 + random() * 0.76) / rows) * 0.9);
-        const flare = Math.pow(Math.min(1, Math.max(0, (u - 0.04) / 0.68)), 0.85);
-        const open = 0.56 + 0.44 * flare;
-        const tipFade = u > 0.88 ? Math.max(0.42, (1 - u) / 0.12) : 1;
-        const lobe = 0.92 + 0.12 * Math.sin(u * 4.4 + phase) + 0.06 * Math.sin(u * 1.6 + phase * 0.6);
-        const half = L * 0.30 * open * tipFade * lobe;
-        const t = Math.min(0.94, 0.08 + u * 0.84);
-        const p = curve.getPointAt(t);
-        let xNorm = ((col + 0.16 + random() * 0.68) / cols) * 2 - 1;
-        const bite = (xNorm < 0 && u > 0.48 && u < 0.64) || (xNorm > 0 && u > 0.26 && u < 0.4);
-        if (bite && Math.abs(xNorm) > 0.58) xNorm *= 0.74;
-        const side = xNorm >= 0 ? 1 : -1;
-        const reach = half * Math.abs(xNorm);
-        const droop = (u < 0.36 && Math.abs(xNorm) > 0.7) ? (0.36 - u) * (0.18 + random() * 0.4) : (random() - 0.5) * 0.18;
-        const zShape = 0.32 + 0.16 * Math.sin(u * 6.8 + phase) + 0.08 * Math.sin(u * 15 + col);
-        const zReach = half * Math.max(0.14, zShape) * (0.28 + 0.72 * random()) * 1.14;
-        const origin = V3(
-          p.x + side * reach,
-          p.y - droop,
-          p.z + (random() < 0.5 ? -1 : 1) * zReach,
-        );
-        const axis = V3(side * (0.12 + random() * 0.55), 0.25 + random() * 0.7, (random() - 0.5) * 0.7);
-        if (axis.lengthSq() < 1e-8) axis.set(side, 0.5, 0);
-        const edge = Math.min(1, Math.abs(xNorm) * 0.9 + (u > 0.78 ? 0.2 : 0));
-        addCluster(origin, axis, 0.35 + u * 0.55, { lenK: 0.9 + random() * 0.18, edge, bulk: 3.15 });
+    const fanHalf = (u) => {
+      const g = Math.min(1, Math.max(0, (u - 0.2) / 0.7));
+      const open = 0.16 + 0.84 * Math.pow(g, 1.45);
+      const lobe = 0.94 + 0.1 * Math.sin(u * 3.6 + phase) + 0.05 * Math.sin(u * 1.3 + phase * 0.5);
+      return L * 0.24 * open * lobe;
+    };
+    const bodyN = 188;
+    for (let i = 0; i < bodyN; i++) {
+      const u = i < 36
+        ? 0.22 + random() * 0.2
+        : 0.4 + Math.pow(random(), 0.62) * 0.56;
+      const half = fanHalf(u);
+      const t = Math.min(0.97, 0.1 + u * 0.86);
+      const p = curve.getPointAt(t);
+      const xNorm = (random() * 2 - 1) * (0.9 + random() * 0.1);
+      const side = xNorm >= 0 ? 1 : -1;
+      const rim = Math.abs(xNorm) > 0.74;
+      const reach = half * Math.abs(xNorm);
+      const lift = u > 0.84 ? random() * (0.4 + (u - 0.84) * 6) : 0;
+      const droop = (u < 0.34 && Math.abs(xNorm) > 0.65) ? (0.34 - u) * (0.15 + random() * 0.35) : (random() - 0.5) * 0.12;
+      const zShape = 0.55 + 0.22 * Math.sin(u * 5.5 + phase) + 0.1 * Math.sin(u * 13 + i);
+      const zReach = half * Math.max(0.28, zShape) * (0.2 + 0.8 * random()) * 0.92;
+      const origin = V3(
+        p.x + side * reach,
+        p.y - droop + lift,
+        p.z + (random() < 0.5 ? -1 : 1) * zReach,
+      );
+      const axis = V3(side * (0.08 + Math.abs(xNorm) * 0.45), 0.35 + random() * 0.8, (random() - 0.5) * 0.45);
+      if (axis.lengthSq() < 1e-8) axis.set(side, 0.6, 0);
+      const edge = Math.min(1, Math.abs(xNorm) * 0.75 + (u > 0.8 ? 0.28 : 0));
+      addCluster(origin, axis, 0.3 + u * 0.65, {
+        lenK: 0.9 + random() * 0.18,
+        edge,
+        bulk: rim ? 2.15 : 3.2,
+      });
+    }
+    const sprigs = 5;
+    for (let s = 0; s < sprigs; s++) {
+      const u = 0.58 + s * 0.075 + random() * 0.03;
+      const side = s % 2 === 0 ? 1 : -1;
+      const half = fanHalf(u);
+      const t = Math.min(0.97, 0.1 + u * 0.86);
+      const p = curve.getPointAt(t);
+      const stick = 4.6 + random() * 1.3;
+      const dir = V3(side * (0.82 + random() * 0.16), 0.22 + random() * 0.38, (random() - 0.5) * 0.28).normalize();
+      const start = p.clone().add(V3(side * half * 0.72, random() * 0.5, (random() - 0.5) * half * 0.12));
+      for (let k = 0; k < 3; k++) {
+        const dist = (0.2 + k * 0.4) * stick;
+        const at = start.clone().addScaledVector(dir, dist);
+        addCluster(at, dir, 0.75 + u * 0.2, {
+          lenK: 0.92 + random() * 0.12,
+          edge: 0.9,
+          bulk: 2.05,
+        });
       }
     }
   } else {
@@ -697,7 +722,7 @@ export const NEEDLESPRIG = {
     defLen: 36,
     colors: COLORS,
     colorNames: ['草绿', '深绿', '黄绿'],
-    note: '花市蓬莱松切枝。叶团向上向外张开，边缘有凸有缺，下部只微微外伸。针簇叠成大块，内部稍深、外缘稍亮。主茎偏浅，上段多被叶簇盖住。',
+    note: '花市蓬莱松切枝。叶团下窄上宽，向上散成扇形，底下露出一截主茎。上部有几组侧枝探出，边缘更蓬。主茎偏浅。',
   },
 };
 
