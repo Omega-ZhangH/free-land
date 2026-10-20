@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { PLANTS, buildPlant, setPlantColor, setPlantQuality, QUALITY_TYPES } from '../../src/plants.js';
 import { MODEL3D_TYPES, TRIANGLE_BUDGET } from '../../src/model-detail.js';
 import { PHYS, physEstimated } from '../../src/physics.js';
+import { frontEnvelopeCoverage } from '../../src/models3d/needlesprig.js';
 
 function triangles(group) {
   let n = 0;
@@ -77,7 +78,7 @@ test('针叶小枝注册为叶材，松枝和文竹保持原样', () => {
   assert.equal(PHYS.pine, undefined);
 });
 
-test('一枝 36 cm：羽状三角，针长 1–1.5 cm，簇径 2–3 cm，厚宽比 0.5–0.6', () => {
+test('一枝 36 cm：针叶连成云，针长 1–1.5 cm，簇径 2–3 cm，厚宽比 0.5–0.6，正面覆盖率 ≥ 70%', () => {
   setPlantQuality(1);
   const high = buildPlant('needlesprig', PLANTS.needlesprig.defLen, 4, PLANTS.needlesprig.colors[0]);
   finiteGeometry(high);
@@ -98,6 +99,11 @@ test('一枝 36 cm：羽状三角，针长 1–1.5 cm，簇径 2–3 cm，厚宽
   assert.ok(st.clusterGap < 0.4, `gap ${st.clusterGap}`);
   assert.ok(st.clusterDiam >= 2 && st.clusterDiam <= 3, `diam ${st.clusterDiam}`);
   assert.ok(st.lateralAngle >= 40 && st.lateralAngle <= 60, `angle ${st.lateralAngle}`);
+  assert.ok(st.angleSpread > 18, `angle spread ${st.angleSpread}`);
+  assert.ok(st.droops >= 1, `droops ${st.droops}`);
+  const cover = frontEnvelopeCoverage(high);
+  assert.ok(Math.abs(cover - st.cover) < 1e-9, `cover stat ${st.cover} measured ${cover}`);
+  assert.ok(cover >= 0.7, `cover ${cover}`);
   assert.ok(st.asym > 0.51, `asym ${st.asym}`);
   assert.ok(st.needles > 2000, `needles ${st.needles}`);
   assert.ok(st.needleLenMin >= 1 && st.needleLenMax <= 1.5, `${st.needleLenMin} ${st.needleLenMax}`);
@@ -108,7 +114,7 @@ test('一枝 36 cm：羽状三角，针长 1–1.5 cm，簇径 2–3 cm，厚宽
   assert.ok(high.userData.stemR > 0.08 && high.userData.stemR < 0.2, `stemR ${high.userData.stemR}`);
   assert.ok(high.userData.head.y > 10 && high.userData.head.y < 42, `head ${high.userData.head.y}`);
   const nHigh = triangles(high);
-  assert.ok(nHigh > 65000 && nHigh < 110000 && nHigh < TRIANGLE_BUDGET, `tris ${nHigh}`);
+  assert.ok(nHigh > 65000 && nHigh <= 100000 && nHigh < TRIANGLE_BUDGET, `tris ${nHigh}`);
 
   let mesh = null;
   high.traverse((o) => { if (o.isInstancedMesh) mesh = o; });
