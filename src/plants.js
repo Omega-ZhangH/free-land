@@ -9,6 +9,7 @@ import { FLOWERS, buildFlower, setFlowerQuality, setHeadScale, setHeadColor, toH
 import { ROSE_CUT, buildRoseCutPlant } from './models3d/roseCut.js'; // 真 3D 切花玫瑰（单头）
 import { buildRoseDounanPlant } from './models3d/roseDounan.js';
 import { buildRoseMarketPlant } from './models3d/roseMarket.js';
+import { buildRoseSpray } from './models3d/roseSpray.js'; // 真 3D 多头玫瑰（替换 flowers-next 的 buildSprayRose；原函数保留）
 import { MANISSA, buildManissaPlant } from './models3d/lilyManissa.js'; // 真 3D 黄天霸（一枝多头）
 import { CAMELLIA, buildCamelliaPlant } from './models3d/camellia.js'; // 真 3D 山茶（替换程序模型；原 buildCamellia 留在 BASE_PLANTS 里不再调用）
 import { TABLEDANCE, buildTabledancePlant } from './models3d/lilyTabledance.js';
@@ -820,6 +821,8 @@ export const PLANTS = {
 /** 全部花材：原有 17 种 + v3.1 新花材 7 种（键不重复） */
 /** v3.1：原有 17 种（新花材并入前的快照）；PLANTS 字面量保持原样，方便 Codex 静态检查按 `export const PLANTS =` 解析 */
 export const BASE_PLANTS = { ...PLANTS };
+// 真 3D 多头玫瑰（src/models3d/roseSpray.js）：沿用原 id、ROSE_PALETTE（含双色）与 buildFlower 路径，只换 build
+Object.assign(FLOWERS.sprayrose, { tag: '精细建模', en: 'Spray rose · true 3D', build: buildRoseSpray });
 Object.assign(PLANTS, FLOWERS); // v3.1 新花材（flowers-next.js）
 Object.assign(PLANTS, CARNATION); // 真 3D 康乃馨覆盖旧程序模型
 // v3.2 扫描花材（ikebana-codex/scan-stems out-v2，真实尺寸 1 unit = 1 cm）。程序建模的「百合」保留，用 tag 区分。
