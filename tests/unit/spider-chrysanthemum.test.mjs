@@ -57,8 +57,8 @@ test('多个种子：顶点有限、单头、外圈长于内圈、少量菊叶�
     assert.equal(s.outer, Math.round(s.inner * 1.5), `外两轮应更密 inner ${s.inner} outer ${s.outer}`);
     const lenRatio = s.outerLen / s.innerLen;
     assert.ok(lenRatio >= 3.1 && lenRatio <= 4.3, `外圈/内圈瓣长 ${lenRatio.toFixed(2)}，花心应更短`);
-    assert.ok(s.innerLen > 1.0 && s.innerLen < 1.55, `inner ${s.innerLen}`);
-    assert.ok(s.outerLen > 3.7 && s.outerLen < 4.9, `outer ${s.outerLen}`);
+    assert.ok(s.innerLen > 1.3 && s.innerLen < 2.1, `inner ${s.innerLen}`);
+    assert.ok(s.outerLen > 5.3 && s.outerLen < 6.8, `outer ${s.outerLen}`);
     assert.equal(s.center, 1);
     assert.ok(s.leaves >= 3 && s.leaves <= 4, `leaves ${s.leaves}`);
     assert.ok(s.leafMin >= 6 && s.leafMax <= 8.2, `leaf ${s.leafMin}–${s.leafMax}`);
@@ -68,12 +68,23 @@ test('多个种子：顶点有限、单头、外圈长于内圈、少量菊叶�
 test('侧面是张开的球：高约为花径的六成', () => {
   for (const seed of [1, 3, 7]) {
     const g = buildPlant(ID, 60, seed, '#f6a400');
-    const box = new THREE.Box3().setFromBufferAttribute(petalMesh(g).geometry.attributes.position);
+    const petal = petalMesh(g);
+    const box = new THREE.Box3().setFromBufferAttribute(petal.geometry.attributes.position);
     const size = box.getSize(new THREE.Vector3());
     const d = Math.max(size.x, size.z);
     const ratio = size.y / d;
-    assert.ok(d >= 8 && d <= 12, `seed ${seed} 花径 ${d.toFixed(2)}`);
-    assert.ok(ratio >= 0.6 && ratio <= 0.7, `seed ${seed} 高/径 ${ratio.toFixed(3)}，应在 0.6–0.7`);
+    assert.ok(d >= 11.5 && d <= 14, `seed ${seed} 花径 ${d.toFixed(2)}`);
+    assert.ok(ratio >= 0.6 && ratio <= 0.65, `seed ${seed} 高/径 ${ratio.toFixed(3)}，应在 0.6–0.65`);
+    let recept = null;
+    g.traverse((o) => {
+      if (!o.isMesh) return;
+      if (o.material === g.userData.stemMat || o.material === g.userData.accent[0] || o.material === g.userData.centerMat) return;
+      if (o.material.color?.getHex?.() === 0x4e9a43) return;
+      recept = o;
+    });
+    const rb = new THREE.Box3().setFromBufferAttribute(recept.geometry.attributes.position);
+    const gap = box.min.y - rb.max.y;
+    assert.ok(gap <= 0.15, `seed ${seed} 花底离花托 ${gap.toFixed(2)} cm，应连在花茎上`);
   }
 });
 
@@ -87,9 +98,7 @@ test('外圈是弯匙，先上扒再下垂，花心短瓣内扣', () => {
   const secondRatio = second.len / inner.len;
   assert.ok(secondRatio >= 3.1 && secondRatio <= 4.3, `次外轮/内圈 ${secondRatio.toFixed(2)}`);
   const outerW = outer.width / outer.len;
-  const innerW = inner.width / inner.len;
-  assert.ok(outerW >= 1 / 7.4 && outerW <= 1 / 6.2, `外圈开口/瓣长 ${outerW.toFixed(3)}`);
-  assert.ok(innerW > outerW && innerW >= 1 / 5 && innerW <= 1 / 4.2, `内圈匙应稍宽 ${innerW.toFixed(3)}`);
+  assert.ok(outerW >= 1 / 20 && outerW <= 1 / 12, `根径/瓣长 ${outerW.toFixed(3)}，应仍是细管`);
   assert.ok(outer.a0 < Math.PI / 2 - 0.15, `外圈根部应先向上 a0 ${outer.a0.toFixed(2)}`);
   const line = petalCenterline(outer);
   const n = line.a.length;
@@ -109,11 +118,37 @@ test('外圈是弯匙，先上扒再下垂，花心短瓣内扣', () => {
     const depth = atRow(j, Math.round(outer.nu / 2)).distanceTo(mid);
     return { width, depth };
   };
-  const root = section(Math.round(outer.nv * 0.12));
-  const front = section(Math.round(outer.nv * 0.70));
-  assert.ok(root.depth > root.width, `根部应是细管，宽/厚 ${(root.width / root.depth).toFixed(2)}`);
-  assert.ok(front.width > front.depth * 1.15, `前端应微微开口，宽/厚 ${(front.width / front.depth).toFixed(2)}`);
-  assert.ok(front.width > root.width * 2.2, `前端应比根部宽 ${front.width.toFixed(3)} / ${root.width.toFixed(3)}`);
+  const extents = (j) => {
+    const pts = [];
+    for (let i = 0; i <= outer.nu; i++) pts.push(atRow(j, i));
+    let max = 0;
+    let axis = null;
+    for (let a = 0; a < pts.length; a++) {
+      for (let b = a + 1; b < pts.length; b++) {
+        const dist = pts[a].distanceTo(pts[b]);
+        if (dist > max) {
+          max = dist;
+          axis = pts[b].clone().sub(pts[a]).normalize();
+        }
+      }
+    }
+    let depth = 0;
+    const mid = pts.reduce((s, p) => s.add(p), new THREE.Vector3()).multiplyScalar(1 / pts.length);
+    for (const p of pts) {
+      const v = p.clone().sub(mid);
+      const along = axis.dot(v);
+      depth = Math.max(depth, Math.sqrt(Math.max(0, v.lengthSq() - along * along)));
+    }
+    return { width: max, depth: depth * 2 };
+  };
+  const root = extents(Math.round(outer.nv * 0.25));
+  const front = extents(Math.round(outer.nv * 0.82));
+  const round = root.depth / root.width;
+  assert.ok(round > 0.85 && round < 1.15, `前 60% 应是圆管，厚/宽 ${round.toFixed(2)}`);
+  const flare = front.width / root.width;
+  assert.ok(flare >= 1.6 && flare <= 2, `尖宽/根径 ${flare.toFixed(2)}，应在 1.6–2`);
+  const flat = front.depth / front.width;
+  assert.ok(flat > 0.28 && flat < 0.7, `匙应稍压扁，厚/宽 ${flat.toFixed(2)}`);
   assert.ok(Math.abs(line.a[n - 1] - line.a[0]) > 0.8, '瓣应沿长度弯曲，不是直棍');
   assert.ok(inner.bend > outer.bend && inner.curl > 1, '内圈应收向花心，外圈向外打开');
   const il = petalCenterline(inner);
@@ -172,8 +207,8 @@ test('内圈更直立、外圈更长（配方），同一位置的瓣有明显�
     const out = rayRecipe(0.88 + 0.1 * (i / (n - 1)), random, 'high', 1);
     aIn += inn.a0;
     aOut += out.a0;
-    assert.ok(out.len > 3.6 && out.len < 5.1, `outer len ${out.len}`);
-    assert.ok(inn.len > 0.95 && inn.len < 1.7, `inner len ${inn.len}`);
+    assert.ok(out.len > 5.2 && out.len < 6.9, `outer len ${out.len}`);
+    assert.ok(inn.len > 1.2 && inn.len < 2.1, `inner len ${inn.len}`);
     assert.ok(out.len > inn.len);
   }
   assert.ok(aOut / n > aIn / n + 0.22, '外圈更平展');
@@ -230,11 +265,12 @@ test('换色只改花瓣，花心保持绿黄、叶不变', () => {
   const beforeLeaf = g.children.find((m) => m.material.color.getHex() === 0x4e9a43).material.color.getHex();
   const c = center.material.color;
   assert.ok(c.r > 0.7 && c.g > 0.6 && c.b < 0.4 && c.r > c.b + 0.35, `花心应偏黄、只带一点绿 ${c.r.toFixed(2)} ${c.g.toFixed(2)} ${c.b.toFixed(2)}`);
-  assert.equal(new THREE.Color(PLANTS[ID].colors[0]).getHexString(), 'ffd21a');
+  assert.equal(new THREE.Color(PLANTS[ID].colors[0]).getHexString(), 'f5c800');
   const petal = g.userData.accent[0].color;
-  assert.equal(petal.getHexString(), 'ffd21a');
+  assert.equal(petal.getHexString(), 'f5c800');
   const srgb = petal.clone().convertLinearToSRGB();
-  assert.ok(srgb.r > 0.97 && srgb.g > 0.78 && srgb.g < 0.9 && srgb.b > 0.06 && srgb.b < 0.16 && srgb.r > srgb.g + 0.08, '默认花瓣是明亮柠檬金黄');
+  assert.ok(srgb.r > 0.93 && srgb.g > 0.74 && srgb.g < 0.84 && srgb.b < 0.04 && srgb.r > srgb.g + 0.12, '默认花瓣是饱和柠檬黄');
+  assert.ok(Math.abs(g.userData.accent[0].roughness - 0.6) < 0.02, '粗糙度 0.6');
   assert.ok(g.userData.accent[0].sheen < 0.05, '高光丝光要压掉，避免发白');
   assert.ok(g.userData.accent[0].emissiveIntensity < 0.05, '自发光会把金黄洗成奶油色');
   assert.ok(g.userData.accent[0].roughness > 0.25 && g.userData.accent[0].clearcoat < 0.12, '不要像塑料');
