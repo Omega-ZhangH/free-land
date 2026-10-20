@@ -1,4 +1,4 @@
-// 场景 A 木展台 / 场景 B 中式几架：偏好、瓶花默认场景、台面尺寸与空格 / 壸门
+// 场景 A 木展台 / 场景 B 高花几：偏好、瓶花默认场景、台面尺寸与室内
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -8,7 +8,7 @@ import { PLINTH_IDS } from '../../src/stage/plinths.js';
 import { TEMPLATES } from '../../src/templates.js';
 import {
   STAGE_A, STAGE_B, humenY, woodColumnAabbs, openingProbe, aabbHasPoint,
-  buildWoodColumn, buildMingTable, buildCyclorama, PHOTO_LIGHTS,
+  buildWoodColumn, buildMingTable, buildCyclorama, buildMingRoom, PHOTO_LIGHTS,
   directionalViewDepth, MING_KEY_SHADOW_PAD,
 } from '../../src/stage/photo-stages.js';
 
@@ -120,36 +120,33 @@ test('场景 A：两个竖盒错开立在地上，左前底部是横槽，顶面
   assert.equal(capMat.color.getHex(), 0xc4a06a, '中暖橡木，不是胡桃');
 });
 
-test('场景 B：矮宽小几，直腿，牙板壸门中间拱起', () => {
-  const ratio = STAGE_B.height / STAGE_B.topW;
-  assert.ok(ratio >= 0.8 && ratio <= 1, ratio);
-  assert.ok(STAGE_B.topW > 40);
-  assert.ok(STAGE_B.archRise / STAGE_B.apronH > 0.7, '壸门拱起占牙板大部分');
-  assert.ok(STAGE_B.inset > 4, '腿内收，不像方凳');
-  assert.ok(STAGE_B.hoof > 1.3, '脚端外撇成马蹄');
-  assert.equal(humenY(0, STAGE_B.archRise), 0);
-  assert.equal(humenY(1, STAGE_B.archRise), 0);
-  assert.ok(humenY(0.5, STAGE_B.archRise) > humenY(0.15, STAGE_B.archRise));
-  assert.ok(humenY(0.5, STAGE_B.archRise) < STAGE_B.apronH, '拱起后牙板正中仍留一条边');
+test('场景 B：高花几，细腿、束腰、托泥，深色木', () => {
+  assert.ok(STAGE_B.height >= 85 && STAGE_B.height <= 100, STAGE_B.height);
+  assert.ok(STAGE_B.height / STAGE_B.topW > 1.8, '高而窄，不是矮几');
+  assert.ok(STAGE_B.leg <= 2.4, '腿要细');
+  assert.ok(STAGE_B.waistH > 3, '台面下有束腰');
+  assert.ok(STAGE_B.baseH > 2, '脚下有托泥');
+  assert.equal(humenY(0, 8), 0);
+  assert.equal(humenY(1, 8), 0);
+  assert.ok(humenY(0.5, 8) > humenY(0.15, 8));
   const built = buildMingTable();
   built.group.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(built.group);
   assert.ok(Math.abs(box.max.y - STAGE_B.height) < 0.15, box.max.y);
   assert.ok(Math.abs(box.min.y) < 1e-4, box.min.y);
+  const named = {};
+  built.group.traverse(o => { if (o.name) named[o.name] = (named[o.name] || 0) + 1; });
+  assert.equal(named['ming-leg'], 4);
+  assert.equal(named['ming-waist'], 4, '束腰是一圈');
+  assert.equal(named['ming-base'], 4, '托泥是一圈，中间留空');
   const legs = [];
   built.group.traverse(o => { if (o.name === 'ming-leg') legs.push(o); });
-  assert.equal(legs.length, 4);
-  const y0 = STAGE_B.height - STAGE_B.topT - STAGE_B.apronH;
-  const y1 = STAGE_B.height - STAGE_B.topT;
-  const voidY = y0 + 0.8;
-  const solidY = y1 - 0.55;
-  const miss = new THREE.Raycaster(new THREE.Vector3(0, voidY, 40), new THREE.Vector3(0, 0, -1));
-  const hit = new THREE.Raycaster(new THREE.Vector3(0, solidY, 40), new THREE.Vector3(0, 0, -1));
-  const aprons = [];
-  built.group.traverse(o => { if (o.name === 'ming-apron') aprons.push(o); });
-  assert.equal(aprons.length, 4);
-  assert.equal(miss.intersectObjects(aprons, false).length, 0, '壸门拱内是空的');
-  assert.ok(hit.intersectObjects(aprons, false).length >= 1, '拱顶以上的牙板还在');
+  const legBox = new THREE.Box3().setFromObject(legs[0]);
+  assert.ok(legBox.max.x - legBox.min.x < 3.2, '单条腿的厚度');
+  const bases = [];
+  built.group.traverse(o => { if (o.name === 'ming-base') bases.push(o); });
+  const through = new THREE.Raycaster(new THREE.Vector3(0, 20, 0), new THREE.Vector3(0, -1, 0));
+  assert.equal(through.intersectObjects(bases, false).length, 0, '托泥中心是空的');
   assert.equal(built.topY, STAGE_B.height);
   assert.equal(built.halfW, STAGE_B.topW / 2);
   let topMat = null;
@@ -165,29 +162,35 @@ test('场景 B：矮宽小几，直腿，牙板壸门中间拱起', () => {
   assert.equal(flags['ming-top'].receive, true);
   assert.equal(flags['ming-leg'].cast, true);
   assert.equal(flags['ming-leg'].receive, true);
-  assert.equal(flags['ming-apron'].cast, true);
+  assert.equal(flags['ming-waist'].cast, true);
+  assert.equal(flags['ming-base'].cast, true);
   if (flags['photo-contact']) {
     assert.equal(flags['photo-contact'].cast, false, '台面暗斑不投影');
     assert.equal(flags['photo-contact'].receive, false);
   }
   assert.match(read('src/stage/photo-stages.js'), /mesh\.receiveShadow = false;\n  mesh\.castShadow = false;\n  mesh\.name = 'photo-contact'/);
-  const cyc = buildCyclorama('chinese_ming_table');
-  assert.equal(cyc.castShadow, false);
-  assert.equal(cyc.receiveShadow, true, '地面网格能接收实影，不是另贴的假影子');
-  assert.equal(cyc.material.type, 'MeshStandardMaterial');
+
+  const room = buildMingRoom();
+  room.updateMatrixWorld(true);
+  const found = new Set();
+  room.traverse(o => { if (o.name) found.add(o.name); });
+  for (const name of ['ming-floor', 'ming-window', 'ming-shelf', 'ming-scroll', 'ming-wall']) {
+    assert.ok(found.has(name), name);
+  }
+  room.traverse(o => {
+    if (o.isMesh) assert.equal(o.castShadow, false, `${o.name} 不把房间影子投到地上`);
+  });
   const woodCyc = buildCyclorama('wood_plinth');
   const woodBox = new THREE.Box3().setFromObject(woodCyc);
-  const mingBox = new THREE.Box3().setFromObject(cyc);
   assert.ok(Math.abs(woodBox.max.x - 270) < 1, woodBox.max.x);
-  assert.ok(mingBox.max.x > 2400, mingBox.max.x);
-  // 60° 机位的左上角光线要打在中式墙上，不能从旧的侧边漏出去。
-  const origin = new THREE.Vector3(416, 217, 240);
-  const aim = new THREE.Vector3(-920, 56, -66);
+  assert.equal(woodCyc.receiveShadow, true);
+  // 机位在世界坐标；房间跟着展台根节点下移了台面高度。
+  const origin = new THREE.Vector3(416, 175 + STAGE_B.height, 240);
+  const aim = new THREE.Vector3(-420, 80 + STAGE_B.height, -180);
   const dir = aim.clone().sub(origin).normalize();
-  const sideHit = new THREE.Raycaster(origin, dir).intersectObject(cyc, false)[0];
-  assert.ok(sideHit, '±60° 的画面角要落在无缝背景上');
-  assert.ok(sideHit.point.x < -800, sideHit.point.x);
-  assert.equal(new THREE.Raycaster(origin, dir).intersectObject(woodCyc, false).length, 0);
+  const sideHit = new THREE.Raycaster(origin, dir).intersectObject(room, true)[0];
+  assert.ok(sideHit, '±60° 的画面角要落在室内墙上');
+  assert.ok(sideHit.point.z < -100, sideHit.point.z);
 });
 
 test('木展台光线保持已通过的参数', () => {
@@ -204,7 +207,7 @@ test('木展台光线保持已通过的参数', () => {
 
 test('中式几架主光阴影停在桌面外，瓶影落点还在地面更远处', () => {
   const L = PHOTO_LIGHTS.chinese_ming_table;
-  assert.equal(L.elev, 82);
+  assert.equal(L.elev, 85);
   assert.equal(L.az, -30);
   // 瓶口以上约 70 cm 的花，影子要落在台面里，而不是越过后沿落到地上。
   const elev = L.elev * Math.PI / 180;

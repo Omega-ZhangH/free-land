@@ -395,9 +395,11 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     floorKey.castShadow = ming;
     floorKey.intensity = 0;
     mingFloor.visible = ming;
-    // 无缝背景不再接收主光阴影，否则瓶花会顺着同一张贴图落到地上。地面只留下方的几架影子。
-    if (photo?.cyc) photo.cyc.receiveShadow = !ming;
+    // 中式室内的地板和墙不进主光阴影，瓶花影子只留在几面上。地面影子仍由下方的接地平面负责。
+    if (photo?.cyc?.isMesh) photo.cyc.receiveShadow = !ming;
+    else if (photo?.cyc) photo.cyc.traverse((o) => { if (o.isMesh) o.receiveShadow = false; });
     if (!ming) return;
+    mingFloor.position.y = 0.4;
     floorKey.position.copy(key.position);
     floorKey.target.position.copy(keyTarget);
     floorKey.color.copy(key.color);
@@ -617,11 +619,19 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     caustics.setTime(reduced ? 0.4 : elapsed);
 
     if (bokeh && bokeh.enabled) {
-      focusTarget.set(0, topY + 1.2, 0);
-      const dist = camera.position.distanceTo(focusTarget);
-      bokeh.uniforms.focus.value = dist;
-      bokeh.uniforms.aperture.value = 0.000012 + dofAmount * 0.000045;
-      bokeh.uniforms.maxblur.value = 0.00035 + dofAmount * 0.0011;
+      if (look === 'chinese_ming_table') {
+        // 焦点在瓶花上。房间在后面大约两米，孔径只让背景松一点，花本身仍清楚。
+        focusTarget.set(0, 28, 0);
+        bokeh.uniforms.focus.value = camera.position.distanceTo(focusTarget);
+        bokeh.uniforms.aperture.value = 0.00014;
+        bokeh.uniforms.maxblur.value = 0.0048;
+      } else {
+        focusTarget.set(0, topY + 1.2, 0);
+        const dist = camera.position.distanceTo(focusTarget);
+        bokeh.uniforms.focus.value = dist;
+        bokeh.uniforms.aperture.value = 0.000012 + dofAmount * 0.000045;
+        bokeh.uniforms.maxblur.value = 0.00035 + dofAmount * 0.0011;
+      }
       bokeh.uniforms.aspect.value = camera.aspect || 1;
     }
     syncComposerSize();

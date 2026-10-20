@@ -333,6 +333,7 @@ const hooksApi = {
   bendOffset(id) { const s = stemById(id), o = objects.get(id); const q = { ...o.spine.sample(s.length * 0.5) }, e = { ...o.spine.sample(s.length) }; const L = Math.hypot(e.cy, e.cz) || 1; return (q.cy * e.cz - q.cz * e.cy) / L * -1; },
   // v3.0-C′：资源 / 渲染统计（泄漏回归测试）
   renderNow() { renderNow(); return { ...renderer.info.memory }; },
+  triangles() { renderNow(); return renderer.info.render.triangles; },
   memory: () => ({ ...renderer.info.memory, programs: renderer.info.programs?.length ?? 0 }),
   loopStats: () => ({ ...loopStats }),
   objectCount: () => objects.size,
