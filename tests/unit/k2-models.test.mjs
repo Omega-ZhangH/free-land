@@ -182,7 +182,7 @@ test('能构建：四分之三圆球、叠压的圆萼片、一对卵形叶、�
   assert.equal(florets.material.opacity, 1);
   assert.equal(florets.material.depthWrite, true);
   assert.doesNotMatch(florets.material.onBeforeCompile.toString(), /diffuseColor\.a \*=/);
-  assert.match(florets.material.customProgramCacheKey(), /hydrangea-edge-v8/);
+  assert.match(florets.material.customProgramCacheKey(), /hydrangea-edge-v9/);
   assert.match(florets.material.onBeforeCompile.toString(), /vFloretRim/);
   assert.equal(florets.material.userData.gradientEdges.mode, 'same-hue');
   assert.equal(florets.material.sheen, 0);

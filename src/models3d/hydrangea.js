@@ -347,9 +347,26 @@ function addEdgeTranslucency(material) {
   tinted = mix(tinted, blueRim, blueW * rimAmt * 0.5);
   tinted = mix(tinted, vec3(1.0), edgePale * 0.62 * (1.0 - blueW) * (1.0 - dotW));
   tinted = mix(tinted, vec3(0.72, 0.82, 0.97), dotW * 0.8);
+  // 白和绿不用上面那层暖色压暗。缝、花心、外缘各自取色，避免浅粉和枯叶棕。
+  float seamW = (1.0 - smoothstep(0.32, 0.58, bodyN)) * (1.0 - dotW);
+  float coreW = (1.0 - smoothstep(0.02, 0.16, edgePale)) * (1.0 - seamW) * (1.0 - dotW);
+  float rimPale = smoothstep(0.2, 0.72, edgePale) * (1.0 - dotW);
+  vec3 whiteCol = vec3(0.88, 0.93, 0.90) * (0.84 + 0.16 * bodyN);
+  whiteCol = mix(whiteCol, vec3(0.78, 0.90, 0.64), coreW * 0.62);
+  whiteCol = mix(whiteCol, vec3(0.68, 0.76, 0.68), seamW * 0.75);
+  whiteCol = mix(whiteCol, vec3(0.82, 0.91, 0.68), dotW);
+  tinted = mix(tinted, whiteCol, whiteW);
+  vec3 greenCol = vec3(0.40, 0.76, 0.34) * (0.76 + 0.24 * bodyN);
+  greenCol = mix(greenCol, vec3(0.76, 0.94, 0.72), rimPale * 0.75);
+  greenCol = mix(greenCol, vec3(0.28, 0.46, 0.24), seamW * 0.42);
+  greenCol = mix(greenCol, vec3(0.68, 0.90, 0.60), dotW);
+  tinted = mix(tinted, greenCol, greenW);
+  tinted = mix(tinted, vec3(0.58, 0.72, 0.46), purpleW * max(coreW, dotW) * 0.30);
   float rim = clamp(vFloretRim, 0.0, 1.0);
   float tt = smoothstep(0.48, 0.98, rim);
   vec3 edgeCol = mix(edge * src, vec3(0.18, 0.07, 0.78), blueW);
+  edgeCol = mix(edgeCol, vec3(0.86, 0.92, 0.86), whiteW);
+  edgeCol = mix(edgeCol, vec3(0.70, 0.90, 0.66), greenW);
   diffuseColor.rgb = mix(tinted, edgeCol, tt);
   diffuseColor.a = 1.0;
 #elif defined( USE_COLOR_ALPHA )
@@ -375,7 +392,7 @@ function addEdgeTranslucency(material) {
 #include <lights_fragment_end>`,
       );
   };
-  material.customProgramCacheKey = () => 'hydrangea-edge-v8';
+  material.customProgramCacheKey = () => 'hydrangea-edge-v9';
   material.userData.edgeTranslucent = true;
   material.userData.rimGradient = true;
   material.userData.gradientEdges = { mode: 'same-hue' };
