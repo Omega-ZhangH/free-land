@@ -781,7 +781,7 @@ function buildBunnyTail(L, r, accent) {
 const SW = {
   rose: ['#9e1b2c', '#c8334a', '#e8879a', '#f3c9c0', '#f1e7d2', '#e6b85c', '#8a5aa0', '#d96a3a'],
   camellia: ['#b3222f', '#e0566e', '#f3b3c0', '#f6f1e6'],
-  orchid: ['#f7f4f0', '#f2b6cf', '#c55a9a', '#e9d36a'],
+  orchid: ['#fcfcf9', '#f2b6cf', '#c55a9a', '#e9d36a'],
   hydrangea: ['#8fa6d6', '#b7a6d6', '#e6eef0', '#d97fa6', '#a6c48a'],
   mum: ['#f4efe2', '#f2d24a', '#e58fb2', '#b8a0d8', '#e8a35a'],
   gyp: ['#ffffff', '#f6d6e0', '#d9c8f0', '#e6d9b8'],

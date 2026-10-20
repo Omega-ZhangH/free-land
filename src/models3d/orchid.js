@@ -77,11 +77,11 @@ function tepalGeo(key, len, halfW, opts = {}) {
         color: (u, v, backSide) => {
           const s = (u - 0.5) * 2;
           const base = 1 - smooth(0, 0.3, v);
-          const k = (1 - shade * base) * (backSide ? 0.9 : 1);
-          const vein = 1 - 0.05 * Math.pow(Math.abs(Math.cos(s * 9 * (0.6 + 0.4 * v))), 6) * smooth(0.05, 0.4, v) * (1 - smooth(0.75, 1, v));
+          const k = (1 - shade * 0.5 * base) * (backSide ? 0.97 : 1);
+          const vein = 1 - 0.03 * Math.pow(Math.abs(Math.cos(s * 9 * (0.6 + 0.4 * v))), 6) * smooth(0.05, 0.4, v) * (1 - smooth(0.75, 1, v));
           const rim = 1 + 0.04 * smooth(0.7, 1, Math.max(Math.abs(s), v));
           const m = Math.min(1, k * vein * rim);
-          return [m * (1 - 0.06 * base), m, m * (1 - 0.14 * base)];
+          return [m * (1 - 0.03 * base), m, m * (1 - 0.08 * base)];
         },
       },
     ),
@@ -203,16 +203,17 @@ function petalMat(color) {
   const m = new THREE.MeshPhysicalMaterial({
     color: c,
     vertexColors: true,
-    roughness: 0.5,
-    sheen: 0.7,
-    sheenRoughness: 0.4,
-    sheenColor: c.clone().lerp(new THREE.Color(0xffffff), 0.45),
+    roughness: 0.42,
+    sheen: 0.8,
+    sheenRoughness: 0.35,
+    sheenColor: c.clone().lerp(new THREE.Color(0xffffff), 0.7),
     emissive: c.clone(),
-    emissiveIntensity: 0.05, // 换色会把颜色写进 emissive，保持很低
+    // v4：提高自发光，阴影面不发灰（白花像微微透光）；换色会把颜色写进 emissive
+    emissiveIntensity: c.getHSL({}).l > 0.85 ? 0.26 : 0.07,
     side: THREE.FrontSide,
   });
   applyOrganMaps(m, 'petal', 0.18);
-  addBacklight(m, 0.45);
+  addBacklight(m, 0.75); // v4：背光透射加强，花瓣略透光
   m.userData.role = 'petal';
   m.userData.owned = true;
   return m;
@@ -379,29 +380,30 @@ function buildOrchid(length, r, color, detail) {
   }
 
   // 花序：自下而上 nOpen 朵开花 → 1 朵半开 → nBud 个苞（越往上越小）
+  // v4：越靠花梗底部的花越大、开得越满，往梢头逐渐变小；梢头 1 朵半开 + 2–3 个由大到小的花苞
   const nOpen = 5 + (r() < 0.5 ? 1 : 0);
-  const nBud = 1 + (r() < 0.6 ? 1 : 0);
-  const sTip = length - 0.6;
+  const nBud = 2 + (r() < 0.5 ? 1 : 0);
+  const sTip = length - 0.5;
   const items = [];
-  items.push({ s: sTip, kind: 'bud', size: 0.72 });
-  if (nBud > 1) items.push({ s: sTip - 1.9, kind: 'bud', size: 0.92 });
-  const sHalf = sTip - (nBud > 1 ? 3.9 : 2.5);
-  items.push({ s: sHalf, kind: 'half', size: 0.62 });
+  const budSizes = nBud === 3 ? [0.7, 0.95, 1.2] : [0.75, 1.1]; // 顶端最小
+  for (let i = 0; i < nBud; i++) items.push({ s: sTip - 2.1 * i, kind: 'bud', size: budSizes[i] });
+  const sHalf = sTip - 2.1 * (nBud - 1) - 2.6;
+  items.push({ s: sHalf, kind: 'half', size: 0.62, open: 0.18 });
   const s0 = length * S.flowerStart;
-  const sp = (sHalf - 0.8 - s0) / nOpen;
+  const sp = (sHalf - 0.9 - s0) / nOpen;
+  const opens = [];
   for (let i = 0; i < nOpen; i++) {
-    const s = sHalf - 0.8 - sp * (i + 1) + sp * 0.12 * (r() - 0.5);
-    items.push({ s, kind: 'open', size: 0.74 + (0.13 * (i + 1)) / nOpen });
+    // i = 0 最下面一朵：最大（1.0）、全开；往上递减到约 0.7，开放度略收
+    const f = i / (nOpen - 1);
+    opens.push({
+      s: s0 + sp * i + sp * 0.12 * (r() - 0.5),
+      kind: 'open',
+      size: (1.0 - 0.3 * Math.pow(f, 0.9)) * (1 + (r() - 0.5) * 0.04),
+      open: 1 - 0.14 * f,
+    });
   }
-  items.reverse(); // 自下而上
-  // 单朵大小 ±8% 随机，但开花仍自下而上严格递减
-  let prev = Infinity;
-  for (const it of items) {
-    if (it.kind !== 'open') continue;
-    it.size = Math.min(it.size * (1 + (r() - 0.5) * 0.16), prev - 0.005);
-    prev = it.size;
-  }
-
+  items.reverse(); // 自下而上：先放开花
+  items.unshift(...opens);
   const heads = [];
   const Z = V3(0, 0, 1);
   let side = r() < 0.5 ? 1 : -1;
@@ -454,14 +456,15 @@ function buildOrchid(length, r, color, detail) {
       h.quaternion.setFromRotationMatrix(M4().makeBasis(x, up, face));
       // 每朵花有独立的朝向，仍保持大致朝向观赏面和背萼向上
       const deg = Math.PI / 180;
-      const yaw = (15 + r() * 15) * deg * (r() < 0.65 ? side : -side);
-      const pitch = (10 + r() * 5) * deg * (r() < 0.5 ? 1 : -1);
-      const roll = (10 + r() * 10) * deg * (r() < 0.5 ? 1 : -1);
+      // v4：朝向错开更明显（偏转 18–36°，俯仰 ±6–16°，侧倾 ±8–22°）
+      const yaw = (18 + r() * 18) * deg * (r() < 0.6 ? side : -side);
+      const pitch = (6 + r() * 10) * deg * (r() < 0.5 ? 1 : -1);
+      const roll = (8 + r() * 14) * deg * (r() < 0.5 ? 1 : -1);
       h.quaternion.multiply(new THREE.Quaternion().setFromEuler(
         new THREE.Euler(pitch, yaw, roll, 'YXZ'),
       ));
       h.userData.orient = { yaw, pitch, roll };
-      addFlower(HB, g, pm, it.kind === 'half' ? 0.32 : 1, r);
+      addFlower(HB, g, pm, it.open, r);
       h.userData.kind = it.kind === 'half' ? 'half' : 'open';
     }
     const hb = HB.build();
@@ -490,7 +493,7 @@ export const ORCHID = {
     tag: '精细建模',
     note:
       '蝴蝶兰（Phalaenopsis）真 3D 精细建模：一根连续花梗，下部竖直、上部拱弯下垂；花只开在拱段，' +
-      '5–6 朵开花 + 1 朵半开 + 1–2 个花苞，自下而上由大到小，左右交替挂在拱弧下侧 / 侧方，花脸统一朝观赏面。' +
+      '5–6 朵开花 + 1 朵半开 + 2–3 个花苞，靠花梗底部的花最大最满、越往梢头越小，左右交替挂在拱弧下侧 / 侧方，花脸统一朝观赏面。' +
       '单花 3 萼片 + 2 枚宽圆侧花瓣（有厚度、随品种换色），唇瓣另色：黄色喉部胼胝体、竖起的侧裂片、玫红中裂片与两条卷须。' +
       '切花枝不带叶（盆栽基部的宽叶请另配「兰叶」）。',
   },
@@ -508,7 +511,7 @@ const triCount = (root) => {
 export function buildOrchidPlant(type, length, seed, color, detail) {
   const len = length || 42;
   const s = (seed ?? 1) >>> 0;
-  const hex = toHex(color || '#f7f4f0');
+  const hex = toHex(color || '#fcfcf9');
   const r = buildOrchid(len, rng(s), hex, detail);
   const g = r.group;
   g.userData = {

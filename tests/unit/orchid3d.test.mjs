@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { PLANTS, buildPlant, setPlantColor, setPlantQuality, QUALITY_TYPES } from '../../src/plants.js';
 import { ORCHID, buildOrchidPlant } from '../../src/models3d/orchid.js';
 
-const COLORS = ['#f7f4f0', '#f2b6cf', '#c55a9a', '#e9d36a'];
+const COLORS = ['#fcfcf9', '#f2b6cf', '#c55a9a', '#e9d36a'];
 const triangles = (g) => {
   let n = 0;
   g.traverse((o) => { if (o.isMesh) n += o.geometry.index.count / 3; });
@@ -43,13 +43,13 @@ test('构建不报错：网格挂在根上（物理弯曲可用），顶点有�
   }
 });
 
-test('花序：7–9 个花头，5–6 朵开花 + 1 朵半开 + 1–2 个顶端花苞，自下而上由大到小', () => {
+test('花序：7–9 个花头，5–6 朵开花 + 1 朵半开 + 2–3 个顶端花苞，自下而上由大到小', () => {
   for (const seed of [1, 2, 3, 5, 8, 13]) {
     const raw = buildOrchidPlant('orchid', 42, seed, COLORS[0]);
     const { heads, stats } = raw.userData;
-    assert.ok(heads.length >= 7 && heads.length <= 9, `heads ${heads.length}`);
+    assert.ok(heads.length >= 8 && heads.length <= 10, `heads ${heads.length}`);
     assert.equal(heads.length, stats.flowers + stats.half + stats.buds);
-    assert.ok(stats.flowers >= 5 && stats.flowers <= 6 && stats.buds >= 1 && stats.buds <= 2);
+    assert.ok(stats.flowers >= 5 && stats.flowers <= 6 && stats.buds >= 2 && stats.buds <= 3);
     assert.deepEqual({ sepals: stats.sepals, petals: stats.petals }, { sepals: 3, petals: 2 });
     const kinds = heads.map((h) => h.userData.kind);
     assert.equal(kinds.at(-1), 'bud');
@@ -60,6 +60,8 @@ test('花序：7–9 个花头，5–6 朵开花 + 1 朵半开 + 1–2 个顶端
     for (let i = 1; i < opens.length; i++) assert.ok(opens[i] < opens[i - 1]);
     assert.ok(sc('half')[0] < opens.at(-1));
     for (let i = 1; i < buds.length; i++) assert.ok(buds[i] < buds[i - 1]);
+    // v4：底部那朵明显大于最上面一朵开花（不再均匀）
+    assert.ok(opens[0] > opens.at(-1) * 1.3, `opens ${opens}`);
     // 花全部在花梗拱段（高于全长的 35%）且朝 +Z 观赏面
     for (const h of heads) assert.ok(h.position.y > 42 * 0.35 && h.position.z > 0);
   }
