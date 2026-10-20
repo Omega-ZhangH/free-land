@@ -63,7 +63,7 @@ test('多个种子：顶点有限、网格挂在根上、单花头、上百枚�
     });
     const s = g.userData.stats;
     assert.equal(s.heads, 1);
-    assert.ok(s.petals >= 140, `petals ${s.petals}`);
+    assert.ok(s.petals >= 110, `petals ${s.petals}`); // v8：卷勺加厚、纵向 4 段，面数从瓣数里扣
     assert.ok(s.leaves >= 4, `leaves ${s.leaves}`);
     assert.equal(s.leaflets, s.leaves * 5, '每片复叶 5 小叶');
     assert.equal(s.buds, 1);
