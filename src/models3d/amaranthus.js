@@ -33,29 +33,34 @@ function basis(pos, dir, zHint, scale = 1) {
 }
 
 /**
- * 垂穗的中轴：从 p0 沿 out 方向先短短拱出，再在重力下像软绳一样垂下 drop（悬链线式：
- * 出口段水平分量迅速衰减，越往下越接近竖直），途中轻微左右摆、末端向外勾一个小弯。
+ * 垂穗的中轴（v3）：从茎顶 p0 先向上、向外拱出一道弧（约 3 cm 高），水平离开茎顶 reach（≥ 10 cm，
+ * 越过窄口陶瓶最宽 6.5 cm 的瓶腹再留出团块半径），然后像软绳一样下垂 drop；下垂段水平距离只增不减，
+ * 不会缩回去穿进瓶身。途中轻微左右摆、末端向外勾一个小弯。
  */
 function tasselCurve(p0, out, drop, reach, random) {
   const up = V3(0, 1, 0);
   const side = new THREE.Vector3().crossVectors(out, up).normalize();
   const sway = (random() - 0.5) * 2;
-  const pts = [p0.clone(), p0.clone().addScaledVector(out, 1.2).addScaledVector(up, 0.9)];
-  const n = 10;
+  const rise = 3.0;
+  const ta = 0.32; // 拱出段占的参数比例
+  const pts = [p0.clone()];
+  const n = 16;
   for (let i = 1; i <= n; i++) {
     const t = i / n;
-    // 水平：快速到达 reach 后几乎不再外伸；竖直：先慢后快（软绳下坠）
-    const hx = 1.6 + reach * (1 - Math.exp(-4 * t));
-    const vy = 0.6 - drop * (t * 0.25 + 0.75 * t * t) ;
+    const a = Math.min(1, t / ta);
+    const d = Math.max(0, (t - ta) / (1 - ta));
+    // 水平：拱出段快速到达 reach，之后只缓缓再外伸一点
+    const hx = reach * (1 - (1 - a) * (1 - a)) + 1.5 * d;
+    // 竖直：拱出段先上后回到茎顶高度，下垂段先慢后快
+    const vy = rise * Math.sin(Math.PI * a) * (a < 0.5 ? 1 : 0.5 + 0.5 * Math.cos(Math.PI * (a - 0.5))) - drop * Math.pow(d, 1.25);
     pts.push(
       p0
         .clone()
         .addScaledVector(out, hx)
-        .addScaledVector(side, sway * Math.sin(t * Math.PI * 1.3) * 1.4)
+        .addScaledVector(side, sway * Math.sin(d * Math.PI * 1.3) * 1.2)
         .addScaledVector(up, vy),
     );
   }
-  // 末端小弯：往外、往上勾一点
   const last = pts[pts.length - 1];
   pts.push(last.clone().addScaledVector(out, 1.0).addScaledVector(side, sway * 0.5).addScaledVector(up, -0.6));
   return new THREE.CatmullRomCurve3(pts, false, 'centripetal');
@@ -80,23 +85,23 @@ function addTassel(B, mat, curve, thick, cfg, random) {
     curve.getPointAt(t, p);
     const T = curve.getTangentAt(t);
     const [e1, e2] = perp(T);
-    // 粗细：拱出段由细变粗，下垂段保持，末端收细
-    const taper = smooth(0, 0.06, t) * (1 - 0.7 * smooth(0.6, 1, t));
-    const rr = thick * 0.5 * (0.35 + 0.65 * taper);
-    // 局部「结」：每隔几环鼓一点（串珠感）
-    // 每隔几环鼓成一团（作品里的穗是一节一节的绒团）
-    const knot = 0.85 + 0.45 * Math.pow(Math.sin(i * 0.42 + cfg.phase), 2) + 0.1 * Math.sin(i * 1.7 + random() * 0.6);
-    const k = Math.max(3, Math.round(cfg.perRing * (0.55 + 0.45 * taper)));
+    // 粗细：从穗基往穗尖逐渐变细（团块也越来越小）
+    const taper = smooth(0, 0.04, t) * (1 - 0.72 * Math.pow(t, 1.3));
+    const rr = thick * 0.5 * (0.3 + 0.7 * taper);
+    // 一节一节粗大的团块：每 cfg.nodeRings 环鼓成一节，节间明显收细
+    const ph = ((i + cfg.phase) % cfg.nodeRings) / cfg.nodeRings;
+    const knot = 0.55 + 0.75 * Math.pow(Math.sin(Math.PI * ph), 1.6) + 0.08 * (random() - 0.5);
+    const k = Math.max(3, Math.round(cfg.perRing * (0.5 + 0.5 * taper) * (0.7 + 0.3 * knot)));
     const a0 = random() * TAU;
     for (let j = 0; j < k; j++) {
       const a = a0 + (j / k) * TAU + (random() - 0.5) * 0.5;
-      const rad = rr * knot * (0.7 + 0.3 * random());
+      const rad = rr * knot * (0.65 + 0.35 * random());
       const pos = p
         .clone()
         .addScaledVector(e1, Math.cos(a) * rad)
         .addScaledVector(e2, Math.sin(a) * rad)
-        .addScaledVector(T, (random() - 0.5) * cfg.spacing * 0.6);
-      const s = cfg.beadR * (0.6 + 0.4 * taper) * (0.75 + 0.5 * random()) * knot;
+        .addScaledVector(T, (random() - 0.5) * cfg.spacing * 0.5);
+      const s = cfg.beadR * (0.4 + 0.6 * taper) * (0.8 + 0.4 * random()) * (0.6 + 0.5 * knot);
       const m = new THREE.Matrix4().compose(
         pos,
         new THREE.Quaternion().setFromEuler(new THREE.Euler(random() * TAU, random() * TAU, 0)),
@@ -138,16 +143,17 @@ function buildAmaranthus(length, random, color, detail) {
   const ls = detail?.leafScale ?? 1;
   const tier = detail?.tier || 'high';
   const B = new Builder();
-  const stemLen = Math.max(8, length - 2); // 允许很短：茎只比瓶口高一点，穗从瓶口垂下
+  // 茎至少 26 cm：插在瓶底（22 cm 窄口陶瓶）时茎顶仍高出瓶口约 4 cm，穗从瓶口上方拱出，不在瓶里起穗
+  const stemLen = Math.max(26, length - 2);
   const lean = random() * TAU;
   const lx = Math.cos(lean);
   const lz = Math.sin(lean);
   const stem = new THREE.CatmullRomCurve3(
     [
       V3(0, -0.4, 0),
-      V3(lx * 0.3, stemLen * 0.4, lz * 0.3),
-      V3(lx * 1.0, stemLen * 0.8, lz * 1.0),
-      V3(lx * 2.6, stemLen, lz * 2.6),
+      V3(lx * 0.15, stemLen * 0.4, lz * 0.15),
+      V3(lx * 0.4, stemLen * 0.8, lz * 0.4),
+      V3(lx * 0.9, stemLen, lz * 0.9),
     ],
     false,
     'centripetal',
@@ -173,10 +179,10 @@ function buildAmaranthus(length, random, color, detail) {
 
   const cfg =
     tier === 'high'
-      ? { spacing: 0.6, perRing: 6, beadR: 0.46 }
+      ? { spacing: 0.75, perRing: 6, beadR: 0.78, nodeRings: 4 }
       : tier === 'medium'
-        ? { spacing: 0.7, perRing: 5, beadR: 0.52 }
-        : { spacing: 0.85, perRing: 4, beadR: 0.6 };
+        ? { spacing: 0.85, perRing: 5, beadR: 0.85, nodeRings: 4 }
+        : { spacing: 1.0, perRing: 4, beadR: 0.95, nodeRings: 3 };
   // 花簇：低多边形小球（球面法线，平滑着色），三种深浅轮换
   cfg.bead = [0, 1, 2].map((k) => {
     const g = new THREE.IcosahedronGeometry(1, 0);
@@ -198,17 +204,20 @@ function buildAmaranthus(length, random, color, detail) {
   let tassels = 0;
   // 一串穗都从茎顶一小段垂下：主穗最长，侧穗 3–4 条长短不一，方向错开，彼此分开
   const ls2 = Math.max(0.9, Math.min(1.05, length / 45)); // 穗长基本不随茎长变：短茎插在瓶口也照样长长垂下
+  // reach 从茎顶算；茎顶偏离瓶轴不到 1 cm，所以离瓶轴 ≥ 9 cm，减去团块半径仍在 6.5 cm 瓶腹之外。
+  // 下垂量不超过茎顶高度（穗尖停在桌面以上）。
+  const dmax = (y) => Math.max(8, y - 2);
   const defs = [
-    { y: stemLen, yaw: lean, drop: 40 * ls2, reach: 7.5, thick: 1.6 },
-    { y: stemLen - 1.2, yaw: lean + 1.0, drop: 29 * ls2, reach: 7, thick: 1.4 },
-    { y: stemLen - 2.0, yaw: lean - 0.95, drop: 24 * ls2, reach: 6.5, thick: 1.35 },
-    { y: stemLen - 3.0, yaw: lean + 2.1, drop: 18 * ls2, reach: 5.5, thick: 1.25 },
+    { y: stemLen - 0.3, yaw: lean, drop: Math.min(dmax(stemLen), 34 * ls2), reach: 10.5, thick: 1.6 },
+    { y: stemLen - 0.9, yaw: lean + 1.25, drop: Math.min(dmax(stemLen), 27 * ls2), reach: 10, thick: 1.45 },
+    { y: stemLen - 1.5, yaw: lean - 1.2, drop: Math.min(dmax(stemLen), 22 * ls2), reach: 10, thick: 1.4 },
+    { y: stemLen - 2.1, yaw: lean + 2.5, drop: Math.min(dmax(stemLen), 17 * ls2), reach: 10.5, thick: 1.3 },
   ];
-  if (tier !== 'low') defs.push({ y: stemLen - 3.8, yaw: lean - 2.1, drop: 15 * ls2, reach: 5, thick: 1.15 });
+  if (tier !== 'low') defs.push({ y: stemLen - 2.7, yaw: lean - 2.5, drop: Math.min(dmax(stemLen), 14 * ls2), reach: 10.5, thick: 1.2 });
   defs.forEach((sd, k) => {
-    const p = k === 0 ? top : stem.getPointAt(tOfY(sd.y));
+    const p = stem.getPointAt(tOfY(sd.y));
     const c = tasselCurve(p, V3(Math.cos(sd.yaw), 0, Math.sin(sd.yaw)), sd.drop, sd.reach, random);
-    cfg.phase = random() * TAU;
+    cfg.phase = Math.floor(random() * cfg.nodeRings);
     clusters += addTassel(B, tasselMat, c, sd.thick, cfg, random);
     tassels++;
   });
@@ -219,7 +228,7 @@ function buildAmaranthus(length, random, color, detail) {
   const lnv = tier === 'high' ? 6 : 5;
   let leaves = 0;
   for (let i = 0; i < nLeaves; i++) {
-    const p = stem.getPointAt(tOfY(stemLen - 1.5 - i * 2.2));
+    const p = stem.getPointAt(tOfY(stemLen - 3.2 - i * 1.6));
     const yaw = lean + Math.PI + 0.6 + i * 2.4;
     const out = V3(Math.cos(yaw), 0, Math.sin(yaw));
     const dir = out.clone().multiplyScalar(0.9).add(V3(0, 0.35, 0));
@@ -231,8 +240,8 @@ function buildAmaranthus(length, random, color, detail) {
 
   return {
     B,
-    head: top.clone().add(V3(Math.cos(lean) * 4, -8, Math.sin(lean) * 4)),
-    headR: 4.5,
+    head: top.clone().add(V3(Math.cos(lean) * 6, -6, Math.sin(lean) * 6)),
+    headR: 6,
     stemR,
     accent: [tasselMat],
     smallMats: [leafMat],
@@ -246,7 +255,7 @@ export const AMARANTHUS = {
     tag: '精细建模',
     en: 'Hanging amaranth · true 3D',
     cat: 'main',
-    defLen: 16,
+    defLen: 30,
     colors: ['#a9c45a', '#b8cf6a', '#8fae4e'],
     colorNames: ['黄绿', '嫩绿', '绿色'],
     note: '真 3D 垂吊绿色尾穗苋（Amaranthus caudatus，千穗谷）切花：从瓶口垂下的一串黄绿色绒穗：主穗约 40 cm，另有 3–4 条 15–30 cm 的侧穗，都由一节节小圆球花簇串成，软软下坠、末端收细打弯；去掉了大叶，只在穗基留两片小叶。品种、花期、价格 待确认。',
