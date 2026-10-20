@@ -182,7 +182,7 @@ test('能构建：四分之三圆球、叠压的圆萼片、一对卵形叶、�
   assert.equal(florets.material.opacity, 1);
   assert.equal(florets.material.depthWrite, true);
   assert.doesNotMatch(florets.material.onBeforeCompile.toString(), /diffuseColor\.a \*=/);
-  assert.match(florets.material.customProgramCacheKey(), /hydrangea-edge-v6/);
+  assert.match(florets.material.customProgramCacheKey(), /hydrangea-edge-v8/);
   assert.match(florets.material.onBeforeCompile.toString(), /vFloretRim/);
   assert.equal(florets.material.userData.gradientEdges.mode, 'same-hue');
   assert.equal(florets.material.sheen, 0);
@@ -217,10 +217,14 @@ test('五个色款都保持本色，只在外缘略变浅', () => {
     else assert.ok(dist > 0.04 && dist < 0.55, `${hex} ${dist}`);
   }
   const blue = hydrangeaRimColor('#8fa6d6', 0);
-  assert.ok(blue.b > blue.g + 0.4 && blue.r < blue.g && blue.r > blue.g * 0.55, `蓝要带一点紫 ${blue.r} ${blue.g} ${blue.b}`);
+  assert.ok(blue.b > blue.g + 0.4 && blue.g > blue.r + 0.04, `蓝要是钴蓝 ${blue.r} ${blue.g} ${blue.b}`);
   const blueEdge = hydrangeaRimColor('#8fa6d6', 1);
   assert.ok(blueEdge.b > blueEdge.g && blueEdge.r < blueEdge.g, `蓝边要还是蓝 ${blueEdge.r} ${blueEdge.g} ${blueEdge.b}`);
-  assert.ok(blueEdge.r + blueEdge.g + blueEdge.b > blue.r + blue.g + blue.b + 0.15, '蓝要向浅色过渡');
+  assert.ok(blueEdge.r - blueEdge.g > blue.r - blue.g + 0.015, '外缘带一点紫');
+  const purple = hydrangeaRimColor('#b7a6d6', 0);
+  assert.ok(purple.r > purple.g + 0.08, `淡紫要更红 ${purple.r} ${purple.g} ${purple.b}`);
+  assert.ok(blue.r + 0.15 < purple.r, '蓝和淡紫要分开');
+  assert.ok(blue.b - blue.r > purple.b - purple.r, '蓝比淡紫更偏蓝');
   const pink = hydrangeaRimColor('#d97fa6', 0);
   assert.ok(pink.r > 0.75 && pink.g < 0.22 && pink.b > 0.12 && pink.b < pink.r - 0.25, `粉要是玫红 ${pink.r} ${pink.g} ${pink.b}`);
 });
