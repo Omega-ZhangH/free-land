@@ -7,6 +7,7 @@ import { loadPost, postModule } from './post-loader.js'; // v3.4：后处理懒�
 import { createTextureSet } from './textures.js';
 import { createCausticPatch } from './jelly.js';
 import { buildPlinth, disposePlinth } from './plinths.js';
+import { PHOTO_LIGHTS, PHOTO_TIME, buildPhotoStage, buildEnvScene, disposePhotoStage } from './photo-stages.js';
 
 export { makeJellyWaterMaterial } from './jelly.js';
 export { PLINTH_IDS, PLINTH_LABELS } from './plinths.js';
@@ -257,6 +258,9 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
 
   let plinth = null;
   let plinthId = 'wood';
+  let look = 'miniature';
+  let photo = null;
+  let photoEnvRT = null;
   let topY = 0;
   let halfW = 16;
   let halfD = 12;
@@ -287,7 +291,102 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     shadowFade.uOuter.value = pad + 1.15;
   }
 
+  function bakePhotoEnv(id) {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envScene = buildEnvScene(id);
+    const rt = pmrem.fromScene(envScene, 0.04);
+    envScene.traverse((o) => {
+      o.geometry?.dispose();
+      o.material?.dispose?.();
+    });
+    pmrem.dispose();
+    return rt;
+  }
+  function usePhotoEnv(id) {
+    const next = bakePhotoEnv(id);
+    const old = photoEnvRT;
+    photoEnvRT = next;
+    scene.environment = next.texture;
+    old?.dispose();
+  }
+  function clearPhoto() {
+    if (photo) {
+      disposePhotoStage(photo);
+      photo = null;
+    }
+    if (photoEnvRT) {
+      if (scene.environment === photoEnvRT.texture) scene.environment = envTex;
+      photoEnvRT.dispose();
+      photoEnvRT = null;
+    }
+    shadowCatcher.visible = true;
+    contact.visible = true;
+  }
+  function applyPhotoLight(id) {
+    const L = PHOTO_LIGHTS[id] || PHOTO_LIGHTS.wood_plinth;
+    const mul = PHOTO_TIME[timeName] || PHOTO_TIME.afternoon;
+    scene.background.set(L.bg);
+    if (mul.bg !== 1) scene.background.multiplyScalar(mul.bg);
+    hemi.color.set(L.hemiSky);
+    hemi.groundColor.set(L.hemiGround);
+    hemi.intensity = L.hemi * (0.65 + 0.35 * mul.fill);
+    key.color.set(L.key);
+    key.intensity = L.keyI * mul.key;
+    fill.color.set(L.fill);
+    fill.intensity = L.fillI * mul.fill;
+    rim.color.set(L.rim);
+    rim.intensity = L.rimI * mul.key;
+    scene.environmentIntensity = L.env;
+    renderer.toneMappingExposure = L.exp * mul.exp;
+    key.shadow.intensity = L.shadow;
+    key.shadow.radius = q === 'low' ? Math.max(L.shadowRadius, 3) : L.shadowRadius;
+    keyTarget.set(0, topY + 18, 0);
+    const az = L.az + lightAngle;
+    placeDirectional(key, L.elev, az, 190, keyTarget);
+    placeDirectional(fill, L.fillElev, L.fillAz + lightAngle * 0.25, 210, keyTarget);
+    placeDirectional(rim, L.rimElev, L.rimAz + lightAngle * 0.25, 180, keyTarget);
+    shadowCam.updateProjectionMatrix();
+  }
+  /**
+   * miniature：四种底座 + 原展台光线。
+   * wood_plinth / chinese_ming_table：木展台或中式几架 + 无缝背景 + 该场景的灯。
+   */
+  function setSceneLook(id) {
+    const next = PHOTO_LIGHTS[id] ? id : 'miniature';
+    if (next === 'miniature') {
+      const hadPhoto = !!photo || look !== 'miniature';
+      clearPhoto();
+      look = 'miniature';
+      if (!plinth) setPlinth(plinthId || 'wood');
+      if (hadPhoto) applyTime(timeName);
+      return look;
+    }
+    if (plinth) {
+      exhibit.remove(plinth.group);
+      disposePlinth(plinth);
+      plinth = null;
+    }
+    clearPhoto();
+    look = next;
+    photo = buildPhotoStage(next, q);
+    exhibit.add(photo.stand.group);
+    root.add(photo.cyc);
+    topY = photo.topY;
+    halfW = photo.halfW;
+    halfD = photo.halfD;
+    shadowCatcher.visible = false;
+    contact.visible = false;
+    usePhotoEnv(next);
+    applyPhotoLight(next);
+    applyFootprint();
+    return look;
+  }
+
   function setPlinth(id) {
+    if (look !== 'miniature') {
+      if (typeof id === 'string' && id) plinthId = id;
+      return plinthId;
+    }
     if (plinth) {
       exhibit.remove(plinth.group);
       disposePlinth(plinth);
@@ -318,6 +417,8 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     scene.environmentIntensity = L.env;
     renderer.toneMappingExposure = L.exp;
     key.shadow.intensity = L.shadow;
+    key.shadow.radius = q === 'low' ? 0.45 : 0.28;
+    keyTarget.set(0, 14, 0);
     const az = L.az + lightAngle;
     placeDirectional(key, L.elev, az, 150, keyTarget);
     placeDirectional(fill, 18, az + 156, 170, keyTarget);
@@ -326,7 +427,11 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     caustics.setTint(timeName === 'night' ? 0xffe0b0 : 0xfff6e4);
   }
 
-  function setTimeOfDay(name) { applyTime(name); }
+  function setTimeOfDay(name) {
+    if (TIMES[name]) timeName = name;
+    if (look === 'miniature') applyTime(timeName);
+    else applyPhotoLight(look);
+  }
   function setLightAngle(deg) {
     lightAngle = THREE.MathUtils.clamp(Number(deg) || 0, -80, 80);
     applyTime(timeName);
@@ -513,6 +618,7 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     reducedQuery?.removeEventListener?.('change', onReduce);
     if (composer) renderer.render = prev.render;
     scene.remove(root);
+    clearPhoto();
     if (plinth) disposePlinth(plinth);
     plinth = null;
     caustics.dispose();
@@ -542,6 +648,7 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
 
   return {
     setPlinth,
+    setSceneLook,
     setTimeOfDay,
     setLightAngle,
     setDepthOfField,
@@ -557,7 +664,8 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     get quality() { return q; },
     getState() {
       return {
-        plinth: plinthId,
+        look,
+        plinth: look === 'miniature' ? plinthId : look,
         time: timeName,
         lightAngle,
         wind,

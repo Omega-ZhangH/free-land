@@ -7,13 +7,13 @@
 import * as THREE from 'three';
 import { loadPost } from '../stage/post-loader.js';
 import { createStage, STAGE_ID, STAGE_NAME, PLINTH_IDS, PLINTH_LABELS } from '../stage/index.js';
-import { renderer, scene, camera, room, hostLights, sceneHook, frameHooks, invalidate, setView, view, applyLight, applyQuality, arrangementSphere, frameState } from './renderer.js';
+import { renderer, scene, camera, controls, room, hostLights, sceneHook, frameHooks, invalidate, setView, view, applyLight, applyQuality, arrangementSphere, frameState } from './renderer.js';
 import { frameSpherePose } from './framing.js';
 import { $, $$, qs, toast } from './util.js';
 import { settings } from './settings.js';
 import { app, objects } from './store.js';
 import { isMobile, isMobileGpu } from './util.js';
-import { SCENES, DEFAULT_SCENE, parseScenePrefs, stageTierFor, stageCapsFor, heroPose, STAGE_TIMES, SCENE_PREF_KEY as PREF_KEY } from './scene-prefs.js';
+import { SCENES, DEFAULT_SCENE, parseScenePrefs, stageTierFor, stageCapsFor, heroPose, STAGE_TIMES, SCENE_PREF_KEY as PREF_KEY, stageFitScale, photoFrameBounds, isPhotoScene } from './scene-prefs.js';
 
 export { STAGE_ID, STAGE_NAME, PLINTH_IDS, PLINTH_LABELS };
 export { SCENES, DEFAULT_SCENE, parseScenePrefs, stageTierFor, heroPose };
@@ -29,15 +29,40 @@ const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(pr
 let windOn = false;
 let stage = null, tier = null, k = 1, footprint = { hw: 10.5, hd: 7.6 }, keyLight = null;
 const rootOf = () => stage?.exhibit.parent;
+const photoScene = isPhotoScene;
+function applyCameraLimit(name = prefs.scene) {
+  controls.maxDistance = photoScene(name) ? 980 : 420;
+}
 
 function create(q) {
   tier = stageTierFor(q, isMobile);
   stage = createStage({ renderer, scene, camera, quality: tier, caps: stageCapsFor(tier, isMobileGpu), onChange: () => invalidate(2) });
   windOn = !!settings.wind; stage.setWind(windOn ? 0.18 : 0);
   stage.setTilt(false);
-  stage.setTimeOfDay(prefs.time);
   keyLight = rootOf().children.find(o => o.isDirectionalLight && o.castShadow) || null;
-  applyPlinth(prefs.plinth);
+  applyLook();
+}
+/** 微缩展台用底座；木展台 / 中式几架用摄影棚造型。台面都对齐世界 y = 0。 */
+function measureFootprint() {
+  const box = new THREE.Box3();
+  for (const c of stage.exhibit.children) if (c !== stage.anchor && c.isGroup && c.children.length) box.expandByObject(c);
+  if (!box.isEmpty()) footprint = { hw: Math.max(box.max.x, -box.min.x), hd: Math.max(box.max.z, -box.min.z) };
+}
+function applyLook() {
+  if (!stage) return;
+  applyCameraLimit();
+  const r = rootOf();
+  r.scale.setScalar(1); r.position.set(0, 0, 0); r.updateMatrixWorld(true);
+  if (photoScene(prefs.scene)) {
+    stage.setSceneLook(prefs.scene);
+    stage.setTimeOfDay(prefs.time);
+    measureFootprint();
+    fit();
+  } else {
+    stage.setSceneLook('miniature');
+    stage.setTimeOfDay(prefs.time);
+    applyPlinth(prefs.plinth);
+  }
 }
 function destroy() {
   if (!stage) return;
@@ -54,9 +79,7 @@ function applyPlinth(id) {
   r.scale.setScalar(1); r.position.set(0, 0, 0); r.updateMatrixWorld(true);
   prefs.plinth = stage.setPlinth(id);
   // 底座（不含 anchor 下的东西）在比例 1 时的占地
-  const box = new THREE.Box3();
-  for (const c of stage.exhibit.children) if (c !== stage.anchor && c.isGroup && c.children.length) box.expandByObject(c);
-  if (!box.isEmpty()) footprint = { hw: Math.max(box.max.x, -box.min.x), hd: Math.max(box.max.z, -box.min.z) };
+  measureFootprint();
   fit();
   return prefs.plinth;
 }
@@ -78,16 +101,16 @@ function bouquetExtent() {
 export function fit() {
   if (stage) {
     const r = rootOf(), vr = vesselRadius();
-    k = Math.max(1, (vr + 1.6) / Math.min(footprint.hw, footprint.hd));
+    k = stageFitScale(vr, footprint.hw, footprint.hd);
     r.scale.setScalar(k);
     r.position.set(0, -stage.plinthTopY * k, 0);
     r.updateMatrixWorld(true);
     if (keyLight) {
       const { top, rad } = bouquetExtent();
-      const reach = Math.max(Math.hypot(footprint.hw, footprint.hd) * k + 16, rad + 12, top * 0.62 + 14);
+      const reach = Math.max(Math.hypot(footprint.hw, footprint.hd) * k + 16, rad + 12, top * 0.62 + 14, photoScene(prefs.scene) ? 96 : 0);
       const c = keyLight.shadow.camera;
       c.left = -reach; c.right = reach; c.top = reach; c.bottom = -reach;
-      c.near = 10; c.far = Math.max(240, 150 * k + top * 1.5 + 40);
+      c.near = 10; c.far = Math.max(photoScene(prefs.scene) ? 640 : 240, 150 * k + top * 1.5 + 40);
       c.updateProjectionMatrix();
     }
   }
@@ -108,31 +131,49 @@ function stageView(v, aspect) {
   if (!stage) return null;
   const sph = arrangementSphere();
   frameState.bouquetTop = sph.maxY;
+  if (photoScene(prefs.scene)) {
+    const ext = bouquetExtent();
+    const b = photoFrameBounds({
+      standH: stage.plinthTopY * k,
+      bouquetTop: ext.top,
+      bouquetRadius: ext.rad,
+      halfTop: Math.max(footprint.hw, footprint.hd) * k,
+    });
+    const p = frameSpherePose(v, { center: b.center, radius: b.radius, aspect, margin: aspect < 0.9 ? 0.14 : 0.12 });
+    return { pos: new THREE.Vector3(...p.pos), target: new THREE.Vector3(...p.target), fov: p.fov };
+  }
   const p = frameSpherePose(v, { center: sph.center, radius: sph.radius, aspect, margin: 0.24 });
   return { pos: new THREE.Vector3(...p.pos), target: new THREE.Vector3(...p.target), fov: p.fov };
 }
 
 /* ---------------- 场景切换 ---------------- */
-export const currentScene = () => (stage ? 'miniature' : 'studio');
+const realizedScene = () => (stage ? (stage.getState().look || 'miniature') : 'studio');
+export const currentScene = () => prefs.scene;
 export function setScene(name, { reframe = true, save = true } = {}) {
   if (!SCENES[name]) name = DEFAULT_SCENE;
-  const want = name === 'miniature';
-  if (want && !stage) create(app.quality);
-  if (!want && stage) destroy();
-  room.visible = !want;
-  for (const l of hostLights) l.visible = !want;
-  prefs.scene = name; if (save) savePrefs();
-  applyLight(want ? prefs.time : settings.light); // 展台用展台自己的光线预设（默认午后），工作室用原设置
-  applyQuality(app.quality, { rebuild: false }); // 像素比 / 阴影开关按 app 画质设回（展台创建时改写过）
+  const same = name === realizedScene() && name === prefs.scene;
+  prefs.scene = name;
+  if (save) savePrefs();
+  if (!same) {
+    const wantStage = name !== 'studio';
+    if (wantStage && !stage) create(app.quality);
+    else if (!wantStage && stage) destroy();
+    else if (stage) applyLook();
+    room.visible = !wantStage;
+    for (const l of hostLights) l.visible = !wantStage;
+    applyCameraLimit(name);
+    applyLight(wantStage ? prefs.time : settings.light); // 展台用展台自己的光线预设（默认午后），工作室用原设置
+    applyQuality(app.quality, { rebuild: false }); // 像素比 / 阴影开关按 app 画质设回（展台创建时改写过）
+  }
   $$('#scene-seg button').forEach(b => b.classList.toggle('active', b.dataset.scene === name));
-  $('#plinth-field')?.classList.toggle('hidden', !want);
+  $('#plinth-field')?.classList.toggle('hidden', name !== 'miniature');
   paintPlinthButtons();
   if (reframe) setView(view.current, true);
   invalidate(2);
   return name;
 }
 export function setPlinth(id) {
-  if (!stage) { prefs.plinth = PLINTH_IDS.includes(id) ? id : 'wood'; savePrefs(); paintPlinthButtons(); return prefs.plinth; }
+  if (!stage || photoScene(prefs.scene)) { prefs.plinth = PLINTH_IDS.includes(id) ? id : (prefs.plinth || 'wood'); savePrefs(); paintPlinthButtons(); return prefs.plinth; }
   const got = applyPlinth(id);
   savePrefs(); paintPlinthButtons();
   setView(view.current, true);
@@ -147,6 +188,7 @@ sceneHook.quality = q => { if (stage && stageTierFor(q, isMobile) !== tier) { de
 sceneHook.view = stageView;
 sceneHook.time = () => prefs.time;
 sceneHook.base = () => (stage ? stage.plinthTopY * k : 0);
+sceneHook.label = () => (stage ? (SCENES[prefs.scene] || '微缩展台') : '');
 frameHooks.push((t, dt) => {
   if (!stage) return false;
   if (!!settings.wind !== windOn) { windOn = !!settings.wind; stage.setWind(windOn ? 0.18 : 0); }
