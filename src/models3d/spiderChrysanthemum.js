@@ -270,20 +270,19 @@ const FIT = 0.80;
 const INNER = { a0: 0.32, bend: 0.045, curl: 1.45, rad: 1.40 * FIT, y0: 2.95 * FIT + 0.40, r0: 0.34 * FIT, len: 2.92 * FIT };
 const OUTER = { a0: 1.94, bend: -0.038, curl: 0.28, rad: 1.28 * FIT, y0: 2.10 * FIT, r0: 0.28 * FIT, len: 7.45 * FIT };
 
-/** 瓣长先在圆丘里保持短，再平滑拉到外轮。倾角从内卷一直开到轻垂，每步都小。 */
+/** 瓣长先在圆丘里保持短，再平滑拉到外轮。倾角用 q^0.75，比线性更早打开，肩部就不会和花心一样高。 */
 function shapeAt(q) {
   const sLen = smooth(0.10, 0.84, q);
-  const sm = q * q * (3 - 2 * q);
-  const sAng = 0.6 * q + 0.4 * sm;
-  // 圆丘肩部压低一点，花心仍是最高点，侧面镜头才不会把朝向镜头的一圈顶出画面。
-  const crest = Math.exp(-(((q - 0.32) / 0.13) ** 2));
+  const sAng = q ** 0.75;
+  // 肩部的根再低一截。花心仍是最高点，侧影从圆丘连续落到外轮。
+  const shoulder = Math.exp(-(((q - 0.55) / 0.16) ** 2));
   return {
     len: lerp(INNER.len, OUTER.len, sLen),
     a0: lerp(INNER.a0, OUTER.a0, sAng),
     bend: lerp(INNER.bend, OUTER.bend, sAng),
     curl: lerp(INNER.curl, OUTER.curl, sAng),
     rad: lerp(INNER.rad, OUTER.rad, sAng),
-    y0: lerp(INNER.y0, OUTER.y0, sAng) - 0.38 * crest,
+    y0: lerp(INNER.y0, OUTER.y0, sAng) - shoulder,
     r0: lerp(INNER.r0, OUTER.r0, sAng),
   };
 }
