@@ -12,8 +12,8 @@ const UP = new THREE.Vector3(0, 1, 0);
 const AXIS_X = new THREE.Vector3(1, 0, 0);
 
 // 约 3/4 球。簇间要凹下去，球壳留出这截，外径才落在 18–20 cm。
-const DOME_RX = 7.02;
-const DOME_RY = 6.864;
+const DOME_RX = 7.22;
+const DOME_RY = 7.060;
 const DOME_Y_MIN = -0.52;
 const CENTER_LIFT = 2.55;
 const SEPAL_LEN = 1.08;
@@ -181,7 +181,7 @@ function sepalSurface(nu, nv) {
     const tTip = t * 0.9;
     const diamond = Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(tTip, 0.82))), 0.62);
     const basePinch = smoothstep(0.0, 0.28, t);
-    const halfW = 0.46 * diamond * (0.16 + 0.84 * basePinch);
+    const halfW = 0.62 * diamond * (0.16 + 0.84 * basePinch);
     const len = 0.2 + 0.94 * t;
     const x = s * halfW;
     const z = len;
@@ -656,8 +656,8 @@ function buildHydrangea(length, random, color, detail) {
   const headZ = new THREE.Vector3();
   basisAround(dir, headX, headZ);
   const center = top.clone().addScaledVector(dir, CENTER_LIFT);
-  // 主茎停在花球下面一截，留出花序分枝，不要花球直接坐在茎顶。
-  const shellY = DOME_Y_MIN * DOME_RY - SEPAL_LEN * 1.05 - 1.15;
+  // 主茎收到球壳下沿。分枝从切口再往下一点伸出，底口不必因此拉开。
+  const shellY = DOME_Y_MIN * DOME_RY - SEPAL_LEN * 1.05;
   let tCut = 0.94;
   const rel = new THREE.Vector3();
   for (let i = 0; i <= 64; i++) {
@@ -720,11 +720,9 @@ function buildHydrangea(length, random, color, detail) {
   const clusterLift = (nl) => {
     let best = -1;
     for (const c of clusterDirs) best = Math.max(best, nl.dot(c));
-    // 簇心隆起，簇间落到浅凹。高低差大约 0.9 cm。
-    // 簇比较宽，轮廓才是一波一波，而不是一条正圆。高低差大约 0.8 cm。
-    // 簇要宽、要高，轮廓才是一团团鼓起来，而不是正球。高低差大约 2 cm。
-    const w = smoothstep(0.78, 0.992, best);
-    return -1.2 + 4.7 * w;
+    // 只抬簇心。过渡放宽，邻居不会被撕开。簇间留在球面上，凹感靠缝里的阴影。
+    const w = smoothstep(0.48, 0.97, best);
+    return 0.1 + 1.7 * w;
   };
   const placeLayer = (normals, radiusScale, layer) => normals.map((nl) => {
     const horiz = Math.hypot(nl.x, nl.z);
@@ -739,7 +737,7 @@ function buildHydrangea(length, random, color, detail) {
       poke: false,
       inner: layer > 0,
       layer,
-      scale: layer === 0 ? 1 : layer === 1 ? 1.14 : 1.08,
+      scale: layer === 0 ? 1.2 : layer === 1 ? 1.28 : 1.18,
       local: new THREE.Vector3(nl.x * rx, nl.y * ry, nl.z * rx),
     };
   });
@@ -807,14 +805,11 @@ function buildHydrangea(length, random, color, detail) {
     shell.lift = lift;
     shell.local.addScaledVector(shell.nl, lift);
   }
-  // 侧面镜头的左右就是茎的弯向。花头轴顺着弯向一歪，较短的一侧先收住，底边多出一截台阶。
-  // 不挪开原来的小花（一挪，开口就正对镜头）。把较长一侧的底边镜像到短侧，只补缺口。
+  // 短侧底边若缺一截，把长侧底边镜像到球面上补上。补花贴着球面朝外，不推向镜头。
   {
     const bendH = new THREE.Vector3(top.x, 0, top.z);
     if (bendH.lengthSq() < 1e-4) bendH.set(1, 0, 0);
     bendH.normalize();
-    // 和侧面镜头同一方向。补上的小花正对这侧，圆盘才能挡住台阶后面的缝。
-    const faceBias = new THREE.Vector3(-bendH.z, 0.08, bendH.x).normalize();
     const worldOf = (local) => new THREE.Vector3(
       headX.x * local.x + dir.x * local.y + headZ.x * local.z,
       headX.y * local.x + dir.y * local.y + headZ.y * local.z,
@@ -840,25 +835,18 @@ function buildHydrangea(length, random, color, detail) {
       .filter((o) => o.r * shortSign < -DOME_RX * 0.483 && o.w.y < -DOME_RY * 0.353)
       .sort((a, b) => a.w.y - b.w.y);
     let added = 0;
-    const spawn = (w, { maxGap = 2.55 } = {}) => {
-      if (added >= 16) return false;
-      let gap = nearest(w);
-      if (gap < 1.96) {
-        const push = Math.min(0.7, 1.96 - gap + 0.08);
-        w.y -= push;
-        gap = nearest(w);
-      }
-      if (gap < 1.92 || gap > maxGap) return false;
-      if (w.y < -DOME_RY * 1.15) return false;
-      const local = toLocal(w);
-      const nx = local.x / DOME_RX;
-      const ny = local.y / DOME_RY;
-      const nz = local.z / DOME_RX;
+    const spawnOnDome = (w) => {
+      if (added >= 6) return false;
+      const raw = toLocal(w);
+      const nx = raw.x / DOME_RX;
+      const ny = raw.y / DOME_RY;
+      const nz = raw.z / DOME_RX;
       const len = Math.hypot(nx, ny, nz) || 1;
       const nl = new THREE.Vector3(nx / len, ny / len, nz / len);
-      // 叶位按花心局部高度算。补花可以比开口更低，但不能把叶子一起拽下去。
-      const localForLeaf = local.clone();
-      localForLeaf.y = Math.max(local.y, -DOME_RY * 0.541);
+      if (nl.y > -0.2) return false;
+      const local = new THREE.Vector3(nl.x * DOME_RX, nl.y * DOME_RY, nl.z * DOME_RX);
+      const world = worldOf(local);
+      if (nearest(world) < 1.75) return false;
       shells.push({
         nl,
         horiz: Math.hypot(nl.x, nl.z),
@@ -867,26 +855,17 @@ function buildHydrangea(length, random, color, detail) {
         poke: false,
         inner: false,
         layer: 0,
-        scale: 1,
-        local: localForLeaf,
-        worldOverride: center.clone().add(w),
-        faceBias,
-        lift: 0,
+        scale: 1.2,
+        local,
+        lift: 1.1,
       });
-      occupied.push(w);
+      occupied.push(world);
       added += 1;
       return true;
     };
     for (const o of long) {
       if (added >= 6) break;
-      const w = o.w.clone().addScaledVector(bendH, -2 * o.r);
-      spawn(w);
-    }
-    // 开口正中没有小花，侧面稍往下看就会透出背景。补一排正对镜头的，盖住底洞。
-    for (const r of [0.78, 0.56, 0.34, 0.12, -0.10, -0.32, -0.52]) {
-      const w = new THREE.Vector3(0, -DOME_RY * 0.98, 0).addScaledVector(bendH, r * DOME_RX * shortSign);
-      w.addScaledVector(faceBias, 1.15);
-      spawn(w, { maxGap: 12 });
+      spawnOnDome(o.w.clone().addScaledVector(bendH, -2 * o.r));
     }
   }
   const protrude = CLUSTER_N;
@@ -911,7 +890,7 @@ function buildHydrangea(length, random, color, detail) {
     const { nl, local } = shell;
     const style = shell.inner ? 'b' : 'a';
     minLocalY = Math.min(minLocalY, local.y);
-    const shellPos = shell.worldOverride ? shell.worldOverride.clone() : center.clone()
+    const shellPos = center.clone()
       .addScaledVector(headX, local.x)
       .addScaledVector(dir, local.y)
       .addScaledVector(headZ, local.z);
@@ -920,7 +899,6 @@ function buildHydrangea(length, random, color, detail) {
       .addScaledVector(headZ, nl.z);
     if (face.lengthSq() < 1e-6) face.copy(dir);
     face.normalize();
-    if (shell.faceBias) face.lerp(shell.faceBias, 0.75).normalize();
     // 外层贴在球面上朝外，不往里缩。里层略低，只用来挡缝。
     const stand = shell.layer === 2 ? -0.12 : shell.layer === 1 ? -0.05 : 0;
     const pos = shellPos.clone().addScaledVector(face, stand);
@@ -932,8 +910,8 @@ function buildHydrangea(length, random, color, detail) {
     let shade = 1;
     if (shell.layer === 1) shade = 0.72;
     if (shell.layer === 2) shade = 0.55;
-    const valley = smoothstep(0.4, -1.15, shell.lift || 0);
-    shade *= 1 - 0.62 * valley;
+    const valley = 1 - smoothstep(0.35, 1.8, shell.lift || 0);
+    shade *= 1 - 0.48 * valley;
     const s = shell.scale * (1.02 + random() * 0.04);
     // 下口的萼片缝对着开口。尖端沿球面横着走，不会有一片单独垂下去。
     let roll = random() * Math.PI * 2;
