@@ -380,16 +380,16 @@ function addEdgeTranslucency(material) {
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
-        '#include <common>\nattribute float floretRim;\nattribute float floretHue;\nvarying float vFloretRim;\nvarying float vHue;',
+        '#include <common>\nattribute float floretRim;\nattribute float floretHue;\nattribute float floretKind;\nvarying float vFloretRim;\nvarying float vHue;\nvarying float vKind;',
       )
       .replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\nvFloretRim = floretRim;\nvHue = floretHue;',
+        '#include <begin_vertex>\nvFloretRim = floretRim;\nvHue = floretHue;\nvKind = floretKind;',
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nvarying float vFloretRim;\nvarying float vHue;\nvec3 hydrangeaHsl(float h, float s, float l) {\n  float c = (1.0 - abs(2.0 * l - 1.0)) * s;\n  float hp = mod(h, 360.0) / 60.0;\n  float x = c * (1.0 - abs(mod(hp, 2.0) - 1.0));\n  vec3 rgb = hp < 1.0 ? vec3(c, x, 0.0) : hp < 2.0 ? vec3(x, c, 0.0) : hp < 3.0 ? vec3(0.0, c, x) : hp < 4.0 ? vec3(0.0, x, c) : hp < 5.0 ? vec3(x, 0.0, c) : vec3(c, 0.0, x);\n  return rgb + (l - c * 0.5);\n}',
+        '#include <common>\nvarying float vFloretRim;\nvarying float vHue;\nvarying float vKind;\nvec3 hydrangeaHsl(float h, float s, float l) {\n  float c = (1.0 - abs(2.0 * l - 1.0)) * s;\n  float hp = mod(h, 360.0) / 60.0;\n  float x = c * (1.0 - abs(mod(hp, 2.0) - 1.0));\n  vec3 rgb = hp < 1.0 ? vec3(c, x, 0.0) : hp < 2.0 ? vec3(x, c, 0.0) : hp < 3.0 ? vec3(0.0, c, x) : hp < 4.0 ? vec3(0.0, x, c) : hp < 5.0 ? vec3(x, 0.0, c) : vec3(c, 0.0, x);\n  return rgb + (l - c * 0.5);\n}',
       )
       .replace(
         '#include <color_fragment>',
@@ -444,20 +444,19 @@ function addEdgeTranslucency(material) {
   vec3 blueRim = vec3(min(1.0, tinted.r * 1.08), tinted.g * 0.92, min(1.0, tinted.b * 1.12));
   tinted = mix(tinted, blueRim, blueW * rimAmt * 0.35);
   tinted = mix(tinted, vec3(0.72, 0.82, 0.97), dotW * 0.8 * (1.0 - eyeW));
-  // 白：花头中心偏黄绿，外圈萼片带一点淡蓝，不要整朵奶白。
+  // 白：每朵花心自己偏黄绿。内层和未开的小花偏绿，散在整球，不要按视角涂成中心一块。
   float rim = clamp(vFloretRim, 0.0, 1.0);
-  float facing = clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0);
   float seamW = (1.0 - smoothstep(0.32, 0.58, bodyN)) * (1.0 - dotW);
   float coreW = (1.0 - smoothstep(0.02, 0.22, edgePale)) * (1.0 - seamW) * (1.0 - dotW);
   float rimPale = smoothstep(0.15, 0.7, edgePale) * (1.0 - dotW);
-  float headOuter = 1.0 - smoothstep(0.48, 0.92, facing);
-  float headHeart = smoothstep(0.86, 0.99, facing);
-  vec3 whiteCol = mix(vec3(0.94, 0.95, 0.92), vec3(0.99, 0.99, 0.97), smoothstep(0.22, 0.84, bodyN));
-  whiteCol = mix(whiteCol, vec3(0.70, 0.82, 0.28), coreW * 0.22);
-  whiteCol = mix(whiteCol, vec3(0.62, 0.78, 0.20), headHeart * 0.72);
-  whiteCol = mix(whiteCol, vec3(0.70, 0.84, 1.0), rimPale * 0.34);
-  whiteCol = mix(whiteCol, vec3(0.62, 0.80, 1.0), headOuter * 0.72);
-  whiteCol = mix(whiteCol, vec3(0.62, 0.70, 0.48), seamW * 0.35);
+  float young = smoothstep(0.45, 1.15, vKind);
+  // 花心只取萼片基部一小段。coreW 几乎盖住整片，会把球心涂成一块黄绿。
+  float floretHeart = (1.0 - smoothstep(0.20, 0.36, bodyN)) * (1.0 - eyeW) * (1.0 - young);
+  vec3 whiteCol = vec3(0.98, 0.985, 0.99);
+  whiteCol = mix(whiteCol, vec3(0.78, 0.88, 0.48), floretHeart * 0.72);
+  whiteCol = mix(whiteCol, vec3(0.70, 0.82, 0.50), young * 0.7);
+  whiteCol = mix(whiteCol, vec3(0.58, 0.74, 0.42), smoothstep(1.45, 2.1, vKind) * 0.45);
+  whiteCol = mix(whiteCol, vec3(0.80, 0.90, 1.0), rimPale * 0.8 * (1.0 - young));
   tinted = mix(tinted, whiteCol, whiteW);
   vec3 greenCol = vec3(0.40, 0.76, 0.34) * (0.76 + 0.24 * bodyN);
   greenCol = mix(greenCol, vec3(0.76, 0.94, 0.72), rimPale * 0.75);
@@ -480,7 +479,7 @@ function addEdgeTranslucency(material) {
   vec3 edgeCol = mix(edge * src, blueCol * 0.86, blueW);
   edgeCol = mix(edgeCol, vec3(0.72, 0.84, 0.99), whiteW);
   edgeCol = mix(edgeCol, vec3(0.70, 0.90, 0.66), greenW);
-  diffuseColor.rgb = mix(tinted, edgeCol, tt);
+  diffuseColor.rgb = mix(tinted, edgeCol, mix(tt, rimPale * 0.62 * (1.0 - young), whiteW));
   diffuseColor.a = 1.0;
 #elif defined( USE_COLOR_ALPHA )
   diffuseColor *= vColor;
@@ -720,9 +719,9 @@ function buildHydrangea(length, random, color, detail) {
   const clusterLift = (nl) => {
     let best = -1;
     for (const c of clusterDirs) best = Math.max(best, nl.dot(c));
-    // 只抬簇心。过渡放宽，邻居不会被撕开。簇间留在球面上，凹感靠缝里的阴影。
-    const w = smoothstep(0.48, 0.97, best);
-    return 0.1 + 1.7 * w;
+    // 簇心抬高大约花径的 6–7%。只有靠近簇心的一圈抬起来，外廓才鼓出圆包。
+    const w = smoothstep(0.86, 0.99, best);
+    return 0.9 + 1.9 * w;
   };
   const placeLayer = (normals, radiusScale, layer) => normals.map((nl) => {
     const horiz = Math.hypot(nl.x, nl.z);
@@ -910,8 +909,8 @@ function buildHydrangea(length, random, color, detail) {
     let shade = 1;
     if (shell.layer === 1) shade = 0.72;
     if (shell.layer === 2) shade = 0.55;
-    const valley = 1 - smoothstep(0.35, 1.8, shell.lift || 0);
-    shade *= 1 - 0.48 * valley;
+    const valley = 1 - smoothstep(1.0, 1.9, shell.lift || 0);
+    shade *= 1 - 0.4 * valley;
     const s = shell.scale * (1.02 + random() * 0.04);
     // 下口的萼片缝对着开口。尖端沿球面横着走，不会有一片单独垂下去。
     let roll = random() * Math.PI * 2;
@@ -939,7 +938,9 @@ function buildHydrangea(length, random, color, detail) {
       Math.min(1.25, value * hue[2] * shade),
     );
     if (!shell.inner) outerPts.push(pos.clone());
-    groups[style].push({ matrix: matAlong(pos, face, roll, s), rim, color: c, hue: hueDeg });
+    // 内层、花心，以及少数外层未开的小花。白花把它们涂绿，并散在整球上。
+    const kind = shell.layer > 0 ? shell.layer : (pick > 0.88 ? 1 : 0);
+    groups[style].push({ matrix: matAlong(pos, face, roll, s), rim, color: c, hue: hueDeg, kind });
 
     const pedLen = Math.min(0.98, Math.max(0.24, -stand * 0.9 + 0.24));
     pedicelMax = Math.max(pedicelMax, pedLen);
@@ -963,9 +964,11 @@ function buildHydrangea(length, random, color, detail) {
     const geo = floretGeometry(outerTier ? seg.nu : 2, outerTier ? seg.nv : 4, outerTier).clone();
     const rims = new Float32Array(items.length);
     const hues = new Float32Array(items.length);
-    items.forEach((item, i) => { rims[i] = item.rim; hues[i] = item.hue; });
+    const kinds = new Float32Array(items.length);
+    items.forEach((item, i) => { rims[i] = item.rim; hues[i] = item.hue; kinds[i] = item.kind; });
     geo.setAttribute('floretRim', new THREE.InstancedBufferAttribute(rims, 1));
     geo.setAttribute('floretHue', new THREE.InstancedBufferAttribute(hues, 1));
+    geo.setAttribute('floretKind', new THREE.InstancedBufferAttribute(kinds, 1));
     const florets = new THREE.InstancedMesh(geo, accent, items.length);
     florets.name = 'hydrangea-florets';
     items.forEach((item, i) => {
@@ -989,6 +992,35 @@ function buildHydrangea(length, random, color, detail) {
   pedicels.receiveShadow = true;
   pedicels.computeBoundingSphere();
   B.addObject(pedicels);
+
+  // 球内一层壳。十字缺口看到的是深色，不是亮背景。实例网格，避免被当成实心花核。
+  {
+    const geo = cached('hydrangea-kernel-v1', () => {
+      const g = new THREE.SphereGeometry(1, 20, 14, 0, Math.PI * 2, 0, 2.4);
+      g.computeVertexNormals();
+      return g;
+    });
+    const tint = new THREE.Color(color);
+    const hsl = { h: 0, s: 0, l: 0 };
+    tint.getHSL(hsl);
+    const kernelCol = (hsl.s < 0.22 && hsl.l > 0.72)
+      ? new THREE.Color(0xaebaa8)
+      : (hsl.h > 0.52 && hsl.h < 0.78)
+        ? new THREE.Color(0x2a2454)
+        : tint.clone().multiplyScalar(0.36);
+    const mat = new THREE.MeshStandardMaterial({ color: kernelCol, roughness: 0.96, metalness: 0 });
+    const kernel = new THREE.InstancedMesh(geo, mat, 1);
+    kernel.name = 'hydrangea-kernel';
+    const kernelR = DOME_RX * 0.94;
+    kernel.setMatrixAt(0, matAlong(center, dir, 0, kernelR));
+    kernel.instanceMatrix.needsUpdate = true;
+    kernel.castShadow = false;
+    kernel.receiveShadow = true;
+    // 实例在花头上，包围球要跟着过去，否则会被视锥裁掉，缺口又透出背景。
+    kernel.boundingSphere = new THREE.Sphere(center.clone(), kernelR + 0.4);
+    kernel.frustumCulled = false;
+    B.addObject(kernel);
+  }
 
   // 花序分枝：从茎端散开，伸进花球底部。侧面能看见绿梗，而不是一颗球飘在茎上。
   {
