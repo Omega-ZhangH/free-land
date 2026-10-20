@@ -17,6 +17,7 @@
 // - 茎粗（约 1.3 cm）、中空，花下一段长花梗；中下部两节对生一回羽状复叶，3–5 片卵形小叶，钝锯齿，深绿。
 // - 高 / 中档在上节叶腋带一个绿色球形花苞。
 // - v16：花头 2.5° 偏斜改绕植株水平 X 轴；低档 68 片、外圈更小；赤道附近几圈再加宽 8%；花心几圈缩小 10% 拉开间距；口底按渲染实测调到 V≈0.45–0.5；Rs/SQ 每档重新网格搜索
+// - v17：花托改为瓣背同色暗一档，缝里看上去像阴影
 import * as THREE from 'three';
 import { Builder, paramSurface, taperTube, matAlong, V3, rng, smooth } from '../geom.js';
 import { applyOrganMaps, addPaleMix } from './petal-material.js';
@@ -210,8 +211,9 @@ function addHead(B, mat, H, random, tier, color) {
   const cc = new Float32Array(core.attributes.position.count * 3);
   for (let i = 0; i < core.attributes.position.count; i++) cc.set([0.3, 0.3, 0.3], i * 3); // v14：暗玫红（花瓣同色系，×0.3）
   // 花托恢复深色，作为瓣缝中的暗部。
+  // v17：花托改为瓣背同色暗一档，缝里看上去像阴影
   for (let i = 0; i < core.attributes.position.count; i++) {
-    cc.set([0.3, 0.3, 0.3], i * 3); // v14：暗玫红（花瓣同色系，×0.3）
+    cc.set(tints[3].map((x) => x * 0.6), i * 3);
   }
   core.setAttribute('color', new THREE.BufferAttribute(cc, 3));
   B.add(core, mat, H.clone().multiply(new THREE.Matrix4().makeTranslation(0, cy, 0)));
