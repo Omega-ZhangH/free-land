@@ -86,23 +86,25 @@ test('多个种子都能构建：顶点有限、网格挂在根上、几百根�
       for (let i = 0; i < arr.length; i++) assert.ok(Number.isFinite(arr[i]), `seed ${seed}`);
     });
     const s = g.userData.stats;
-    assert.equal(s.petals, 320, `petals ${s.petals}`);
+    assert.equal(s.petals, 960, `petals ${s.petals}`);
     assert.ok(s.leaves >= 5, `leaves ${s.leaves}`);
     assert.ok(s.bracts >= 20, `bracts ${s.bracts}`);
     assert.ok(s.stemLean < 0.35, `stemLean ${s.stemLean}`);
     assert.ok(s.diameter >= 8 && s.diameter <= 12, `diameter ${s.diameter}`);
-    assert.ok(s.petalSpan > s.diameter * 0.55 && s.petalSpan < s.diameter * 0.85, `span ${s.petalSpan} dia ${s.diameter}`);
+    assert.ok(s.petalSpan > s.diameter * 0.5 && s.petalSpan < s.diameter * 0.85, `span ${s.petalSpan} dia ${s.diameter}`);
     assert.ok(s.peakR < s.diameter * 0.12, `peakR ${s.peakR} dia ${s.diameter}`);
     assert.equal(s.dome, true);
-    assert.ok(s.lenRatio > 1.08, `lenRatio ${s.lenRatio}`);
+    assert.ok(s.lenRatio > 1.03 && s.lenRatio < 1.2, `lenRatio ${s.lenRatio}`);
+    assert.ok(s.maxLen / s.diameter <= 0.45, `len/dia ${s.maxLen / s.diameter}`);
     assert.ok(s.centerElev < 0.4, `centerElev ${s.centerElev}`);
     assert.ok(s.midElev > 0.55 && s.midElev < 1.05, `midElev ${s.midElev}`);
     assert.ok(s.outerElev > 1.45, `outerElev ${s.outerElev}`);
-    assert.ok(s.minY < 0.15, `underside ${s.minY}`);
+    assert.ok(s.minY < -0.3 && s.minY > -1.4, `underside ${s.minY}`);
     assert.ok(s.claspFrac > 0.7, `clasp ${s.claspFrac}`);
+    assert.ok(s.hookFrac > 0.8, `hook ${s.hookFrac}`);
     assert.ok(s.maxTurn < 36, `turn ${s.maxTurn}`);
     assert.equal(s.lengthMonotone, true);
-    assert.ok(s.centerTubeR < 0.09, `center tube ${s.centerTubeR}`);
+    assert.ok(s.centerTubeR > 0.09 && s.centerTubeR < 0.15, `center tube ${s.centerTubeR}`);
     assert.ok(s.tubeAspect > 0.85 && s.tubeAspect < 1.2, `tube ${s.tubeAspect}`);
     for (let i = 1; i < s.leafYaws.length; i++) {
       let d = Math.abs(s.leafYaws[i] - s.leafYaws[i - 1]);
@@ -121,11 +123,12 @@ test('三档三角形递减，针瓣数随档下降，低档小件不投影', ()
   assert.equal(high.tier, 'high');
   assert.equal(medium.tier, 'medium');
   assert.equal(low.tier, 'low');
-  assert.equal(high.petals, 320);
-  assert.equal(medium.petals, 200);
-  assert.equal(low.petals, 120);
+  assert.equal(high.petals, 960);
+  assert.equal(medium.petals, 640);
+  assert.equal(low.petals, 360);
   assert.ok(high.tris > medium.tris && medium.tris > low.tris, rows.map((r) => r.tris).join(' / '));
-  assert.ok(high.tris < 60000, `high ${high.tris}`);
+  assert.ok(high.tris < 190000, `high ${high.tris}`);
+  assert.ok(low.tris < 55000, `low ${low.tris}`);
   assert.equal(low.shadow, false);
   withQuality(0.6, () => {
     const g = buildPlant(ID, 55, 3, COLORS[0]);

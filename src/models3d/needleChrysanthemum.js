@@ -8,10 +8,11 @@
 // - Wikimedia Commons: Quilled Styled Chrysanthemum（管瓣先端）、Chrysanthemum × morifolium leaf（羽状深裂叶）
 // 花市瓶花只作构图参照，版权图不入库。
 //
-// 独头切花：花径约 10 cm（落在 8–12 cm）。舌状花是细圆管。
-// 花头是略扁的实心圆穹：花心短管接近垂直朝上、向中心内卷，是整朵的最高点。
-// 仰角随半径放下：中圈约 45° 斜向外，外圈接近水平或稍向下，从穹顶向外、向下放射。
-// 管长由内向外变长，末端是平滑弯钩。底下有一层管瓣盖住花托。轮廓没有内凹。
+// 独头切花：花径约 9–10 cm（落在 8–12 cm）。舌状花是圆管，密到从任何角度看不透背景。
+// 花头是饱满的扁球：花心短管接近垂直朝上、向中心内卷，是整朵的最高点。
+// 仰角随半径放下：中圈约 40°，外圈略低于水平，管长内外差不多，最长不超过花径的 0.45。
+// 外圈末端向内、向上弯钩收住，不直直下垂，也不伸出散须。
+// 花色是亮黄绿，花心略偏黄，受光面有一点高光。
 // 对照以 Malvern 的 Anastasia Green 独头切花为准。
 import * as THREE from 'three';
 import { Builder, paramSurface, taperTube, matAlong, matYawPitch, V3, rng, smooth } from '../geom.js';
@@ -35,12 +36,12 @@ function petalMaterial(color) {
   const m = new THREE.MeshPhysicalMaterial({
     color: c,
     vertexColors: true,
-    roughness: 0.4,
-    sheen: 0.58,
-    sheenRoughness: 0.46,
-    sheenColor: c.clone().lerp(new THREE.Color(0xb6d84a), 0.35),
+    roughness: 0.36,
+    sheen: 0.62,
+    sheenRoughness: 0.4,
+    sheenColor: c.clone().lerp(new THREE.Color(0xd6ee62), 0.45),
     emissive: c.clone(),
-    emissiveIntensity: 0.03,
+    emissiveIntensity: 0.035,
   });
   applyOrganMaps(m, 'petal', 0.06);
   addBacklight(m, 0.26);
@@ -99,44 +100,40 @@ function resample(raw, steps) {
 
 /**
  * 一根管瓣。u=0 在花心，u=1 在外缘。
- * 管身大体沿着一个略扁的椭圆射出：花心接近垂直，中圈约 45°，外圈略低于水平。
- * 长度取该方向上的椭圆半径，所以由内向外变长。先端在后段平滑内卷或下弯，不是折角。
+ * 管长差不多：外圈只略长一点，弧长不超过花径的 0.45。
+ * 花心接近垂直、先端向轴心收；中圈约 40°；外圈管身略向下，末端再向内、向上弯钩。
+ * 细曲线先积分再按档重采样，低档不会把花径撑出去。
  */
 function floretCurve(u, phi, scale, side, steps) {
-  const S = 0.92 * scale;
-  const theta = 0.087 + 1.323 * u + 0.6 * smooth(0.62, 1, u);
-  const Rh = 4.84 * S;
-  const Rv = 4.41 * S;
-  const s = Math.sin(theta);
-  const c = Math.cos(theta);
-  const len = (1 / Math.sqrt((s * s) / (Rh * Rh) + (c * c) / (Rv * Rv))) * (1 + 0.08 * u);
-  const fine = 36;
-  let r = (0.1 + 0.35 * u) * S;
-  let y = (0.45 + 0.2 * (1 - u)) * S;
-  const curl = (1 - smooth(0.08, 0.5, u)) * 0.75;
-  const hook = smooth(0.55, 1, u) * 0.55;
+  const theta = 0.07 + 1.3 * u + 0.58 * smooth(0.58, 1, u);
+  const len = (3.55 + 0.22 * u) * scale;
+  const fine = 48;
+  let r = (0.18 + 1.9 * u) * scale;
+  let y = (0.4 - 0.62 * u) * scale;
+  const curl = (1 - smooth(0.04, 0.55, u)) * 0.62;
+  const lift = smooth(0.32, 1, u) * 2.7;
   const raw = [];
   for (let i = 0; i <= fine; i++) {
     const t = i / fine;
-    const tip = smooth(0.72, 1, t);
-    const heading = theta - curl * tip + hook * tip;
+    const heading = theta - (curl + lift) * smooth(0.33, 1, t);
     if (i > 0) {
       const ds = len / fine;
-      r += Math.sin(heading) * ds;
+      let dr = Math.sin(heading) * ds;
+      if (dr < 0 && r < 0.35) dr *= Math.max(0.2, r / 0.35);
+      r = Math.max(0.02, r + dr);
       y += Math.cos(heading) * ds;
-      r = Math.max(0.015, r);
     }
-    const ph = phi + side * smooth(0.62, 1, t);
+    const ph = phi + side * smooth(0.7, 1, t) * 0.55;
     raw.push(V3(Math.cos(ph) * r, y, Math.sin(ph) * r));
   }
   return resample(raw, steps);
 }
 
-/** 花心管半径约 0.6 mm，向外渐粗到约 0.9 mm，保持细圆管。 */
+/** 管径约为上一版的 1.8 倍：花心约 2.2 mm，外圈约 3.4 mm。先端只轻轻收一点，避免又变成细须。 */
 function tubeRadius(t, u) {
-  const body = 0.055 + 0.032 * u;
-  const base = 0.92 + 0.08 * smooth(0, 0.12, t);
-  const tip = 1 - 0.1 * smooth(0.86, 1, t);
+  const body = 0.11 + 0.06 * u;
+  const base = 0.9 + 0.1 * smooth(0, 0.14, t);
+  const tip = 1 - 0.08 * smooth(0.84, 1, t);
   return body * base * tip;
 }
 
@@ -240,15 +237,19 @@ function tubeAlong(points, radiusAt, radial, colorAt) {
   return g;
 }
 
-/** u 越小越接近花心，颜色越深。沿管长仍从青绿过渡到黄绿。 */
+/** 亮黄绿。花心（u 小）略偏黄；沿管长基部稍冷、先端更黄；朝上的受光面加一点高光。 */
 function needleColor(t, ang, u, ny) {
-  const tip = smooth(0.1, 1, t);
+  const tip = smooth(0.12, 0.92, t);
+  const up = clamp01(ny * 0.55 + 0.45);
   const flank = 0.5 + 0.5 * Math.cos(ang * 2);
-  const k = (0.76 + 0.24 * clamp01(ny * 0.5 + 0.5)) * (0.95 + 0.05 * flank);
-  const r = (0.44 + 0.5 * u) + 0.1 * tip;
-  const g = (0.62 + 0.36 * u) + 0.04 * tip;
-  const b = Math.max(0.08, (0.52 - 0.08 * u) - 0.2 * tip);
-  return [Math.min(1, r * k), Math.min(1, g * k), b * k];
+  const center = 1 - u;
+  const k = (0.98 + 0.02 * up) * (0.99 + 0.01 * flank);
+  // 分量保持在 1 附近，避免整朵被提白冲成发灰的绿。只有朝上的先端超出 1，变成一小块高光。
+  let r = (0.94 + 0.08 * center) * k + 0.06 * tip;
+  const g = (1.0 - 0.1 * center) * k;
+  const b = Math.max(0.06, (0.36 - 0.2 * tip) * k);
+  r += smooth(0.78, 1, up) * smooth(0.62, 1, t) * 0.14;
+  return [r, g, b];
 }
 
 function curveReach(pts) {
@@ -293,11 +294,12 @@ function buildNeedleMesh(count, radial, steps, random) {
   let sumY = 0;
   let aspect = 1;
   let turn = 0;
+  let maxLen = 0;
   for (let i = 0; i < count; i++) {
-    const u = Math.pow((i + 0.5) / count, 1.45);
+    const u = Math.pow((i + 0.5) / count, 0.88);
     const phi = i * GOLDEN + (random() - 0.5) * 0.06;
     const scale = 0.96 + random() * 0.08;
-    const side = (random() - 0.5) * 0.35;
+    const side = (random() - 0.5) * 0.22;
     const pts = floretCurve(u, phi, scale, side, steps);
     const reach = curveReach(pts);
     let rAtMax = 0;
@@ -311,6 +313,7 @@ function buildNeedleMesh(count, radial, steps, random) {
     maxY = Math.max(maxY, reach.maxY);
     sumY += reach.tipY;
     turn = Math.max(turn, florets[florets.length - 1].turn);
+    maxLen = Math.max(maxLen, florets[florets.length - 1].len);
     const geo = tubeAlong(pts, (t) => tubeRadius(t, u), radial, (t, a, ny) => needleColor(t, a, u, ny));
     aspect = geo.userData.aspect;
     geos.push(geo);
@@ -320,6 +323,7 @@ function buildNeedleMesh(count, radial, steps, random) {
   const outer = florets.filter((f) => f.u > 0.82);
   const mean = (arr, pick) => arr.reduce((s, f) => s + pick(f), 0) / Math.max(1, arr.length);
   const clasp = inner.filter((f) => f.tipR < Math.max(0.2, f.maxR) * 0.85).length / Math.max(1, inner.length);
+  const hookFrac = outer.filter((f) => f.tipY > f.minY + 0.18 && f.tipR < f.maxR - 0.08).length / Math.max(1, outer.length);
   const lenIn = mean(inner, (f) => f.len);
   const lenOut = mean(outer, (f) => f.len);
   let lengthMonotone = true;
@@ -363,6 +367,8 @@ function buildNeedleMesh(count, radial, steps, random) {
     lengthMonotone,
     tubeAspect: aspect,
     centerTubeR: tubeRadius(0.5, 0),
+    maxLen,
+    hookFrac,
   };
 }
 
@@ -492,12 +498,12 @@ function lodOf(detail) {
   const ls = detail?.leafScale ?? 1;
   const tier = detail?.tier || (ps >= 0.95 ? 'high' : ps >= 0.75 ? 'medium' : 'low');
   if (tier === 'low') {
-    return { tier, ps, ls, petals: 120, radial: 5, steps: 10, leaves: Math.max(3, Math.round(7 * ls)), bractRows: 1 };
+    return { tier, ps, ls, petals: 360, radial: 5, steps: 8, leaves: Math.max(3, Math.round(7 * ls)), bractRows: 1 };
   }
   if (tier === 'medium') {
-    return { tier, ps, ls, petals: 200, radial: 5, steps: 12, leaves: Math.max(4, Math.round(7 * ls)), bractRows: 2 };
+    return { tier, ps, ls, petals: 640, radial: 5, steps: 10, leaves: Math.max(4, Math.round(7 * ls)), bractRows: 2 };
   }
-  return { tier, ps, ls, petals: 320, radial: 5, steps: 12, leaves: Math.max(5, Math.round(7 * ls)), bractRows: 2 };
+  return { tier, ps, ls, petals: 960, radial: 6, steps: 12, leaves: Math.max(5, Math.round(7 * ls)), bractRows: 2 };
 }
 
 function buildNeedleChrysanthemum(length, random, color, detail) {
@@ -573,6 +579,8 @@ function buildNeedleChrysanthemum(length, random, color, detail) {
       lengthMonotone: head.lengthMonotone,
       tubeAspect: head.tubeAspect,
       centerTubeR: head.centerTubeR,
+      maxLen: head.maxLen,
+      hookFrac: head.hookFrac,
       stemLean,
       leafYaws,
       tier: lod.tier,
@@ -589,7 +597,7 @@ export const NEEDLE_CHRYSANTHEMUM = {
     defLen: 55,
     colors: ['#c3dc55', '#9ecf78', '#e3ef86', '#7fb56a'],
     colorNames: ['黄绿', '青绿', '浅黄绿', '中绿'],
-    note: '绿色针菊（切花独头，管瓣型）：花径约 10 cm。花头是略扁的实心圆穹，花心短管垂直隆起并向内卷，是整朵最高点；中圈约 45° 斜向外，外圈接近水平或稍向下，末端平滑弯钩。底下有一层管瓣盖住花托。花色由深苹果叶绿到黄绿，管壁有丝光。茎直立，叶互生、羽状深裂。高 / 中 / 低三档。上市季节、瓶插天数、价格：待确认。',
+    note: '绿色针菊（切花独头，管瓣型）：花径约 9–10 cm。花头是密实的扁球，管瓣又多又粗，从各方向都不透背景。管长差不多，最长不超过花径的 0.45；花心短管向上内卷，是整朵最高点，外圈末端向内、向上弯钩收住。花色是亮黄绿，花心略偏黄，受光面有高光。茎直立，叶互生、羽状深裂。高 / 中 / 低三档。上市季节、瓶插天数、价格：待确认。',
   },
 };
 
