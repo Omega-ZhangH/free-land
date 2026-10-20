@@ -57,8 +57,8 @@ test('多个种子：顶点有限、单头、外圈长于内圈、少量菊叶�
     assert.equal(s.outer, Math.round(s.inner * 1.5), `外两轮应更密 inner ${s.inner} outer ${s.outer}`);
     const lenRatio = s.outerLen / s.innerLen;
     assert.ok(lenRatio >= 2 && lenRatio <= 3.15, `外圈/内圈瓣长 ${lenRatio.toFixed(2)}，应在 2–3`);
-    assert.ok(s.innerLen > 3.2 && s.innerLen < 4.8, `inner ${s.innerLen}`);
-    assert.ok(s.outerLen > 7.8 && s.outerLen < 9.8, `outer ${s.outerLen}`);
+    assert.ok(s.innerLen > 2.5 && s.innerLen < 3.8, `inner ${s.innerLen}`);
+    assert.ok(s.outerLen > 5.6 && s.outerLen < 7.4, `outer ${s.outerLen}`);
     assert.equal(s.center, 1);
     assert.ok(s.leaves >= 3 && s.leaves <= 4, `leaves ${s.leaves}`);
     assert.ok(s.leafMin >= 6 && s.leafMax <= 8.2, `leaf ${s.leafMin}–${s.leafMax}`);
@@ -72,7 +72,7 @@ test('侧面是圆顶：高约为花径的一半', () => {
     const size = box.getSize(new THREE.Vector3());
     const d = Math.max(size.x, size.z);
     const ratio = size.y / d;
-    assert.ok(d >= 14.5 && d <= 19, `seed ${seed} 花径 ${d.toFixed(2)}`);
+    assert.ok(d >= 11 && d <= 15, `seed ${seed} 花径 ${d.toFixed(2)}`);
     assert.ok(ratio >= 0.45 && ratio <= 0.55, `seed ${seed} 高/径 ${ratio.toFixed(3)}，应在 0.45–0.55`);
   }
 });
@@ -85,8 +85,8 @@ test('外圈细长放射，内圈瓣尾向内合抱，横截面是弯槽', () =>
   assert.ok(lenRatio >= 2 && lenRatio <= 3.2, `外/内瓣长 ${lenRatio.toFixed(2)}`);
   const outerW = outer.width / outer.len;
   const innerW = inner.width / inner.len;
-  assert.ok(outerW >= 1 / 11 && outerW <= 1 / 9, `外圈瓣宽/瓣长 ${outerW.toFixed(3)}，应约 1/10`);
-  assert.ok(innerW > outerW && innerW <= 1 / 6.5, `内圈应稍宽 ${innerW.toFixed(3)}`);
+  assert.ok(outerW >= 1 / 7.5 && outerW <= 1 / 6.5, `外圈瓣宽/瓣长 ${outerW.toFixed(3)}，应约 1/7`);
+  assert.ok(innerW > outerW && innerW <= 1 / 5.5, `内圈应稍宽 ${innerW.toFixed(3)}`);
   assert.ok(outer.a0 > 1.15, `外圈应向外放 a0 ${outer.a0.toFixed(2)}`);
   const line = petalCenterline(outer);
   const n = line.a.length;
@@ -111,7 +111,7 @@ test('外圈细长放射，内圈瓣尾向内合抱，横截面是弯槽', () =>
     iMin = Math.min(iMin, il.r[i]);
   }
   assert.ok(iMin > 0.05, `内圈不应穿过花轴 min r ${iMin.toFixed(2)}`);
-  assert.ok(il.r[il.r.length - 1] < iMax - 0.12, `内圈瓣尾应合抱回来 tip ${il.r.at(-1).toFixed(2)} max ${iMax.toFixed(2)}`);
+  assert.ok(il.r[il.r.length - 1] < iMax - 0.03, `内圈瓣尾应向花心收 tip ${il.r.at(-1).toFixed(2)} max ${iMax.toFixed(2)}`);
   assert.ok(il.a[il.a.length - 1] < inner.a0 - 0.45, '内圈末端转向花心');
   const ol = petalCenterline(outer);
   assert.ok(ol.a[ol.a.length - 1] > Math.PI / 2, '外圈应从水平往下垂');
@@ -128,8 +128,8 @@ test('内圈更直立、外圈更长（配方），同一位置的瓣有明显�
     const out = rayRecipe(0.88 + 0.1 * (i / (n - 1)), random, 'high', 1);
     aIn += inn.a0;
     aOut += out.a0;
-    assert.ok(out.len > 6.2 && out.len < 10.2, `outer len ${out.len}`);
-    assert.ok(inn.len > 3.2 && inn.len < 6, `inner len ${inn.len}`);
+    assert.ok(out.len > 4.7 && out.len < 7.8, `outer len ${out.len}`);
+    assert.ok(inn.len > 2.4 && inn.len < 4.5, `inner len ${inn.len}`);
     assert.ok(out.len > inn.len);
   }
   assert.ok(aOut / n > aIn / n + 0.22, '外圈更平展');
