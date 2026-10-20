@@ -8,6 +8,8 @@
 //   加厚圆边高起发亮，朝花心一侧压低并进瓣背；口底是同色系深一档（瓣色 × 0.12–0.15，花心色段更深）；横截面 16 段光滑瓣背；
 //   花头沿轴拉长（SQ 1.10–1.19）、瓣排到约 159°，三档厚宽比 0.97–0.99；固定种子 rng(12345) 瓣大小 ±8%、角度抖动；
 //   外圈 4 片沿法线前后错开 2–3 mm；整朵花头偏斜 2.5°。
+// - v14：外圈口转过切面（gam 最大约 115°），侧看只见一层压一层的瓣背；花心几圈保持朝前；外圈瓣略放大排密、花托缩小并改暗玫红（×0.3）；
+//   瓣形改平滑水滴（无折线），高档瓣背多一环；口底只比外缘暗一档（×0.38–0.42）；去掉自发光；花头偏斜改绕局部 X 轴。
 // - 颜色：中心深、往外越来越浅——花心和内层瓣杏橙色，中层过渡，外层瓣桃粉；瓣基暖黄橙，瓣尖偏粉偏浅。
 // - 花背一圈绿色反卷总苞片。
 // - 茎粗（约 1.3 cm）、中空，花下一段长花梗；中下部两节对生一回羽状复叶，3–5 片卵形小叶，钝锯齿，深绿。
@@ -55,12 +57,12 @@ function petalGeo(nu, nv, tint = [1, 1, 1]) {
   const rings = Math.max(2, nv);
   const pos = [], col = [], idx = [];
   const push = (x, y, z, k) => { pos.push(x, y, z); col.push(tint[0] * k, tint[1] * k, tint[2] * k); };
-  const RX = 0.46, RZ = 0.8; // 长 0.8×(1+0.72)=1.38、宽 0.92（含收尖约 1 : 1.5）
+  const RX = 0.48, RZ = 0.8; // v14：长 0.8×1.72=1.38、最宽约 0.87，按瓣缩放后口长宽约 1.5
   // 每个角度 a：Z 方向 sin(a)，水滴形——背向花心一端更圆更宽，朝花心一端略收尖
   const shape = (a) => {
     const c = Math.cos(a), sn = Math.sin(a);
-    const drop = 1 - 0.18 * Math.max(0, -sn); // 朝花心一端收窄
-    return [RX * c * drop, RZ * sn * (sn < 0 ? 0.72 : 1)]; // 朝花心一端短一些，少压进内圈邻瓣
+    // v14：平滑水滴（无折线）：朝花心一端圆头收窄、缩短，背向花心一端圆满
+    return [RX * c * (1 - 0.09 * (1 - sn)), RZ * sn * (0.86 + 0.14 * sn)];
   };
   const hiK = (a) => 0.5 + 0.5 * Math.sin(a); // 0 朝花心 → 1 背向花心
   const ring = (f, yOf, kOf) => {
@@ -91,14 +93,14 @@ function petalGeo(nu, nv, tint = [1, 1, 1]) {
   // 加厚圆边：外侧上卷 → 顶 → 内侧下翻（圆滚截面）；高度和亮度都随 hiK 从朝花心侧渐升到背向花心侧
   const lipY = (a) => 0.04 + 0.2 * hiK(a);
   const lipB = ring(0.88, (a) => lipY(a) + 0.05, (a) => 0.9 + 0.24 * hiK(a));
-  const lipC = ring(0.76, (a) => lipY(a) + 0.0, (a) => 0.45 + 0.4 * hiK(a));
+  const lipC = ring(0.76, (a) => lipY(a) + 0.0, (a) => 0.68 + 0.26 * hiK(a));
   strip(rs[rs.length - 1], lipB);
   strip(lipB, lipC);
   // 浅勺口：同色系深一档（瓣色 × 0.2 左右，花心色段本身更深），口底仍是瓣面
-  const m0 = ring(0.5, (a) => 0.1 + 0.12 * hiK(a), () => 0.15);
+  const m0 = ring(0.5, (a) => 0.1 + 0.12 * hiK(a), () => 0.42); // v14：口底只比外缘暗一档，同色相
   strip(lipC, m0);
   const mc = pos.length / 3;
-  push(0, 0.07, 0.06, 0.12);
+  push(0, 0.07, 0.06, 0.38);
   for (let q = 0; q < seg; q++) idx.push(m0 + q, m0 + (q + 1) % seg, mc);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -124,12 +126,12 @@ function bandTints(color) {
 
 function addHead(B, mat, H, random, tier, color) {
   // 花头有轻微真实偏斜，茎和花面朝向仍由调用方决定。
-  H = H.clone().multiply(new THREE.Matrix4().makeRotationZ(2.5 * Math.PI / 180));
+  H = H.clone().multiply(new THREE.Matrix4().makeRotationX(2.5 * Math.PI / 180));
   // 按黄金角 Vogel 螺旋排布，保持 140–160 枚短胖胶囊互相挤压。
-  const N = tier === 'high' ? 140 : tier === 'medium' ? 112 : 64;
+  const N = tier === 'high' ? 140 : tier === 'medium' ? 112 : 56;
   const nu = 16; // 三档都保留 16 段以上的圆滚横截面
   // 两个纵向环已经足够形成连续圆滑的背部与勺口；横截面仍保持 16 段。
-  const nv = tier === 'low' ? 2 : 3;
+  const nv = tier === 'high' ? 4 : 3; // v14：瓣背沿长度方向多一环（高档）
   const { out: tints, deep } = bandTints(color);
   // 花瓣自身的大小与角度抖动固定，植株 seed 只影响茎叶等其他器官。
   const shapeRng = rng(12345);
@@ -140,8 +142,8 @@ function addHead(B, mat, H, random, tier, color) {
     tints[b] = tints[b].map((x) => x * k);
   }
   const geos = tints.map((t) => petalGeo(nu, nv, t));
-  const Rs = tier === 'high' ? 3.69 : tier === 'medium' ? 3.64 : 3.68; // 三档 seed 3 校准到 9.8–10 cm
-  const SQ = tier === 'high' ? 1.1 : tier === 'medium' ? 1.15 : 1.19; // 轻微沿花轴拉长，补偿勺瓣的扁平截面
+  const Rs = tier === 'high' ? 3.9 : tier === 'medium' ? 3.895 : 3.93; // v14：按 seed 3 / 7 / 11 网格搜索校准直径与厚宽比
+  const SQ = tier === 'high' ? 1.13 : tier === 'medium' ? 1.14 : 1.21; // 轻微沿花轴拉长，补偿勺瓣的扁平截面
   const cy = 1.7;
   const center = V3(0, cy, 0);
   const TH = 2.78; // 外圈瓣基极角约 150°，底部收拢包住花托
@@ -165,7 +167,9 @@ function addHead(B, mat, H, random, tier, color) {
     const g = Math.min(1, th / TH);
     // 勺口方向：花心 2–3 圈沿球面法线朝前（正面看到整个圆口），往外连续转向花心（-away），
     // 外圈转到约 80°，只露出越来越窄的月牙
-    const gam = (80 * smooth(0.06, 0.75, g)) * (Math.PI / 180);
+    // v14：外圈两三层继续翻过切面约 20–30°（口压进球内、瓣背朝外），侧面只见一层压一层的光滑瓣背
+    const gam = (105 * smooth(0.05, 0.6, g) + 10 * smooth(0.6, 0.9, g)) * (Math.PI / 180); // 侧面那几圈口转过切面、朝正面，侧看只见瓣背
+    const outer = smooth(0.55, 0.85, g) - 1.4 * smooth(0.86, 1, g); // 外圈加大、排密盖住花托；花背最末几片收小
     const dir = nrm.clone().multiplyScalar(Math.cos(gam)).addScaledVector(away, -Math.sin(gam)).normalize();
     const inner = away.clone();
     const W = Ws[i];
@@ -182,18 +186,18 @@ function addHead(B, mat, H, random, tier, color) {
     const bi = Math.min(BANDS - 1, Math.floor((th / 1.65) * (BANDS - 1) + 0.5));
     const M = basis(base, dir, inner, 1);
     // 勺瓣横向略宽、背厚略收，三档外包络保持 10 cm 内的近球比例。
-    M.multiply(new THREE.Matrix4().makeScale(W * 1.02, L, W * 0.98));
+    M.multiply(new THREE.Matrix4().makeScale(W * 1.02 * (1 + 0.06 * outer), L, W * 0.98 * (1 + 0.06 * outer)));
     B.add(geos[bi], mat, H.clone().multiply(M));
     petals++;
   }
   // 花托：压扁球，深色，藏在瓣下挡缝
-  const core = new THREE.SphereGeometry(Rs - 0.25, tier === 'low' ? 12 : 10, tier === 'low' ? 8 : 12);
+  const core = new THREE.SphereGeometry(Rs - 0.7, tier === 'low' ? 12 : 10, tier === 'low' ? 8 : 12);
   core.scale(1, SQ, 1);
   const cc = new Float32Array(core.attributes.position.count * 3);
-  for (let i = 0; i < core.attributes.position.count; i++) cc.set(deep.map((d) => d * 0.52), i * 3);
+  for (let i = 0; i < core.attributes.position.count; i++) cc.set([0.3, 0.3, 0.3], i * 3); // v14：暗玫红（花瓣同色系，×0.3）
   // 花托恢复深色，作为瓣缝中的暗部。
   for (let i = 0; i < core.attributes.position.count; i++) {
-    cc.set(deep.map((d) => d * 0.52), i * 3);
+    cc.set([0.3, 0.3, 0.3], i * 3); // v14：暗玫红（花瓣同色系，×0.3）
   }
   core.setAttribute('color', new THREE.BufferAttribute(cc, 3));
   B.add(core, mat, H.clone().multiply(new THREE.Matrix4().makeTranslation(0, cy, 0)));
@@ -357,7 +361,7 @@ function buildDahlia(length, random, color, detail) {
     roughness: 0.6,
     side: THREE.DoubleSide,
     emissive: new THREE.Color(color),
-    emissiveIntensity: 0.03,
+    emissiveIntensity: 0, // v14：去掉自发光（保留 emissive 颜色给换色逻辑，强度 0）
   });
   petalMat.userData.role = 'petal';
   petalMat.userData.owned = true;
