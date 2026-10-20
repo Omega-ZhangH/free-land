@@ -1,7 +1,7 @@
 // 真 3D「黄蜘蛛菊」切花（管状匙瓣单头菊）。1 unit = 1 cm，原点为茎基，+Y 向上。
 // 形态（对照花市黄蜘蛛菊）：
-// - 最外两轮瓣长是最内轮的 2.5–3 倍，向外再下垂。末端约 25% 收成封口圆匙。外圈宽约瓣长的 1/7。
-// - 侧面是圆顶：高约为花径的 0.45–0.55。内圈立起合抱，外圈从水平往下垂。
+// - 最外两轮是扁弯匙：浅 U 槽、瓣根窄、中段最宽、尖端收到圆点，中线弯成弧。瓣长是最内轮的 2.5–3 倍。
+// - 圆丘和外圈之间有过渡轮。侧面轮廓从圆丘顺滑落到下垂的外瓣。高约为花径的 0.45–0.55。
 // - 瓣面是明亮的柠檬金黄（约 #ffd21a）。只有瓣缝和瓣下是暗黄。花心正中一点黄绿。
 // - 茎直立。3–4 片同一中绿色的宽卵形叶：主脉、3–5 个圆裂片、叶面微弯。
 import * as THREE from 'three';
@@ -29,11 +29,11 @@ const centerMat = new THREE.MeshStandardMaterial({
   side: THREE.DoubleSide,
 });
 
-// 内轮按 rays，最外两轮约为 1.5 倍，把外圈的缺口补上。
+// 内轮按 rays，最外两轮约为 1.5 倍。高档在圆丘和外圈之间加两轮过渡。
 const LAYOUT = {
-  high: { rays: 36, whorls: 5 },
-  medium: { rays: 24, whorls: 4 },
-  low: { rays: 16, whorls: 3 },
+  high: { rays: 36, whorls: 7, mound: 3 },
+  medium: { rays: 24, whorls: 5, mound: 2 },
+  low: { rays: 16, whorls: 4, mound: 1 },
 };
 const OUTER_RAY_MUL = 1.5;
 const SEG = {
@@ -97,6 +97,7 @@ export function tubePetal(o) {
   const line = petalCenterline(o);
   const cp = Math.cos(o.phi);
   const sp = Math.sin(o.phi);
+  if (o.kind === 'flat' || o.kind === 'bridge') return flatSpoon(o, line, cp, sp);
   const surf = (u, gv, out) => {
     // 网格的后一半用来画末端 25% 的圆匙，避免四分之一圆只有三四段、看起来像齐口。
     const v = gv <= 0.5 ? gv * 1.5 : 0.75 + (gv - 0.5) * 0.5;
@@ -148,15 +149,72 @@ export function tubePetal(o) {
   };
   return paramSurface(surf, o.nu, o.nv, {
     thickness: 0,
+    color: (u, gv) => moundColor(o, gv),
+  });
+}
+
+function moundColor(o, gv) {
+  const v = gv <= 0.5 ? gv * 1.5 : 0.75 + (gv - 0.5) * 0.5;
+  if (o.center) {
+    const g = o.green ?? 0.15;
+    return [1 - 0.18 * g, 1, 0.12 + 0.35 * g];
+  }
+  // 亮面保持柠檬金。只在瓣基略压暗，不把色相拧向赭黄，也不沿槽心划一条黑线。
+  const root = 1 - smooth(0.0, 0.16, v);
+  const k = 1 - root * 0.18;
+  return [k, k, k];
+}
+
+/**
+ * 外圈扁弯匙。横截面是浅 U（宽约为厚的 3 倍以上），开口朝上。
+ * 瓣根窄，中段最宽，尖端沿圆弧收到一个点。没有管口，也没有贴在末端的平圆盖。
+ */
+function flatSpoon(o, line, cp, sp) {
+  const span = o.kind === 'bridge' ? 2.22 : 1.92;
+  const surf = (u, gv, out) => {
+    const v = gv;
+    const bx = -sp;
+    const by = 0;
+    const bz = cp;
+    const lat = (o.drift || 0) * Math.sin(Math.PI * Math.min(v, 0.999));
+    const [j0, j1, tv] = rowAt(line.w, Math.min(v, 0.999));
+    const rC = lerp(line.r[j0], line.r[j1], tv);
+    const yC = lerp(line.y[j0], line.y[j1], tv);
+    const aC = lerp(line.a[j0], line.a[j1], tv);
+    const caC = Math.cos(aC);
+    const saC = Math.sin(aC);
+    const ncx = -caC * cp;
+    const ncy = saC;
+    const ncz = -caC * sp;
+    const tipW = o.width || 0.5;
+    const peak = 0.36;
+    const tip0 = 0.62;
+    let chord;
+    if (v <= peak) chord = lerp(tipW * 0.16, tipW, smooth(0.0, peak, v));
+    else if (v <= tip0) chord = tipW * lerp(1, 0.78, ((v - peak) / (tip0 - peak)) ** 2);
+    else chord = tipW * 0.78 * Math.sqrt(Math.max(0, 1 - ((v - tip0) / (1 - tip0)) ** 2));
+    const rad = chord < 1e-4 ? 0 : chord / (2 * Math.sin(span / 2));
+    const ang = (u - 0.5) * span;
+    const across = Math.sin(ang) * rad;
+    const bowl = (Math.cos(span / 2) - Math.cos(ang)) * rad;
+    const roll = o.roll || 0;
+    const cr = Math.cos(roll);
+    const sr = Math.sin(roll);
+    const da = across * cr - bowl * sr;
+    const db = across * sr + bowl * cr;
+    out.set(
+      (rC * cp + bx * lat) + ncx * db + bx * da,
+      yC + ncy * db + by * da,
+      (rC * sp + bz * lat) + ncz * db + bz * da,
+    );
+  };
+  return paramSurface(surf, o.nu, o.nv, {
+    thickness: 0,
     color: (u, gv) => {
-      const v = gv <= 0.5 ? gv * 1.5 : 0.75 + (gv - 0.5) * 0.5;
-      if (o.center) {
-        const g = o.green ?? 0.15;
-        return [1 - 0.18 * g, 1, 0.12 + 0.35 * g];
-      }
-      // 亮面保持柠檬金。只在瓣基略压暗，不把色相拧向赭黄，也不沿槽心划一条黑线。
-      const root = 1 - smooth(0.0, 0.16, v);
-      const k = 1 - root * 0.18;
+      const root = 1 - smooth(0.0, 0.16, gv);
+      // 槽心略压暗，俯视能看见浅槽里的阴影。色相仍是柠檬金，不是另涂一条黑线。
+      const groove = Math.cos((u - 0.5) * Math.PI);
+      const k = (1 - root * 0.18) * (1 - groove * groove * 0.4);
       return [k, k, k];
     },
   });
@@ -257,36 +315,44 @@ export function rayRecipe(f, random, tier, petalScale = 1, reach = 1) {
   const vary = (base, frac) => base * (1 + (random() - 0.5) * 2 * frac);
   const seg = SEG[tier] || SEG.high;
   const q = Math.min(1, Math.max(0, f));
-  // 内三轮（q<0.62）短、稍宽，先立起再把匙背翻向头顶，堆成约占花径 35–40% 的圆丘。
-  // 外两轮从圆丘下方放射出去再下垂。圆丘各轮冠高接近，中心略高，不留一根尖刺。
+  // 内三轮（q<0.62）保持原来的圆丘。0.62–0.80 是过渡轮，再往外是扁弯匙。
   const mound = q < 0.62;
-  const t = mound ? q / 0.62 : (q - 0.62) / 0.38;
+  const bridge = !mound && q < 0.80;
+  const t = mound ? q / 0.62 : bridge ? (q - 0.62) / 0.18 : (q - 0.80) / 0.20;
   const len0 = mound
     ? lerp(2.88, 3.35, Math.pow(t, 0.85))
-    : lerp(7.2, 7.55, Math.pow(t, 0.55));
+    : bridge
+      ? lerp(4.15, 5.45, t)
+      : lerp(7.12, 7.36, Math.pow(Math.max(t, 0), 0.75));
   const a00 = mound
     ? lerp(0.48, 0.92, t)
-    : lerp(0.90, 1.24, t);
+    : bridge
+      ? lerp(1.06, 1.18, t)
+      : lerp(1.36, 1.44, t);
   const bend0 = mound
     ? lerp(0.15, 0.20, t)
-    : lerp(-0.188, -0.205, t);
-  const len = Math.max(1.2, vary(len0, 0.15) * reach);
+    : bridge
+      ? lerp(-0.24, -0.22, t)
+      : lerp(-0.172, -0.188, t);
+  const len = Math.max(1.2, vary(len0, mound ? 0.15 : 0.05) * reach);
+  const kind = mound ? 'mound' : bridge ? 'bridge' : 'flat';
   return {
     phi: 0,
-    r0: mound ? lerp(0.48, 1.28, Math.pow(t, 0.85)) : lerp(1.05, 1.22, t),
-    y0: mound ? lerp(0.92, 0.16, Math.pow(t, 0.8)) : lerp(0.42, 0.06, t),
+    r0: mound ? lerp(0.48, 1.28, Math.pow(t, 0.85)) : bridge ? lerp(1.25, 1.22, t) : lerp(1.15, 1.22, t),
+    y0: mound ? lerp(0.92, 0.16, Math.pow(t, 0.8)) : bridge ? lerp(2.45, 1.65, t) : lerp(1.40, 1.05, t),
     a0: Math.min(1.72, Math.max(0.35, vary(a00, 0.09))),
     len,
-    bend: bend0 + (random() - 0.5) * 0.016,
+    bend: bend0 + (random() - 0.5) * (mound ? 0.016 : 0.09),
     curl: mound ? lerp(1.95, 1.7, t) : 0,
-    rad: mound ? lerp(0.72, 0.62, t) : 1.7,
+    rad: mound ? lerp(0.72, 0.62, t) : 1.4,
     tube: Math.max(0.06, len * 0.02),
-    width: len / (mound ? lerp(3.7, 4.4, t) : 7),
+    width: len / (mound ? lerp(3.7, 4.4, t) : bridge ? lerp(5.2, 5.6, t) : lerp(6.0, 6.4, t)),
     drift: (random() - 0.5) * 0.03,
-    roll: (random() - 0.5) * 0.08,
+    roll: (random() - 0.5) * (mound ? 0.08 : bridge ? 0.5 : 0.72),
     nu: seg.nu,
-    nv: segCount(seg.nv, petalScale),
+    nv: segCount(mound ? seg.nv : Math.max(6, seg.nv - 4), petalScale),
     center: false,
+    kind,
   };
 }
 
@@ -336,17 +402,32 @@ function buildSpider(length, random, color, detail) {
   let outerLen = 0;
   const whorls = layout.whorls;
   const rays = layout.rays;
+  const moundN = layout.mound ?? Math.max(1, whorls - 2);
+  const outerN = 2;
+  const bridgeN = Math.max(0, whorls - moundN - outerN);
   const yaw0 = random() * TAU;
+  const moundF = moundN <= 1 ? [0] : moundN === 2 ? [0, 0.5] : [0, 0.25, 0.5];
   for (let w = 0; w < whorls; w++) {
-    const f = w / (whorls - 1);
-    const outerWhorl = w >= whorls - 2;
-    const nRays = outerWhorl ? Math.round(rays * OUTER_RAY_MUL) : rays;
+    let f;
+    if (w < moundN) f = moundF[w];
+    else if (w >= whorls - outerN) f = w === whorls - 1 ? 1 : 0.88;
+    else {
+      const k = w - moundN;
+      f = lerp(0.66, 0.76, bridgeN === 1 ? 0.5 : k / (bridgeN - 1));
+    }
+    const outerWhorl = w >= whorls - outerN;
+    const bridgeWhorl = w >= moundN && w < whorls - outerN;
+    const nRays = outerWhorl
+      ? Math.round(rays * OUTER_RAY_MUL)
+      : bridgeWhorl
+        ? Math.round(rays * 0.9)
+        : rays;
     const spacing = TAU / nRays;
     const phase = yaw0 + w * spacing * 0.5;
     for (let i = 0; i < nRays; i++) {
       const o = rayRecipe(f, random, tier, ps, 1);
       const widthRatio = o.width / o.len;
-      o.len *= 1 + 0.12 * Math.sin((i + 0.37) * 2.15 + w * 1.3);
+      o.len *= 1 + (o.kind === 'mound' ? 0.08 : 0.04) * Math.sin((i + 0.37) * 2.15 + w * 1.3);
       o.width = o.len * widthRatio;
       o.phi = phase + ((i + 0.5) / nRays) * TAU + (random() - 0.5) * spacing * 0.06;
       B.add(tubePetal(o), petalMat, H);
