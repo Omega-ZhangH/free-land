@@ -1,6 +1,6 @@
 // 大花绣球（Hydrangea macrophylla）切花，真 3D。
 // 花头是大约四分之三的圆球，直径 15–20 cm。小花 40–60 朵，分两层。
-// 每朵是四片宽卵形萼片的十字，片与片之间有缺刻，边缘略有起伏。外层小花边缘相压，里层挡住空隙。
+// 每朵是四片宽卵形萼片的十字，基部窄、缺刻深，边缘有起伏。外层只在先端相压，里层十字挡住空隙。
 // 蓝是灰蓝到天蓝，略带一点淡紫，深浅交错。白是奶白到淡绿，不是死白。粉是玫红。
 // 萼片不透明。叶一对，较长较尖的卵形。茎细，褐绿，略弯。
 // 小花用 InstancedMesh，三角形随 modelDetail().petalScale / leafScale 分档。
@@ -164,32 +164,36 @@ function edgePaleColor(body, pale, back) {
 }
 
 function sepalGeometry(nu, nv, len, halfW, curl, lift) {
-  // 宽卵形：基部收窄，中上部最宽，先端圆。四片之间留出缺刻，所以正面能看出十字。
-  const a = len * 0.5;
-  const b = halfW;
-  const zc = len * 0.58;
+  // 宽卵形：基部收成窄爪，中上部最宽，先端圆。四片之间的缺刻伸进花心附近，正面是十字。
+  const z0 = len * 0.06;
+  const z1 = len * 1.02;
   return paramSurface((u, v, out) => {
     const s = u * 2 - 1;
-    const z = (zc - a) + v * (2 * a);
-    const dz = (z - zc) / Math.max(a, 0.001);
-    const half = b * Math.sqrt(Math.max(0, 1 - dz * dz));
+    const t = Math.min(1, Math.max(0, v));
+    const z = z0 + t * (z1 - z0);
+    // 近花心的一段彼此叠住，缺刻留在中外部，正面仍是四瓣，但不会从花心透过去。
+    const lobe = Math.sin(Math.PI * Math.pow(t, 0.92));
+    const claw = smoothstep(0.0, 0.12, t);
+    const base = Math.exp(-(((t - 0.16) / 0.16) ** 2)) * 0.55;
+    const half = halfW * (lobe * (0.72 + 0.28 * claw) + base * claw);
     const x = s * half;
-    // 中肋拱起，边缘有小波浪，不要平得像纸片。
-    const arch = 0.1 * len * Math.sin(Math.PI * Math.min(1, Math.max(0, v))) * (1 - 0.5 * s * s);
-    const wave = 0.05 * len * Math.sin(v * Math.PI * 2.1 + s) * (0.2 + 0.8 * s * s);
-    const cup = 0.045 * len * v * v;
-    out.set(x, lift + arch + wave + cup * Math.sign(curl || 1), z);
+    // 中肋拱起，两侧边缘上下起伏，不要平得像纸片。
+    const arch = 0.14 * len * Math.sin(Math.PI * t) * (1 - 0.45 * s * s);
+    const wave = 0.09 * len * Math.sin(t * Math.PI * 2.6 + s * 1.6 + curl * 2) * (0.08 + 0.92 * s * s);
+    const cup = 0.05 * len * t * t;
+    out.set(x, lift + arch + wave + cup, z);
   }, nu, nv, {
-    thickness: 0.045,
+    thickness: 0.05,
     color: (u, v, back) => {
       const across = Math.abs(u - 0.5) * 2;
-      const along = Math.sin(Math.PI * Math.pow(Math.min(1, v), 0.75));
-      const rimT = Math.max(Math.pow(across, 1.5), Math.pow(v, 2.2));
-      // 最外缘收暗，花与花相接处是浅缝。亮边留在缝的内侧。
-      const lip = smoothstep(0.84, 1, Math.max(across, Math.pow(v, 0.9)));
-      const body = (0.40 + 0.22 * along * (1 - rimT)) * (1 - 0.5 * lip);
-      const pale = (back ? 0.06 : 0.78) * Math.pow(rimT, 1.25) * (1 - 0.25 * lip);
-      return edgePaleColor(Math.min(1, Math.max(0.22, body)), pale, back);
+      const along = Math.sin(Math.PI * Math.pow(Math.min(1, v), 0.72));
+      const sideShade = Math.pow(across, 1.45);
+      const rimT = Math.max(Math.pow(across, 1.35), Math.pow(v, 1.8));
+      // 两侧和先端收暗，缺刻处是深缝，一片萼片一块亮。
+      const lip = smoothstep(0.7, 1, Math.max(across, Math.pow(v, 0.82)));
+      const body = (0.34 + 0.28 * along * (1 - 0.4 * rimT)) * (1 - 0.48 * sideShade) * (1 - 0.32 * lip);
+      const pale = (back ? 0.05 : 0.7) * Math.pow(rimT, 1.2) * (1 - 0.35 * lip);
+      return edgePaleColor(Math.min(1, Math.max(0.2, body)), pale, back);
     },
   });
 }
@@ -226,12 +230,12 @@ function pistilParts() {
 }
 
 function floretGeometry(nu, nv, style) {
-  return cached(`floret-v15-${nu}x${nv}-${style}`, () => {
+  return cached(`floret-v18-${nu}x${nv}-${style}`, () => {
     const curl = style === 'b' ? 1 : 0.7;
     const yaws = [0.02, Math.PI / 2 + 0.03, Math.PI - 0.02, Math.PI * 1.5 + 0.01];
     const parts = [];
-    // 外层是窄一点的宽卵形，缺刻清楚。里层 fill 把萼片加宽，挡住外层缺口，不让人看到球心。
-    const wide = style === 'fill' ? 0.72 : 0.38;
+    // 外层宽卵形，缺刻清楚。里层仍是十字，只略宽，用来挡球心，不要铺成圆盘。
+    const wide = style === 'fill' ? 0.72 : 0.4;
     const specs = [
       [yaws[0], SEPAL_LEN, SEPAL_LEN * wide, curl, 0.0],
       [yaws[1], SEPAL_LEN * 0.96, SEPAL_LEN * (wide - 0.02), curl, 0.035],
@@ -355,25 +359,24 @@ function addEdgeTranslucency(material) {
   float dotW = smoothstep(0.84, 0.94, edgePale);
   float rimAmt = smoothstep(0.55, 0.88, edgePale) * (1.0 - dotW);
   float heartAmt = (1.0 - smoothstep(0.0, 0.04, edgePale)) * (1.0 - dotW);
-  // 灰蓝到天蓝。深的小花略抬一点红，仍然红低于绿，不要饱和蓝紫。
-  vec3 blueCol = mix(vec3(0.24, 0.34, 0.52), vec3(0.50, 0.68, 0.88), smoothstep(0.22, 0.78, bodyN));
-  blueCol.r = mix(blueCol.r, min(blueCol.g * 0.94, blueCol.r + 0.06), (1.0 - bodyN) * 0.4);
-  float lav = clamp((src.r / max(src.g, 0.04) - 0.96) * 3.0, 0.0, 1.0);
-  blueCol.r = mix(blueCol.r, min(blueCol.g * 0.92, blueCol.r + 0.07), lav * 0.65);
+  // 灰蓝到天蓝，红略低于绿，只有一点淡紫，不要饱和蓝紫。
+  vec3 blueCol = mix(vec3(0.12, 0.30, 0.55), vec3(0.40, 0.60, 0.98), smoothstep(0.24, 0.52, bodyN));
+  float lav = clamp((src.r / max(src.g, 0.04) - 1.0) * 6.0, 0.0, 1.0);
+  blueCol.r = mix(blueCol.r, min(blueCol.g * 0.86, blueCol.r + 0.04), lav * 0.8);
   tinted = mix(tinted, blueCol, blueW);
-  tinted = mix(tinted, vec3(0.68, 0.78, 0.86), blueW * heartAmt * 0.6);
-  vec3 blueRim = vec3(tinted.r + 0.03, tinted.g * 0.96, tinted.b * 0.98 + 0.02);
-  tinted = mix(tinted, blueRim, blueW * rimAmt * 0.28);
+  tinted = mix(tinted, vec3(0.72, 0.80, 0.90), blueW * heartAmt * 0.55);
+  vec3 blueRim = vec3(tinted.r + 0.02, tinted.g * 0.98, min(1.0, tinted.b + 0.03));
+  tinted = mix(tinted, blueRim, blueW * rimAmt * 0.18);
   tinted = mix(tinted, vec3(1.0), edgePale * 0.45 * (1.0 - blueW) * (1.0 - whiteW) * (1.0 - dotW));
   tinted = mix(tinted, vec3(0.72, 0.82, 0.97), dotW * 0.8);
   // 白和绿不用上面那层暖色压暗。白是奶白到淡绿，缝和花心再深一点。
   float seamW = (1.0 - smoothstep(0.32, 0.58, bodyN)) * (1.0 - dotW);
   float coreW = (1.0 - smoothstep(0.02, 0.16, edgePale)) * (1.0 - seamW) * (1.0 - dotW);
   float rimPale = smoothstep(0.2, 0.72, edgePale) * (1.0 - dotW);
-  vec3 whiteCol = mix(vec3(0.58, 0.68, 0.56), vec3(0.90, 0.93, 0.84), smoothstep(0.22, 0.8, bodyN));
-  whiteCol = mix(whiteCol, vec3(0.64, 0.80, 0.58), coreW * 0.72);
-  whiteCol = mix(whiteCol, vec3(0.56, 0.66, 0.56), seamW * 0.7);
-  whiteCol = mix(whiteCol, vec3(0.74, 0.86, 0.66), dotW);
+  vec3 whiteCol = mix(vec3(0.58, 0.68, 0.54), vec3(0.82, 0.87, 0.74), smoothstep(0.16, 0.88, bodyN));
+  whiteCol = mix(whiteCol, vec3(0.64, 0.78, 0.56), coreW * 0.7);
+  whiteCol = mix(whiteCol, vec3(0.54, 0.64, 0.52), seamW * 0.72);
+  whiteCol = mix(whiteCol, vec3(0.74, 0.84, 0.64), dotW);
   tinted = mix(tinted, whiteCol, whiteW);
   vec3 greenCol = vec3(0.40, 0.76, 0.34) * (0.76 + 0.24 * bodyN);
   greenCol = mix(greenCol, vec3(0.76, 0.94, 0.72), rimPale * 0.75);
@@ -411,7 +414,7 @@ function addEdgeTranslucency(material) {
 #include <lights_fragment_end>`,
       );
   };
-  material.customProgramCacheKey = () => 'hydrangea-edge-v11';
+  material.customProgramCacheKey = () => 'hydrangea-edge-v12';
   material.userData.edgeTranslucent = true;
   material.userData.rimGradient = true;
   material.userData.gradientEdges = { mode: 'same-hue' };
@@ -506,8 +509,8 @@ function segmentsFor(petalScale, leafScale) {
     nu: ps >= 0.95 ? 10 : ps >= 0.75 ? 8 : 5,
     nv: ps >= 0.95 ? 9 : ps >= 0.75 ? 7 : 5,
     outer: ps >= 0.95 ? 34 : ps >= 0.75 ? 24 : 16,
-    inner: ps >= 0.95 ? 24 : ps >= 0.75 ? 16 : 10,
-    florets: (ps >= 0.95 ? 34 : ps >= 0.75 ? 24 : 16) + (ps >= 0.95 ? 24 : ps >= 0.75 ? 16 : 10),
+    inner: ps >= 0.95 ? 26 : ps >= 0.75 ? 18 : 12,
+    florets: (ps >= 0.95 ? 34 : ps >= 0.75 ? 24 : 16) + (ps >= 0.95 ? 26 : ps >= 0.75 ? 18 : 12),
     // 切花通常一对对生叶。高中低都是一对，只是叶面分段不同。
     leaves: 2,
   };
@@ -593,7 +596,7 @@ function buildHydrangea(length, random, color, detail) {
       ry,
       poke,
       inner,
-      scale: inner ? 1.22 : 1.22,
+      scale: inner ? 1.5 : 1.16,
       local: new THREE.Vector3(nl.x * rx, nl.y * ry, nl.z * rx),
     };
   });
@@ -658,8 +661,9 @@ function buildHydrangea(length, random, color, detail) {
     face.normalize();
     const stand = shell.inner ? random() * 0.02 : random() * 0.04;
     const pos = shellPos.clone().addScaledVector(face, stand);
-    const tone = 0.74 + random() * 0.38;
-    const warm = (random() - 0.5) * 0.08;
+    let tone = 0.52 + random() * 0.62;
+    if (shell.inner) tone *= 0.82;
+    const warm = (random() - 0.5) * 0.12;
     const s = shell.scale * (0.98 + random() * 0.05);
     const roll = (shell.inner ? Math.PI / 4 : 0) + random() * Math.PI * 2;
     // 渐变跟高度走。用水平半径的话，正对镜头的赤道会被涂成边缘色。
