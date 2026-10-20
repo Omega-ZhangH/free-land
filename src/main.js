@@ -301,6 +301,20 @@ const hooksApi = {
   // 用 AABB 之外的方法交叉校验：逐顶点求世界坐标最高点（不含摆动）
   exactTop(id) { const o = objects.get(id); const sw = [o.sway.rotation.x, o.sway.rotation.z]; o.sway.rotation.set(0, 0, 0); o.root.updateMatrixWorld(true); let m = -Infinity; const v = new THREE.Vector3(); o.plant.traverse(x => { if (x.isMesh && !x.isInstancedMesh) { const p = x.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(x.matrixWorld); if (v.y > m) m = v.y; } } }); o.sway.rotation.x = sw[0]; o.sway.rotation.z = sw[1]; return m; },
   headOf: id => stemGeomWorld(stemById(id)).head.toArray(),
+  focusOf: id => {
+    const o = objects.get(id);
+    const f = o?.plant?.userData?.focus;
+    if (!f) return stemGeomWorld(stemById(id)).head.toArray();
+    o.plant.updateMatrixWorld(true);
+    return f.clone().applyMatrix4(o.plant.matrixWorld).toArray();
+  },
+  focusDirOf: id => {
+    const o = objects.get(id);
+    const f = o?.plant?.userData?.focusDir;
+    if (!f) return [0, 0.25, 1];
+    o.plant.updateMatrixWorld(true);
+    return f.clone().transformDirection(o.plant.matrixWorld).toArray();
+  },
   // v3 物理
   timeSolve(force = false) { if (force) for (const o of objects.values()) o.defKey = ''; const t = performance.now(); solveAll(); afterChange(); return +(performance.now() - t).toFixed(2); },
   poseOf: id => { const p = objects.get(id)?.pose; return p && { x: p.x, z: p.z, tilt: p.tilt, rot: p.rot, lin: p.lin, thB: p.thB, thD: p.thD, rest: p.rest, lean: p.lean, pushDeg: p.pushDeg, resting: !!p.info?.resting, casc: p.casc, chordTilt: p.chordTilt, cascadeLimited: !!p.cascadeLimited }; },

@@ -7,9 +7,28 @@ import { leafTextures, petalTextures, barkTextures, fuzzTextures } from './textu
 import { isScanType, buildScanPlant, setScanColor, scanTintOf, SCAN_SPECS } from './scan/scanStems.js';
 import { FLOWERS, buildFlower, setFlowerQuality, setHeadScale, setHeadColor, toHex, QUALITY_TYPES as FLOWER_QUALITY, HEAD_SCALE_MIN, HEAD_SCALE_MAX } from './flowers-next.js';
 import { ROSE_CUT, buildRoseCutPlant } from './models3d/roseCut.js'; // 真 3D 切花玫瑰（单头）
+import { buildRoseDounanPlant } from './models3d/roseDounan.js';
+import { buildRoseMarketPlant } from './models3d/roseMarket.js';
+import { buildRoseSpray } from './models3d/roseSpray.js'; // 真 3D 多头玫瑰（替换 flowers-next 的 buildSprayRose；原函数保留）
 import { MANISSA, buildManissaPlant } from './models3d/lilyManissa.js'; // 真 3D 黄天霸（一枝多头）
+import { CAMELLIA, buildCamelliaPlant } from './models3d/camellia.js'; // 真 3D 山茶（替换程序模型；原 buildCamellia 留在 BASE_PLANTS 里不再调用）
 import { TABLEDANCE, buildTabledancePlant } from './models3d/lilyTabledance.js';
 import { SIBERIA, buildSiberiaPlant } from './models3d/lilySiberia.js';
+import { DAISY } from './models3d/daisy.js';
+import { GYPSOPHILA } from './models3d/gypsophila.js';
+import { AZALEA } from './models3d/azalea.js';
+import { HYDRANGEA, buildHydrangeaPlant } from './models3d/hydrangea.js';
+import { REED, buildReedPlant } from './models3d/reed.js';
+import { RATTAN, buildRattanPlant } from './models3d/rattan.js';
+import { BAMBOO, buildBambooPlant } from './models3d/bamboo.js';
+import { BRANCH, buildBranchPlant } from './models3d/branch.js';
+import { LOTUS, buildLotusPlant } from './models3d/lotus.js';
+import { DRIEDREED, buildDriedReedPlant } from './models3d/driedreed.js';
+import { BUNNYTAIL, buildBunnyTailPlant } from './models3d/bunnytail.js';
+import { BIRD, buildBirdPlant } from './models3d/bird.js'; // 真 3D 鹤望兰（覆盖程序模型，id 仍是 bird）
+import { CARNATION, buildCarnationPlant } from './models3d/carnation.js';
+import { RUIYUNDIAN, buildRuiyundianPlant } from './models3d/ruiyundian.js'; // 真 3D 瑞云殿（白 / 粉），新 id
+import { CALLA, buildCallaPlant } from './models3d/calla.js'; // 真 3D 马蹄莲（替换 calla 的程序模型）
 import { EUCALYPTUS, buildEucalyptusPlant } from './models3d/eucalyptus.js';
 import { ASPIDISTRA, buildAspidistraPlant } from './models3d/aspidistra.js';
 import { ORCHIDLEAF, buildOrchidLeafPlant } from './models3d/orchidleaf.js';
@@ -806,19 +825,32 @@ export const PLANTS = {
 /** 全部花材：原有 17 种 + v3.1 新花材 7 种（键不重复） */
 /** v3.1：原有 17 种（新花材并入前的快照）；PLANTS 字面量保持原样，方便 Codex 静态检查按 `export const PLANTS =` 解析 */
 export const BASE_PLANTS = { ...PLANTS };
+// 真 3D 多头玫瑰（src/models3d/roseSpray.js）：沿用原 id、ROSE_PALETTE（含双色）与 buildFlower 路径，只换 build
+Object.assign(FLOWERS.sprayrose, { tag: '精细建模', en: 'Spray rose · true 3D', build: buildRoseSpray });
 Object.assign(PLANTS, FLOWERS); // v3.1 新花材（flowers-next.js）
+Object.assign(PLANTS, CARNATION); // 真 3D 康乃馨覆盖旧程序模型
+Object.assign(PLANTS, RUIYUNDIAN); // 真 3D 瑞云殿（src/models3d/ruiyundian.js），不覆盖小菊
 // v3.2 扫描花材（ikebana-codex/scan-stems out-v2，真实尺寸 1 unit = 1 cm）。程序建模的「百合」保留，用 tag 区分。
 // colors[0] = 「扫描原色」（不着色）；其余是 scan-stems README 里用过的四种着色（natural 模式）。
 // defLen / 枝长范围按扫描的真实长度：枝长 = 入口到 head_0 花颈，剪口至少留在入口以下约 2 cm（见 solver.scanLenRange）。
 PLANTS.lily.tag = '程序建模';
+if (!PLANTS.lily.note) PLANTS.lily.note = '黄/粉/白分别用黄天霸、Tabledance、西伯利亚精细 3D 模型构建，可换色。';
 PLANTS.twlily = { name: '台湾百合', tag: '实物扫描', en: 'Lilium formosanum · scan', cat: 'main', defLen: 14, scan: true,
   colors: ['#f3efe4', '#e87fa8', '#f2c230', '#f0802c', '#8f55c8'], colorNames: ['扫描原色', '粉色', '黄色', '橙色', '紫色'] };
 PLANTS.cindicum = { name: '小菊', tag: '实物扫描', en: 'Chrysanthemum indicum · scan', cat: 'filler', defLen: 10, scan: true,
   colors: ['#e9c23c', '#e87fa8', '#f4efe2', '#f0802c', '#8f55c8'], colorNames: ['扫描原色', '粉色', '白色', '橙色', '紫色'] };
 PLANTS.chrysanthemum.tag = '程序建模';
 Object.assign(PLANTS, ROSE_CUT); // 真 3D 切花玫瑰（src/models3d/roseCut.js）；数据经 appAliases 用 rose 条目
+// K4 配花精细模型。雏菊与 FLOWERS.daisy、满天星/杜鹃与 BASE_PLANTS 是同一对象，就地覆盖 build，旧 id 仍走原来的构建入口。
+Object.assign(PLANTS.daisy, DAISY.daisy);
+Object.assign(PLANTS.gypsophila, GYPSOPHILA.gypsophila);
+Object.assign(PLANTS.azalea, AZALEA.azalea);
 Object.assign(PLANTS, MANISSA); // 真 3D 黄百合「黄天霸」（src/models3d/lilyManissa.js）；数据经 appAliases 用 lily_yellow 条目
 Object.assign(PLANTS, TABLEDANCE, SIBERIA);
+Object.assign(PLANTS, HYDRANGEA); // 精细建模绣球，覆盖原程序条目（id 仍是 hydrangea）
+Object.assign(PLANTS, BIRD); // 真 3D 鹤望兰（src/models3d/bird.js）；换色仍是蓝 / 青 / 紫花瓣
+PLANTS.calla = { ...PLANTS.calla, ...CALLA.calla }; // 马蹄莲沿用原 id / 颜色，只加 tag 与说明（src/models3d/calla.js）
+Object.assign(PLANTS, CAMELLIA); // 真 3D 山茶（src/models3d/camellia.js）：沿用原 id camellia 与原颜色
 Object.assign(PLANTS, EUCALYPTUS, ASPIDISTRA, ORCHIDLEAF); // K5 叶材精细建模，覆盖原来的程序叶
 PLANTS.twlily.thumb = 'scans/twlily.thumb.png'; // 静态缩略图（不为卡片提前下载模型）
 PLANTS.cindicum.thumb = 'scans/cindicum.thumb.png';
@@ -841,6 +873,7 @@ PLANTS.statice_scan = { name: '星辰花', tag: '实物扫描', en: 'Limonium si
   thumb: 'scans/statice_scan.thumb.png', note: '3D 扫描枝（星辰花 Limonium sinuatum，按 1 cm 比例块换算，全高约 21 cm）。数据与「勿忘我（补血草）」共用。只有扫描原色，不支持换色 / 花头缩放。上市季节、价格等见数据条目（无来源的为「待确认」）。' };
 PLANTS.foxtail = { name: '狗尾草', tag: '实物扫描', en: 'Setaria · scan', cat: 'line', defLen: 25, scan: true, batch23: true, colors: ['#b8b860'], colorNames: ['扫描原色'],
   thumb: 'scans/foxtail.thumb.png', note: '3D 扫描（大狗尾草 Setaria faberi 代用狗尾草 S. viridis，按 1 cm 比例块换算，全高约 31 cm）。只有扫描原色，不支持换色 / 花头缩放。上市季节、价格等见数据条目（无来源的为「待确认」）。' };
+Object.assign(PLANTS, REED, RATTAN, BAMBOO, BRANCH, LOTUS, DRIEDREED, BUNNYTAIL); // K6 线条 / 干花精细模型，覆盖同 id 的程序简易模型；不改 lotuspod_scan
 // P1-5：没有静态图的程序花材用构建时生成的 public/thumbs/<id>.png（扫描花仍用 scans/*.thumb.png）
 for (const [k, p] of Object.entries(PLANTS)) if (!p.thumb) p.thumb = `thumbs/${k}.png`;
 export { FLOWERS, HEAD_SCALE_MIN, HEAD_SCALE_MAX };
@@ -849,14 +882,33 @@ export function presetOf(type, color) {
   const pal = PLANTS[type]?.palette;
   return pal && typeof color === 'string' ? pal.find(p => p.id === color) || null : null;
 }
+// 百合颜色映射到对应的精细 3D 品种。
+export function lilyModelOf(color) {
+  const presets = [
+    ['manissa', '#f2c84a'],
+    ['tabledance', '#f4b6c8'],
+    ['siberia', '#f7f5f2'],
+  ];
+  if (color == null || color === '') return 'manissa';
+  let c;
+  try { c = new THREE.Color(color); } catch { return 'manissa'; }
+  if (!c.isColor) return 'manissa';
+  let best = 'manissa', dist = Infinity;
+  for (const [id, hex] of presets) {
+    const p = new THREE.Color(hex);
+    const d = (c.r - p.r) ** 2 + (c.g - p.g) ** 2 + (c.b - p.b) ** 2;
+    if (d < dist) { dist = d; best = id; }
+  }
+  return best;
+}
 /** 双色这类「构建时决定」的颜色：换色时需要重建 */
-export const isBuildColor = (type, color) => !!presetOf(type, color)?.color2;
+export const isBuildColor = (type, color) => type === 'lily' ? typeof color === 'string' : !!presetOf(type, color)?.color2;
 
 let QUALITY = 1;
 /** 设置花材细节档位；返回是否发生变化（v3.0-C′：画质切换只重建受影响的花材） */
 export function setPlantQuality(q) { const ch = q !== QUALITY; QUALITY = q; setFlowerQuality(q); return ch; }
 /** 受画质档位影响（build 时用到 q）的花材 */
-export const QUALITY_TYPES = new Set(['hydrangea', 'gypsophila', ...FLOWER_QUALITY, ...MODEL3D_TYPES]);
+export const QUALITY_TYPES = new Set(['hydrangea', 'gypsophila', 'azalea', 'rose', ...FLOWER_QUALITY, ...MODEL3D_TYPES]);
 
 /** 原有花材的构建（v3.0 行为不变） */
 export function buildBasePlant(type, length, seed, color) {
@@ -865,6 +917,13 @@ export function buildBasePlant(type, length, seed, color) {
   const res = def.build(length, r, color || def.colors[0], QUALITY);
   const g = res.B.build();
   g.userData = { head: res.head, headR: res.headR, stemR: res.stemR, stemMat: res.stemMat, accent: res.accent };
+  if (res.focus) g.userData.focus = res.focus;
+  if (res.focusDir) g.userData.focusDir = res.focusDir;
+  if (res.smallMats && !modelDetail(QUALITY).castShadowSmall) {
+    g.traverse((o) => {
+      if (o.isMesh && res.smallMats.includes(o.material)) o.castShadow = false;
+    });
+  }
   return g;
 }
 /**
@@ -930,14 +989,38 @@ function tagModelDetail(g, detail) {
   g.userData.modelDetail = detail;
   return g;
 }
+const K6_BUILD = {
+  reed: buildReedPlant, rattan: buildRattanPlant, bamboo: buildBambooPlant, branch: buildBranchPlant,
+  lotus: buildLotusPlant, driedreed: buildDriedReedPlant, bunnytail: buildBunnyTailPlant,
+};
 export function buildPlant(type, length, seed, color, headScale = 1, opts = {}) {
   const hs = Number.isFinite(+headScale) ? +headScale : 1;
   // 第 5 参是细分描述（#13 model-detail.js）；真 3D 模型都读取它，缺省等于全细节。花头缩放只由 applyHeadScale 做一次。
   const detail = modelDetail(QUALITY);
   if (ROSE_CUT[type]) return applyHeadScale(tagModelDetail(buildRoseCutPlant(type, length, seed, color, detail), detail), hs);
+  if (type === 'rose') return applyHeadScale(tagModelDetail(buildRoseDounanPlant(type, length, seed, color, detail), detail), hs);
+  if (type === 'mrose') return applyHeadScale(tagModelDetail(buildRoseMarketPlant(type, length, seed, color, detail), detail), hs);
+  if (type === 'lily') {
+    const lilyColor = color || PLANTS.lily.colors[0];
+    const model = lilyModelOf(lilyColor);
+    const builders = { manissa: buildManissaPlant, tabledance: buildTabledancePlant, siberia: buildSiberiaPlant };
+    const g = builders[model](model, length, seed, lilyColor, detail);
+    g.userData.type = 'lily';
+    g.userData.lilyModel = model;
+    return applyHeadScale(tagModelDetail(g, detail), hs);
+  }
   if (MANISSA[type]) return applyHeadScale(tagModelDetail(buildManissaPlant(type, length, seed, color, detail), detail), hs);
   if (TABLEDANCE[type]) return applyHeadScale(tagModelDetail(buildTabledancePlant(type, length, seed, color, detail), detail), hs);
   if (SIBERIA[type]) return applyHeadScale(tagModelDetail(buildSiberiaPlant(type, length, seed, color, detail), detail), hs);
+  if (type === 'hydrangea') return applyHeadScale(tagModelDetail(buildHydrangeaPlant(type, length, seed, color, detail), detail), hs);
+  const k6 = K6_BUILD[type];
+  if (k6) return applyHeadScale(tagModelDetail(k6(type, length, seed, color, detail), detail), hs);
+  // 花头是子 Group，弯曲变形只认根上的网格，所以先按花头缩放再压平（与 flowers-next 相同）
+  if (BIRD[type]) return flattenPlant(applyHeadScale(tagModelDetail(buildBirdPlant(type, length, seed, color, detail), detail), hs));
+  if (CARNATION[type]) return applyHeadScale(tagModelDetail(buildCarnationPlant(type, length, seed, color, detail), detail), hs);
+  if (RUIYUNDIAN[type]) return applyHeadScale(tagModelDetail(buildRuiyundianPlant(type, length, seed, color, detail), detail), hs);
+  if (CALLA[type]) return flattenPlant(applyHeadScale(tagModelDetail(buildCallaPlant(type, length, seed, color, detail), detail), hs));
+  if (CAMELLIA[type]) return applyHeadScale(tagModelDetail(buildCamelliaPlant(type, length, seed, color, detail), detail), hs);
   if (EUCALYPTUS[type]) return applyHeadScale(tagModelDetail(buildEucalyptusPlant(type, length, seed, color, detail), detail), hs);
   if (ASPIDISTRA[type]) return applyHeadScale(tagModelDetail(buildAspidistraPlant(type, length, seed, color, detail), detail), hs);
   if (ORCHIDLEAF[type]) return applyHeadScale(tagModelDetail(buildOrchidLeafPlant(type, length, seed, color, detail), detail), hs);

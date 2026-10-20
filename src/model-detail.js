@@ -9,10 +9,22 @@ export const MODEL3D_TYPES = Object.freeze([
   'tabledance',
   'siberia',
   'siberia_double',
+  'reed',
+  'rattan',
+  'bamboo',
+  'branch',
+  'lotus',
+  'driedreed',
+  'bunnytail',
+  'carnation',
+  'camellia',
+  'ruiyundian_white',
+  'ruiyundian_pink',
   'eucalyptus',
   'aspidistra',
   'orchidleaf',
 ]);
+
 
 /**
  * 画面三角形预算（含阴影、含后处理 pass，与 ?fps=live 的 frameStats().triangles 同一计数）。

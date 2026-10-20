@@ -245,6 +245,10 @@ export function slopeOf(s, o) {
   return clamp((h.y * Math.cos(t) - h.z * Math.sin(t)) / Math.max(L, 1), 0.05, 1.2);
 }
 function rebuildStem(s) { const o = ensureObject(s); applyTransform(s, o); return o; }
+/** 近水平阈值（cm）：枝长 +1 cm 时花尖升高不足此值，视为「接近水平」，不再加长。
+ *  0.1 cm 远大于数值噪声（~1e-3），又远小于正常倾斜下的增益（≥0.5 cm/cm）；
+ *  竹筒 85° 玫瑰（PR #32）实测约 0.026 cm/cm，会被拦下。 */
+export const FLAT_GAIN_MIN = 0.1;
 /** 把花枝的花尖调到目标高度（通过改变露出入口的枝长），返回 '' / 'max' / 'min' / 'flat' */
 export function setStemHeight(s, target, { refine = true, maxDL = Infinity, tol = 0.5 } = {}) {
   let o = objects.get(s.id), hit = '';
@@ -254,6 +258,12 @@ export function setStemHeight(s, target, { refine = true, maxDL = Infinity, tol 
   const LR = lenRange(s); // v3.2：扫描花的枝长范围更窄（真实长度）
   const lo = Math.max(LR.min, L0 - maxDL), hi = Math.min(LR.max, L0 + maxDL);
   let best = { L: s.length, err: Math.abs(h0 - target) };
+  // 近水平守卫：要升高时先试 +1 cm 枝长；若花尖升高 < FLAT_GAIN_MIN，则保持原枝长不变并报 'flat'（界面提示「接近水平」）
+  if (target - h0 >= tol && L0 + 1 <= hi) {
+    s.length = L0 + 1; o = rebuildStem(s);
+    if (tipOf(s) - h0 < FLAT_GAIN_MIN) { s.length = L0; rebuildStem(s); return 'flat'; }
+    s.length = L0; o = rebuildStem(s);
+  }
   for (let i = 0; i < (refine ? 4 : 1); i++) {
     const cur = tipOf(s);
     if (Math.abs(cur - target) < tol) break;

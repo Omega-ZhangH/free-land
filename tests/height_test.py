@@ -85,6 +85,7 @@ with sync_playwright() as p:
            ('suiban',dict(x=0,z=0,tilt=10,rot=0)),('basket',dict(x=8,z=0,tilt=75,rot=90)),('basket',dict(x=0,z=0,tilt=20,rot=0)),('tallbamboo',dict(x=0,z=0,tilt=45,rot=0))]
     # v3.0-C′：80° 时高度增益取决于花头下垂（随 seed 变化，曾偶发 +0.8 cm < 1.0 阈值）——≥80° 只要不降低且出现“接近水平”提示即可
     # v3.0-A：花头自重下垂后，85° 近水平的玫瑰加长枝条几乎不再升高（甚至略降）；此时只要求不降低且提示“接近水平”
+    # 近水平守卫（solver FLAT_GAIN_MIN）：+1 cm 枝长增益 < 0.1 cm 时不再加长——出现“接近水平”提示且几乎没升高时，枝长须保持 30 cm
     vres={}
     for v,pp in cases:
         E(f"__ikebana.setVessel('{v}')"); pp['length']=30
@@ -99,7 +100,7 @@ with sync_playwright() as p:
         if v=='suiban':
             zi=s1['z']/(0.5*0.866); xi=(s1['x']-(0.25 if round(zi)%2 else 0))/0.5
             kenz_ok = abs(zi-round(zi))<1e-3 and abs(xi-round(xi))<1e-3
-        good = (b3>a+2.4 or (pp['tilt']>=80 and b3>a+1.0) or (pp['tilt']>=80 and b3>=a-0.05 and flat_hint)) and c1<b3-0.4 and (s1['x'],s1['z'],s1['tilt'])==(s0['x'],s0['z'],s0['tilt']) and (wc.get('kenzan') or wc['min']>=-0.01) and kenz_ok and abs(hv-c1)<=0.51
+        good = (b3>a+2.4 or (pp['tilt']>=80 and b3>a+1.0) or (pp['tilt']>=80 and b3>=a-0.05 and flat_hint)) and c1<b3-0.4 and (s1['x'],s1['z'],s1['tilt'])==(s0['x'],s0['z'],s0['tilt']) and (wc.get('kenzan') or wc['min']>=-0.01) and kenz_ok and abs(hv-c1)<=0.51 and (not flat_hint or b3>a+1.0 or s1['length']==pp['length'])
         vres[f"{v}:{pp['tilt']}"]=dict(ok=good, info={k:info.get(k) for k in ('adj','shifted','resting','snapped') if info.get(k)}, h=[round(a,1),round(b3,1),round(c1,1)], L=s1['length'], flat=flat_hint)
     ok("d_vessels_wallfit_kenzan_height", all(r['ok'] for r in vres.values()), vres)
     # wall-fit tilt clamp is not undone by height change, and height remains consistent
