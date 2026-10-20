@@ -69,13 +69,13 @@ function leafMeshOf(group) {
   return found;
 }
 
-test('能构建：四分之三圆球、叠压的圆萼片、一对卵形叶、细褐绿茎', () => {
+test('能构建：四分之三圆球、十字圆萼片、一对卵形叶、细褐绿茎', () => {
   const g = buildPlant('hydrangea', 24, 3, COLORS[0]);
   assert.equal(g.userData.modelDetail.tier, 'high');
   assert.equal(g.userData.detailTier, 'high');
   assert.equal(g.userData.stats.hollow, true);
   const n = g.userData.stats.florets;
-  assert.ok(n >= 44 && n <= 64, String(n));
+  assert.ok(n >= 40 && n <= 60, String(n));
   assert.equal(g.userData.stats.petals, n * 4);
   assert.equal(g.userData.stats.leaves, 2);
   assert.equal(g.userData.stats.leafGaps.length, 1);
@@ -114,8 +114,8 @@ test('能构建：四分之三圆球、叠压的圆萼片、一对卵形叶、�
   florets.geometry.computeBoundingBox();
   const size = florets.geometry.boundingBox.getSize(new THREE.Vector3());
   const span = Math.max(size.x, size.z);
-  assert.ok(size.x > 4.8 && size.x < 6.6 && size.z > 4.8 && size.z < 6.6, `四瓣直径 ${size.x} ${size.z}`);
-  assert.ok(span >= 5 && span <= 6.2, `小花直径 ${span}`);
+  assert.ok(size.x > 3.5 && size.x < 5 && size.z > 3.5 && size.z < 5, `四瓣直径 ${size.x} ${size.z}`);
+  assert.ok(span >= 3.5 && span <= 5, `小花直径 ${span}`);
   assert.ok(size.y > 0.2 && size.y < span * 0.38, `萼片要微拱 ${size.y}`);
   assert.ok(florets.geometry.getAttribute('floretRim'), '缺边缘渐变');
   const depths = meshes.map((m) => {
@@ -127,8 +127,9 @@ test('能构建：四分之三圆球、叠压的圆萼片、一对卵形叶、�
 
   const pts = meshes.flatMap(instancePoints);
   const gap = minPairDistance(pts);
-  assert.ok(gap < span * 0.85, `小花没有叠压 ${gap} vs ${span}`);
-  assert.ok(gap > span * 0.4, `小花堆成一点 ${gap}`);
+  // 相邻花心不能近到萼片大面积穿插，也不能远到中间裂开。
+  assert.ok(gap > span * 0.68, `相邻小花中心间距低于下限 ${gap} vs ${span}`);
+  assert.ok(gap < span * 1.05, `小花之间裂开 ${gap} vs ${span}`);
 
   const head = g.userData.head;
   const facing = pts.filter((p) => p.y > head.y).length;
@@ -182,7 +183,7 @@ test('能构建：四分之三圆球、叠压的圆萼片、一对卵形叶、�
   assert.equal(florets.material.opacity, 1);
   assert.equal(florets.material.depthWrite, true);
   assert.doesNotMatch(florets.material.onBeforeCompile.toString(), /diffuseColor\.a \*=/);
-  assert.match(florets.material.customProgramCacheKey(), /hydrangea-edge-v9/);
+  assert.match(florets.material.customProgramCacheKey(), /hydrangea-edge-v10/);
   assert.match(florets.material.onBeforeCompile.toString(), /vFloretRim/);
   assert.equal(florets.material.userData.gradientEdges.mode, 'same-hue');
   assert.equal(florets.material.sheen, 0);
