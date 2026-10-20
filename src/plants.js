@@ -27,6 +27,7 @@ import { DRIEDREED, buildDriedReedPlant } from './models3d/driedreed.js';
 import { BUNNYTAIL, buildBunnyTailPlant } from './models3d/bunnytail.js';
 import { BIRD, buildBirdPlant } from './models3d/bird.js'; // 真 3D 鹤望兰（覆盖程序模型，id 仍是 bird）
 import { CARNATION, buildCarnationPlant } from './models3d/carnation.js';
+import { AMARANTHUS, buildAmaranthusPlant } from './models3d/amaranthus.js'; // 真 3D 垂吊绿千穗谷（新 id amaranthus）
 import { CALLA, buildCallaPlant } from './models3d/calla.js'; // 真 3D 马蹄莲（替换 calla 的程序模型）
 import { modelDetail, MODEL3D_TYPES } from './model-detail.js';
 /* ---------------- 材质 ---------------- */
@@ -825,6 +826,7 @@ export const BASE_PLANTS = { ...PLANTS };
 Object.assign(FLOWERS.sprayrose, { tag: '精细建模', en: 'Spray rose · true 3D', build: buildRoseSpray });
 Object.assign(PLANTS, FLOWERS); // v3.1 新花材（flowers-next.js）
 Object.assign(PLANTS, CARNATION); // 真 3D 康乃馨覆盖旧程序模型
+Object.assign(PLANTS, AMARANTHUS); // 真 3D 垂吊绿千穗谷（src/models3d/amaranthus.js）
 // v3.2 扫描花材（ikebana-codex/scan-stems out-v2，真实尺寸 1 unit = 1 cm）。程序建模的「百合」保留，用 tag 区分。
 // colors[0] = 「扫描原色」（不着色）；其余是 scan-stems README 里用过的四种着色（natural 模式）。
 // defLen / 枝长范围按扫描的真实长度：枝长 = 入口到 head_0 花颈，剪口至少留在入口以下约 2 cm（见 solver.scanLenRange）。
@@ -1012,6 +1014,7 @@ export function buildPlant(type, length, seed, color, headScale = 1, opts = {}) 
   // 花头是子 Group，弯曲变形只认根上的网格，所以先按花头缩放再压平（与 flowers-next 相同）
   if (BIRD[type]) return flattenPlant(applyHeadScale(tagModelDetail(buildBirdPlant(type, length, seed, color, detail), detail), hs));
   if (CARNATION[type]) return applyHeadScale(tagModelDetail(buildCarnationPlant(type, length, seed, color, detail), detail), hs);
+  if (AMARANTHUS[type]) return applyHeadScale(tagModelDetail(buildAmaranthusPlant(type, length, seed, color, detail), detail), hs);
   if (CALLA[type]) return flattenPlant(applyHeadScale(tagModelDetail(buildCallaPlant(type, length, seed, color, detail), detail), hs));
   if (CAMELLIA[type]) return applyHeadScale(tagModelDetail(buildCamelliaPlant(type, length, seed, color, detail), detail), hs);
   if (isScanType(type)) {

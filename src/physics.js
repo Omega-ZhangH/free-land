@@ -34,6 +34,7 @@ export const PHYS = {
   lily: { w: 0.62, rho: 0.45, head: 32 },
   mrose: { w: 0.42, rho: 0.35, head: 14 },
   carnation: { w: 0.34, rho: 0.3, head: 11 },
+  amaranthus: { w: 0.6, rho: 0.55, head: 40, est: true }, // 估计值，非实测（三条垂穗约 40 g、粗茎）
   daisy: { w: 0.14, rho: 0.2, head: 5 },
   sprayrose: { w: 0.36, rho: 0.32, head: 14 },
   bird: { w: 0.22, rho: 0.7, head: 30 },
