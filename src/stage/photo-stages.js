@@ -48,9 +48,9 @@ export const PHOTO_LIGHTS = Object.freeze({
   chinese_ming_table: Object.freeze({
     // 只有左侧纸窗是主光。约 6500K 冷白。主光:补光:环境光 = 1:0.18:0.08。
     bg: 0x6a645b,
-    hemiSky: 0xf3f6fb, hemiGround: 0xb7ad9e, hemi: 0.192,
-    key: 0xf3f6fb, keyI: 2.4, elev: 26, az: -56,
-    fill: 0xf6f1e8, fillI: 0.432, fillElev: 8, fillAz: 24,
+    hemiSky: 0xf3f6fb, hemiGround: 0xb7ad9e, hemi: 0.96,
+    key: 0xf3f6fb, keyI: 12, elev: 26, az: -56,
+    fill: 0xf6f1e8, fillI: 2.16, fillElev: 8, fillAz: 24,
     rim: 0xf3f6fb, rimI: 0, rimElev: 0, rimAz: 0,
     env: 0.05, exp: 1.02, shadow: 0.45, shadowRadius: 5,
   }),
@@ -81,7 +81,7 @@ export function fullFrameFov(mm) {
   return 2 * Math.atan((24 / 2) / mm) * (180 / Math.PI);
 }
 
-/** 场景 A 交付机位。世界坐标已换算，看向花几中心 (0, 0, 0)。 */
+/** 方案机位换算。焦距以这里为准；交付构图见 MING_DELIVERY。 */
 export const MING_SHOTS = Object.freeze([
   { name: 'front', scheme: [0, -330, 155], mm: 50 },
   { name: 'a45', scheme: [-250, -245, 165], mm: 55 },
@@ -91,6 +91,22 @@ export const MING_SHOTS = Object.freeze([
   scheme: Object.freeze(shot.scheme),
   mm: shot.mm,
   world: Object.freeze(schemeToWorld(...shot.scheme)),
+  fov: fullFrameFov(shot.mm),
+})));
+
+/**
+ * 交付机位。焦距仍是 50 / 55 / 70，眼高和目标改到花、花器、几面约占画面高度的一半。
+ * eye / look 是世界坐标（厘米，Y 向上）。
+ */
+export const MING_DELIVERY = Object.freeze([
+  { name: 'front', mm: 50, eye: [0, 60.6, 327], look: [0, 36, 0] },
+  { name: 'a45', mm: 55, eye: [-255.6, 62.9, 250.4], look: [2, 36, 4] },
+  { name: 'a60', mm: 70, eye: [-394.7, 67.1, 228.2], look: [4, 38, 2] },
+].map((shot) => Object.freeze({
+  name: shot.name,
+  mm: shot.mm,
+  eye: Object.freeze(shot.eye),
+  look: Object.freeze(shot.look),
   fov: fullFrameFov(shot.mm),
 })));
 
@@ -698,27 +714,38 @@ function plasterMaterial() {
     roughness: 0.94,
     metalness: 0,
     envMapIntensity: 0.04,
+    // 手抹墙的底色。直射光再提亮中部；角落由着色器压暗，自发光一起压。
+    emissive: 0xe8e1d5,
+    // 直射被压低后，自发光负责把受光墙面停在色板附近。
+    emissiveIntensity: 0.82,
   });
   const tex = paintPlaster();
   if (tex) {
     mat.map = tex;
     mat.userData.ownedTextures = [tex];
+    tex.repeat.set(7, 3.2);
   } else mat.color.set(0xe8e1d5);
   mat.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vRoomPos;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvRoomPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vRoomPos;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vRoomPos;\nfloat flRoomShade;')
       .replace('#include <color_fragment>', `#include <color_fragment>
-        float side = smoothstep(55.0, 190.0, abs(vRoomPos.x));
-        float high = smoothstep(100.0, 220.0, vRoomPos.y);
-        float low = smoothstep(0.0, -110.0, vRoomPos.y);
-        float depth = smoothstep(-90.0, -280.0, vRoomPos.z);
-        float roomShade = clamp(1.0 - side * 0.55 - high * 0.18 - low * 0.2 - depth * 0.08, 0.26, 1.0);
-        diffuseColor.rgb *= roomShade;`);
+        float ax = abs(vRoomPos.x);
+        float ay = abs(vRoomPos.y - 42.0);
+        float edgeX = smoothstep(72.0, 178.0, ax);
+        float edgeY = smoothstep(34.0, 96.0, ay);
+        float corner = smoothstep(0.18, 0.72, edgeX * edgeY);
+        flRoomShade = mix(1.0, 0.78, corner);
+        // 墙的底色靠自发光。直射只留一成五，主光才能把花和几面提亮而不把墙冲成白。
+        diffuseColor.rgb *= flRoomShade * 0.08;`)
+      .replace(
+        'vec3 outgoingLight = totalDiffuse + totalSpecular + totalEmissiveRadiance;',
+        'vec3 outgoingLight = totalDiffuse + totalSpecular + totalEmissiveRadiance * flRoomShade;',
+      );
   };
-  mat.customProgramCacheKey = () => 'ming-plaster-v5';
+  mat.customProgramCacheKey = () => 'ming-plaster-v11';
   return mat;
 }
 
@@ -807,74 +834,123 @@ function paintScroll() {
   return tex;
 }
 
-const MING_ROOM = Object.freeze({
-  halfW: 1700,
+/** 闭合书房。后墙满宽满高，右侧一个门洞，书案只在门洞后面的凹室里。 */
+export const MING_ROOM = Object.freeze({
+  halfW: 760,
   height: 460,
-  backZ: -156,
-  alcoveZ: -318,
-  alcoveX: 78,
-  sideZ: 640,
+  backZ: -168,
+  sideZ: 860,
+  doorL: 78,
+  doorR: 148,
+  doorH: 198,
+  recess: 92,
 });
 
-/** 明式书房：白灰手抹墙、左侧纸窗、右侧素条幅、深处半张书案。不放书架。 */
+function mingBackWallGeometry(halfW, height, doorL, doorR, doorH) {
+  const shape = new THREE.Shape();
+  shape.moveTo(-halfW, 0);
+  shape.lineTo(halfW, 0);
+  shape.lineTo(halfW, height);
+  shape.lineTo(-halfW, height);
+  shape.closePath();
+  const hole = new THREE.Path();
+  hole.moveTo(doorL, 0);
+  hole.lineTo(doorL, doorH);
+  hole.lineTo(doorR, doorH);
+  hole.lineTo(doorR, 0);
+  hole.closePath();
+  shape.holes.push(hole);
+  return new THREE.ShapeGeometry(shape);
+}
+
+/** 明式书房：白灰手抹墙、左侧纸窗、右侧素条幅、门洞里半张书案。不放书架。 */
 export function buildMingRoom() {
   const room = new THREE.Group();
   room.name = 'ming-room';
-  const { halfW, height, backZ, alcoveZ, alcoveX, sideZ } = MING_ROOM;
+  const { halfW, height, backZ, sideZ, doorL, doorR, doorH, recess } = MING_ROOM;
   const plaster = plasterMaterial();
   const wood = huanghualiMaterial('side');
+  const recessZ = backZ - recess;
+  const doorCX = (doorL + doorR) / 2;
+  const doorW = doorR - doorL;
 
-  const backW = halfW + alcoveX;
-  const back = quietMesh(new THREE.PlaneGeometry(backW, height), plaster, 'ming-wall');
-  back.position.set((-halfW + alcoveX) / 2, height / 2, backZ);
+  const back = quietMesh(mingBackWallGeometry(halfW, height, doorL, doorR, doorH), plaster, 'ming-wall');
+  back.position.set(0, 0, backZ);
   room.add(back);
 
-  const alcoveW = halfW - alcoveX;
-  const alcove = quietMesh(new THREE.PlaneGeometry(alcoveW, height), plaster, 'ming-wall-alcove');
-  alcove.position.set((alcoveX + halfW) / 2, height / 2, alcoveZ);
+  const alcove = quietMesh(new THREE.PlaneGeometry(doorW, doorH), plaster, 'ming-wall-alcove');
+  alcove.position.set(doorCX, doorH / 2, recessZ);
   room.add(alcove);
 
-  const returnW = backZ - alcoveZ;
-  const cheek = quietMesh(new THREE.PlaneGeometry(returnW, height), plaster, 'ming-wall-return');
-  cheek.position.set(alcoveX, height / 2, (backZ + alcoveZ) / 2);
-  cheek.rotation.y = -Math.PI / 2;
-  room.add(cheek);
+  const returnD = backZ - recessZ;
+  const cheekGeo = new THREE.PlaneGeometry(returnD, doorH);
+  const cheekL = quietMesh(cheekGeo, plaster, 'ming-wall-return');
+  cheekL.position.set(doorL, doorH / 2, (backZ + recessZ) / 2);
+  cheekL.rotation.y = Math.PI / 2;
+  room.add(cheekL);
+  const cheekR = quietMesh(cheekGeo, plaster, 'ming-wall-return');
+  cheekR.position.set(doorR, doorH / 2, (backZ + recessZ) / 2);
+  cheekR.rotation.y = -Math.PI / 2;
+  room.add(cheekR);
+  const recessCeil = quietMesh(new THREE.PlaneGeometry(doorW, returnD), plaster, 'ming-wall-return');
+  recessCeil.rotation.x = Math.PI / 2;
+  recessCeil.position.set(doorCX, doorH, (backZ + recessZ) / 2);
+  room.add(recessCeil);
 
-  const sideD = sideZ - alcoveZ;
-  const left = quietMesh(new THREE.PlaneGeometry(sideD, height), plaster, 'ming-wall-side');
-  left.position.set(-halfW, height / 2, (sideZ + alcoveZ) / 2);
+  const sideD = sideZ - backZ + 4;
+  const sideGeo = new THREE.PlaneGeometry(sideD, height);
+  const left = quietMesh(sideGeo, plaster, 'ming-wall-side');
+  left.position.set(-halfW, height / 2, (sideZ + backZ) / 2);
   left.rotation.y = Math.PI / 2;
   room.add(left);
-  const right = quietMesh(new THREE.PlaneGeometry(sideD, height), plaster, 'ming-wall-side');
-  right.position.set(halfW, height / 2, (sideZ + alcoveZ) / 2);
+  const right = quietMesh(sideGeo, plaster, 'ming-wall-side');
+  right.position.set(halfW, height / 2, (sideZ + backZ) / 2);
   right.rotation.y = -Math.PI / 2;
   room.add(right);
 
-  const ceiling = quietMesh(new THREE.PlaneGeometry(halfW * 2, sideZ - alcoveZ), plaster, 'ming-ceiling');
+  const ceiling = quietMesh(new THREE.PlaneGeometry(halfW * 2, sideD), plaster, 'ming-ceiling');
   ceiling.rotation.x = Math.PI / 2;
-  ceiling.position.set(0, height, (sideZ + alcoveZ) / 2);
+  ceiling.position.set(0, height, (sideZ + backZ) / 2);
   room.add(ceiling);
 
   const floorW = halfW * 2;
-  const floorD = sideZ - alcoveZ + 40;
+  const floorD = sideZ - backZ;
   const floor = quietMesh(new THREE.PlaneGeometry(floorW, floorD), floorMat(), 'ming-floor');
   floor.rotation.x = -Math.PI / 2;
-  floor.position.set(0, 0.06, (sideZ + alcoveZ) / 2);
+  floor.position.set(0, 0.06, (sideZ + backZ) / 2);
   if (floor.material.map) floor.material.map.repeat.set(floorW / 160, floorD / 18);
   room.add(floor);
+  const recessFloor = quietMesh(new THREE.PlaneGeometry(doorW, returnD), floorMat(), 'ming-floor-recess');
+  recessFloor.rotation.x = -Math.PI / 2;
+  recessFloor.position.set(doorCX, 0.05, (backZ + recessZ) / 2);
+  if (recessFloor.material.map) recessFloor.material.map.repeat.set(doorW / 80, returnD / 18);
+  room.add(recessFloor);
+
+  const jambT = 6.5;
+  const jambD = 12;
+  const jamb = (x) => {
+    const mesh = quietMesh(new THREE.BoxGeometry(jambT, doorH, jambD), wood, 'ming-door-jamb');
+    mesh.position.set(x, doorH / 2, backZ + jambD / 2 - 1);
+    return mesh;
+  };
+  room.add(jamb(doorL - jambT / 2));
+  room.add(jamb(doorR + jambT / 2));
+  const lintel = quietMesh(new THREE.BoxGeometry(doorW + jambT * 2, jambT, jambD), wood, 'ming-door-jamb');
+  lintel.position.set(doorCX, doorH + jambT / 2, backZ + jambD / 2 - 1);
+  room.add(lintel);
 
   const win = new THREE.Group();
   win.name = 'ming-window';
   const winW = 76;
   const winH = 98;
-  const winX = -72;
-  const winY = 168;
+  const winX = -128;
+  const winY = 176;
   const paperMat = new THREE.MeshStandardMaterial({
-    color: 0xf6f3ec,
+    color: 0xf6f1e6,
     roughness: 1,
     metalness: 0,
-    emissive: 0xd7e6ee,
-    emissiveIntensity: 0.7,
+    emissive: 0xe4ddd0,
+    emissiveIntensity: 0.85,
   });
   const paper = quietMesh(new THREE.PlaneGeometry(winW - 6, winH - 6), paperMat, 'ming-window-paper');
   paper.position.set(winX, winY, backZ + 0.6);
@@ -922,7 +998,7 @@ export function buildMingRoom() {
     shadowMat.userData.ownedTextures = [shadowTex];
   }
   const lattice = quietMesh(new THREE.PlaneGeometry(188, 168), shadowMat, 'ming-window-shadow');
-  lattice.position.set(74, 158, backZ + 1.15);
+  lattice.position.set(-140, 168, backZ + 0.85);
   lattice.renderOrder = 2;
   room.add(lattice);
 
@@ -935,13 +1011,13 @@ export function buildMingRoom() {
     scrollMat.userData.ownedTextures = [scrollTex];
   }
   const sheet = quietMesh(new THREE.PlaneGeometry(28, 64), scrollMat, 'ming-scroll-sheet');
-  sheet.position.set(58, 108, backZ + 1.3);
+  sheet.position.set(52, 156, backZ + 1.45);
   scroll.add(sheet);
   const rodGeo = new THREE.CylinderGeometry(0.65, 0.65, 34, 8);
   rodGeo.rotateZ(Math.PI / 2);
   for (const dy of [33, -33]) {
     const rod = quietMesh(rodGeo, wood, 'ming-scroll-rod');
-    rod.position.set(58, 108 + dy, backZ + 1.6);
+    rod.position.set(52, 156 + dy, backZ + 1.7);
     scroll.add(rod);
   }
   room.add(scroll);
@@ -949,19 +1025,19 @@ export function buildMingRoom() {
   const desk = new THREE.Group();
   desk.name = 'ming-desk';
   const deskMat = huanghualiMaterial('top');
-  const top = quietMesh(new THREE.BoxGeometry(140, 3.6, 62), deskMat, 'ming-desk-top');
-  top.position.set(132, 74, -228);
+  const top = quietMesh(new THREE.BoxGeometry(58, 3.4, 46), deskMat, 'ming-desk-top');
+  top.position.set(doorCX, 74, backZ - 38);
   desk.add(top);
   const legGeo = new THREE.BoxGeometry(3.2, 72, 3.2);
   const leg = quietMesh(legGeo, wood, 'ming-desk-leg');
-  leg.position.set(78, 36, -206);
+  leg.position.set(doorL + 8, 36, backZ - 22);
   desk.add(leg);
   const cup = quietMesh(
     new THREE.CylinderGeometry(3.1, 2.7, 4.6, 12),
     new THREE.MeshStandardMaterial({ color: 0xa9c5be, roughness: 0.38, metalness: 0.02, envMapIntensity: 0.35 }),
     'ming-celadon',
   );
-  cup.position.set(96, 78.2, -210);
+  cup.position.set(doorCX - 8, 78.2, backZ - 30);
   desk.add(cup);
   room.add(desk);
 

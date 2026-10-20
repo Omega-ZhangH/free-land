@@ -49,6 +49,7 @@ const CREAM_GRADE = {
   uniforms: {
     tDiffuse: { value: null },
     uAmount: { value: 0.85 },
+    uCorner: { value: 0 },
   },
   vertexShader: /* glsl */`
     varying vec2 vUv;
@@ -60,6 +61,7 @@ const CREAM_GRADE = {
   fragmentShader: /* glsl */`
     uniform sampler2D tDiffuse;
     uniform float uAmount;
+    uniform float uCorner;
     varying vec2 vUv;
     void main() {
       vec4 c = texture2D(tDiffuse, vUv);
@@ -70,6 +72,8 @@ const CREAM_GRADE = {
       vec3 lifted = min(c.rgb + vec3(0.04, 0.038, 0.032), vec3(1.0));
       vec3 color = mix(c.rgb, lifted, backdrop);
       vec3 gain = mix(vec3(1.0), vec3(0.97, 0.95, 0.91), vig);
+      float ming = smoothstep(0.34, 0.98, length(p));
+      gain *= mix(1.0, 0.58, ming * uCorner);
       gl_FragColor = vec4(color * gain, c.a);
     }
   `,
@@ -385,10 +389,13 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     if (id === 'chinese_ming_table') {
       // placeDirectional 把灯放在原点附近的球上。纸窗主光的仰角不高，那样会落到目标下方，几面和地板受光朝上的一面是黑的。
       // 灯改到左侧纸窗内侧、高于几面，照向花和几面。仰角、方位仍由 PHOTO_LIGHTS 表达光从左窗来。
-      key.position.set(-96, 214, -18);
-      keyTarget.set(0, Math.max(80, topY * 0.55), 4);
-      fill.position.set(88, 146, 64);
-      fill.target.position.set(0, 90, 0);
+      // 灯在左前方、高于几面，同时朝后墙（法线 +Z）和几面（法线 +Y）。只往下打会把后墙留在背光里，墙就变成深灰。
+      // 仍在左侧、高于几面，同时带一点朝相机的分量，花朝镜头的一面才受光。
+      // 灯到几面的距离留在阴影 far（240）里面。
+      key.position.set(-120, 220, 70);
+      keyTarget.set(0, 100, -40);
+      fill.position.set(110, 188, 86);
+      fill.target.position.set(0, 30, 0);
     } else {
       keyTarget.set(0, topY + 18, 0);
       placeDirectional(key, L.elev, az, 190, keyTarget);
@@ -524,6 +531,7 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
   let composer = null;
   let bokeh = null;
   let gtao = null;
+  let gradePass = null;
   let smaa = null;
   let passes = [];
   let disposed = false;
@@ -535,7 +543,7 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
   function attachPost(mod) {
     if (disposed || composer) return;
     const size = renderer.getSize(new THREE.Vector2());
-    ({ composer, gtao, bokeh, smaa, passes } = mod.buildComposer({
+    ({ composer, gtao, bokeh, smaa, gradePass, passes } = mod.buildComposer({
       renderer, scene, camera, width: size.x || viewSize.x, height: size.y || viewSize.y,
       grade: CREAM_GRADE, dofOn: dofAmount > 0.01, caps,
     }));
@@ -587,6 +595,8 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
   }
 
   function update(dt, pointer) {
+    if (gtao) gtao.blendIntensity = look === 'chinese_ming_table' ? 0.16 : 0.55;
+    if (gradePass?.uniforms?.uCorner) gradePass.uniforms.uCorner.value = look === 'chinese_ming_table' ? 1 : 0;
     const step = Math.min(0.05, Math.max(0, Number(dt) || 0));
     elapsed += reduced ? 0 : step;
     const wobble = tiltEnabled && !reduced;

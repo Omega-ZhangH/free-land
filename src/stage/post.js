@@ -54,6 +54,11 @@ export function buildComposer({ renderer, scene, camera, width, height, grade, d
   }
   if (caps.smaa) { smaa = new SMAAPass(rt.width, rt.height); composer.addPass(smaa); names.push('smaa'); }
   composer.addPass(new OutputPass()); names.push('output');
-  if (caps.grade) { composer.addPass(new ShaderPass(grade)); names.push('grade'); }
-  return { composer, gtao, bokeh, smaa, passes: names };
+  let gradePass = null;
+  if (caps.grade) {
+    gradePass = new ShaderPass(grade);
+    composer.addPass(gradePass);
+    names.push('grade');
+  }
+  return { composer, gtao, bokeh, smaa, gradePass, passes: names };
 }

@@ -9,7 +9,8 @@ import { TEMPLATES } from '../../src/templates.js';
 import {
   STAGE_A, STAGE_B, humenY, woodColumnAabbs, openingProbe, aabbHasPoint,
   buildWoodColumn, buildMingTable, buildCyclorama, buildMingRoom, PHOTO_LIGHTS,
-  directionalViewDepth, MING_KEY_SHADOW_PAD, schemeToWorld, fullFrameFov, MING_SHOTS,
+  directionalViewDepth, MING_KEY_SHADOW_PAD, schemeToWorld, fullFrameFov, MING_SHOTS, MING_DELIVERY,
+  MING_ROOM,
 } from '../../src/stage/photo-stages.js';
 
 const read = f => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
@@ -227,7 +228,8 @@ test('场景 B：明式高香几，见方几面、细腿牙板、黄花梨', () 
   assert.equal(floor.material.color.getHex(), 0x6f5840);
   assert.equal(wall.material.color.getHex(), 0xe8e1d5);
   const wallBox = new THREE.Box3().setFromObject(room);
-  assert.ok(wallBox.max.x > 1400, wallBox.max.x);
+  assert.ok(wallBox.max.x > 700, wallBox.max.x);
+  assert.ok(wallBox.max.y > 400, wallBox.max.y);
   const woodCyc = buildCyclorama('wood_plinth');
   const woodBox = new THREE.Box3().setFromObject(woodCyc);
   const mingCyc = buildCyclorama('chinese_ming_table');
@@ -241,6 +243,27 @@ test('场景 B：明式高香几，见方几面、细腿牙板、黄花梨', () 
   const sideHit = new THREE.Raycaster(origin, dir).intersectObject(room, true)[0];
   assert.ok(sideHit, '±60° 的画面角要落在墙上');
   assert.ok(sideHit.point.z < -40, sideHit.point.z);
+
+  let deskTop = null;
+  room.traverse(o => { if (o.name === 'ming-desk-top') deskTop = o; });
+  assert.ok(deskTop.position.z < MING_ROOM.backZ - 10, '书案在后墙门洞里面');
+  assert.ok(deskTop.position.x > MING_ROOM.doorL && deskTop.position.x < MING_ROOM.doorR, '书案对准门洞');
+  const leak = new THREE.Raycaster(
+    new THREE.Vector3(220, 120, 80),
+    new THREE.Vector3(0, -0.05, -1).normalize(),
+  ).intersectObject(room, true)[0];
+  assert.ok(leak, '墙外那一侧也要先碰到房间');
+  assert.equal(leak.object.name, 'ming-wall', leak.object.name);
+  assert.ok(Math.abs(leak.point.z - MING_ROOM.backZ) < 2, leak.point.z);
+  const throughDoor = new THREE.Raycaster(
+    new THREE.Vector3((MING_ROOM.doorL + MING_ROOM.doorR) / 2, 110, 40),
+    new THREE.Vector3(0, -0.02, -1).normalize(),
+  ).intersectObject(room, true)[0];
+  assert.ok(throughDoor, '门洞要透进去');
+  assert.ok(throughDoor.point.z < MING_ROOM.backZ - 20, throughDoor.point.z);
+  const floorBox = new THREE.Box3().setFromObject(floor);
+  assert.ok(floorBox.max.x < MING_ROOM.halfW + 1, floorBox.max.x);
+  assert.ok(floorBox.min.z > MING_ROOM.backZ - 2, '主地板不伸到后墙外面');
 });
 
 test('木展台光线保持已通过的参数', () => {
@@ -315,5 +338,11 @@ test('方案机位换到仓库坐标，焦距对应全画幅竖向视场', () =>
   for (const shot of MING_SHOTS) {
     assert.ok(Math.abs(shot.fov - fullFrameFov(shot.mm)) < 1e-9);
     assert.ok(Math.abs(shot.fov - 2 * Math.atan(12 / shot.mm) * 180 / Math.PI) < 1e-6);
+  }
+  assert.deepEqual(MING_DELIVERY.map(s => s.mm), [50, 55, 70]);
+  for (const shot of MING_DELIVERY) {
+    assert.ok(Math.abs(shot.fov - fullFrameFov(shot.mm)) < 1e-9);
+    assert.ok(shot.eye[1] < 90 && shot.eye[1] > 20, '交付机位贴近花，不再从高处俯拍地板');
+    assert.ok(shot.look[1] > 20 && shot.look[1] < 70);
   }
 });
