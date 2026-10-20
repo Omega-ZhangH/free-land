@@ -174,21 +174,22 @@ function faceOutward(geo) {
 }
 
 function sepalSurface(nu, nv) {
-  // 圆钻形：基部收窄，中段最宽，先端留圆。四片之间是十字缺口，不是一块椭圆。
+  // 圆钻加宽，邻瓣从基部就叠住。边缘微微上翻，中心只留花心那个小点。
   return paramSurface((u, v, out) => {
     const s = u * 2 - 1;
     const t = Math.min(1, Math.max(0, v));
-    const tTip = t * 0.9;
-    const diamond = Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(tTip, 0.82))), 0.62);
-    const basePinch = smoothstep(0.0, 0.28, t);
-    const halfW = 0.62 * diamond * (0.16 + 0.84 * basePinch);
-    const len = 0.2 + 0.94 * t;
+    const tTip = t * 0.92;
+    const diamond = Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(Math.max(tTip, 0.001), 0.7))), 0.5);
+    const basePinch = smoothstep(0.0, 0.16, t);
+    const halfW = 0.98 * Math.max(diamond, 0.34 * basePinch) * (0.62 + 0.38 * basePinch);
+    const len = 0.06 + 1.08 * t;
     const x = s * halfW;
     const z = len;
-    const dish = -0.08 * t * t;
-    const arch = 0.07 * Math.sin(Math.PI * t) * (1 - 0.4 * s * s);
-    const curl = 0.08 * Math.pow(smoothstep(0.64, 1, t), 1.2) * (1 - 0.22 * s * s);
-    out.set(x, dish + arch + curl, z);
+    const dish = -0.015 * t * t;
+    const arch = 0.045 * Math.sin(Math.PI * t) * (1 - 0.4 * s * s);
+    const sideUp = 0.13 * s * s * smoothstep(0.1, 0.72, t);
+    const curl = 0.14 * Math.pow(smoothstep(0.55, 1, t), 1.1) * (1 - 0.18 * s * s);
+    out.set(x, dish + arch + sideUp + curl, z);
   }, nu, nv, {
     thickness: 0,
     color: (u, v) => {
@@ -300,13 +301,13 @@ function pistilParts() {
 }
 
 function floretGeometry(nu, nv, thick) {
-    return cached(`floret-v37-${nu}x${nv}-${thick ? 1 : 0}`, () => {
-    // 四片成十字。高低只错开一点点，正面才能看见瓣与瓣之间的缺口。
+    return cached(`floret-v38-${nu}x${nv}-${thick ? 1 : 0}`, () => {
+    // 对生的两片差不多高，邻片抬起来压住缝。不要四片摊在一个平面上露出星形亮缝。
     const specs = [
-      { yaw: 0, lift: 0.04, sc: 1 },
-      { yaw: Math.PI / 2, lift: -0.03, sc: 0.96 },
-      { yaw: Math.PI, lift: 0.02, sc: 0.98 },
-      { yaw: Math.PI * 1.5, lift: -0.045, sc: 0.94 },
+      { yaw: 0, lift: 0.0, sc: 1 },
+      { yaw: Math.PI / 2, lift: 0.06, sc: 0.98 },
+      { yaw: Math.PI, lift: 0.015, sc: 0.99 },
+      { yaw: Math.PI * 1.5, lift: 0.075, sc: 0.96 },
     ];
     const parts = [];
     for (const spec of specs) {
@@ -380,16 +381,16 @@ function addEdgeTranslucency(material) {
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
-        '#include <common>\nattribute float floretRim;\nattribute float floretHue;\nattribute float floretKind;\nvarying float vFloretRim;\nvarying float vHue;\nvarying float vKind;',
+        '#include <common>\nattribute float floretRim;\nattribute float floretHue;\nattribute float floretKind;\nattribute float floretShade;\nvarying float vFloretRim;\nvarying float vHue;\nvarying float vKind;\nvarying float vShade;',
       )
       .replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\nvFloretRim = floretRim;\nvHue = floretHue;\nvKind = floretKind;',
+        '#include <begin_vertex>\nvFloretRim = floretRim;\nvHue = floretHue;\nvKind = floretKind;\nvShade = floretShade;',
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nvarying float vFloretRim;\nvarying float vHue;\nvarying float vKind;\nvec3 hydrangeaHsl(float h, float s, float l) {\n  float c = (1.0 - abs(2.0 * l - 1.0)) * s;\n  float hp = mod(h, 360.0) / 60.0;\n  float x = c * (1.0 - abs(mod(hp, 2.0) - 1.0));\n  vec3 rgb = hp < 1.0 ? vec3(c, x, 0.0) : hp < 2.0 ? vec3(x, c, 0.0) : hp < 3.0 ? vec3(0.0, c, x) : hp < 4.0 ? vec3(0.0, x, c) : hp < 5.0 ? vec3(x, 0.0, c) : vec3(c, 0.0, x);\n  return rgb + (l - c * 0.5);\n}',
+        '#include <common>\nvarying float vFloretRim;\nvarying float vHue;\nvarying float vKind;\nvarying float vShade;\nvec3 hydrangeaHsl(float h, float s, float l) {\n  float c = (1.0 - abs(2.0 * l - 1.0)) * s;\n  float hp = mod(h, 360.0) / 60.0;\n  float x = c * (1.0 - abs(mod(hp, 2.0) - 1.0));\n  vec3 rgb = hp < 1.0 ? vec3(c, x, 0.0) : hp < 2.0 ? vec3(x, c, 0.0) : hp < 3.0 ? vec3(0.0, c, x) : hp < 4.0 ? vec3(0.0, x, c) : hp < 5.0 ? vec3(x, 0.0, c) : vec3(c, 0.0, x);\n  return rgb + (l - c * 0.5);\n}',
       )
       .replace(
         '#include <color_fragment>',
@@ -426,22 +427,23 @@ function addEdgeTranslucency(material) {
   float eyeW = step(1.15, vColor.g);
   float rimAmt = smoothstep(0.55, 0.88, edgePale) * (1.0 - dotW) * (1.0 - eyeW);
   float heartAmt = (1.0 - smoothstep(0.0, 0.04, edgePale)) * (1.0 - dotW) * (1.0 - eyeW);
-  // 色相 215–250，饱和度中等。高色相是少量淡紫偏白。花心附近略淡，不要整朵宝蓝。
+  // 粉蓝为主，色相大约 200–230。尾部才带一点紫，不要整球偏紫。
   float lit = smoothstep(0.12, 0.88, bodyN);
-  float paleFloret = smoothstep(244.0, 248.0, vHue);
-  float hueSat = mix(0.5, 0.66, fract(vHue * 0.173));
-  hueSat = mix(hueSat, 0.2, paleFloret);
-  float lightness = mix(0.32, 0.58, lit);
-  lightness = mix(lightness, 0.8, paleFloret);
+  float paleFloret = smoothstep(222.0, 230.0, vHue);
+  float hueSat = mix(0.36, 0.50, fract(vHue * 0.173));
+  hueSat = mix(hueSat, 0.26, paleFloret);
+  float lightness = mix(0.46, 0.68, lit);
+  lightness = mix(lightness, 0.76, paleFloret);
   float heartPale = (1.0 - smoothstep(0.0, 0.48, bodyN)) * (1.0 - eyeW);
-  lightness = mix(lightness, min(0.86, lightness + 0.16), heartPale);
+  lightness = mix(lightness, min(0.84, lightness + 0.10), heartPale);
   vec3 blueCol = hydrangeaHsl(vHue, hueSat, lightness);
-  float cobalt = 1.0 - smoothstep(222.0, 238.0, vHue);
-  blueCol.g = mix(blueCol.g, min(blueCol.g, blueCol.b * 0.68), cobalt);
-  blueCol.r = mix(blueCol.r, min(blueCol.r, blueCol.b * 0.78), cobalt);
+  float cobalt = 1.0 - smoothstep(226.0, 234.0, vHue);
+  blueCol.g = mix(blueCol.g, min(blueCol.g, blueCol.b * 0.90), cobalt * 0.55);
+  blueCol.r = mix(blueCol.r, min(blueCol.r, blueCol.g * 0.82), cobalt * 0.8);
+  blueCol *= mix(0.76, 1.0, clamp(vShade, 0.0, 1.0));
   tinted = mix(tinted, blueCol, blueW);
-  tinted = mix(tinted, mix(blueCol, vec3(0.82, 0.78, 0.90), 0.55), blueW * heartPale * 0.7);
-  vec3 blueRim = vec3(min(1.0, tinted.r * 1.08), tinted.g * 0.92, min(1.0, tinted.b * 1.12));
+  tinted = mix(tinted, mix(blueCol, vec3(0.74, 0.84, 0.97), 0.4), blueW * heartPale * 0.55);
+  vec3 blueRim = vec3(tinted.r * 0.94, min(1.0, tinted.g * 1.02), min(1.0, tinted.b * 1.08));
   tinted = mix(tinted, blueRim, blueW * rimAmt * 0.35);
   tinted = mix(tinted, vec3(0.72, 0.82, 0.97), dotW * 0.8 * (1.0 - eyeW));
   // 白：每朵花心自己偏黄绿。内层和未开的小花偏绿，散在整球，不要按视角涂成中心一块。
@@ -460,6 +462,7 @@ function addEdgeTranslucency(material) {
   whiteCol = mix(whiteCol, vec3(0.52, 0.74, 0.34), young * 0.42);
   whiteCol = mix(whiteCol, vec3(0.42, 0.58, 0.28), smoothstep(1.45, 2.1, vKind) * 0.30);
   whiteCol = mix(whiteCol, vec3(0.58, 0.72, 0.98), rimPale * 0.18 * (1.0 - young) * (1.0 - floretHeart));
+  whiteCol *= mix(0.80, 1.0, clamp(vShade, 0.0, 1.0));
   tinted = mix(tinted, whiteCol, whiteW);
   vec3 greenCol = vec3(0.40, 0.76, 0.34) * (0.76 + 0.24 * bodyN);
   greenCol = mix(greenCol, vec3(0.76, 0.94, 0.72), rimPale * 0.75);
@@ -881,6 +884,22 @@ function buildHydrangea(length, random, color, detail) {
       spawnOnDome(o.w.clone().addScaledVector(bendH, -2 * o.r));
     }
   }
+  // 底部向花茎收拢，再往下弯一点。侧面是收圆的 3/4 球，不是一刀平切。
+  for (const shell of shells) {
+    const below = smoothstep(-0.04, -0.50, shell.nl.y);
+    if (below <= 0) continue;
+    const gather = 1 - 0.42 * below;
+    shell.local.x *= gather;
+    shell.local.z *= gather;
+    shell.local.y -= 0.42 * below;
+    const rx = shell.rx || DOME_RX;
+    const ry = shell.ry || DOME_RY;
+    const nx = shell.local.x / rx;
+    const ny = shell.local.y / ry;
+    const nz = shell.local.z / rx;
+    const len = Math.hypot(nx, ny, nz) || 1;
+    shell.nl.set(nx / len, ny / len, nz / len);
+  }
   const protrude = CLUSTER_N;
 
   const outerShells = shells.filter((s) => !s.inner);
@@ -912,23 +931,25 @@ function buildHydrangea(length, random, color, detail) {
       .addScaledVector(headZ, nl.z);
     if (face.lengthSq() < 1e-6) face.copy(dir);
     face.normalize();
-    // 外层贴在球面上朝外，不往里缩。里层略低，只用来挡缝。
-    const stand = shell.layer === 2 ? -0.12 : shell.layer === 1 ? -0.05 : 0;
-    const pos = shellPos.clone().addScaledVector(face, stand);
     const value = 0.78 + random() * 0.4;
     const pick = random();
-    // 每朵色相 215–250。pick 靠上的一成是淡紫偏白。簇间凹处压暗，才有阴影。
+    // 粉蓝 200–230，只有 pick 靠上的一截带一点紫。凹处和靠里的小花压暗。
     const hue = pick < 0.5 ? [0.55, 0.95, 1.22] : pick < 0.78 ? [0.92, 0.78, 1.12] : [1.02, 0.68, 1.08];
-    let hueDeg = 218 + pick * 32;
+    let hueDeg = 200 + pick * 30;
     let shade = 1;
     if (shell.layer === 1) shade = 0.72;
     if (shell.layer === 2) shade = 0.55;
     const valley = 1 - smoothstep(1.0, 1.9, shell.lift || 0);
-    shade *= 1 - 0.4 * valley;
-    const s = shell.scale * (1.02 + random() * 0.04);
-    // 下口的萼片缝对着开口。尖端沿球面横着走，不会有一片单独垂下去。
-    // 十字斜放，轮廓上才不会有一片萼片顺着切线翘成羽毛。
-    let roll = Math.PI / 4 + (random() - 0.5) * 0.35;
+    shade *= 1 - 0.38 * valley;
+    const depth = (pick - 0.5) * 0.85;
+    shade *= 1 - 0.22 * smoothstep(0.02, -0.28, depth);
+    // 外层贴球面朝外。前后差一截，花与花才有层次，靠里的更暗。
+    const stand = shell.layer === 2 ? -0.12 : shell.layer === 1 ? -0.05 : 0;
+    const pos = shellPos.clone().addScaledVector(face, stand + depth);
+    // 大小 ±15%。随机次数不变，叶子的种子不会被带跑。
+    const s = shell.scale * (0.85 + random() * 0.30);
+    // 下口的萼片缝对着开口。朝向再抖 ±20°，抖的是绕法线的转角，不把花面侧立起来。
+    let roll = Math.PI / 4;
     if (nl.y < -0.05) {
       const qAlign = new THREE.Quaternion().setFromUnitVectors(UP, face);
       const ref = new THREE.Vector3(0, 0, 1).applyQuaternion(qAlign);
@@ -943,6 +964,7 @@ function buildHydrangea(length, random, color, detail) {
         roll = roll * (1 - blend) + tipDown * blend;
       }
     }
+    roll += (random() - 0.5) * (40 * Math.PI / 180);
     // 渐变跟高度走。用水平半径的话，正对镜头的赤道会被涂成边缘色。
     const rim = Math.min(1, smoothstep(0.18, -0.5, nl.y));
     rimMin = Math.min(rimMin, rim);
@@ -955,7 +977,7 @@ function buildHydrangea(length, random, color, detail) {
     if (!shell.inner) outerPts.push(pos.clone());
     // 内层、花心，以及少数外层未开的小花。白花把它们涂绿，并散在整球上。
     const kind = shell.layer > 0 ? shell.layer : (pick > 0.88 ? 1 : 0);
-    groups[style].push({ matrix: matAlong(pos, face, roll, s), rim, color: c, hue: hueDeg, kind });
+    groups[style].push({ matrix: matAlong(pos, face, roll, s), rim, color: c, hue: hueDeg, kind, shade });
 
     const pedLen = Math.min(0.98, Math.max(0.24, -stand * 0.9 + 0.24));
     pedicelMax = Math.max(pedicelMax, pedLen);
@@ -980,10 +1002,17 @@ function buildHydrangea(length, random, color, detail) {
     const rims = new Float32Array(items.length);
     const hues = new Float32Array(items.length);
     const kinds = new Float32Array(items.length);
-    items.forEach((item, i) => { rims[i] = item.rim; hues[i] = item.hue; kinds[i] = item.kind; });
+    const shadeAttr = new Float32Array(items.length);
+    items.forEach((item, i) => {
+      rims[i] = item.rim;
+      hues[i] = item.hue;
+      kinds[i] = item.kind;
+      shadeAttr[i] = item.shade;
+    });
     geo.setAttribute('floretRim', new THREE.InstancedBufferAttribute(rims, 1));
     geo.setAttribute('floretHue', new THREE.InstancedBufferAttribute(hues, 1));
     geo.setAttribute('floretKind', new THREE.InstancedBufferAttribute(kinds, 1));
+    geo.setAttribute('floretShade', new THREE.InstancedBufferAttribute(shadeAttr, 1));
     const florets = new THREE.InstancedMesh(geo, accent, items.length);
     florets.name = 'hydrangea-florets';
     items.forEach((item, i) => {
