@@ -89,7 +89,7 @@ test('外圈细长放射，内圈瓣尾向内合抱，横截面是弯槽', () =>
   const outerW = outer.width / outer.len;
   const innerW = inner.width / inner.len;
   assert.ok(outerW >= 1 / 7.5 && outerW <= 1 / 6.5, `外圈瓣宽/瓣长 ${outerW.toFixed(3)}，应约 1/7`);
-  assert.ok(innerW > outerW && innerW <= 1 / 5.5, `内圈应稍宽 ${innerW.toFixed(3)}`);
+  assert.ok(innerW > outerW && innerW >= 1 / 4.6 && innerW <= 1 / 3.4, `内圈应稍宽 ${innerW.toFixed(3)}`);
   assert.ok(outer.a0 > 1.15, `外圈应向外放 a0 ${outer.a0.toFixed(2)}`);
   const line = petalCenterline(outer);
   const n = line.a.length;

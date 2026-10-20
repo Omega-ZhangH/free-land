@@ -257,25 +257,31 @@ export function rayRecipe(f, random, tier, petalScale = 1, reach = 1) {
   const vary = (base, frac) => base * (1 + (random() - 0.5) * 2 * frac);
   const seg = SEG[tier] || SEG.high;
   const q = Math.min(1, Math.max(0, f));
-  // 前几轮留短并立起。最外两轮（q≥0.75）落到最内轮的 2.5–3 倍，向外再下垂。
-  const len0 = q <= 0.5
-    ? lerp(2.8, 4.4, q / 0.5)
-    : lerp(4.4, 7.9, Math.pow((q - 0.5) / 0.5, 0.35));
-  const a00 = lerp(0.28, 1.46, Math.pow(q, 0.5));
-  const bend0 = lerp(0.2, -0.148, Math.pow(q, 0.32));
-  const len = Math.max(1.2, vary(len0, 0.14) * reach);
-  const clasp = q < 0.18;
+  // 内三轮（q<0.62）短、稍宽，先立起再把匙背翻向头顶，堆成约占花径 35–40% 的圆丘。
+  // 外两轮从圆丘下方放射出去再下垂。圆丘各轮冠高接近，中心略高，不留一根尖刺。
+  const mound = q < 0.62;
+  const t = mound ? q / 0.62 : (q - 0.62) / 0.38;
+  const len0 = mound
+    ? lerp(2.88, 3.35, Math.pow(t, 0.85))
+    : lerp(7.2, 7.55, Math.pow(t, 0.55));
+  const a00 = mound
+    ? lerp(0.48, 0.92, t)
+    : lerp(0.90, 1.24, t);
+  const bend0 = mound
+    ? lerp(0.15, 0.20, t)
+    : lerp(-0.188, -0.205, t);
+  const len = Math.max(1.2, vary(len0, 0.15) * reach);
   return {
     phi: 0,
-    r0: lerp(0.3, 0.42, q),
-    y0: lerp(0.48, 0.2, q),
-    a0: Math.min(1.55, Math.max(0.22, vary(a00, 0.08))),
+    r0: mound ? lerp(0.48, 1.28, Math.pow(t, 0.85)) : lerp(1.05, 1.22, t),
+    y0: mound ? lerp(0.92, 0.16, Math.pow(t, 0.8)) : lerp(0.42, 0.06, t),
+    a0: Math.min(1.72, Math.max(0.35, vary(a00, 0.09))),
     len,
-    bend: bend0 + (random() - 0.5) * 0.018,
-    curl: clasp ? 0.28 : 0,
-    rad: clasp ? 0.95 : 1.7,
+    bend: bend0 + (random() - 0.5) * 0.016,
+    curl: mound ? lerp(1.95, 1.7, t) : 0,
+    rad: mound ? lerp(0.72, 0.62, t) : 1.7,
     tube: Math.max(0.06, len * 0.02),
-    width: len / lerp(6.2, 7, q),
+    width: len / (mound ? lerp(3.7, 4.4, t) : 7),
     drift: (random() - 0.5) * 0.03,
     roll: (random() - 0.5) * 0.08,
     nu: seg.nu,
