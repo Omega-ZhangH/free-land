@@ -182,6 +182,15 @@ function applyMingCeladon() {
         mat.map = null;
         mat.needsUpdate = true;
       }
+      // 聚光打在花上时，影青的镜面高光会在瓶肩冲成一小块纯白。只在这一场景把高光摊开。
+      if (o.userData.mingCoat === undefined) {
+        o.userData.mingCoat = {
+          clearcoatRoughness: mat.clearcoatRoughness,
+          specularIntensity: mat.specularIntensity,
+        };
+        if (mat.clearcoatRoughness !== undefined) mat.clearcoatRoughness = Math.max(mat.clearcoatRoughness, 0.36);
+        if (mat.specularIntensity !== undefined) mat.specularIntensity = Math.min(mat.specularIntensity, 0.32);
+      }
       const src = o.userData.glazeSrc;
       const arr = attr.array;
       for (let i = 0; i < arr.length; i += 3) {
@@ -195,6 +204,11 @@ function applyMingCeladon() {
         mat.map = o.userData.mingMap;
         delete o.userData.mingMap;
         mat.needsUpdate = true;
+      }
+      if (o.userData.mingCoat) {
+        mat.clearcoatRoughness = o.userData.mingCoat.clearcoatRoughness;
+        if (o.userData.mingCoat.specularIntensity !== undefined) mat.specularIntensity = o.userData.mingCoat.specularIntensity;
+        delete o.userData.mingCoat;
       }
     }
     attr.needsUpdate = true;

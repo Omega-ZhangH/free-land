@@ -217,6 +217,15 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
   floorKey.shadow.camera.far = 480;
   root.add(floorKey, floorKey.target);
 
+  // 只打在花上的聚光。不投影，避免打乱地面阴影贴图的序号。
+  // 距离按厘米衰减。灯靠近花，decay 2 让光在到后墙之前落下去。
+  const flowerSpot = new THREE.SpotLight(0xfff6ee, 0, 420, 0.72, 0.6, 2);
+  flowerSpot.name = 'ming-flower-spot';
+  flowerSpot.castShadow = false;
+  const flowerSpotTarget = new THREE.Object3D();
+  flowerSpot.target = flowerSpotTarget;
+  root.add(flowerSpot, flowerSpotTarget);
+
   const mingFloor = new THREE.Mesh(
     new THREE.PlaneGeometry(260, 260),
     new THREE.ShadowMaterial({ opacity: 0.5, color: 0x140e0a }),
@@ -396,7 +405,14 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
       keyTarget.set(0, 100, -40);
       fill.position.set(110, 188, 86);
       fill.target.position.set(0, 30, 0);
+      // 灯放在花冠侧面、与花同一高度，锥角收在花束上，瓶肩落在锥外，青瓷才不会被聚光冲白。
+      flowerSpot.intensity = 52000;
+      flowerSpot.angle = 0.56;
+      flowerSpot.penumbra = 0.22;
+      flowerSpot.position.set(-42, 186, 58);
+      flowerSpotTarget.position.set(-4, 180, 12);
     } else {
+      flowerSpot.intensity = 0;
       keyTarget.set(0, topY + 18, 0);
       placeDirectional(key, L.elev, az, 190, keyTarget);
       placeDirectional(fill, L.fillElev, L.fillAz + lightAngle * 0.25, 210, keyTarget);
@@ -416,9 +432,17 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     if (photo?.cyc?.isMesh) photo.cyc.receiveShadow = !ming;
     else if (photo?.cyc) photo.cyc.traverse((o) => { if (o.isMesh) o.receiveShadow = false; });
     if (!ming) return;
-    mingFloor.position.y = 0.4;
-    floorKey.position.copy(key.position);
-    floorKey.target.position.copy(keyTarget);
+    mingFloor.position.y = 0.22;
+    mingFloor.material.opacity = 0.58;
+    const footCam = floorKey.shadow.camera;
+    footCam.left = footCam.bottom = -60;
+    footCam.right = footCam.top = 60;
+    footCam.near = 8;
+    footCam.far = 520;
+    footCam.updateProjectionMatrix();
+    // 地面阴影对准几脚，不跟主光的目标（在几面上方）。
+    floorKey.position.set(-90, 240, 70);
+    floorKey.target.position.set(0, 2, 0);
     floorKey.color.copy(key.color);
     floorKey.shadow.radius = q === 'low' ? 8 : 14;
     if (photo?.cyc) photo.cyc.receiveShadow = false;
@@ -643,8 +667,8 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
         // 对焦在几面上方的花。后墙比花远一截，书案再远，同一道景深里会更虚。
         focusTarget.set(0, 42, 0);
         // 花在焦平面上。后墙只差一百多厘米，虚一点；书案更远，同一光圈下更虚，上限别把花也糊掉。
-        bokeh.uniforms.aperture.value = 0.000032 + dofAmount * 0.00005;
-        bokeh.uniforms.maxblur.value = 0.01 + dofAmount * 0.03;
+        bokeh.uniforms.aperture.value = 0.00018 + dofAmount * 0.00022;
+        bokeh.uniforms.maxblur.value = 0.028 + dofAmount * 0.08;
       } else {
         focusTarget.set(0, topY + 1.2, 0);
         bokeh.uniforms.aperture.value = 0.000012 + dofAmount * 0.000045;

@@ -135,7 +135,7 @@ test('场景 A：两个竖盒错开立在地上，左前底部是横槽，顶面
   assert.equal(capMat.color.getHex(), 0xc4a06a, '中暖橡木，不是胡桃');
 });
 
-test('场景 B：明式高香几，见方几面、细腿牙板、黄花梨', () => {
+test('场景 B：明式高香几，见方几面、细腿束腰、深色木', () => {
   assert.ok(STAGE_B.height >= 80 && STAGE_B.height <= 100, STAGE_B.height);
   assert.ok(STAGE_B.topW >= 35 && STAGE_B.topW <= 40, STAGE_B.topW);
   assert.equal(STAGE_B.topW, STAGE_B.topD, '几面见方');
@@ -178,7 +178,11 @@ test('场景 B：明式高香几，见方几面、细腿牙板、黄花梨', () 
   let topMat = null;
   built.group.traverse(o => { if (o.name === 'ming-top') topMat = o.material; });
   assert.equal(topMat.type, 'MeshStandardMaterial');
-  assert.equal(topMat.color.getHex(), 0xb58a5a, '浅黄木 #B58A5A');
+  assert.equal(topMat.color.getHex(), 0x5c3a28, '深色红木/胡桃，比 #B58A5A 深');
+  const lightWood = 0xb58a5a;
+  const dark = topMat.color;
+  const light = new THREE.Color(lightWood);
+  assert.ok(dark.r < light.r - 0.15 && dark.g < light.g - 0.1, '明显深于黄花梨');
   assert.ok(topMat.roughness >= 0.45 && topMat.roughness < 0.7);
   const flags = {};
   built.group.traverse(o => {
@@ -200,31 +204,23 @@ test('场景 B：明式高香几，见方几面、细腿牙板、黄花梨', () 
   room.updateMatrixWorld(true);
   const found = new Set();
   room.traverse(o => { if (o.name) found.add(o.name); });
-  for (const name of ['ming-floor', 'ming-window', 'ming-window-shadow', 'ming-scroll', 'ming-wall', 'ming-desk']) {
+  for (const name of ['ming-floor', 'ming-wall', 'ming-desk', 'ming-desk-top']) {
     assert.ok(found.has(name), name);
   }
-  assert.equal(found.has('ming-shelf'), false, '不放书架');
-  assert.equal(found.has('ming-seat'), false);
+  for (const name of ['ming-shelf', 'ming-seat', 'ming-window', 'ming-window-shadow', 'ming-door-jamb', 'ming-scroll']) {
+    assert.equal(found.has(name), false, name);
+  }
   let floor = null;
-  let lattice = null;
   room.traverse(o => {
     if (o.name === 'ming-floor') floor = o;
-    if (o.name === 'ming-window-shadow') lattice = o;
     if (o.isMesh) assert.equal(o.castShadow, false, `${o.name} 不把瓶子的影子投到地上`);
   });
   assert.ok(floor.material.roughness > 0.45 && floor.material.roughness < 0.75, floor.material.roughness);
   assert.ok(floor.material.envMapIntensity > 0.05 && floor.material.envMapIntensity < 0.45);
-  assert.equal(lattice.material.transparent, true);
-  assert.ok(lattice.material.opacity >= 0.7, lattice.material.opacity);
-  assert.ok(lattice.geometry.parameters.width >= 180, lattice.geometry.parameters.width);
-  assert.ok(lattice.geometry.parameters.height >= 140, lattice.geometry.parameters.height);
-  let cup = null;
   let wall = null;
   room.traverse(o => {
-    if (o.name === 'ming-celadon') cup = o;
     if (o.name === 'ming-wall') wall = o;
   });
-  assert.equal(cup.material.color.getHex(), 0xa9c5be);
   assert.equal(floor.material.color.getHex(), 0x6f5840);
   assert.equal(wall.material.color.getHex(), 0xe8e1d5);
   const wallBox = new THREE.Box3().setFromObject(room);
@@ -246,8 +242,8 @@ test('场景 B：明式高香几，见方几面、细腿牙板、黄花梨', () 
 
   let deskTop = null;
   room.traverse(o => { if (o.name === 'ming-desk-top') deskTop = o; });
-  assert.ok(deskTop.position.z < MING_ROOM.backZ - 10, '书案在后墙门洞里面');
-  assert.ok(deskTop.position.x > MING_ROOM.doorL && deskTop.position.x < MING_ROOM.doorR, '书案对准门洞');
+  assert.ok(deskTop.position.x > 140, '书案偏到一侧');
+  assert.ok(deskTop.position.z > MING_ROOM.backZ && deskTop.position.z < MING_ROOM.backZ + 80, '书案贴在后墙侧后方');
   const leak = new THREE.Raycaster(
     new THREE.Vector3(220, 120, 80),
     new THREE.Vector3(0, -0.05, -1).normalize(),
@@ -255,12 +251,12 @@ test('场景 B：明式高香几，见方几面、细腿牙板、黄花梨', () 
   assert.ok(leak, '墙外那一侧也要先碰到房间');
   assert.equal(leak.object.name, 'ming-wall', leak.object.name);
   assert.ok(Math.abs(leak.point.z - MING_ROOM.backZ) < 2, leak.point.z);
-  const throughDoor = new THREE.Raycaster(
-    new THREE.Vector3((MING_ROOM.doorL + MING_ROOM.doorR) / 2, 110, 40),
+  const solid = new THREE.Raycaster(
+    new THREE.Vector3(110, 110, 40),
     new THREE.Vector3(0, -0.02, -1).normalize(),
   ).intersectObject(room, true)[0];
-  assert.ok(throughDoor, '门洞要透进去');
-  assert.ok(throughDoor.point.z < MING_ROOM.backZ - 20, throughDoor.point.z);
+  assert.equal(solid.object.name, 'ming-wall', '后墙没有门洞');
+  assert.ok(Math.abs(solid.point.z - MING_ROOM.backZ) < 2, solid.point.z);
   const floorBox = new THREE.Box3().setFromObject(floor);
   assert.ok(floorBox.max.x < MING_ROOM.halfW + 1, floorBox.max.x);
   assert.ok(floorBox.min.z > MING_ROOM.backZ - 2, '主地板不伸到后墙外面');
@@ -342,7 +338,7 @@ test('方案机位换到仓库坐标，焦距对应全画幅竖向视场', () =>
   assert.deepEqual(MING_DELIVERY.map(s => s.mm), [50, 55, 70]);
   for (const shot of MING_DELIVERY) {
     assert.ok(Math.abs(shot.fov - fullFrameFov(shot.mm)) < 1e-9);
-    assert.ok(shot.eye[1] < 90 && shot.eye[1] > 20, '交付机位贴近花，不再从高处俯拍地板');
-    assert.ok(shot.look[1] > 20 && shot.look[1] < 70);
+    assert.ok(shot.eye[1] < 120 && shot.eye[1] > 10, '机位看得到几脚');
+    assert.ok(shot.look[1] > -30 && shot.look[1] < 70);
   }
 });
