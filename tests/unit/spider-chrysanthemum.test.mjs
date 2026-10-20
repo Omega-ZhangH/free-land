@@ -1,4 +1,4 @@
-// 真 3D 黄蜘蛛菊（src/models3d/spiderChrysanthemum.js）：注册、三档面数、管瓣宽度、花径、换色。
+// 真 3D 黄蜘蛛菊（src/models3d/spiderChrysanthemum.js）：注册、三档面数、匙瓣、花径、换色。
 const __ctx = { fillStyle: '', fillRect() {}, putImageData() {}, drawImage() {} };
 globalThis.document ??= { createElement: () => ({ width: 0, height: 0, getContext: () => __ctx }) };
 globalThis.navigator ??= { hardwareConcurrency: 2 };
@@ -56,9 +56,9 @@ test('多个种子：顶点有限、单头、外圈长于内圈、少量菊叶�
     assert.ok(s.petals >= 140 && s.petals < 420, `petals ${s.petals}`);
     assert.equal(s.outer, Math.round(s.inner * 1.5), `外两轮应更密 inner ${s.inner} outer ${s.outer}`);
     const lenRatio = s.outerLen / s.innerLen;
-    assert.ok(lenRatio >= 2.5 && lenRatio <= 3.05, `外圈/内圈瓣长 ${lenRatio.toFixed(2)}，应在 2.5–3`);
-    assert.ok(s.innerLen > 2.15 && s.innerLen < 3.0, `inner ${s.innerLen}`);
-    assert.ok(s.outerLen > 5.5 && s.outerLen < 6.8, `outer ${s.outerLen}`);
+    assert.ok(lenRatio >= 3.1 && lenRatio <= 4.3, `外圈/内圈瓣长 ${lenRatio.toFixed(2)}，花心应更短`);
+    assert.ok(s.innerLen > 1.0 && s.innerLen < 1.55, `inner ${s.innerLen}`);
+    assert.ok(s.outerLen > 3.7 && s.outerLen < 4.9, `outer ${s.outerLen}`);
     assert.equal(s.center, 1);
     assert.ok(s.leaves >= 3 && s.leaves <= 4, `leaves ${s.leaves}`);
     assert.ok(s.leafMin >= 6 && s.leafMax <= 8.2, `leaf ${s.leafMin}–${s.leafMax}`);
@@ -72,31 +72,31 @@ test('侧面是张开的球：高约为花径的六成', () => {
     const size = box.getSize(new THREE.Vector3());
     const d = Math.max(size.x, size.z);
     const ratio = size.y / d;
-    assert.ok(d >= 12 && d <= 16, `seed ${seed} 花径 ${d.toFixed(2)}`);
-    assert.ok(ratio >= 0.5 && ratio <= 0.6, `seed ${seed} 高/径 ${ratio.toFixed(3)}，应在 0.5–0.6`);
+    assert.ok(d >= 8 && d <= 12, `seed ${seed} 花径 ${d.toFixed(2)}`);
+    assert.ok(ratio >= 0.6 && ratio <= 0.7, `seed ${seed} 高/径 ${ratio.toFixed(3)}，应在 0.6–0.7`);
   }
 });
 
-test('外圈是圆管细瓣，末端轻垂，中间轮向上向外，花心内卷', () => {
+test('外圈是弯匙，先上扒再下垂，花心短瓣内扣', () => {
   const still = () => 0.5;
   const outer = rayRecipe(1, still, 'high', 1);
   const inner = rayRecipe(0, still, 'high', 1);
   const lenRatio = outer.len / inner.len;
-  assert.ok(lenRatio >= 2.5 && lenRatio <= 3.05, `外/内瓣长 ${lenRatio.toFixed(2)}`);
+  assert.ok(lenRatio >= 3.1 && lenRatio <= 4.3, `外/内瓣长 ${lenRatio.toFixed(2)}`);
   const second = rayRecipe(0.88, still, 'high', 1);
   const secondRatio = second.len / inner.len;
-  assert.ok(secondRatio >= 2.5 && secondRatio <= 3.05, `次外轮/内圈 ${secondRatio.toFixed(2)}`);
+  assert.ok(secondRatio >= 3.1 && secondRatio <= 4.3, `次外轮/内圈 ${secondRatio.toFixed(2)}`);
   const outerW = outer.width / outer.len;
   const innerW = inner.width / inner.len;
-  assert.ok(outerW >= 1 / 17.5 && outerW <= 1 / 14.2, `外圈管径/瓣长 ${outerW.toFixed(3)}，应约为 1/15`);
-  assert.ok(innerW > outerW && innerW >= 1 / 13.2 && innerW <= 1 / 10.2, `内圈管应稍宽 ${innerW.toFixed(3)}`);
-  assert.ok(outer.a0 > 1.15, `外圈应向外放 a0 ${outer.a0.toFixed(2)}`);
+  assert.ok(outerW >= 1 / 11 && outerW <= 1 / 8, `外圈开口/瓣长 ${outerW.toFixed(3)}`);
+  assert.ok(innerW > outerW && innerW >= 1 / 7.5 && innerW <= 1 / 5.2, `内圈匙应稍宽 ${innerW.toFixed(3)}`);
+  assert.ok(outer.a0 < Math.PI / 2 - 0.15, `外圈根部应先向上 a0 ${outer.a0.toFixed(2)}`);
   const line = petalCenterline(outer);
   const n = line.a.length;
-  assert.ok(line.r[n - 1] > line.r[0] + 4.2, '外圈应向外放射');
+  assert.ok(line.r[n - 1] > line.r[0] + 3, '外圈应向外展开');
   let maxR = -Infinity;
   for (let i = 0; i < n; i++) maxR = Math.max(maxR, line.r[i]);
-  assert.ok(line.r[n - 1] > maxR - 0.35, '外圈末端不应钩回来');
+  assert.ok(line.r[n - 1] > maxR - 0.45, '外圈末端不应折回花心');
   const geo = tubePetal(outer);
   const pos = geo.attributes.position.array;
   const cols = outer.nu + 1;
@@ -109,16 +109,12 @@ test('外圈是圆管细瓣，末端轻垂，中间轮向上向外，花心内�
     const depth = atRow(j, Math.round(outer.nu / 2)).distanceTo(mid);
     return { width, depth };
   };
-  const belly = section(Math.round(outer.nv * 0.48));
-  const neck = section(Math.round(outer.nv * 0.85));
-  assert.ok(belly.depth > belly.width && belly.width / belly.depth < 1.15, `瓣身应卷成管，宽/厚 ${(belly.width / belly.depth).toFixed(2)}`);
-  assert.ok(neck.depth > neck.width && neck.width / neck.depth < 1.2, `瓣尖附近仍是圆管，不摊成匙，宽/厚 ${(neck.width / neck.depth).toFixed(2)}`);
-  const tipJ = outer.nv;
-  const tipC = atRow(tipJ, Math.round(outer.nu / 2));
-  let spread = 0;
-  for (let i = 0; i <= outer.nu; i++) spread = Math.max(spread, atRow(tipJ, i).distanceTo(tipC));
-  assert.ok(spread > outer.width * 0.18 && spread < outer.width * 0.55, `瓣尖应是圆头，不是一抹尖，散开 ${spread.toFixed(3)}`);
-  assert.ok(tipC.distanceTo(atRow(Math.round(outer.nv * 0.48), Math.round(outer.nu / 2))) > outer.width * 0.8, '圆头应沿瓣长伸出，而不是齐口');
+  const root = section(Math.round(outer.nv * 0.12));
+  const front = section(Math.round(outer.nv * 0.70));
+  assert.ok(root.depth > root.width, `根部应是细管，宽/厚 ${(root.width / root.depth).toFixed(2)}`);
+  assert.ok(front.width > front.depth * 1.15, `前端应微微开口，宽/厚 ${(front.width / front.depth).toFixed(2)}`);
+  assert.ok(front.width > root.width * 2.2, `前端应比根部宽 ${front.width.toFixed(3)} / ${root.width.toFixed(3)}`);
+  assert.ok(Math.abs(line.a[n - 1] - line.a[0]) > 0.8, '瓣应沿长度弯曲，不是直棍');
   assert.ok(inner.bend > outer.bend && inner.curl > 1, '内圈应收向花心，外圈向外打开');
   const il = petalCenterline(inner);
   let iMax = -Infinity;
@@ -135,16 +131,17 @@ test('外圈是圆管细瓣，末端轻垂，中间轮向上向外，花心内�
   const tipDroop = droopDeg(ol.a[ol.a.length - 1]);
   const secondLine = petalCenterline(second);
   const secondDroop = droopDeg(secondLine.a[secondLine.a.length - 1]);
-  assert.ok(tipDroop >= 0 && tipDroop <= 35, `最外轮末端下垂 ${tipDroop.toFixed(1)}°，应在 0–35°`);
-  assert.ok(secondDroop >= 0 && secondDroop <= 35, `次外轮末端下垂 ${secondDroop.toFixed(1)}°，应在 0–35°`);
-  assert.ok(ol.y[ol.y.length - 1] < outer.y0, '外圈瓣尖低于瓣根');
-  for (const f of [0.5, 0.66]) {
-    const mid = rayRecipe(f, still, 'high', 1);
-    const ml = petalCenterline(mid);
-    assert.ok(ml.y[ml.y.length - 1] > mid.y0, `f=${f} 中间轮应向上`);
-    assert.ok(ml.r[ml.r.length - 1] > mid.r0 + 1.5, `f=${f} 中间轮应向外`);
-    assert.ok(ml.a[ml.a.length - 1] < Math.PI / 2, `f=${f} 中间轮末端不应低于水平`);
-  }
+  assert.ok(tipDroop >= 30 && tipDroop <= 75, `最外轮末端下垂 ${tipDroop.toFixed(1)}°，应明显下垂`);
+  assert.ok(secondDroop >= 20 && secondDroop <= 75, `次外轮末端下垂 ${secondDroop.toFixed(1)}°`);
+  let outerPeak = -Infinity;
+  for (let i = 0; i < ol.y.length; i++) outerPeak = Math.max(outerPeak, ol.y[i]);
+  assert.ok(outerPeak > outer.y0 + 0.35, '外圈中段先上扒');
+  assert.ok(ol.y[ol.y.length - 1] < outerPeak - 0.35, '外圈末端再落下');
+  const mid = rayRecipe(0.5, still, 'high', 1);
+  const ml = petalCenterline(mid);
+  assert.ok(ml.y[ml.y.length - 1] > mid.y0, '中间轮应向上');
+  assert.ok(ml.r[ml.r.length - 1] > mid.r0 + 0.8, '中间轮应向外');
+  assert.ok(ml.a[ml.a.length - 1] < Math.PI / 2, '中间轮末端还应在水平之上');
   // 14 轮沿平滑曲线排开。圆丘顶部可以略拱起，之后每轮只低一小步，不能再出 2 cm 以上的台阶。
   let prevTip = Infinity;
   let prevDrop = 0;
@@ -175,8 +172,8 @@ test('内圈更直立、外圈更长（配方），同一位置的瓣有明显�
     const out = rayRecipe(0.88 + 0.1 * (i / (n - 1)), random, 'high', 1);
     aIn += inn.a0;
     aOut += out.a0;
-    assert.ok(out.len > 5.4 && out.len < 7.2, `outer len ${out.len}`);
-    assert.ok(inn.len > 2.2 && inn.len < 4.2, `inner len ${inn.len}`);
+    assert.ok(out.len > 3.6 && out.len < 5.1, `outer len ${out.len}`);
+    assert.ok(inn.len > 0.95 && inn.len < 1.7, `inner len ${inn.len}`);
     assert.ok(out.len > inn.len);
   }
   assert.ok(aOut / n > aIn / n + 0.22, '外圈更平展');
@@ -191,8 +188,9 @@ test('内圈更直立、外圈更长（配方），同一位置的瓣有明显�
   }
   const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
   const rel = (a) => (Math.max(...a) - Math.min(...a)) / Math.abs(mean(a));
-  assert.ok(rel(lens) >= 0.25, `长度相对极差 ${rel(lens).toFixed(2)}，轮廓应参差`);
-  assert.ok(rel(angs) > 0.12 && rel(angs) < 0.35, `角度相对极差 ${rel(angs).toFixed(2)}，要有参差但不能拧成束`);
+  assert.ok(rel(lens) >= 0.16 && rel(lens) <= 0.24, `长度相对极差 ${rel(lens).toFixed(2)}，应约为 ±10%`);
+  const angDeg = (Math.max(...angs) - Math.min(...angs)) * 180 / Math.PI;
+  assert.ok(angDeg > 13 && angDeg < 17, `角度极差 ${angDeg.toFixed(1)}°，应约为 ±8°`);
   // 弯曲只留小差：大的弯曲差会把相邻瓣拧成一束。均匀放射优先。
   assert.ok(Math.max(...bends) - Math.min(...bends) > 0.01, '弯曲完全没有差别');
   assert.ok(Math.max(...bends) - Math.min(...bends) < 0.08, '弯曲差太大，瓣会聚成束');
