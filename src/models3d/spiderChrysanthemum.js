@@ -1,9 +1,9 @@
 // 真 3D「黄蜘蛛菊」切花（管状匙瓣单头菊）。1 unit = 1 cm，原点为茎基，+Y 向上。
 // 形态（对照花市黄蜘蛛菊）：
-// - 最外两轮是扁弯匙：浅 U 槽、瓣根窄、中段最宽、尖端收到圆点，中线弯成弧。瓣长是最内轮的 2.5–3 倍。
-// - 圆丘和外圈之间有过渡轮。侧面轮廓从圆丘顺滑落到下垂的外瓣。高约为花径的 0.45–0.55。
+// - 外圈是细长管状匙瓣：瓣身卷成管，宽约为长的 1/10–1/12，只在瓣尖张开成小匙。瓣长是最内轮的 2.5–3 倍。
+// - 各轮从花托向外连续拱起，侧面是一个半球，花心的内卷瓣接在同一条拱上，不另立一顶帽子。
 // - 瓣面是明亮的柠檬金黄（约 #ffd21a）。只有瓣缝和瓣下是暗黄。花心正中一点黄绿。
-// - 茎直立。3–4 片同一中绿色的宽卵形叶：主脉、3–5 个圆裂片、叶面微弯。
+// - 茎顶是一颗小圆花托。花头贴在花托上。3–4 片同一中绿色的宽卵形叶：主脉、3–5 个圆裂片、叶面微弯。
 import * as THREE from 'three';
 import { Builder, paramSurface, taperTube, matAlong, matYawPitch, V3, rng, smooth } from '../geom.js';
 import { applyOrganMaps, addBacklight } from './petal-material.js';
@@ -12,6 +12,7 @@ const TAU = Math.PI * 2;
 const lerp = (a, b, t) => a + (b - a) * t;
 
 const stemMat = new THREE.MeshStandardMaterial({ color: 0x5d8644, roughness: 0.72, vertexColors: true });
+const receptacleMat = stemMat.clone();
 const LEAF_COLOR = 0x4e9a43;
 const leafMat = new THREE.MeshStandardMaterial({
   color: LEAF_COLOR,
@@ -88,27 +89,22 @@ function rowAt(W, v) {
 }
 
 /**
- * 一枚管状匙瓣，直接写在花头局部坐标（花托中心为原点，+Y 为花轴）。
- * 横截面是一段圆弧：基部槽更深，接近细管；向瓣尖展开成匙，平面轮廓收到圆头，不是方切口。
- * 宽轴仍沿瓣的外法线，侧看是宽匙。o.width 是匙面全宽。
- * o: { phi, r0, y0, a0, len, bend, curl, rad, tube, width, nu, nv, drift, roll, center, green }
+ * 细长管状匙瓣。瓣身卷成管（宽约为长的 1/10–1/12），只在末端张开成小匙，
+ * 匙尖沿中线切线收圆，侧看是垂下来的弧，不是平剪的口。
+ * o.width 是管的外径。
  */
 export function tubePetal(o) {
   const line = petalCenterline(o);
   const cp = Math.cos(o.phi);
   const sp = Math.sin(o.phi);
-  if (o.kind === 'flat' || o.kind === 'bridge' || o.kind === 'mound') return flatSpoon(o, line, cp, sp);
   const surf = (u, gv, out) => {
-    // 网格的后一半用来画末端 25% 的圆匙，避免四分之一圆只有三四段、看起来像齐口。
-    const v = gv <= 0.5 ? gv * 1.5 : 0.75 + (gv - 0.5) * 0.5;
+    // 末端约 18% 的行留给张开的小匙和圆头。
+    const v = gv <= 0.72 ? gv * (0.8 / 0.72) : 0.8 + (gv - 0.72) * (0.2 / 0.28);
     const bx = -sp;
     const by = 0;
     const bz = cp;
-    // 末端约 25% 是封口圆匙：中线停住，平面收成半圆，尖端并成一点，不留管口。
-    const capStart = 0.75;
-    const vUse = Math.min(v, capStart);
-    const lat = (o.drift || 0) * Math.sin(Math.PI * vUse);
-    const [j0, j1, tv] = rowAt(line.w, vUse);
+    const lat = (o.drift || 0) * Math.sin(Math.PI * Math.min(v, 0.999));
+    const [j0, j1, tv] = rowAt(line.w, Math.min(v, 0.999));
     const rC = lerp(line.r[j0], line.r[j1], tv);
     const yC = lerp(line.y[j0], line.y[j1], tv);
     const aC = lerp(line.a[j0], line.a[j1], tv);
@@ -120,22 +116,16 @@ export function tubePetal(o) {
     const ncx = -caC * cp;
     const ncy = saC;
     const ncz = -caC * sp;
-    // 瓣身由细到宽。末端 25% 把深槽展成浅匙，再沿切线收成半圆并封口。
-    const flare = smooth(0.0, 0.75, vUse);
-    const tipW = o.width || 0.5;
-    const spoonT = v <= capStart ? 0 : (v - capStart) / (1 - capStart);
-    const chord = lerp(tipW * 0.42, tipW, flare);
-    // 一进匙区就把深槽展成浅弧，避免末端还露着圆管断口。
-    const opened = spoonT <= 0 ? 0 : smooth(0.0, 0.35, spoonT);
-    const span = lerp(lerp(2.55, 2.05, flare), 0.9, opened);
-    const rad = chord / (2 * Math.sin(span / 2));
-    const rim = spoonT * Math.PI * 0.5;
-    const shrink = Math.cos(rim);
+    const open = smooth(0.74, 0.9, v);
+    const cap = smooth(0.9, 1, v);
+    // 管身约 290°，缝很窄；末端展开到浅弧，再沿切线收成圆头。
+    const span = lerp(5.05, 2.05, open);
+    const radius = (o.width || 0.6) * 0.5 * lerp(1, 1.2, open);
+    const shrink = Math.cos(cap * Math.PI * 0.5);
+    const fwd = Math.sin(cap * Math.PI * 0.5) * (o.width || 0.6) * 0.65;
     const ang = (u - 0.5) * span;
-    const across = Math.sin(ang) * rad * shrink;
-    // 槽心低于两侧，开口朝外法线（朝上 / 朝外）。匙尖并拢后不再看见管口。
-    const bowl = (Math.cos(span / 2) - Math.cos(ang)) * rad * shrink;
-    const fwd = Math.sin(rim) * tipW * 0.5;
+    const across = Math.sin(ang) * radius * shrink;
+    const bowl = (Math.cos(span / 2) - Math.cos(ang)) * radius * shrink;
     const roll = o.roll || 0;
     const cr = Math.cos(roll);
     const sr = Math.sin(roll);
@@ -149,77 +139,10 @@ export function tubePetal(o) {
   };
   return paramSurface(surf, o.nu, o.nv, {
     thickness: 0,
-    color: (u, gv) => moundColor(o, gv),
-  });
-}
-
-function moundColor(o, gv) {
-  const v = gv <= 0.5 ? gv * 1.5 : 0.75 + (gv - 0.5) * 0.5;
-  if (o.center) {
-    const g = o.green ?? 0.15;
-    return [1 - 0.18 * g, 1, 0.12 + 0.35 * g];
-  }
-  // 亮面保持柠檬金。只在瓣基略压暗，不把色相拧向赭黄，也不沿槽心划一条黑线。
-  const root = 1 - smooth(0.0, 0.16, v);
-  const k = 1 - root * 0.18;
-  return [k, k, k];
-}
-
-/**
- * 外圈扁弯匙。横截面是浅 U（宽约为厚的 3 倍以上），开口朝上。
- * 瓣根窄，中段最宽，尖端沿圆弧收到一个点。没有管口，也没有贴在末端的平圆盖。
- */
-function flatSpoon(o, line, cp, sp) {
-  const mound = o.kind === 'mound';
-  const span = mound ? 2.2 : o.kind === 'bridge' ? 2.22 : 1.92;
-  const surf = (u, gv, out) => {
-    // 外瓣把多几行分给末端圆头，尖是短半圆，不是从中段拉出去的刺。
-    const v = o.kind === 'flat'
-      ? (gv <= 0.72 ? gv * (0.86 / 0.72) : 0.86 + (gv - 0.72) * (0.14 / 0.28))
-      : gv;
-    const bx = -sp;
-    const by = 0;
-    const bz = cp;
-    const lat = (o.drift || 0) * Math.sin(Math.PI * Math.min(v, 0.999));
-    const [j0, j1, tv] = rowAt(line.w, Math.min(v, 0.999));
-    const rC = lerp(line.r[j0], line.r[j1], tv);
-    const yC = lerp(line.y[j0], line.y[j1], tv);
-    const aC = lerp(line.a[j0], line.a[j1], tv);
-    const caC = Math.cos(aC);
-    const saC = Math.sin(aC);
-    const ncx = -caC * cp;
-    const ncy = saC;
-    const ncz = -caC * sp;
-    const tipW = o.width || 0.5;
-    const peak = o.kind === 'flat' ? 0.4 : 0.36;
-    const nose = o.kind === 'flat' ? 0.86 : 0.62;
-    let chord;
-    if (v <= peak) chord = lerp(tipW * (o.kind === 'flat' ? 0.3 : 0.16), tipW, smooth(0.0, peak, v));
-    else if (v <= nose) chord = o.kind === 'flat' ? tipW : tipW * lerp(1, 0.78, ((v - peak) / (nose - peak)) ** 2);
-    else chord = tipW * (o.kind === 'flat' ? 1 : 0.78) * Math.sqrt(Math.max(0, 1 - ((v - nose) / (1 - nose)) ** 2));
-    const rad = chord < 1e-4 ? 0 : chord / (2 * Math.sin(span / 2));
-    const ang = (u - 0.5) * span;
-    const across = Math.sin(ang) * rad;
-    const bowl = (Math.cos(span / 2) - Math.cos(ang)) * rad;
-    const roll = o.roll || 0;
-    const cr = Math.cos(roll);
-    const sr = Math.sin(roll);
-    const da = across * cr - bowl * sr;
-    const db = across * sr + bowl * cr;
-    out.set(
-      (rC * cp + bx * lat) + ncx * db + bx * da,
-      yC + ncy * db + by * da,
-      (rC * sp + bz * lat) + ncz * db + bz * da,
-    );
-  };
-  return paramSurface(surf, o.nu, o.nv, {
-    thickness: 0,
     color: (u, gv) => {
-      if (mound) return moundColor(o, gv);
-      const root = 1 - smooth(0.0, 0.16, gv);
-      // 槽心只轻轻压一点，亮面仍是柠檬金。
+      const root = 1 - smooth(0.0, 0.14, gv <= 0.72 ? gv * (0.8 / 0.72) : 0.8);
       const groove = Math.cos((u - 0.5) * Math.PI);
-      const k = (1 - root * 0.12) * (1 - groove * groove * 0.18);
+      const k = (1 - root * 0.1) * (1 - groove * groove * 0.1);
       return [k, k, k];
     },
   });
@@ -285,19 +208,14 @@ function capGeo(radius) {
   });
 }
 
-/** 茎顶浅托。外瓣是薄片，托把茎端和花盘连上，侧看不会露出一角背景。 */
-function collarGeo() {
-  const nu = 20;
-  const nv = 5;
-  return paramSurface((u, v, out) => {
-    const ang = u * TAU;
-    const r = v < 0.45 ? lerp(0.24, 1.25, v / 0.45) : 1.25;
-    const y = lerp(0.45, -2.55, v);
-    out.set(Math.cos(ang) * r, y, Math.sin(ang) * r);
-  }, nu, nv, {
-    thickness: 0,
-    color: () => [1, 1, 1],
-  });
+/** 茎顶小圆花托，绿色，稍扁，花头贴在上面。 */
+function receptacleGeo() {
+  const g = new THREE.SphereGeometry(0.72, 16, 10);
+  g.scale(1, 0.55, 1);
+  const c = new Float32Array(g.attributes.position.count * 3);
+  for (let i = 0; i < g.attributes.position.count; i++) c.set([0.9, 1, 0.76], i * 3);
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  return g;
 }
 
 function eyeGeo() {
@@ -325,54 +243,60 @@ function segCount(base, petalScale) {
   return Math.max(4, Math.round(base * petalScale));
 }
 
+// 七个轮次的中线落在同一条半球拱上。f 只在这些点取样，中间用线性插值。
+const ARCH = [
+  { f: 0, a0: 0.366, bend: 0.033, curl: 2.147, rad: 1.62, y0: 0.79, r0: 0.479 },
+  { f: 0.25, a0: 0.604, bend: -0.045, curl: 1.699, rad: 0.87, y0: 0.29, r0: 0.59 },
+  { f: 0.5, a0: 0.661, bend: 0.06, curl: -1.741, rad: 1.62, y0: 0.53, r0: 0.28 },
+  { f: 0.66, a0: 0.773, bend: -0.086, curl: -1.96, rad: 2.37, y0: 0.094, r0: 0.304 },
+  { f: 0.76, a0: 1.305, bend: -0.077, curl: -2.257, rad: 2.79, y0: 1.39, r0: 0.28 },
+  { f: 0.88, a0: 1.487, bend: -0.106, curl: -1.415, rad: 2.16, y0: 1.7, r0: 0.28 },
+  { f: 1, a0: 1.494, bend: -0.103, curl: -1.163, rad: 3.68, y0: 1.03, r0: 0.28 },
+];
+
+function archAt(q, key) {
+  let i = 0;
+  while (i < ARCH.length - 1 && ARCH[i + 1].f < q) i++;
+  const a = ARCH[i];
+  const b = ARCH[Math.min(i + 1, ARCH.length - 1)];
+  const t = a.f === b.f ? 0 : (q - a.f) / (b.f - a.f);
+  return lerp(a[key], b[key], Math.min(1, Math.max(0, t)));
+}
+
 /**
  * 放射瓣参数。f：0 最内轮 → 1 最外轮。
- * 外圈瓣长约为内圈的 2–3 倍，细长管匙向外伸。内圈 bend 大，瓣尾向花心合抱。
- * 长度有约 ±20% 的差，外轮廓参差；角度只小抖，避免聚成束。
- * 外圈匙宽约为瓣长的 1/7，从瓣根到瓣尖平滑变宽。内圈稍宽。
- * bend > 0 向花轴收，bend < 0 向外打开并下垂。长度和放射沿 690dac2，只把穹顶拉到高/径 0.45–0.55。
+ * 各轮中线接在同一条拱上：花心最高，向外连续降到下垂的外瓣。
+ * 外圈是细管，外径约为瓣长的 1/11，只在瓣尖张开。内圈同一种管，稍宽，末端内卷。
+ * bend > 0 向花轴收，bend < 0 向外打开并下垂。
  */
 export function rayRecipe(f, random, tier, petalScale = 1, reach = 1) {
   const vary = (base, frac) => base * (1 + (random() - 0.5) * 2 * frac);
   const seg = SEG[tier] || SEG.high;
   const q = Math.min(1, Math.max(0, f));
-  // 内三轮（q<0.62）保持原来的圆丘。0.62–0.80 是过渡轮，再往外是扁弯匙。
   const mound = q < 0.62;
   const bridge = !mound && q < 0.80;
   const t = mound ? q / 0.62 : bridge ? (q - 0.62) / 0.18 : (q - 0.80) / 0.20;
-  const len0 = mound
-    ? lerp(2.88, 3.35, Math.pow(t, 0.85))
-    : bridge
-      ? lerp(4.15, 5.45, t)
-      : lerp(7.12, 7.36, Math.pow(Math.max(t, 0), 0.75));
-  const outerBand = !mound && !bridge;
   const uOut = Math.pow(Math.max(t, 0), 0.75);
-  const a00 = mound
-    ? lerp(0.48, 0.92, t)
+  const len0 = mound
+    ? lerp(2.92, 3.42, Math.pow(t, 0.85))
     : bridge
-      ? lerp(1.06, 1.18, t)
-      : lerp(1.32, 1.4, uOut);
-  const bend0 = mound
-    ? lerp(0.2, 0.16, t)
-    : bridge
-      ? lerp(-0.24, -0.22, t)
-      : lerp(0.01, -0.03, uOut);
-  const len = Math.max(1.2, vary(len0, mound ? (t < 0.2 ? 0.05 : 0.15) : 0.05) * reach);
+      ? lerp(5.15, 6.45, t)
+      : lerp(7.55, 8.22, uOut);
+  const len = Math.max(1.2, vary(len0, mound ? (t < 0.2 ? 0.05 : 0.15) : 0.035) * reach);
   const kind = mound ? 'mound' : bridge ? 'bridge' : 'flat';
   return {
     phi: 0,
-    r0: mound ? lerp(0.48, 1.28, Math.pow(t, 0.85)) : bridge ? lerp(1.25, 1.22, t) : lerp(0.42, 0.2, uOut),
-    // 外瓣根留在茎顶附近，花头才不会悬空；内卷匙从这儿抬起来，侧面才有高度。
-    y0: mound ? lerp(2.5, 1.5, Math.pow(t, 0.8)) : bridge ? lerp(1.7, 0.9, t) : lerp(-0.45, -0.95, uOut),
-    a0: Math.min(1.72, Math.max(0.35, vary(a00, mound && t < 0.2 ? 0.035 : 0.09))),
+    r0: archAt(q, 'r0'),
+    y0: archAt(q, 'y0'),
+    a0: Math.min(mound ? 1.15 : 1.55, Math.max(0.28, vary(archAt(q, 'a0'), mound && t < 0.2 ? 0.035 : mound ? 0.09 : 0.02))),
     len,
-    bend: bend0 + (random() - 0.5) * (mound ? 0.016 : outerBand ? 0.02 : 0.09),
-    curl: mound ? lerp(2.55, 1.85, t) : outerBand ? lerp(-0.05, -0.6, Math.pow(Math.max(t, 0), 0.75)) : 0,
-    rad: mound ? lerp(0.72, 0.62, t) : outerBand ? 4 : 1.4,
+    bend: archAt(q, 'bend') + (random() - 0.5) * (mound ? 0.016 : 0.03),
+    curl: archAt(q, 'curl'),
+    rad: archAt(q, 'rad'),
     tube: Math.max(0.06, len * 0.02),
-    width: len / (mound ? lerp(3.7, 4.4, t) : bridge ? lerp(5.2, 5.6, t) : lerp(6.0, 6.4, t)),
-    drift: (random() - 0.5) * 0.03,
-    roll: (random() - 0.5) * (mound ? 0.08 : bridge ? 0.5 : 0.72),
+    width: len / (mound ? lerp(8.2, 8.8, t) : bridge ? lerp(9.5, 10.3, t) : lerp(10.7, 11.5, uOut)),
+    drift: (random() - 0.5) * 0.04,
+    roll: (random() - 0.5) * (mound ? 0.1 : 0.35),
     nu: seg.nu,
     nv: segCount(mound ? seg.nv : Math.max(6, seg.nv - 4), petalScale),
     center: false,
@@ -451,21 +375,21 @@ function buildSpider(length, random, color, detail) {
     for (let i = 0; i < nRays; i++) {
       const o = rayRecipe(f, random, tier, ps, 1);
       const widthRatio = o.width / o.len;
-      o.len *= 1 + (o.kind === 'mound' ? (f < 0.1 ? 0.03 : 0.08) : 0.04) * Math.sin((i + 0.37) * 2.15 + w * 1.3);
+      const lenJitter = o.kind === 'mound' ? (f < 0.1 ? 0.03 : 0.08) : 0.045;
+      o.len *= 1 + lenJitter * Math.sin((i + 0.37) * 2.15 + w * 1.7);
       o.width = o.len * widthRatio;
-      o.phi = phase + ((i + 0.5) / nRays) * TAU + (random() - 0.5) * spacing * 0.06;
+      if (o.kind !== 'mound') o.curl += (random() - 0.5) * 0.28;
+      o.phi = phase + ((i + 0.5) / nRays) * TAU + (random() - 0.5) * spacing * 0.14;
       B.add(tubePetal(o), petalMat, H);
       petals++;
       if (w === 0) { inner++; innerLen += o.len; }
       else if (w === whorls - 1) { outer++; outerLen += o.len; }
     }
   }
-  const collarMat = petalMat.clone();
-  collarMat.vertexColors = false;
-  collarMat.side = THREE.DoubleSide;
-  B.add(collarGeo(), collarMat, H);
-  B.add(capGeo(0.18), petalMat, matYawPitch(new THREE.Vector3(0, 4.18, 0), 0, 0, 0).premultiply(H));
-  B.add(eyeGeo(), centerMat, matYawPitch(new THREE.Vector3(0, 4.35, 0), 0, 0, 0).premultiply(H));
+  // 小圆花托跨过茎的可见顶端（花心以下约 0.7 cm），不再用方托。
+  B.add(receptacleGeo(), receptacleMat, matYawPitch(new THREE.Vector3(0, -0.34, 0), 0, 0, 0).premultiply(H));
+  B.add(capGeo(0.2), petalMat, matYawPitch(new THREE.Vector3(0, 2.95, 0), 0, 0, 0).premultiply(H));
+  B.add(eyeGeo(), centerMat, matYawPitch(new THREE.Vector3(0, 3.1, 0), 0, 0, 0).premultiply(H));
   const leafCount = Math.max(3, Math.round(4 * ls));
   let leaves = 0;
   let leafMin = Infinity;
@@ -521,7 +445,7 @@ export const SPIDER_CHRYSANTHEMUM = {
     defLen: 60,
     colors: ['#ffd21a', '#ffe566', '#f5c800'],
     colorNames: ['柠檬金', '柠檬黄', '金黄'],
-    note: '单头黄蜘蛛菊切花。侧面是圆顶，高约为花径的一半。外圈匙瓣约为内圈的两到三倍长，从瓣根到瓣尖由细到宽平滑展开，外圈宽约瓣长的 1/7，外两轮更密；内圈立起，外圈下垂。明亮柠檬金黄，茎收在花头里。3–4 片同一中绿色的宽卵形叶。',
+    note: '单头黄蜘蛛菊切花。侧面从外瓣到花心连成半球，高约为花径的一半。外圈是细长管状匙瓣，约为内圈的两到三倍长，宽约瓣长的 1/11，只在瓣尖张开；内圈内卷。花头贴着茎顶的小圆花托。明亮柠檬金黄。3–4 片同一中绿色的宽卵形叶。',
   },
 };
 
