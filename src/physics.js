@@ -44,6 +44,7 @@ export const PHYS = {
   tabledance: { w: 0.55, rho: 0.6, head: 60, est: true }, // 估计值，非实测（按花头数 / 茎粗与现有 lily、rose 同口径推算）
   siberia: { w: 0.55, rho: 0.6, head: 64, est: true }, // 估计值，非实测（按花头数 / 茎粗与现有 lily、rose 同口径推算）
   siberia_double: { w: 0.6, rho: 0.6, head: 70, est: true }, // 估计值，非实测（按花头数 / 茎粗与现有 lily、rose 同口径推算）
+  needle_chrysanthemum: { w: 0.46, rho: 0.42, head: 20, est: true }, // 估计值，非实测（独头针菊，花径约 10 cm，茎比小菊粗）
 };
 /** 没有物理参数、求解器仍用通用默认值（rho 0.4 / head 10）的花材：扫描花。不编造参数，HUD 对它们同样标「估计」。 */
 export const PHYS_PENDING = new Set(['twlily', 'cindicum', 'plum', 'pine', 'snowwillow', 'wheat', 'lotuspod_scan', 'pompon', 'statice_scan', 'foxtail']);

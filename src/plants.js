@@ -27,6 +27,7 @@ import { DRIEDREED, buildDriedReedPlant } from './models3d/driedreed.js';
 import { BUNNYTAIL, buildBunnyTailPlant } from './models3d/bunnytail.js';
 import { BIRD, buildBirdPlant } from './models3d/bird.js'; // 真 3D 鹤望兰（覆盖程序模型，id 仍是 bird）
 import { CARNATION, buildCarnationPlant } from './models3d/carnation.js';
+import { NEEDLE_CHRYSANTHEMUM, buildNeedleChrysanthemumPlant } from './models3d/needleChrysanthemum.js';
 import { CALLA, buildCallaPlant } from './models3d/calla.js'; // 真 3D 马蹄莲（替换 calla 的程序模型）
 import { modelDetail, MODEL3D_TYPES } from './model-detail.js';
 /* ---------------- 材质 ---------------- */
@@ -868,6 +869,7 @@ PLANTS.statice_scan = { name: '星辰花', tag: '实物扫描', en: 'Limonium si
 PLANTS.foxtail = { name: '狗尾草', tag: '实物扫描', en: 'Setaria · scan', cat: 'line', defLen: 25, scan: true, batch23: true, colors: ['#b8b860'], colorNames: ['扫描原色'],
   thumb: 'scans/foxtail.thumb.png', note: '3D 扫描（大狗尾草 Setaria faberi 代用狗尾草 S. viridis，按 1 cm 比例块换算，全高约 31 cm）。只有扫描原色，不支持换色 / 花头缩放。上市季节、价格等见数据条目（无来源的为「待确认」）。' };
 Object.assign(PLANTS, REED, RATTAN, BAMBOO, BRANCH, LOTUS, DRIEDREED, BUNNYTAIL); // K6 线条 / 干花精细模型，覆盖同 id 的程序简易模型；不改 lotuspod_scan
+Object.assign(PLANTS, NEEDLE_CHRYSANTHEMUM); // 绿色针菊（src/models3d/needleChrysanthemum.js）
 // P1-5：没有静态图的程序花材用构建时生成的 public/thumbs/<id>.png（扫描花仍用 scans/*.thumb.png）
 for (const [k, p] of Object.entries(PLANTS)) if (!p.thumb) p.thumb = `thumbs/${k}.png`;
 export { FLOWERS, HEAD_SCALE_MIN, HEAD_SCALE_MAX };
@@ -1014,6 +1016,7 @@ export function buildPlant(type, length, seed, color, headScale = 1, opts = {}) 
   if (CARNATION[type]) return applyHeadScale(tagModelDetail(buildCarnationPlant(type, length, seed, color, detail), detail), hs);
   if (CALLA[type]) return flattenPlant(applyHeadScale(tagModelDetail(buildCallaPlant(type, length, seed, color, detail), detail), hs));
   if (CAMELLIA[type]) return applyHeadScale(tagModelDetail(buildCamelliaPlant(type, length, seed, color, detail), detail), hs);
+  if (NEEDLE_CHRYSANTHEMUM[type]) return applyHeadScale(tagModelDetail(buildNeedleChrysanthemumPlant(type, length, seed, color, detail), detail), hs);
   if (isScanType(type)) {
     // v3.2 扫描花：GLB 懒加载；没下载完时返回占位（并开始下载）
     return buildScanPlant(type, length, { cutY: opts.cutY ?? length - SCAN_SPECS[type].neckY, stripCm: opts.stripCm ?? null, color: scanTintOf(type, color, PLANTS[type].colors), headScale: hs });
