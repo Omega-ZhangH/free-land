@@ -1,20 +1,20 @@
-// 真 3D「黄蜘蛛菊」切花（宽管瓣 / 匙瓣型单头菊）。1 unit = 1 cm，原点为茎基，+Y 向上。
+// 真 3D「黄蜘蛛菊」切花（管状匙瓣单头菊）。1 unit = 1 cm，原点为茎基，+Y 向上。
 // 形态（对照花市黄蜘蛛菊）：
 // - 花径约 10–12 cm，侧面是半球穹顶：花头高度约为花径的一半到六成。
-// - 瓣是宽的匙状管瓣，瓣宽约为瓣长的 1/7，瓣尖圆钝；瓣数少，相邻的瓣能分开看。
-// - 长度、角度、弯曲仍有约 ±20% 的差异，射线错开，不排成同心环。
-// - 明亮的柠檬黄到金黄（约 #f5c800）。瓣根只微微偏暖。花心是一团短的、向内合抱的黄绿小匙瓣。
-// - 茎直立。3–4 片统一中绿的宽卵形羽状浅裂叶，带叶柄，互生，正反面都受光。
+// - 瓣是管状匙瓣：横截面是弯的槽，不是平纸条；中线由瓣根向外、向上弯成弧，瓣尖收成圆匙。
+// - 各瓣按轮均匀放射，只留很小的角度差，不聚成一束一束。
+// - 明亮的柠檬黄到金黄（约 #f5c800）。瓣根只微微偏暖。
+// - 花心是两三圈向内合抱的短匙瓣，正中带黄绿，俯视正对花心时能看见。
+// - 茎直立。3–4 片同一中绿色的宽卵形叶：主脉、3–5 个圆裂片、叶面微弯，带叶柄。
 import * as THREE from 'three';
 import { Builder, paramSurface, taperTube, matAlong, matYawPitch, V3, rng, smooth } from '../geom.js';
 import { applyOrganMaps, addBacklight, addPaleMix, paleColor } from './petal-material.js';
 
 const TAU = Math.PI * 2;
-const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 const lerp = (a, b, t) => a + (b - a) * t;
 
 const stemMat = new THREE.MeshStandardMaterial({ color: 0x5d8644, roughness: 0.72, vertexColors: true });
-const LEAF_COLOR = 0x5ea348;
+const LEAF_COLOR = 0x4e9a43;
 const leafMat = new THREE.MeshStandardMaterial({
   color: LEAF_COLOR,
   roughness: 0.62,
@@ -31,16 +31,31 @@ const centerMat = new THREE.MeshStandardMaterial({
   side: THREE.DoubleSide,
 });
 
-// 宽匙瓣要能分开看。高档 40 条 × 5 轮 = 200，不到上一版 840 的一半。
+// 每轮射线均匀铺开。高档 36 × 5 = 180，相邻瓣能分开，又不聚成束。
 const LAYOUT = {
-  high: { rays: 40, whorls: 5 },
-  medium: { rays: 28, whorls: 4 },
-  low: { rays: 18, whorls: 3 },
+  high: { rays: 36, whorls: 5 },
+  medium: { rays: 24, whorls: 4 },
+  low: { rays: 16, whorls: 3 },
 };
 const SEG = {
-  high: { nu: 10, nv: 12, center: 36 },
-  medium: { nu: 8, nv: 8, center: 24 },
-  low: { nu: 6, nv: 6, center: 16 },
+  high: { nu: 12, nv: 16 },
+  medium: { nu: 8, nv: 10 },
+  low: { nu: 6, nv: 7 },
+};
+// 花心：由内到外三圈短匙瓣，正中一圈更绿、更短、更合抱。
+const CENTER_RINGS = {
+  high: [
+    { n: 9, r: 0.05, len: 0.46, a0: 0.42, bend: 0.42, width: 0.2, green: 0.92 },
+    { n: 12, r: 0.26, len: 0.74, a0: 0.78, bend: 0.58, width: 0.28, green: 0.62 },
+    { n: 14, r: 0.48, len: 1.02, a0: 1.02, bend: 0.4, width: 0.36, green: 0.38 },
+  ],
+  medium: [
+    { n: 7, r: 0.06, len: 0.46, a0: 0.42, bend: 0.42, width: 0.2, green: 0.92 },
+    { n: 10, r: 0.32, len: 0.82, a0: 0.9, bend: 0.48, width: 0.3, green: 0.5 },
+  ],
+  low: [
+    { n: 8, r: 0.12, len: 0.6, a0: 0.6, bend: 0.45, width: 0.24, green: 0.7 },
+  ],
 };
 
 /**
@@ -90,59 +105,70 @@ function rowAt(W, v) {
 }
 
 /**
- * 一枚宽匙瓣，直接写在花头局部坐标（花托中心为原点，+Y 为花轴）。
- * 基部是较窄的管，向外展成扁匙，瓣尖圆钝收口，不收成针。
- * o.width 是匙面全宽。o: { phi, r0, y0, a0, len, bend, curl, rad, tube, width, nu, nv, drift, roll, center }
+ * 一枚管状匙瓣，直接写在花头局部坐标（花托中心为原点，+Y 为花轴）。
+ * 横截面是一段圆弧：基部槽更深，接近细管；向瓣尖展开成匙，平面轮廓收到圆头，不是方切口。
+ * 宽轴仍沿瓣的外法线，侧看是宽匙。o.width 是匙面全宽。
+ * o: { phi, r0, y0, a0, len, bend, curl, rad, tube, width, nu, nv, drift, roll, center, green }
  */
 export function tubePetal(o) {
   const line = petalCenterline(o);
   const cp = Math.cos(o.phi);
   const sp = Math.sin(o.phi);
-  const seam = 0.08;
   const surf = (u, v, out) => {
-    const [i0, i1, t] = rowAt(line.w, v);
-    const r = lerp(line.r[i0], line.r[i1], t);
-    const y = lerp(line.y[i0], line.y[i1], t);
-    const a = lerp(line.a[i0], line.a[i1], t);
-    const sl = (i0 + t) / (line.w.length - 1);
-    const ca = Math.cos(a);
-    const sa = Math.sin(a);
-    const tx = sa * cp;
-    const ty = ca;
-    const tz = sa * sp;
-    const nx = -ca * cp;
-    const ny = sa;
-    const nz = -ca * sp;
-    const bx = ty * nz - tz * ny;
-    const by = tz * nx - tx * nz;
-    const bz = tx * ny - ty * nx;
-    const lat = (o.drift || 0) * Math.sin(Math.PI * sl);
-    const cx = r * cp + bx * lat;
-    const cy = y + by * lat;
-    const cz = r * sp + bz * lat;
-    // 宽轴沿瓣的法线（朝外的那一面），侧看才是宽匙，不是一条棱。
-    // 前段就展开，中后段保持全宽，最末端收成圆钝的尖，不收成针。
-    const flare = smooth(0.02, 0.38, sl);
-    const halfW = lerp(o.tube * 1.4, (o.width || o.tube * 4) * 0.5, flare);
-    const halfT = lerp(o.tube, (o.width || o.tube * 4) * 0.22, flare);
-    const cap = 1 - smooth(0.94, 1, sl);
-    const rx = halfT * (0.72 + 0.28 * cap);
-    const ry = halfW * (0.72 + 0.28 * cap);
-    const theta = -Math.PI + seam + u * (TAU - seam * 2) + (o.roll || 0);
-    const cth = Math.cos(theta);
-    const sth = Math.sin(theta);
+    const bx = -sp;
+    const by = 0;
+    const bz = cp;
+    // 最后两成改成圆匙帽：中线停住，端面沿切线鼓出半圆，不是齐平的方切口。
+    const capStart = 0.8;
+    const vUse = Math.min(v, capStart);
+    const lat = (o.drift || 0) * Math.sin(Math.PI * vUse);
+    const [j0, j1, tv] = rowAt(line.w, vUse);
+    const rC = lerp(line.r[j0], line.r[j1], tv);
+    const yC = lerp(line.y[j0], line.y[j1], tv);
+    const aC = lerp(line.a[j0], line.a[j1], tv);
+    const caC = Math.cos(aC);
+    const saC = Math.sin(aC);
+    const tcx = saC * cp;
+    const tcy = caC;
+    const tcz = saC * sp;
+    const ncx = -caC * cp;
+    const ncy = saC;
+    const ncz = -caC * sp;
+    const flare = smooth(0.05, 0.5, vUse);
+    const spoon = 1 + 0.08 * smooth(0.35, 0.72, vUse);
+    const chord = lerp((o.tube || 0.12) * 2.3, (o.width || 0.6) * spoon, flare);
+    // 深槽：基部接近圆管，瓣尖打开成匙。弓高和瓣宽接近，侧看、俯视都不是一条纸边。
+    const span = lerp(4.5, 3.55, flare);
+    const rad = chord / (2 * Math.sin(span / 2));
+    const polar = v <= capStart ? 0 : ((v - capStart) / (1 - capStart)) * Math.PI * 0.5;
+    const shrink = Math.cos(polar);
+    const ang = (u - 0.5) * span;
+    const across = Math.sin(ang) * rad * shrink;
+    // 槽心低于两侧，开口朝外法线（朝上 / 朝外），正对花心时看见匙面。
+    const bowl = (Math.cos(span / 2) - Math.cos(ang)) * rad * shrink;
+    const fwd = Math.sin(polar) * rad * 0.92;
+    const roll = o.roll || 0;
+    const cr = Math.cos(roll);
+    const sr = Math.sin(roll);
+    const da = across * cr - bowl * sr;
+    const db = across * sr + bowl * cr;
     out.set(
-      cx + nx * cth * ry + bx * sth * rx,
-      cy + ny * cth * ry + by * sth * rx,
-      cz + nz * cth * ry + bz * sth * rx,
+      (rC * cp + bx * lat) + tcx * fwd + ncx * db + bx * da,
+      yC + tcy * fwd + ncy * db + by * da,
+      (rC * sp + bz * lat) + tcz * fwd + ncz * db + bz * da,
     );
   };
   return paramSurface(surf, o.nu, o.nv, {
     thickness: 0,
     color: (u, v) => {
       if (o.center) {
-        const k = 0.92 + 0.08 * v;
-        return [k * 0.9, k, k * 0.42];
+        const g = o.green ?? 0.6;
+        const tip = smooth(0.35, 1, v);
+        return [
+          lerp(0.62, 1, tip) * lerp(1, 0.78, g),
+          lerp(0.9, 1, tip),
+          lerp(0.18, 0.48, g * (1 - tip * 0.45)),
+        ];
       }
       // 瓣根只微微偏暖，不要压成橙。整瓣保持明亮的金黄。
       const root = 1 - smooth(0.02, 0.4, v);
@@ -154,28 +180,54 @@ export function tubePetal(o) {
   });
 }
 
-/** 宽卵形菊叶：叶柄清楚，羽状浅裂，有一点厚度，正反面法线都朝外。局部 +Y 为叶尖。 */
+/**
+ * 宽卵形菊叶。叶柄 + 一侧 2 个圆裂片和 1 个顶裂（全叶 5 个圆裂），裂口浅。
+ * 主脉隆起，叶面沿中脉拱起、两侧微微下弯，不是挤出的平板。局部 +Y 为叶尖，+Z 为叶面。
+ */
 function leafGeo(len, wid, detail = 1) {
-  const n = Math.max(64, Math.round(110 * detail));
+  const nu = Math.max(12, Math.round(18 * detail));
+  const nv = Math.max(24, Math.round(40 * detail));
   const half = (v) => {
-    if (v < 0.18) return 0.1 + 0.03 * (v / 0.18);
-    const q = (v - 0.18) / 0.82;
-    const env = Math.sin(Math.PI * Math.pow(q, 0.66)) * (1 - 0.05 * q);
-    const wave = Math.sin(Math.PI * (0.2 + 2.2 * q));
-    const lobe = 0.64 + 0.36 * Math.pow(Math.max(0, wave), 0.4);
-    return env * lobe;
+    const stem = 0.14;
+    if (v <= stem) return lerp(0.04, 0.075, v / stem);
+    const q = (v - stem) / (1 - stem);
+    const ovate = Math.sin(Math.PI * Math.pow(q, 0.72));
+    const centers = [0.2, 0.48, 0.76];
+    const widths = [0.15, 0.15, 0.17];
+    let bump = 0;
+    for (let i = 0; i < 3; i++) {
+      const d = (q - centers[i]) / widths[i];
+      bump = Math.max(bump, Math.exp(-d * d));
+    }
+    return Math.max(0.05, 0.5 * ovate * (0.5 + 0.5 * bump));
   };
-  const shape = new THREE.Shape();
-  shape.moveTo(0, 0);
-  for (let i = 0; i <= n; i++) shape.lineTo(half(i / n) * wid, (i / n) * len);
-  for (let i = n; i >= 0; i--) shape.lineTo(-half(i / n) * wid, (i / n) * len);
-  const g = new THREE.ExtrudeGeometry(shape, { depth: 0.1, bevelEnabled: false, curveSegments: 1 });
-  g.translate(0, 0, -0.05);
-  const p = g.attributes.position;
-  const col = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) col.set([0.97, 1, 0.94], i * 3);
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  g.computeVertexNormals();
+  return paramSurface((u, v, out) => {
+    const s = u * 2 - 1;
+    const hw = half(v) * wid;
+    const x = s * hw;
+    const y = v * len;
+    const blade = smooth(0.12, 0.22, v);
+    const arch = 0.95 * Math.sin(Math.PI * v);
+    const cup = -0.34 * s * s * blade;
+    const vein = 0.09 * Math.exp(-(s * s) / 0.012) * blade;
+    out.set(x, y, (arch + cup + vein) * (0.35 + 0.65 * blade));
+  }, nu, nv, {
+    thickness: 0,
+    color: (u) => {
+      const s = u * 2 - 1;
+      const vein = Math.exp(-(s * s) / 0.01);
+      const k = 1 - 0.16 * vein;
+      return [0.93 * k, k, 0.86 * k];
+    },
+  });
+}
+
+function eyeGeo() {
+  const g = new THREE.SphereGeometry(0.22, 12, 8);
+  g.scale(1, 0.55, 1);
+  const c = new Float32Array(g.attributes.position.count * 3);
+  for (let i = 0; i < g.attributes.position.count; i++) c.set([0.72, 0.95, 0.28], i * 3);
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
   return g;
 }
 
@@ -196,58 +248,56 @@ function segCount(base, petalScale) {
 
 /**
  * 放射瓣参数。f：0 最内轮 → 1 最外轮。
- * bend > 0 瓣身向花轴收（内圈立起并合抱）；bend < 0 向外打开并下垂。
- * 长度、出射角、弯曲各有约 ±20% 的随机差。width 是匙面全宽，约为瓣长的 1/7。
+ * bend > 0：瓣身向花轴收、末端上弯。内圈更陡，外圈出射更平，但整条瓣都是向外上弯的弧。
+ * 长度和出射角仍有约 ±16% 的差。角度上只留很小的抖动，避免聚成束。
+ * width 是匙面全宽，约为瓣长的 1/6.5。
  */
 export function rayRecipe(f, random, tier, petalScale = 1, reach = 1) {
   const vary = (base, frac) => base * (1 + (random() - 0.5) * 2 * frac);
   const seg = SEG[tier] || SEG.high;
   const q = Math.min(1, Math.max(0, f));
-  const len0 = lerp(3.85, 4.45, Math.pow(q, 0.75));
-  const a00 = lerp(0.15, 1.48, Math.pow(q, 0.92));
-  let bend = vary(lerp(0.055, -0.012, q), 0.22);
-  if (q > 0.64) bend -= 0.022 + 0.032 * random();
-  bend += (random() - 0.5) * 0.07;
-  const len = Math.max(1.2, vary(len0, 0.22) * reach);
+  const len0 = lerp(4.9, 5.05, Math.pow(q, 0.8));
+  const a00 = lerp(0.42, 1.14, Math.pow(q, 0.88));
+  const bend = Math.max(0.035, vary(lerp(0.072, 0.05, q), 0.14));
+  const len = Math.max(1.2, vary(len0, 0.16) * reach);
   return {
     phi: 0,
-    r0: lerp(0.42, 0.26, q) * (0.9 + 0.2 * random()),
-    y0: lerp(0.15, 0.0, q) + (random() - 0.5) * 0.14,
-    a0: Math.min(1.62, Math.max(0.08, vary(a00, 0.2) + (random() - 0.5) * 0.12)),
+    r0: lerp(1.15, 0.95, q),
+    y0: lerp(0.9, 0.22, q),
+    a0: Math.min(1.42, Math.max(0.16, vary(a00, 0.18))),
     len,
     bend,
-    curl: Math.max(0.04, vary(lerp(0.22, 0.1, q), 0.2)),
-    rad: 0.45,
-    tube: Math.max(0.1, len * 0.028),
-    width: len / 6.4,
-    drift: (random() - 0.5) * 0.18,
-    roll: (random() - 0.5) * 0.7,
+    curl: Math.max(0.1, vary(0.3, 0.12)),
+    rad: 2.2,
+    tube: Math.max(0.1, len * 0.02),
+    width: len / 6.5,
+    drift: (random() - 0.5) * 0.04,
+    roll: (random() - 0.5) * 0.16,
     nu: seg.nu,
     nv: segCount(seg.nv, petalScale),
     center: false,
   };
 }
 
-function centerRecipe(i, n, random, tier, petalScale) {
-  const f = (i + 0.5) / n;
-  const q = Math.sqrt(f);
-  const len = 1.05 + 0.85 * q + (random() - 0.5) * 0.12;
+function centerRecipe(ring, i, random, tier, petalScale) {
+  const seg = SEG[tier] || SEG.high;
   return {
-    phi: i * GOLDEN,
-    r0: 0.08 + 0.28 * q,
-    y0: 0.35 + 0.15 * (1 - q),
-    a0: 0.2 + 0.45 * q + (random() - 0.5) * 0.08,
-    len,
-    bend: 0.2 + 0.06 * (1 - q),
-    curl: 0.35 + 0.12 * random(),
-    rad: 0.35,
-    tube: 0.1,
-    width: 0.36 + 0.08 * q,
-    drift: 0.02,
-    roll: (random() - 0.5) * 0.5,
-    nu: tier === 'low' ? 6 : 8,
-    nv: segCount(7, petalScale),
+    phi: (i + 0.5) * (TAU / ring.n) + (random() - 0.5) * 0.08,
+    r0: ring.r,
+    y0: 4.9 + ring.r * 0.2,
+    a0: ring.a0 + (random() - 0.5) * 0.06,
+    len: ring.len,
+    bend: ring.bend,
+    curl: 0.34,
+    rad: 0.7,
+    tube: 0.07,
+    width: ring.width,
+    drift: 0,
+    roll: (random() - 0.5) * 0.12,
+    nu: Math.max(6, Math.round(seg.nu * 0.7)),
+    nv: segCount(Math.max(6, Math.round(seg.nv * 0.55)), petalScale),
     center: true,
+    green: ring.green,
   };
 }
 
@@ -256,7 +306,6 @@ function buildSpider(length, random, color, detail) {
   const ls = detail?.leafScale ?? 1;
   const tier = detail?.tier || 'high';
   const layout = LAYOUT[tier] || LAYOUT.high;
-  const seg = SEG[tier] || SEG.high;
   const B = new Builder();
   const stemLen = Math.max(28, length - 4);
   const stem = stemCurve(stemLen);
@@ -299,40 +348,45 @@ function buildSpider(length, random, color, detail) {
   const spacing = TAU / rays;
   for (let w = 0; w < whorls; w++) {
     const f = w / (whorls - 1);
-    // 每轮错开约半个缝，单瓣再抖 ±25% 缝宽，俯视不再是一条条径向梳齿。
-    const phase = yaw0 + (w + 0.35) * spacing * 0.53 + random() * spacing * 0.2;
+    // 相邻两轮正好错开半个缝。单瓣只抖 ±8% 缝宽，从花心均匀散开，不聚成束。
+    const phase = yaw0 + w * spacing * 0.5;
     for (let i = 0; i < rays; i++) {
-      const fUse = Math.min(1, Math.max(0, f + (random() - 0.5) * 0.4));
+      const fUse = Math.min(1, Math.max(0, f + (random() - 0.5) * 0.05));
       const o = rayRecipe(fUse, random, tier, ps, 1);
-      o.phi = phase + ((i + 0.5) / rays) * TAU + (random() - 0.5) * spacing * 0.5;
+      o.phi = phase + ((i + 0.5) / rays) * TAU + (random() - 0.5) * spacing * 0.08;
       B.add(tubePetal(o), petalMat, H);
       if (f < 0.4) { inner++; innerLen += o.len; }
       else { outer++; outerLen += o.len; }
     }
   }
   let centers = 0;
-  for (let i = 0; i < seg.center; i++) {
-    const o = centerRecipe(i, seg.center, random, tier, ps);
-    B.add(tubePetal(o), centerMat, H);
-    centers++;
+  const rings = CENTER_RINGS[tier] || CENTER_RINGS.high;
+  const ringYaw = yaw0 + spacing * 0.25;
+  for (const ring of rings) {
+    for (let i = 0; i < ring.n; i++) {
+      const o = centerRecipe(ring, i, random, tier, ps);
+      o.phi += ringYaw;
+      B.add(tubePetal(o), centerMat, H);
+      centers++;
+    }
   }
+  B.add(eyeGeo(), centerMat, matYawPitch(new THREE.Vector3(0, 5.05, 0), 0, 0, 0).premultiply(H));
   const leafCount = Math.max(3, Math.round(4 * ls));
-  const leafYaw = random() * TAU;
   let leaves = 0;
   let leafMin = Infinity;
   let leafMax = 0;
   for (let i = 0; i < leafCount; i++) {
-    const t = 0.68 + (0.24 * i) / Math.max(1, leafCount - 1);
+    const t = 0.62 + (0.28 * i) / Math.max(1, leafCount - 1);
     const p = stem.getPointAt(t);
-    const len = 6.3 + 0.9 * (i % 2) + random() * 0.45;
+    const len = 6.4 + 0.7 * (i % 2) + random() * 0.4;
     leafMin = Math.min(leafMin, len);
     leafMax = Math.max(leafMax, len);
-    // 2/5 叶序。叶片斜向外展，并转过约 40°，侧看能见到叶面，不会剩一条棱。
-    const yaw = leafYaw + i * TAU * 0.4;
-    const pitch = 0.62 + 0.1 * random();
-    const roll = (i % 2 === 0 ? 0.95 : -0.95) + (random() - 0.5) * 0.1;
+    // 叶面朝向侧面镜头（+X），左右错开，能看到同一中绿色的圆裂叶面，而不是一条棱。
+    const yaw = Math.PI / 2 + (i - (leafCount - 1) / 2) * 0.42;
+    const pitch = 0.72;
+    const roll = (i % 2 === 0 ? 0.18 : -0.18);
     B.add(
-      leafGeo(len, len * 0.5, Math.max(ls, 0.75)),
+      leafGeo(len, len * 0.78, Math.max(ls, 0.75)),
       leafMat,
       matYawPitch(p, yaw, pitch, roll, 1),
     );
@@ -372,7 +426,7 @@ export const SPIDER_CHRYSANTHEMUM = {
     defLen: 60,
     colors: ['#f5c800', '#ffe566', '#f0c030'],
     colorNames: ['金黄', '柠檬黄', '亮金'],
-    note: '单头黄蜘蛛菊切花，花径约 10–12 cm，侧面是半球穹顶。宽匙瓣瓣宽约为瓣长的七分之一，瓣尖圆钝，相邻瓣能分开；内圈立起，外圈下垂。明亮金黄，瓣根只微微偏暖，花心是一团黄绿小匙瓣。茎直立，3–4 片中绿宽卵形羽状浅裂叶，互生。',
+    note: '单头黄蜘蛛菊切花，花径约 10–12 cm，侧面是半球穹顶。管状匙瓣横截面是弯槽，由瓣根向外上弯，瓣尖是圆匙，从花心均匀放射。明亮金黄，花心是一圈圈内抱的短匙瓣，正中带黄绿。茎直立，3–4 片同一中绿色的宽卵形叶，有主脉和 3–5 个圆裂片，叶面微弯。',
   },
 };
 

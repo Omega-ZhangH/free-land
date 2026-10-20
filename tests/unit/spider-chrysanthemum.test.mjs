@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { PLANTS, buildPlant, setPlantColor, setPlantQuality, QUALITY_TYPES } from '../../src/plants.js';
-import { SPIDER_CHRYSANTHEMUM, petalCenterline, rayRecipe } from '../../src/models3d/spiderChrysanthemum.js';
+import { SPIDER_CHRYSANTHEMUM, petalCenterline, rayRecipe, tubePetal } from '../../src/models3d/spiderChrysanthemum.js';
 import { rng } from '../../src/geom.js';
 
 const ID = 'spider_chrysanthemum';
@@ -76,26 +76,37 @@ test('花径约 10–12 cm，侧面花头高度约为花径的 50–60%', () => 
   }
 });
 
-test('匙瓣宽而圆钝；外圈下垂、末端只微弯；内圈较直立并向花心收', () => {
+test('管状匙瓣：横截面是弯的，由根到尖向外并向上，瓣尖不成钩', () => {
   const still = () => 0.5;
   const outer = rayRecipe(0.96, still, 'high', 1);
   const ratio = outer.width / outer.len;
   assert.ok(ratio >= 1 / 8.2 && ratio <= 1 / 5.8, `瓣宽/瓣长 ${ratio.toFixed(3)}，应在 1/8–1/6`);
-  assert.ok(outer.a0 > 1.05, `外圈应接近水平 a0 ${outer.a0.toFixed(2)}`);
-  assert.ok(outer.bend < -0.02, '外圈应下垂');
+  assert.ok(outer.a0 > 0.95, `外圈出射应较开 a0 ${outer.a0.toFixed(2)}`);
+  assert.ok(outer.bend > 0.03, '外圈中线应向上弯');
   assert.ok(outer.curl > 0.02 && outer.curl < 0.5, `末端弯度 ${outer.curl}`);
   const line = petalCenterline(outer);
   const n = line.a.length;
-  const shaft = line.a[Math.floor(n * 0.72)];
-  const end = line.a[n - 1];
-  assert.ok(Math.abs(end - shaft) < 0.55, `末端弯得太多 shaft ${shaft.toFixed(2)} end ${end.toFixed(2)}`);
+  assert.ok(line.a[n - 1] < outer.a0 - 0.25, '末端应比出射角更朝上');
+  assert.ok(line.y[n - 1] > line.y[0] + 1.6, '瓣身向外的同时升高');
+  assert.ok(line.r[n - 1] > line.r[0] + 3.2, '瓣身向外伸');
   let maxR = -Infinity;
   for (let i = 0; i < n; i++) maxR = Math.max(maxR, line.r[i]);
-  assert.ok(line.r[n - 1] > maxR - 1.4, `不应收成小钩 tip ${line.r[n - 1].toFixed(2)} max ${maxR.toFixed(2)}`);
+  assert.ok(line.r[n - 1] > maxR - 0.45, `不应收成小钩 tip ${line.r[n - 1].toFixed(2)} max ${maxR.toFixed(2)}`);
+  const geo = tubePetal(outer);
+  const pos = geo.attributes.position.array;
+  const cols = outer.nu + 1;
+  const row = Math.round(outer.nv * 0.72);
+  const at = (i) => new THREE.Vector3(pos[(row * cols + i) * 3], pos[(row * cols + i) * 3 + 1], pos[(row * cols + i) * 3 + 2]);
+  const edgeA = at(0);
+  const edgeB = at(outer.nu);
+  const mid = at(Math.round(outer.nu / 2));
+  const chord = edgeA.clone().add(edgeB).multiplyScalar(0.5);
+  const bow = mid.distanceTo(chord);
+  assert.ok(bow > outer.width * 0.12, `横截面弓高 ${bow.toFixed(3)}，应是弯槽而不是平纸条`);
   const inner = rayRecipe(0.05, still, 'high', 1);
   const innerRatio = inner.width / inner.len;
   assert.ok(innerRatio >= 1 / 8.2 && innerRatio <= 1 / 5.8, `内圈瓣宽/瓣长 ${innerRatio.toFixed(3)}`);
-  assert.ok(inner.a0 < 0.55 && inner.bend > 0.05 && inner.a0 < outer.a0 - 0.7);
+  assert.ok(inner.a0 < 0.55 && inner.bend > 0.05 && inner.a0 < outer.a0 - 0.55, `内圈 a0 ${inner.a0.toFixed(2)} 外圈 ${outer.a0.toFixed(2)}`);
   const il = petalCenterline(inner);
   assert.ok(il.a[Math.floor(il.a.length * 0.7)] < inner.a0 - 0.05, '内圈应向花心收');
   assert.ok(il.y[n - 1] > line.y[n - 1] + 2.2, '内圈瓣尖应明显高于外圈');
@@ -129,7 +140,9 @@ test('内圈更直立、外圈更长（配方），同一位置的瓣有明显�
   const rel = (a) => (Math.max(...a) - Math.min(...a)) / Math.abs(mean(a));
   assert.ok(rel(lens) > 0.28, `长度相对极差 ${rel(lens).toFixed(2)}，应约 ±15–25%`);
   assert.ok(rel(angs) > 0.25, `角度相对极差 ${rel(angs).toFixed(2)}`);
-  assert.ok(Math.max(...bends) - Math.min(...bends) > 0.06, '弯曲差异太小');
+  // 弯曲只留小差：大的弯曲差会把相邻瓣拧成一束。均匀放射优先。
+  assert.ok(Math.max(...bends) - Math.min(...bends) > 0.01, '弯曲完全没有差别');
+  assert.ok(Math.max(...bends) - Math.min(...bends) < 0.08, '弯曲差太大，瓣会聚成束');
 });
 
 test('三档三角形在预算内且逐档递减', () => {
@@ -151,11 +164,11 @@ test('低档叶片不投影，高档投影', () => {
   setPlantQuality(0.6);
   let low;
   try { low = buildPlant(ID, 60, 3, '#f6c400'); } finally { setPlantQuality(1); }
-  const leafLow = low.children.find((m) => m.material === low.userData.stemMat ? false : m.material.color.getHex() === 0x5ea348);
+  const leafLow = low.children.find((m) => m.material === low.userData.stemMat ? false : m.material.color.getHex() === 0x4e9a43);
   assert.ok(leafLow);
   assert.equal(leafLow.castShadow, false);
   const high = buildPlant(ID, 60, 2, '#f6c400');
-  const leafHigh = high.children.find((m) => m.material.color.getHex() === 0x5ea348);
+  const leafHigh = high.children.find((m) => m.material.color.getHex() === 0x4e9a43);
   assert.equal(leafHigh.castShadow, true);
 });
 
@@ -163,7 +176,7 @@ test('换色只改花瓣，花心保持绿黄、叶不变', () => {
   const g = buildPlant(ID, 60, 3, PLANTS[ID].colors[0]);
   const center = g.children.find((m) => m.material === g.userData.centerMat);
   const beforeCenter = center.material.color.getHex();
-  const beforeLeaf = g.children.find((m) => m.material.color.getHex() === 0x5ea348).material.color.getHex();
+  const beforeLeaf = g.children.find((m) => m.material.color.getHex() === 0x4e9a43).material.color.getHex();
   const c = new THREE.Color(beforeCenter);
   assert.ok(c.g >= c.r * 0.95 && c.r > c.b && c.b < 0.5, `花心不是绿黄 ${c.r.toFixed(2)} ${c.g.toFixed(2)} ${c.b.toFixed(2)}`);
   assert.equal(new THREE.Color(PLANTS[ID].colors[0]).getHexString(), 'f5c800');
