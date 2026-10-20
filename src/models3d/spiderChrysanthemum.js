@@ -1,11 +1,12 @@
 // 真 3D「黄蜘蛛菊」切花（圆管细瓣单头菊）。1 unit = 1 cm，原点为茎基，+Y 向上。
 // 形态（对照花市黄蜘蛛菊）：
-// - 外圈是一根根圆管细瓣，宽约为长的 1/15。管背朝上，根部稍细，瓣尖是圆头。
-//   瓣与瓣之间留缝，整体均匀放射。
-// - 每片瓣的尖落在半椭球面上（半径 R = 花径/2，高 H = 0.55R–0.6R），极角从顶点附近均匀排到赤道稍下。
-//   瓣根都从半径约 1.5 cm 的花托半球长出。方向是根指向尖，中段微弯。侧影是一条连续圆拱。
+// - 外圈是一根根圆管细瓣，宽约为长的 1/15（比上一版细一圈）。管背朝上，根部稍细，瓣尖是圆头。
+//   瓣与瓣之间留缝，整体均匀放射。瓣长是最内轮的 2.5–3 倍。
+// - 内三四轮是短、密、向上向内卷的小瓣，堆成圆丘。外轮是长瓣，向外、略向下打开。
+//   瓣长和倾角沿一条平滑曲线过渡，轮与轮只差一小步。侧面高约为花径的 0.5–0.6。
+// - 瓣根按黄金角 137.5° 螺旋排开，不整轮对齐。
 // - 瓣面是明亮的柠檬金黄（约 #ffd21a）。管背有高光，管底更深。花心短瓣是一样亮的金黄到黄绿。
-// - 茎顶是那颗小圆花托。花头贴在花托上。3–4 片同一中绿色的宽卵形叶：主脉、3–5 个圆裂片、叶面微弯。
+// - 茎顶是一颗小圆花托。花头贴在花托上。3–4 片同一中绿色的宽卵形叶：主脉、3–5 个圆裂片、叶面微弯。
 import * as THREE from 'three';
 import { Builder, paramSurface, taperTube, matAlong, matYawPitch, V3, rng, smooth } from '../geom.js';
 import { applyOrganMaps, addBacklight } from './petal-material.js';
@@ -32,108 +33,49 @@ const centerMat = new THREE.MeshStandardMaterial({
   side: THREE.DoubleSide,
 });
 
-// 内轮按 rays，最外两轮约为 1.5 倍。高档在圆丘和外圈之间加两轮过渡。
+// 轮数加到 12–14，总瓣数仍约 280。最外轮瓣数是最内轮的 1.5 倍，中间按轮序平滑加密。
 const LAYOUT = {
-  high: { rays: 36, whorls: 7, mound: 3 },
-  medium: { rays: 24, whorls: 5, mound: 2 },
-  low: { rays: 16, whorls: 4, mound: 1 },
+  high: { whorls: 14, innerRays: 16, outerRays: 24 },
+  medium: { whorls: 10, innerRays: 11, outerRays: 17 },
+  low: { whorls: 8, innerRays: 8, outerRays: 12 },
 };
-const OUTER_RAY_MUL = 1.5;
+/** 黄金角，瓣根绕茎一圈圈错开，不排成对齐的环。 */
+export const GOLDEN_ANGLE = 137.5 * Math.PI / 180;
 const SEG = {
   high: { nu: 12, nv: 16 },
   medium: { nu: 8, nv: 10 },
   low: { nu: 6, nv: 7 },
 };
 /**
- * 半椭球壳。瓣尖落在面上：极角 θ 从顶点附近排到赤道稍下 100°。
- * H/R 在 0.55–0.6，所以这层壳本身比半球扁，侧影是连续圆拱，不是平台加裙边。
- */
-export const DOME = {
-  R: 7.2,
-  hOverR: 0.575,
-  cup: 1.5,
-  thetaMin: 10 * Math.PI / 180,
-  thetaMax: 100 * Math.PI / 180,
-};
-
-export function domeTip(theta) {
-  const H = DOME.R * DOME.hOverR;
-  return { r: DOME.R * Math.sin(theta), y: H * Math.cos(theta) };
-}
-
-/** 瓣根在花托半球上。φ 比瓣尖极角更收，最外不超过 78°，根都留在上半球。 */
-export function domeRoot(theta) {
-  const phi = Math.min(theta * 0.70, 78 * Math.PI / 180);
-  return {
-    r: DOME.cup * Math.sin(phi),
-    y: DOME.cup * Math.cos(phi),
-    phi,
-  };
-}
-
-function rotateAboutRoot(root, tip, spin) {
-  const dr = tip.r - root.r;
-  const dy = tip.y - root.y;
-  const L = Math.hypot(dr, dy);
-  const a = Math.atan2(dr, dy) + spin;
-  return { r: root.r + Math.sin(a) * L, y: root.y + Math.cos(a) * L };
-}
-
-/** 中段弯向椭球面外侧，让弦的中点贴着壳，而不是弯进花心。 */
-function bowPerp(p0r, p0y, p2r, p2y) {
-  const dr = p2r - p0r;
-  const dy = p2y - p0y;
-  const L = Math.hypot(dr, dy) || 1e-6;
-  const ax = -dy / L;
-  const ay = dr / L;
-  const H = DOME.R * DOME.hOverR;
-  const mr = (p0r + p2r) / 2;
-  const my = (p0y + p2y) / 2;
-  const ell = (r, y) => (r / DOME.R) ** 2 + (y / H) ** 2;
-  const sign = ell(mr + ax, my + ay) >= ell(mr - ax, my - ay) ? 1 : -1;
-  return { x: ax * sign, y: ay * sign, L };
-}
-
-/**
- * 花瓣中线。根在花托半球上，尖在半椭球面上。方向是根指向尖，中段微弯。
- * a 是与花轴的夹角（0 向上，π/2 水平）。
+ * 花瓣中线。a 是与花轴的夹角（0 向上，π/2 水平）。
+ * bend > 0 时瓣身向花轴收；curl > 0 时末端减小 a，只是轻微内弯，不卷成钩。
  * @returns {{ r: Float32Array, y: Float32Array, a: Float32Array, t: Float32Array, w: Float32Array }}
  */
 export function petalCenterline(o) {
+  const curlLen = Math.min(o.len * 0.4, Math.abs(o.curl) * o.rad);
+  const bodyLen = Math.max(0.2, o.len - curlLen);
+  const kc = curlLen > 1e-4 ? o.curl / curlLen : 0;
   const M = 120;
   const R = new Float32Array(M + 1);
   const Y = new Float32Array(M + 1);
   const A = new Float32Array(M + 1);
   const T = new Float32Array(M + 1);
   const W = new Float32Array(M + 1);
-  const p0r = o.r0;
-  const p0y = o.y0;
-  const p2r = o.rTip;
-  const p2y = o.yTip;
-  const perp = bowPerp(p0r, p0y, p2r, p2y);
-  const bow = o.bend || 0;
-  const p1r = (p0r + p2r) / 2 + perp.x * bow * perp.L;
-  const p1y = (p0y + p2y) / 2 + perp.y * bow * perp.L;
-  let prevR = p0r;
-  let prevY = p0y;
-  R[0] = p0r;
-  Y[0] = p0y;
-  for (let i = 0; i <= M; i++) {
-    const t = i / M;
-    const u = 1 - t;
-    const r = u * u * p0r + 2 * u * t * p1r + t * t * p2r;
-    const y = u * u * p0y + 2 * u * t * p1y + t * t * p2y;
-    if (i > 0) {
-      W[i] = W[i - 1] + Math.hypot(r - prevR, y - prevY);
-      A[i] = Math.atan2(r - prevR, y - prevY);
-    }
-    R[i] = r;
-    Y[i] = y;
-    prevR = r;
-    prevY = y;
+  R[0] = o.r0;
+  Y[0] = o.y0;
+  A[0] = o.a0;
+  const ds = o.len / M;
+  for (let i = 1; i <= M; i++) {
+    const s = (i - 0.5) * ds;
+    const k = s < bodyLen ? -o.bend : -kc;
+    A[i] = A[i - 1] + k * ds;
+    const a = (A[i] + A[i - 1]) / 2;
+    R[i] = R[i - 1] + Math.sin(a) * ds;
+    Y[i] = Y[i - 1] + Math.cos(a) * ds;
+    T[i] = T[i - 1] + (s < bodyLen ? 0 : Math.abs(kc) * ds);
+    W[i] = W[i - 1] + ds * (1 + 3.2 * Math.abs(k));
   }
-  A[0] = A[1];
-  return { r: R, y: Y, a: A, t: T, w: W, len: W[M], curlLen: 0 };
+  return { r: R, y: Y, a: A, t: T, w: W, len: o.len, curlLen };
 }
 
 function rowAt(W, v) {
@@ -287,9 +229,10 @@ function capGeo(radius) {
   });
 }
 
-/** 茎顶小圆花托：半径 1.5 cm 的上半球，瓣根就长在这层表面上。 */
+/** 茎顶小圆花托，绿色，稍扁，花头贴在上面。 */
 function receptacleGeo() {
-  const g = new THREE.SphereGeometry(DOME.cup, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2);
+  const g = new THREE.SphereGeometry(0.72, 16, 10);
+  g.scale(1, 0.55, 1);
   const c = new Float32Array(g.attributes.position.count * 3);
   for (let i = 0; i < g.attributes.position.count; i++) c.set([0.9, 1, 0.76], i * 3);
   g.setAttribute('color', new THREE.BufferAttribute(c, 3));
@@ -321,52 +264,56 @@ function segCount(base, petalScale) {
   return Math.max(4, Math.round(base * petalScale));
 }
 
+// 内端是 599b004 的内卷圆丘，外端是那一版的长瓣轻垂。中间不设台阶，按 q 平滑插值。
+// 0.86 把整朵收进俯视和侧面镜头，高/径不变。
+const FIT = 0.82;
+const INNER = { a0: 0.32, bend: 0.045, curl: 1.45, rad: 1.40 * FIT, y0: 2.95 * FIT + 0.42, r0: 0.34 * FIT, len: 2.92 * FIT };
+const OUTER = { a0: 1.94, bend: -0.038, curl: 0.28, rad: 1.28 * FIT, y0: 2.10 * FIT, r0: 0.28 * FIT, len: 7.45 * FIT };
+
+/** 瓣长先在圆丘里保持短，再平滑拉到外轮。倾角从内卷一直开到轻垂，每步都小。 */
+function shapeAt(q) {
+  const sLen = smooth(0.10, 0.84, q);
+  const sm = q * q * (3 - 2 * q);
+  const sAng = 0.6 * q + 0.4 * sm;
+  // 圆丘肩部压低一点，花心仍是最高点，侧面镜头才不会把朝向镜头的一圈顶出画面。
+  const crest = Math.exp(-(((q - 0.32) / 0.13) ** 2));
+  return {
+    len: lerp(INNER.len, OUTER.len, sLen),
+    a0: lerp(INNER.a0, OUTER.a0, sAng),
+    bend: lerp(INNER.bend, OUTER.bend, sAng),
+    curl: lerp(INNER.curl, OUTER.curl, sAng),
+    rad: lerp(INNER.rad, OUTER.rad, sAng),
+    y0: lerp(INNER.y0, OUTER.y0, sAng) - 0.38 * crest,
+    r0: lerp(INNER.r0, OUTER.r0, sAng),
+  };
+}
+
 /**
- * 放射瓣参数。f：0 最内轮 → 1 最外轮，对应极角从 θMin 均匀排到 100°。
- * 瓣尖在半椭球面上，瓣根在花托半球上。长度和角度的随机只沿根→尖缩放或绕根转动，
- * random()=0.5 时端点正好在面上。管径仍约为瓣长的 1/15，内圈稍宽。
+ * 放射瓣参数。f：0 最内轮 → 1 最外轮。
+ * 花心短、向上向内卷。向外瓣长和倾角沿平滑曲线打开，最外轮末端轻垂。
+ * 管径从内到外平滑变细，外圈约为瓣长的 1/15。
  */
 export function rayRecipe(f, random, tier, petalScale = 1, reach = 1) {
   const vary = (base, frac) => base * (1 + (random() - 0.5) * 2 * frac);
   const seg = SEG[tier] || SEG.high;
   const q = Math.min(1, Math.max(0, f));
-  // 0.40 / 0.80 跟均匀极角对齐：高档前三轮是圆丘（nv 更高），接着两轮过渡，最外两轮放平。
-  const mound = q < 0.40;
-  const bridge = !mound && q < 0.80;
-  const t = mound ? q / 0.40 : bridge ? (q - 0.40) / 0.40 : (q - 0.80) / 0.20;
-  const uOut = Math.pow(Math.max(t, 0), 0.75);
-  const theta = lerp(DOME.thetaMin, DOME.thetaMax, q);
-  // 中段角度参差大一些；外圈收着，侧影才贴得住椭球。
-  const spinAmp = q > 0.45 && q < 0.72 ? 0.16 : 0.045;
-  const spin = (random() - 0.5) * 2 * spinAmp;
-  const lenFrac = q > 0.48 && q < 0.72 ? 0.16 : q < 0.18 ? 0.05 : 0.03;
-  const scale = Math.max(0.72, vary(1, lenFrac)) * (reach || 1);
-  const root = domeRoot(theta);
-  // 外两轮允许在椭球面下方再垂，这里取 0：端点就在面上，侧面参考线能穿过瓣尖。
-  const hang = 0;
-  const spun = rotateAboutRoot(root, domeTip(theta), spin + hang);
-  const tip = {
-    r: root.r + (spun.r - root.r) * scale,
-    y: root.y + (spun.y - root.y) * scale,
-  };
-  const bow = 0.055 + (random() - 0.5) * 0.04;
-  const partial = { r0: root.r, y0: root.y, rTip: tip.r, yTip: tip.y, bend: bow };
-  const line = petalCenterline(partial);
-  const kind = mound ? 'mound' : bridge ? 'bridge' : 'flat';
+  const shape = shapeAt(q);
+  const mound = q < 0.32;
+  const lenFrac = q > 0.52 && q < 0.68 ? 0.16 : q < 0.2 ? 0.05 : 0.035;
+  const len = Math.max(1.2, vary(shape.len, lenFrac) * reach);
+  const a0Frac = q > 0.15 && q < 0.72 ? 0.09 : q < 0.12 ? 0.035 : 0.02;
+  const kind = mound ? 'mound' : q < 0.78 ? 'bridge' : 'flat';
   return {
     phi: 0,
-    r0: root.r,
-    y0: root.y,
-    rTip: tip.r,
-    yTip: tip.y,
-    theta,
-    a0: line.a[0],
-    len: line.len,
-    bend: bow,
-    curl: 0,
-    rad: 1,
-    tube: Math.max(0.06, line.len * 0.02),
-    width: line.len / ((mound ? lerp(8.2, 8.8, t) : bridge ? lerp(9.5, 10.3, t) : lerp(10.7, 11.5, uOut)) / 0.7),
+    r0: shape.r0,
+    y0: shape.y0,
+    a0: Math.min(2.20, Math.max(0.22, vary(shape.a0, a0Frac))),
+    len,
+    bend: shape.bend + (random() - 0.5) * (q < 0.7 ? 0.016 : 0.012),
+    curl: shape.curl,
+    rad: shape.rad,
+    tube: Math.max(0.06, len * 0.02),
+    width: len / (lerp(8.2, 11.5, q) / 0.7),
     drift: (random() - 0.5) * 0.04,
     roll: (random() - 0.5) * (mound ? 0.16 : 0.22),
     twist: (random() - 0.5) * 0.40,
@@ -386,8 +333,8 @@ function buildSpider(length, random, color, detail) {
   const B = new Builder();
   const stemLen = Math.max(28, length - 4);
   const stem = stemCurve(stemLen);
-  // 茎管收到花托中心以内，侧看不会从椭球顶穿出。
-  const bury = 0.35;
+  // 茎管在花心以下收住，顶端埋进花头，侧看不会从穹顶穿出。
+  const bury = 0.7;
   const endT = Math.max(0.55, 1 - bury / stemLen);
   const tubePts = [];
   for (let i = 0; i <= 10; i++) tubePts.push(stem.getPointAt((endT * i) / 10));
@@ -423,37 +370,30 @@ function buildSpider(length, random, color, detail) {
   let innerLen = 0;
   let outerLen = 0;
   const whorls = layout.whorls;
-  const rays = layout.rays;
-  const moundN = layout.mound ?? Math.max(1, whorls - 2);
-  const outerN = 2;
-  const yaw0 = random() * TAU;
+  let petalIndex = 0;
   for (let w = 0; w < whorls; w++) {
-    // 极角按轮序均匀排开。射线数仍按轮序：最外两轮 1.5 倍，过渡轮 0.9 倍。
     const f = whorls <= 1 ? 0 : w / (whorls - 1);
-    const outerWhorl = w >= whorls - outerN;
-    const bridgeWhorl = w >= moundN && w < whorls - outerN;
-    const nRays = outerWhorl
-      ? Math.round(rays * OUTER_RAY_MUL)
-      : bridgeWhorl
-        ? Math.round(rays * 0.9)
-        : rays;
-    const spacing = TAU / nRays;
-    const phase = yaw0 + w * spacing * 0.5;
+    const nRays = Math.round(lerp(layout.innerRays, layout.outerRays, f));
     for (let i = 0; i < nRays; i++) {
       const o = rayRecipe(f, random, tier, ps, 1);
-      const phiJit = outerWhorl ? 0.045 : 0.10;
-      o.phi = phase + ((i + 0.5) / nRays) * TAU + (random() - 0.5) * spacing * phiJit;
+      const widthRatio = o.width / o.len;
+      const lenJitter = o.kind === 'mound' ? (f < 0.1 ? 0.03 : 0.06) : 0.012;
+      o.len *= 1 + lenJitter * Math.sin((petalIndex + 0.37) * 2.15);
+      o.width = o.len * widthRatio;
+      if (f > 0.35 && f < 0.8) o.curl += (random() - 0.5) * 0.04;
+      // 整朵按黄金角依次落子。同一轮里的瓣不再均分圆周，轮与轮也不会对齐成辐条。
+      o.phi = petalIndex * GOLDEN_ANGLE + (random() - 0.5) * 0.04;
+      petalIndex++;
       B.add(tubePetal(o), petalMat, H);
       petals++;
       if (w === 0) { inner++; innerLen += o.len; }
       else if (w === whorls - 1) { outer++; outerLen += o.len; }
     }
   }
-  const domeH = DOME.R * DOME.hOverR;
-  const capY = domeH * Math.cos(DOME.thetaMin) - 0.36;
-  B.add(receptacleGeo(), receptacleMat, H);
-  B.add(capGeo(0.48), petalMat, matYawPitch(new THREE.Vector3(0, capY, 0), 0, 0, 0).premultiply(H));
-  B.add(eyeGeo(), centerMat, matYawPitch(new THREE.Vector3(0, capY + 0.16, 0), 0, 0, 0).premultiply(H));
+  // 小圆花托跨过茎的可见顶端（花心以下约 0.7 cm），不再用方托。
+  B.add(receptacleGeo(), receptacleMat, matYawPitch(new THREE.Vector3(0, -0.34, 0), 0, 0, 0).premultiply(H));
+  B.add(capGeo(0.2), petalMat, matYawPitch(new THREE.Vector3(0, 4.96 * FIT, 0), 0, 0, 0).premultiply(H));
+  B.add(eyeGeo(), centerMat, matYawPitch(new THREE.Vector3(0, 5.14 * FIT, 0), 0, 0, 0).premultiply(H));
   const leafCount = Math.max(3, Math.round(4 * ls));
   let leaves = 0;
   let leafMin = Infinity;
@@ -480,14 +420,7 @@ function buildSpider(length, random, color, detail) {
     B,
     head: V3(0, 1.6, 0).applyMatrix4(H),
     receptacle: V3(0, 0.2, 0).applyMatrix4(H),
-    dome: {
-      R: DOME.R,
-      H: DOME.R * DOME.hOverR,
-      thetaMax: DOME.thetaMax,
-      origin: V3(0, 0, 0).applyMatrix4(H),
-      axis: new THREE.Vector3(0, 1, 0).transformDirection(H),
-    },
-    headR: DOME.R,
+    headR: 5.8,
     stemR: 0.36,
     accent: [petalMat],
     smallMats: [leafMat],
@@ -516,7 +449,7 @@ export const SPIDER_CHRYSANTHEMUM = {
     defLen: 60,
     colors: ['#ffd21a', '#ffe566', '#f5c800'],
     colorNames: ['柠檬金', '柠檬黄', '金黄'],
-    note: '单头黄蜘蛛菊切花。瓣尖落在半椭球面上，高约为半径的六成，侧影是一条连续圆拱。外圈是圆管细瓣，宽约瓣长的 1/15，根部稍细，末端是圆头，瓣根从半径约 1.5 cm 的圆花托长出。花心短瓣是一样亮的金黄到黄绿。3–4 片同一中绿色的宽卵形叶。',
+    note: '单头黄蜘蛛菊切花。内轮短瓣向上向内卷成亮黄绿圆丘，外轮长瓣向外轻垂，瓣长和倾角平滑过渡。瓣根按黄金角螺旋排开。侧面是连续圆拱，高约为花径的一半到六成。管径约瓣长的 1/15，末端是圆头。3–4 片同一中绿色的宽卵形叶。',
   },
 };
 
@@ -531,7 +464,6 @@ export function buildSpiderChrysanthemumPlant(type, length, seed, color, detail)
     stemMat,
     centerMat,
     receptacle: r.receptacle,
-    dome: r.dome,
     accent: r.accent,
     type: 'spider_chrysanthemum',
     stats: r.stats,
