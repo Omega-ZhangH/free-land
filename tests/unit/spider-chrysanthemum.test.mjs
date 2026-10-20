@@ -1,4 +1,4 @@
-// 真 3D 黄蜘蛛菊（src/models3d/spiderChrysanthemum.js）：注册、三档面数、管瓣小钩、花径、换色。
+// 真 3D 黄蜘蛛菊（src/models3d/spiderChrysanthemum.js）：注册、三档面数、管瓣宽度、花径、换色。
 const __ctx = { fillStyle: '', fillRect() {}, putImageData() {}, drawImage() {} };
 globalThis.document ??= { createElement: () => ({ width: 0, height: 0, getContext: () => __ctx }) };
 globalThis.navigator ??= { hardwareConcurrency: 2 };
@@ -14,7 +14,7 @@ import { SPIDER_CHRYSANTHEMUM, petalCenterline, rayRecipe } from '../../src/mode
 import { rng } from '../../src/geom.js';
 
 const ID = 'spider_chrysanthemum';
-const BUDGET = { 1: 42000, 0.85: 32000, 0.6: 20000 };
+const BUDGET = { 1: 100000, 0.85: 70000, 0.6: 40000 };
 
 function triangles(group) {
   let n = 0;
@@ -52,12 +52,14 @@ test('多个种子：顶点有限、单头、外圈长于内圈、少量菊叶�
     });
     const s = g.userData.stats;
     assert.equal(s.heads, 1);
-    assert.ok(s.petals >= 140, `petals ${s.petals}`);
+    assert.ok(s.whorls >= 6 && s.whorls <= 8, `whorls ${s.whorls}`);
+    assert.ok(s.petals >= 640 && s.petals <= 900, `petals ${s.petals}`);
     assert.ok(s.outer > s.inner);
-    assert.ok(s.outerLen > s.innerLen + 0.7, `outer ${s.outerLen} inner ${s.innerLen}`);
-    assert.ok(s.innerLen < 5.4 && s.outerLen > 4.8);
-    assert.ok(s.center >= 24 && s.center <= 40);
-    assert.ok(s.leaves >= 2 && s.leaves <= 4);
+    assert.ok(s.outerLen > s.innerLen + 0.4, `outer ${s.outerLen} inner ${s.innerLen}`);
+    assert.ok(s.innerLen < 4.7 && s.outerLen > 4.6 && s.outerLen < 5.5);
+    assert.ok(s.center >= 24 && s.center <= 48);
+    assert.ok(s.leaves >= 3 && s.leaves <= 4, `leaves ${s.leaves}`);
+    assert.ok(s.leafMin >= 6 && s.leafMax <= 8.2, `leaf ${s.leafMin}–${s.leafMax}`);
   }
 });
 
@@ -68,50 +70,51 @@ test('花径约 10–12 cm', () => {
     const size = box.getSize(new THREE.Vector3());
     const d = Math.max(size.x, size.z);
     assert.ok(d >= 10 && d <= 12.4, `seed ${seed} 花径 ${d.toFixed(2)}`);
-    assert.ok(size.y >= 5.4 && size.y <= 8.5, `seed ${seed} 花头厚度 ${size.y.toFixed(2)}`);
+    assert.ok(size.y >= 6.6 && size.y <= 9.5, `seed ${seed} 花头厚度 ${size.y.toFixed(2)}`);
   }
 });
 
-test('末端内卷成小钩，不卷成大螺旋', () => {
+test('管瓣约 4–6 mm 宽；外圈平展略下垂，末端只微弯', () => {
   const random = rng(4);
-  const outer = rayRecipe(0.85, random, 'high', 1);
-  assert.ok(outer.curl > 1.4 && outer.curl < 2.2, `curl ${outer.curl}`);
-  assert.ok(outer.rad >= 0.35 && outer.rad <= 0.6, `rad ${outer.rad}`);
+  const outer = rayRecipe(0.92, random, 'high', 1);
+  const width = outer.tube * 2;
+  assert.ok(width >= 0.4 && width <= 0.64, `外圈瓣宽 ${width.toFixed(3)} cm`);
+  assert.ok(outer.a0 > 1.15, `外圈应平展 a0 ${outer.a0.toFixed(2)}`);
+  assert.ok(outer.bend < 0, '外圈应略下垂');
+  assert.ok(outer.curl > 0.05 && outer.curl < 0.7, `末端弯度 ${outer.curl}`);
   const line = petalCenterline(outer);
   const n = line.a.length;
-  const mid = line.a[Math.floor(n * 0.7)];
+  const shaft = line.a[Math.floor(n * 0.72)];
   const end = line.a[n - 1];
-  assert.ok(end < mid - 0.9, `钩没有向内转 mid ${mid.toFixed(2)} end ${end.toFixed(2)}`);
-  const turned = mid - end;
-  assert.ok(turned < 2.4, `卷得太大 ${turned.toFixed(2)}`);
+  assert.ok(Math.abs(end - shaft) < 0.85, `末端弯得太多 shaft ${shaft.toFixed(2)} end ${end.toFixed(2)}`);
   let maxR = -Infinity;
-  let maxI = 0;
-  for (let i = 0; i < n; i++) if (line.r[i] > maxR) { maxR = line.r[i]; maxI = i; }
-  assert.ok(maxI < n - 3, '最外点应在钩尖之前');
-  assert.ok(line.r[n - 1] < maxR - 0.02, `钩尖应收回 tip ${line.r[n - 1].toFixed(2)} max ${maxR.toFixed(2)}`);
-  assert.ok(end < 0.2, `钩尖应朝上或向内 endA ${end.toFixed(2)}`);
-  const hookArc = outer.curl * outer.rad;
-  assert.ok(hookArc > 0.45 && hookArc < 1.2, `钩弧长 ${hookArc.toFixed(2)}`);
+  for (let i = 0; i < n; i++) maxR = Math.max(maxR, line.r[i]);
+  assert.ok(line.r[n - 1] > maxR - 0.4, `不应收成小钩 tip ${line.r[n - 1].toFixed(2)} max ${maxR.toFixed(2)}`);
+  const inner = rayRecipe(0.06, rng(5), 'high', 1);
+  assert.ok(inner.tube * 2 >= 0.4 && inner.tube * 2 <= 0.55, `内圈瓣宽 ${(inner.tube * 2).toFixed(3)}`);
+  assert.ok(inner.a0 < 0.6 && inner.bend > 0.02 && inner.len < outer.len - 1.5);
+  const il = petalCenterline(inner);
+  assert.ok(il.a[Math.floor(il.a.length * 0.65)] < inner.a0 - 0.04, '内圈应向花心收');
 });
 
 test('内圈短、外圈长（配方）', () => {
   const random = rng(11);
-  let inner = 0;
-  let outer = 0;
   let aIn = 0;
   let aOut = 0;
   const n = 24;
   for (let i = 0; i < n; i++) {
     const inn = rayRecipe(0.04 + 0.28 * (i / (n - 1)), random, 'high', 1);
     const out = rayRecipe(0.42 + 0.54 * (i / (n - 1)), random, 'high', 1);
-    inner += inn.len;
-    outer += out.len;
     aIn += inn.a0;
     aOut += out.a0;
-    assert.ok(inn.len < 5.6 && out.len > 4.2 && out.len < 8);
+    assert.ok(out.len > 4.3 && out.len < 5.6, `outer len ${out.len}`);
+    assert.ok(inn.a0 < out.a0);
   }
-  assert.ok(outer / n > inner / n + 0.45, `avg outer ${outer / n} inner ${inner / n}`);
-  assert.ok(aOut / n > aIn / n + 0.25, '外圈更平展');
+  const core = rayRecipe(0.02, rng(8), 'high', 1);
+  const rim = rayRecipe(0.98, rng(8), 'high', 1);
+  assert.ok(rim.len > core.len + 1.5, `rim ${rim.len.toFixed(2)} core ${core.len.toFixed(2)}`);
+  assert.ok(core.len < 3.4, `最内轮应短 ${core.len}`);
+  assert.ok(aOut / n > aIn / n + 0.3, '外圈更平展');
 });
 
 test('三档三角形在预算内且逐档递减', () => {
