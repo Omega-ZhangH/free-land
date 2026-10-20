@@ -100,20 +100,20 @@ function petalColor(u, v, back) {
 
 function dorsalGeo(ps) {
   return blade({
-    len: 4.7, wid: 2.05, nu: seg(7, ps), nv: seg(14, ps), thick: 0.045,
-    profile: sepalProfile, cup: 0.16, reflex: 0.08, arch: 0.04, groove: 0.04, colorFn: petalColor,
+    len: 4.85, wid: 2.25, nu: seg(8, ps), nv: seg(14, ps), thick: 0.14,
+    profile: sepalProfile, cup: 0.22, reflex: 0.1, arch: 0.05, groove: 0.05, colorFn: petalColor,
   });
 }
 function petalGeo(ps) {
   return blade({
-    len: 4.25, wid: 5.15, nu: seg(12, ps), nv: seg(16, ps), thick: 0.05,
-    profile: petalProfile, cup: 0.1, reflex: 0.16, arch: 0.03, wave: 0.02, groove: 0.03, colorFn: petalColor,
+    len: 4.55, wid: 5.55, nu: seg(12, ps), nv: seg(16, ps), thick: 0.18,
+    profile: petalProfile, cup: 0.28, reflex: 0.18, arch: 0.04, wave: 0.025, groove: 0.04, colorFn: petalColor,
   });
 }
 function latSepalGeo(ps) {
   return blade({
-    len: 4.35, wid: 2.15, nu: seg(7, ps), nv: seg(13, ps), thick: 0.045,
-    profile: sepalProfile, cup: 0.14, reflex: 0.1, arch: 0.02, groove: 0.04, colorFn: petalColor,
+    len: 4.45, wid: 2.3, nu: seg(8, ps), nv: seg(13, ps), thick: 0.14,
+    profile: sepalProfile, cup: 0.2, reflex: 0.12, arch: 0.03, groove: 0.05, colorFn: petalColor,
   });
 }
 
@@ -130,56 +130,56 @@ function lipMidGeo(ps) {
   return paramSurface((u, v, o) => {
     const s = u * 2 - 1;
     const e = Math.abs(s);
-    const half = 0.08
-      + 0.32 * smooth(0.04, 0.38, v)
-      + 0.2 * smooth(0.32, 0.62, v)
-      - 0.1 * smooth(0.5, 0.72, v)
-      + 0.12 * smooth(0.68, 0.92, v);
-    const notch = Math.exp(-s * s * 22) * smooth(0.58, 0.96, v);
-    const y = -0.18 - v * 1.35 + notch * 0.28;
+    const half = 0.16
+      + 0.62 * smooth(0.05, 0.36, v)
+      + 0.38 * smooth(0.3, 0.58, v)
+      - 0.16 * smooth(0.5, 0.7, v)
+      + 0.28 * smooth(0.66, 0.92, v);
+    const notch = Math.exp(-s * s * 16) * smooth(0.55, 0.96, v);
+    const y = -0.28 - v * 2.15 + notch * 0.46;
     const x = s * half;
-    let z = 0.48 + v * 0.62;
-    z += e * e * 0.16 * (1 - v * 0.2);
-    z -= (1 - e * e) * 0.06 * Math.sin(Math.PI * v);
-    z += notch * 0.05;
+    let z = 0.55 + v * 0.95;
+    z += e * e * 0.28 * (1 - v * 0.15);
+    z -= (1 - e * e) * 0.1 * Math.sin(Math.PI * v);
+    z += notch * 0.08;
     o.set(x, y, z);
-  }, seg(12, ps), seg(14, ps), { thickness: 0.06, color: lipColor });
+  }, seg(12, ps), seg(14, ps), { thickness: 0.14, color: lipColor });
 }
 
 /** 唇瓣两侧直立的小侧裂片。 */
 function lipLobeGeo(sign, ps) {
   return paramSurface((u, v, o) => {
     const s = u * 2 - 1;
-    const w = 0.22 * Math.pow(Math.max(0, Math.sin(Math.PI * v)), 0.65);
+    const w = 0.38 * Math.pow(Math.max(0, Math.sin(Math.PI * v)), 0.6);
     const curl = v * v;
-    const x = sign * (0.16 + v * 0.16 + curl * 0.16) + s * w;
-    const y = 0.04 + v * 0.62 - curl * 0.16;
-    const z = 0.4 + v * 0.28 + Math.abs(s) * 0.04;
+    const x = sign * (0.22 + v * 0.28 + curl * 0.22) + s * w;
+    const y = 0.06 + v * 1.05 - curl * 0.28;
+    const z = 0.48 + v * 0.42 + Math.abs(s) * 0.06;
     o.set(x, y, z);
-  }, seg(5, ps), seg(7, ps), { thickness: 0.04, color: lipColor });
+  }, seg(6, ps), seg(8, ps), { thickness: 0.1, color: lipColor });
 }
 
 
 /** 中裂片先端的一对卷须，细、有厚度，颜色跟唇瓣。 */
 function tendrilGeo(sign, ps) {
   const curve = new THREE.CatmullRomCurve3([
-    V3(sign * 0.16, -1.38, 0.82),
-    V3(sign * 0.42, -1.68, 0.9),
-    V3(sign * 0.7, -1.88, 0.7),
-    V3(sign * 0.55, -2.12, 0.52),
-    V3(sign * 0.22, -2.02, 0.66),
+    V3(sign * 0.42, -2.15, 1.15),
+    V3(sign * 0.78, -2.48, 1.22),
+    V3(sign * 1.05, -2.62, 0.95),
+    V3(sign * 0.82, -2.78, 0.72),
+    V3(sign * 0.48, -2.62, 0.88),
   ]);
   const c = [0.5, 0.13, 0.34];
-  return taperTube(curve, (t) => 0.045 - t * 0.022, seg(8, ps), 5, { color: () => c });
+  return taperTube(curve, (t) => 0.055 - t * 0.028, seg(8, ps), 5, { color: () => c });
 }
 
 function callusGeo(ps) {
   const spots = [[-0.35, 0.28], [0.3, 0.36], [0.0, 0.55], [-0.22, 0.7], [0.28, 0.68]];
   return paramSurface((u, v, o) => {
     const s = u * 2 - 1;
-    const w = 0.22 * (1 - v * 0.25);
-    const ridge = Math.sin(s * Math.PI * 2) * 0.035 * (1 - v);
-    o.set(s * w, -0.12 - v * 0.42, 0.62 + v * 0.22 + ridge + (1 - s * s) * 0.05);
+    const w = 0.36 * (1 - v * 0.2);
+    const ridge = Math.sin(s * Math.PI * 2) * 0.05 * (1 - v);
+    o.set(s * w, -0.2 - v * 0.62, 0.72 + v * 0.32 + ridge + (1 - s * s) * 0.08);
   }, seg(7, ps), seg(5, ps), {
     thickness: 0.05,
     color: (u, v) => {
@@ -270,12 +270,12 @@ function addBloom(B, mat, up, face, pos, scale, spread, ps, roll) {
   const yDir = up.clone().applyQuaternion(new THREE.Quaternion().setFromAxisAngle(face, roll));
   const F = frameMatrix(yDir, zDir, pos, scale);
   const add = (geo, local) => B.add(geo, mat, local ? F.clone().multiply(local) : F.clone());
-  const open = 0.55 + 0.45 * spread;
-  add(dorsalGeo(ps), organMatrix(0, -0.2 * open, V3(0, 0.12, -0.06)));
-  add(petalGeo(ps), organMatrix(0.92 * open, 0.06 * open, V3(0.04, 0.02, 0.08)));
-  add(petalGeo(ps), organMatrix(-0.92 * open, 0.06 * open, V3(-0.04, 0.02, 0.08)));
-  add(latSepalGeo(ps), organMatrix(2.35 * open, -0.04 * open, V3(0.02, -0.06, -0.02)));
-  add(latSepalGeo(ps), organMatrix(-2.35 * open, -0.04 * open, V3(-0.02, -0.06, -0.02)));
+  const open = 0.42 + 0.58 * spread;
+  add(dorsalGeo(ps), organMatrix(0, -0.16 * open, V3(0, 0.15, -0.08)));
+  add(petalGeo(ps), organMatrix(1.18 * open, 0.08 * open, V3(0.05, 0.04, 0.1)));
+  add(petalGeo(ps), organMatrix(-1.18 * open, 0.08 * open, V3(-0.05, 0.04, 0.1)));
+  add(latSepalGeo(ps), organMatrix(2.45 * open, -0.02 * open, V3(0.03, -0.08, -0.04)));
+  add(latSepalGeo(ps), organMatrix(-2.45 * open, -0.02 * open, V3(-0.03, -0.08, -0.04)));
   if (spread > 0.45) {
     add(lipMidGeo(ps), new THREE.Matrix4());
     add(lipLobeGeo(1, ps), new THREE.Matrix4());
@@ -289,28 +289,58 @@ function addBloom(B, mat, up, face, pos, scale, spread, ps, roll) {
 }
 
 /**
- * 花序轴。按 L=42 设计再等比缩放。
- * 先沿 Y 直立，再向 +X（一侧）并略向 -Z（离开观众）弯成弧，末端下垂。
- * 正面能看见整段侧弯；茎在花的后方。
+ * 花序轴：先直立，再以等半径圆弧弯向一侧，末端下垂。
+ * 参数 t 按弧长均匀。直段和圆弧在接点处切线连续，不会折成折线。
+ * 设计长度 LEAD + R * TH_MAX，再按枝长 L 等比缩放。
  */
-function spikeCurve(L, yaw) {
-  const k = L / 42;
-  const raw = [
-    [0, 0, 0],
-    [0.04, 6.4, -0.05],
-    [0.1, 12.4, -0.25],
-    [0.35, 18.0, -0.7],
-    [1.5, 22.8, -1.8],
-    [4.4, 26.2, -3.6],
-    [8.6, 27.8, -5.8],
-    [13.2, 27.2, -7.8],
-    [17.4, 24.6, -9.4],
-    [20.8, 20.8, -10.6],
-  ];
+const SPIKE_LEAD = 7;
+const SPIKE_R = 15.2;
+const SPIKE_TH = 2.65;
+const SPIKE_RAW = SPIKE_LEAD + SPIKE_R * SPIKE_TH;
+
+class SpikeCurve extends THREE.Curve {
+  constructor(L, yaw) {
+    super();
+    this.scale = Math.max(12, L || 42) / 42;
+    this.yaw = yaw;
+  }
+  getPoint(t, optionalTarget = new THREE.Vector3()) {
+    const s = clamp01(t) * SPIKE_RAW;
+    let x;
+    let y;
+    let z;
+    let th = 0;
+    if (s <= SPIKE_LEAD) {
+      x = 0;
+      y = s;
+      z = 0;
+    } else {
+      th = (s - SPIKE_LEAD) / SPIKE_R;
+      x = SPIKE_R * (1 - Math.cos(th));
+      y = SPIKE_LEAD + SPIKE_R * Math.sin(th);
+      z = -7.2 * Math.pow(th / SPIKE_TH, 1.15);
+    }
+    const k = this.scale;
+    const c = Math.cos(this.yaw);
+    const sn = Math.sin(this.yaw);
+    return optionalTarget.set((x * c - z * sn) * k, y * k, (x * sn + z * c) * k);
+  }
+}
+
+/** t → 圆弧转角。直段为 0。 */
+function spikeTheta(t) {
+  const s = clamp01(t) * SPIKE_RAW;
+  return s <= SPIKE_LEAD ? 0 : (s - SPIKE_LEAD) / SPIKE_R;
+}
+
+/** 弧的下侧：指向圆心，并略朝观众，花挂在这里，茎留在花的后上方。 */
+function underside(th, yaw) {
+  const lx = Math.cos(th);
+  const ly = -Math.sin(th);
+  const lz = 0.72;
   const c = Math.cos(yaw);
-  const s = Math.sin(yaw);
-  const pts = raw.map(([x, y, z]) => V3((x * c - z * s) * k, y * k, (x * s + z * c) * k));
-  return new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+  const sn = Math.sin(yaw);
+  return new THREE.Vector3(lx * c - lz * sn, ly, lx * sn + lz * c).normalize();
 }
 
 function showBract(i, leafScale) {
@@ -326,19 +356,18 @@ function buildOrchid(length, random, color, detail) {
   const B = new Builder();
   const accent = petalMaterial(color || '#f7f4f0');
   const stemMat = stemMaterial();
-  const yaw = (random() - 0.5) * 0.08;
-  const curve = spikeCurve(L, yaw);
-  const openN = Math.max(3, Math.min(6, Math.round(L / 8.5)));
-  const budN = L >= 34 ? 3 : 2;
-  const nodes = [];
-  for (let i = 0; i < openN; i++) {
-    const u = openN === 1 ? 0 : i / (openN - 1);
-    nodes.push({ t: 0.34 + u * 0.42, kind: 'open', u });
-  }
-  for (let j = 0; j < budN; j++) {
-    const u = budN === 1 ? 1 : j / (budN - 1);
-    nodes.push({ t: 0.82 + u * 0.15, kind: 'bud', u, j });
-  }
+  const yaw = (random() - 0.5) * 0.05;
+  const curve = new SpikeCurve(L, yaw);
+  // 一茎 5–8 朵：盛开在弧的下段，往尖端收成半开，最尖是花苞。
+  const openN = Math.max(4, Math.min(6, Math.round(L / 8)));
+  const budN = 2;
+  // 沿弧长排开：盛开间距约 6–7 cm，往尖端略收，花苞再靠近一点。按枝长缩放。
+  const openCm = [11.5, 18.4, 25.0, 31.2, 36.8, 41.6].slice(0, openN);
+  const budCm = openN >= 5 ? [44.2, 46.6] : [40.5, 43.2];
+  const nodes = [
+    ...openCm.map((cm, i) => ({ t: Math.min(0.985, cm / SPIKE_RAW), kind: 'open', u: openN === 1 ? 0 : i / (openN - 1) })),
+    ...budCm.slice(0, budN).map((cm, j) => ({ t: Math.min(0.992, cm / SPIKE_RAW), kind: 'bud', u: j / Math.max(1, budN - 1), j })),
+  ];
   const radius = (t) => {
     let r = 0.26 - 0.12 * t;
     for (const n of nodes) {
@@ -347,7 +376,7 @@ function buildOrchid(length, random, color, detail) {
     }
     return r;
   };
-  B.add(taperTube(curve, radius, Math.max(48, Math.round(80 * ps)), Math.max(6, Math.round(8 * ps)), {
+  B.add(taperTube(curve, radius, Math.max(64, Math.round(110 * ps)), Math.max(8, Math.round(10 * ps)), {
     color: (t) => {
       const k = 0.78 + 0.2 * (1 - t);
       return [k * 0.95, k, k * 0.78];
@@ -365,26 +394,27 @@ function buildOrchid(length, random, color, detail) {
     const p = curve.getPointAt(t);
     const tangent = curve.getTangentAt(t);
     const side = i % 2 === 0 ? 1 : -1;
-    const jitter = (random() - 0.5) * 0.1;
-    // 花脸朝观众（+Z）。短花梗向下、略向镜头，把花挂在弧的下侧，茎留在后面。
-    const face = new THREE.Vector3(side * 0.05 + jitter, -0.03, 1).normalize();
-    const hang = n.kind === 'bud' ? 0.55 : 1.25;
-    const reach = n.kind === 'bud' ? 0.85 : 1.4;
-    const center = p.clone().add(new THREE.Vector3(side * 0.4, -hang, reach));
-    const ovary = center.clone().addScaledVector(face, -0.28);
-    const mid = p.clone().lerp(ovary, 0.55).add(new THREE.Vector3(0, -0.12, 0.05));
-    B.add(taperTube(new THREE.CatmullRomCurve3([p, mid, ovary]), (tt) => 0.065 - tt * 0.02, 6, 5), stemMat);
+    const jitter = (random() - 0.5) * 0.08;
+    const th = spikeTheta(t);
+    const down = underside(Math.max(th, 0.35), yaw);
+    // 花脸大致朝前。短花梗沿弧的下侧伸出，左右略错开，间距跟在弧上。
+    const face = new THREE.Vector3(side * 0.07 + jitter, -0.05, 1).normalize();
+    const hang = (n.kind === 'bud' ? 1.15 : 2.05) * (L / 42);
+    const center = p.clone().addScaledVector(down, hang).add(new THREE.Vector3(side * 0.55, 0, 0));
+    const ovary = center.clone().addScaledVector(face, -0.35);
+    const mid = p.clone().lerp(ovary, 0.5).addScaledVector(down, 0.15);
+    B.add(taperTube(new THREE.CatmullRomCurve3([p, mid, ovary]), (tt) => 0.07 - tt * 0.02, 7, 5), stemMat);
     if (showBract(i, ls)) {
       const bdir = tangent.clone().add(new THREE.Vector3(-side * 0.2, 0.2, -0.15)).normalize();
       B.add(bract, bractMat, frameMatrix(bdir, face, p.clone().addScaledVector(tangent, -0.08)));
       bracts++;
     }
     if (n.kind === 'open') {
-      const spread = i === openN - 1 ? 0.62 : 1 - i * 0.03;
-      const scale = 1.02 - (openN === 1 ? 0 : (i / (openN - 1)) * 0.34);
+      const spread = i === openN - 1 ? 0.52 : i === openN - 2 ? 0.78 : 1 - i * 0.04;
+      const scale = 1.0 - (openN === 1 ? 0 : (i / (openN - 1)) * 0.36);
       const roll = (random() - 0.5) * 0.1;
       addBloom(B, accent, up, face, center, scale, spread, ps, roll);
-      heads.push({ p: center.clone().addScaledVector(up, 0.2 * scale), r: 4.15 * scale });
+      heads.push({ p: center.clone().addScaledVector(up, 0.15 * scale), r: 4.35 * scale });
       sizes.push(+scale.toFixed(3));
       spreads.push(+spread.toFixed(3));
     } else {
@@ -421,7 +451,7 @@ export const ORCHID = {
     defLen: 42,
     colors: ['#f7f4f0', '#f2b6cf', '#c55a9a', '#e9d36a'],
     colorNames: ['白', '粉', '玫红', '黄'],
-    note: '切花蝴蝶兰：一根花茎直立后向一侧弯成弧，花以短花梗挂在弧下，花脸朝前。三萼片加两片圆侧瓣同色，唇瓣较小且异色，带侧裂片、卷须和黄色喉部。花径约 8–10 cm，1 unit = 1 cm。具体品种待确认。',
+    note: '切花蝴蝶兰：一根顺滑弯弧花梗，尖端花苞、接着半开，下方盛开逐朵变大。花挂在弧下，花脸朝前。三萼片与两片圆侧瓣同色，唇瓣异色、立体，带侧裂片、卷须和黄色喉部。1 unit = 1 cm。具体品种待确认。',
   },
 };
 
