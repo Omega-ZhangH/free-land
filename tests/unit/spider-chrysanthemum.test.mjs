@@ -65,15 +65,19 @@ test('多个种子：顶点有限、单头、外圈长于内圈、少量菊叶�
   }
 });
 
-test('侧面是张开的球：高约为花径的六成', () => {
-  for (const seed of [1, 3, 7]) {
-    const g = buildPlant(ID, 60, seed, '#f6a400');
+test('侧面是连续偏高圆丘：高径比 0.6–0.7，三档质量和多个种子一致', () => {
+  for (const quality of [1, 0.85, 0.6]) {
+    setPlantQuality(quality);
+    for (const seed of [3, 7, 11]) {
+      const g = buildPlant(ID, 60, seed, '#f6a400');
     const box = new THREE.Box3().setFromBufferAttribute(petalMesh(g).geometry.attributes.position);
     const size = box.getSize(new THREE.Vector3());
     const d = Math.max(size.x, size.z);
     const ratio = size.y / d;
     assert.ok(d >= 12 && d <= 16, `seed ${seed} 花径 ${d.toFixed(2)}`);
-    assert.ok(ratio >= 0.5 && ratio <= 0.6, `seed ${seed} 高/径 ${ratio.toFixed(3)}，应在 0.5–0.6`);
+      assert.ok(ratio >= 0.6 && ratio <= 0.7, `q=${quality} seed ${seed} 高/径 ${ratio.toFixed(3)}，应在 0.6–0.7`);
+    }
+    setPlantQuality(1);
   }
 });
 
@@ -111,13 +115,14 @@ test('外圈是圆管细瓣，末端轻垂，中间轮向上向外，花心内�
   };
   const belly = section(Math.round(outer.nv * 0.48));
   const neck = section(Math.round(outer.nv * 0.85));
-  assert.ok(belly.depth > belly.width && belly.width / belly.depth < 1.15, `瓣身应卷成管，宽/厚 ${(belly.width / belly.depth).toFixed(2)}`);
-  assert.ok(neck.depth > neck.width && neck.width / neck.depth < 1.2, `瓣尖附近仍是圆管，不摊成匙，宽/厚 ${(neck.width / neck.depth).toFixed(2)}`);
+  const root = section(0);
+  assert.ok(belly.depth > 0, '瓣身应有向上开口的浅勺弧');
+  assert.ok(neck.width > root.width * 1.8, `瓣尖应明显摊宽，根/尖宽度比 ${(neck.width / root.width).toFixed(2)}`);
   const tipJ = outer.nv;
   const tipC = atRow(tipJ, Math.round(outer.nu / 2));
   let spread = 0;
   for (let i = 0; i <= outer.nu; i++) spread = Math.max(spread, atRow(tipJ, i).distanceTo(tipC));
-  assert.ok(spread > outer.width * 0.18 && spread < outer.width * 0.55, `瓣尖应是圆头，不是一抹尖，散开 ${spread.toFixed(3)}`);
+  assert.ok(spread > outer.width * 0.18, `瓣尖应有圆头过渡，散开 ${spread.toFixed(3)}`);
   assert.ok(tipC.distanceTo(atRow(Math.round(outer.nv * 0.48), Math.round(outer.nu / 2))) > outer.width * 0.8, '圆头应沿瓣长伸出，而不是齐口');
   assert.ok(inner.bend > outer.bend && inner.curl > 1, '内圈应收向花心，外圈向外打开');
   const il = petalCenterline(inner);
@@ -193,6 +198,11 @@ test('内圈更直立、外圈更长（配方），同一位置的瓣有明显�
   const rel = (a) => (Math.max(...a) - Math.min(...a)) / Math.abs(mean(a));
   assert.ok(rel(lens) >= 0.25, `长度相对极差 ${rel(lens).toFixed(2)}，轮廓应参差`);
   assert.ok(rel(angs) > 0.12 && rel(angs) < 0.35, `角度相对极差 ${rel(angs).toFixed(2)}，要有参差但不能拧成束`);
+    const stats = buildPlant(ID, 60, 3, '#ffd21a').userData.stats;
+    assert.ok(stats.lenJitter.min >= 0.9 && stats.lenJitter.max <= 1.1);
+    assert.ok(stats.lenJitter.max - stats.lenJitter.min >= 0.15);
+    assert.ok(Math.abs(stats.angJitterDeg.min) <= 8 && Math.abs(stats.angJitterDeg.max) <= 8);
+    assert.ok(stats.angJitterDeg.max - stats.angJitterDeg.min >= 10);
   // 弯曲只留小差：大的弯曲差会把相邻瓣拧成一束。均匀放射优先。
   assert.ok(Math.max(...bends) - Math.min(...bends) > 0.01, '弯曲完全没有差别');
   assert.ok(Math.max(...bends) - Math.min(...bends) < 0.08, '弯曲差太大，瓣会聚成束');
@@ -255,6 +265,42 @@ test('茎直立', () => {
   let maxR = 0;
   for (let i = 0; i < pos.count; i++) maxR = Math.max(maxR, Math.hypot(pos.getX(i), pos.getZ(i)));
   assert.ok(maxR < 0.7, `茎横向 ${maxR.toFixed(2)} cm`);
+});
+
+test('花托连续托住外圈瓣根，花心露出', () => {
+  const g = buildPlant(ID, 60, 3, '#f6c400');
+  const recept = g.children.find((m) => {
+    if (!m.isMesh || m.material === g.userData.stemMat || m.material === g.userData.centerMat) return false;
+    const p = m.geometry.attributes.position;
+    let maxY = -Infinity;
+    for (let i = 0; i < p.count; i++) maxY = Math.max(maxY, p.getY(i));
+    return m.material.color.getHex() === 0x5d8644 && maxY > 5;
+  });
+  assert.ok(recept, '应有贯穿瓣根的长花托');
+  const p = recept.geometry.attributes.position;
+  const stem = g.children.find((m) => m.material === g.userData.stemMat);
+  const sp = stem.geometry.attributes.position;
+  let stemTop = -Infinity;
+  for (let i = 0; i < sp.count; i++) stemTop = Math.max(stemTop, sp.getY(i));
+  let minY = Infinity, maxY = -Infinity, minR = Infinity;
+  for (let i = 0; i < p.count; i++) minY = Math.min(minY, p.getY(i));
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i), r = Math.hypot(p.getX(i), p.getZ(i));
+    maxY = Math.max(maxY, y);
+    if (y < minY + 0.12 && r > 0.1) minR = Math.min(minR, r);
+  }
+  assert.ok(maxY - stemTop >= rayRecipe(0, () => 0.5, 'high', 1).y0, '花托顶面应高于最内圈瓣根');
+  assert.ok(Math.abs(minR - 0.22) < 0.02, `花托最低半径 ${minR.toFixed(3)} 应贴合茎顶`);
+  for (const f of [0.7, 0.8, 0.9, 1]) {
+    const y0 = stemTop + rayRecipe(f, () => 0.5, 'high', 1).y0;
+    let rr = 0;
+    for (let i = 0; i < p.count; i++) if (Math.abs(p.getY(i) - y0) < 0.3) rr = Math.max(rr, Math.hypot(p.getX(i), p.getZ(i)));
+    assert.ok(rr >= rayRecipe(f, () => 0.5, 'high', 1).r0, `f=${f} 花托半径 ${rr.toFixed(2)} 应覆盖瓣根`);
+  }
+  const eye = g.children.find((m) => m.isMesh && m.material === g.userData.centerMat);
+  const eyeBox = new THREE.Box3().setFromObject(eye);
+  assert.ok(eyeBox.max.y > stemTop + rayRecipe(0, () => 0.5, 'high', 1).y0 + 0.3, '花心应露在最内圈瓣根上方');
+  assert.ok(eyeBox.getSize(new THREE.Vector3()).x >= 1, '花心直径至少 1 cm');
 });
 
 test('花头缩放可用', () => {

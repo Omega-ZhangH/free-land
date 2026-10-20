@@ -7,6 +7,7 @@
 // - 瓣根按黄金角 137.5° 螺旋排开，不整轮对齐。
 // - 瓣面是明亮的柠檬金黄（约 #ffd21a）。管背有高光，管底更深。花心短瓣是一样亮的金黄到黄绿。
 // - 茎顶是一颗小圆花托。花头贴在花托上。3–4 片同一中绿色的宽卵形叶：主脉、3–5 个圆裂片、叶面微弯。
+// - 重做（PR #50）：瓣改为匙状（根部细管、前段摊成浅勺、半圆圆头并内弯）；内扣外垂连续过渡，高/径 0.6–0.7；花心黄绿圆丘直径约 1 cm；瓣长 ±10%、倾角 ±8° 抖动；茎顶平滑放大成倒锥花托，瓣根埋入。
 import * as THREE from 'three';
 import { Builder, paramSurface, taperTube, matAlong, matYawPitch, V3, rng, smooth } from '../geom.js';
 import { applyOrganMaps, addBacklight } from './petal-material.js';
@@ -100,21 +101,10 @@ export function tubePetal(o) {
   const line = petalCenterline(o);
   const cp = Math.cos(o.phi);
   const sp = Math.sin(o.phi);
-  const tubeR = (o.width || 0.6) * 0.5;
-  // 约 307°，缝留在管的下侧。
-  const span = 5.35;
-  const cap0 = 0.70;
-  const thetaMax = 1.18;
+  const rootW = o.width || 0.6;
+  const cap0 = 0.08;
   const surf = (u, gv, out) => {
-    let vLine;
-    let theta;
-    if (gv <= cap0) {
-      vLine = (gv / cap0) * 0.97;
-      theta = 0;
-    } else {
-      vLine = 0.97;
-      theta = ((gv - cap0) / (1 - cap0)) * thetaMax;
-    }
+    const vLine = Math.min(0.999, gv);
     const bx = -sp;
     const by = 0;
     const bz = cp;
@@ -128,16 +118,21 @@ export function tubePetal(o) {
     const tcx = saC * cp;
     const tcy = caC;
     const tcz = saC * sp;
-    // 水平瓣的法线朝上。圆背沿法线鼓出，缝在下方。
+    // 浅匙截面：根部保留细管，向前逐渐摊宽并形成向上开口的浅勺。
     const ncx = -caC * cp;
     const ncy = saC;
     const ncz = -caC * sp;
-    const rad = tubeR * lerp(0.78, 1, smooth(0, 0.32, Math.min(vLine, 0.999)));
-    const ring = Math.cos(theta);
-    const fwd = Math.sin(theta) * rad * 1.15;
-    const ang = (u - 0.5) * span;
-    const across = Math.sin(ang) * rad * ring;
-    const bowl = (Math.cos(ang) - Math.cos(span / 2)) * rad * ring;
+    const q = smooth(0, 1, vLine);
+    const spread = smooth(0.38, 0.78, vLine);
+    // 最后 15% 形成匙头圆弧：按半圆的 sqrt(1-t²) 收拢，保留圆钝匙尖。
+    const tip = vLine > 0.85 ? Math.sqrt(Math.max(0, 1 - Math.pow((vLine - 0.85) / 0.15, 2))) : 1;
+    const width = rootW * lerp(1, 2.18, spread) * tip;
+    const edge = Math.sin(Math.PI * u);
+    const across = (u - 0.5) * width;
+    const tubeDepth = 0.82 * rootW * (1 - spread);
+    const bowlDepth = rootW * (0.18 + 0.38 * spread) * edge * edge;
+    const bowl = tubeDepth * edge + bowlDepth;
+    const fwd = 0;
     const roll = (o.roll || 0) + (o.twist || 0) * vLine;
     const cr = Math.cos(roll);
     const sr = Math.sin(roll);
@@ -154,10 +149,10 @@ export function tubePetal(o) {
     color: (u, gv) => {
       const v = gv <= cap0 ? gv / cap0 : 1;
       const root = 1 - smooth(0.0, 0.16, v);
-      const crown = Math.cos((u - 0.5) * Math.PI);
+      const crown = Math.sin(Math.PI * u);
       const core = o.core || 0;
       // 管底比管背暗。花心短瓣保持和周围一样亮，只从金黄偏一点黄绿。
-      let k = (0.50 + 0.50 * crown * crown) * (1 - root * 0.08);
+      let k = (0.78 + 0.22 * crown) * (1 - root * 0.02);
       if (core > 0) k = Math.max(k, 0.88 + 0.12 * Math.max(0, crown));
       k = Math.min(1, k);
       return [
@@ -231,18 +226,22 @@ function capGeo(radius) {
 
 /** 茎顶小圆花托，绿色，稍扁，花头贴在上面。 */
 function receptacleGeo() {
-  const g = new THREE.SphereGeometry(0.72, 16, 10);
-  g.scale(1, 0.55, 1);
-  const c = new Float32Array(g.attributes.position.count * 3);
-  for (let i = 0; i < g.attributes.position.count; i++) c.set([0.9, 1, 0.76], i * 3);
-  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-  return g;
+  const pts = [];
+  // 从茎顶的 0.22 半径无台阶放大，贯穿所有瓣根；顶部收成圆顶而非平截面。
+  for (let i = 0; i <= 12; i++) pts.push(V3(0, -0.70 + 6.15 * i / 12, 0));
+  const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+  return taperTube(curve, (t) => {
+    if (t < 0.86) return lerp(0.22, 1.38, smooth(0, 1, t / 0.86));
+    return 1.38 * Math.sqrt(Math.max(0, 1 - Math.pow((t - 0.86) / 0.14, 2)));
+  }, 24, 8, {
+    color: (t) => [0.82 + 0.18 * t, 0.9 + 0.1 * t, 0.8 + 0.16 * t],
+  });
 }
 
 function eyeGeo() {
-  // 直径 0.62 cm。花径约 15.5 cm 时约占 4%，低于 5%。黄绿，被内卷瓣尖挡住内半。
-  const g = new THREE.SphereGeometry(0.31, 12, 8);
-  g.scale(1, 0.55, 1);
+  // 明显的黄绿色圆丘，直径约 1.1 cm。
+  const g = new THREE.SphereGeometry(0.52, 16, 12);
+  g.scale(1, 0.9, 1);
   const c = new Float32Array(g.attributes.position.count * 3);
   for (let i = 0; i < g.attributes.position.count; i++) c.set([0.96, 1, 0.55], i * 3);
   g.setAttribute('color', new THREE.BufferAttribute(c, 3));
@@ -282,7 +281,7 @@ function shapeAt(q) {
     bend: lerp(INNER.bend, OUTER.bend, sAng),
     curl: lerp(INNER.curl, OUTER.curl, sAng),
     rad: lerp(INNER.rad, OUTER.rad, sAng),
-    y0: lerp(INNER.y0, OUTER.y0, sAng) - shoulder,
+    y0: lerp(INNER.y0, OUTER.y0, sAng) - shoulder + 0.78 + 1.15 * (1 - q) + 0.28,
     r0: lerp(INNER.r0, OUTER.r0, sAng),
   };
 }
@@ -368,6 +367,8 @@ function buildSpider(length, random, color, detail) {
   let outer = 0;
   let innerLen = 0;
   let outerLen = 0;
+  const lenJitters = [];
+  const angJitters = [];
   const whorls = layout.whorls;
   let petalIndex = 0;
   for (let w = 0; w < whorls; w++) {
@@ -376,11 +377,16 @@ function buildSpider(length, random, color, detail) {
     for (let i = 0; i < nRays; i++) {
       const o = rayRecipe(f, random, tier, ps, 1);
       const widthRatio = o.width / o.len;
-      const lenJitter = o.kind === 'mound' ? 0.03 : 0.012;
-      o.len *= 1 + lenJitter * Math.sin((petalIndex + 0.37) * 2.15);
+      const recipeLen = o.len;
+      const lenRatio = 0.9 + 0.2 * random();
+      o.len *= lenRatio;
+      lenJitters.push(lenRatio);
       o.width = o.len * widthRatio;
       if (f > 0.35 && f < 0.8) o.curl += (random() - 0.5) * 0.04;
       // 整朵按黄金角依次落子。同一轮里的瓣不再均分圆周，轮与轮也不会对齐成辐条。
+      const angJitter = (random() * 2 - 1) * (8 * Math.PI / 180);
+      o.a0 = Math.min(2.20, Math.max(0.22, o.a0 + angJitter));
+      angJitters.push(angJitter * 180 / Math.PI);
       o.phi = petalIndex * GOLDEN_ANGLE + (random() - 0.5) * 0.04;
       petalIndex++;
       B.add(tubePetal(o), petalMat, H);
@@ -390,9 +396,9 @@ function buildSpider(length, random, color, detail) {
     }
   }
   // 小圆花托跨过茎的可见顶端（花心以下约 0.7 cm），不再用方托。
-  B.add(receptacleGeo(), receptacleMat, matYawPitch(new THREE.Vector3(0, -0.34, 0), 0, 0, 0).premultiply(H));
-  B.add(capGeo(0.2), petalMat, matYawPitch(new THREE.Vector3(0, 4.96 * FIT, 0), 0, 0, 0).premultiply(H));
-  B.add(eyeGeo(), centerMat, matYawPitch(new THREE.Vector3(0, 5.14 * FIT, 0), 0, 0, 0).premultiply(H));
+  B.add(receptacleGeo(), receptacleMat, H);
+  B.add(capGeo(0.54), petalMat, matYawPitch(new THREE.Vector3(0, 5.02, 0), 0, 0, 0).premultiply(H));
+  B.add(eyeGeo(), centerMat, matYawPitch(new THREE.Vector3(0, 5.25, 0), 0, 0, 0).premultiply(H));
   const leafCount = Math.max(3, Math.round(4 * ls));
   let leaves = 0;
   let leafMin = Infinity;
@@ -435,6 +441,8 @@ function buildSpider(length, random, color, detail) {
       leafMax,
       innerLen: inner ? innerLen / inner : 0,
       outerLen: outer ? outerLen / outer : 0,
+      lenJitter: { min: Math.min(...lenJitters), max: Math.max(...lenJitters) },
+      angJitterDeg: { min: Math.min(...angJitters), max: Math.max(...angJitters) },
     },
   };
 }
