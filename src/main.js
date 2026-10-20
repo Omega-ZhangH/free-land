@@ -22,11 +22,11 @@ import { D2R, clamp, qs, SESSION_SEED, toast, download, stamp, isMobile, isMobil
 import { settings } from './app/settings.js';
 import { app, objects, analysis, stemById } from './app/store.js';
 import { keyLight, renderer, camera, controls, canvas, stageEl, LIGHTS, applyLight, activeLight, applyQuality, setView, view, resize, invalidate, renderNow, startLoop, frameHooks, loopStats } from './app/renderer.js';
-import { solveAll, tipOf, totalHeight, setStemHeight, settleTilt, stemGeomWorld, mouthLoad } from './app/solver.js';
+import { solveAll, tipOf, totalHeight, setStemHeight, settleTilt, stemGeomWorld, mouthLoad, arrangeInfo, setStemHeightDeep } from './app/solver.js';
 import { comBall, tipKnob, ringKnob, hKnob, bKnob, updateGizmo, midWorld, tplGroup } from './app/overlays.js';
 import { record, undo, redo, undoStack } from './app/history.js';
 import { sync, afterChange } from './app/sync.js';
-import { select, addStem, switchVessel, renderVessels, renderCats, renderCards, settle, settleAll, nudgeHeight, raiseAll, scaleAll } from './app/panel.js';
+import { select, addStem, switchVessel, renderVessels, renderCats, renderCards, settle, settleAll, nudgeHeight, nudgeDepth, raiseAll, scaleAll } from './app/panel.js';
 import { setTemplate, demoThree, startChallenge } from './app/practice.js';
 import { pickStem, touchCount } from './app/interaction.js';
 import { saveWork, loadWork, exportJSON, workData, loadWorks, deleteWork, renderWorks } from './app/works.js';
@@ -296,6 +296,7 @@ const hooksApi = {
   camera, controls, frameClose(target, dist, dir = [0.25, 0.35, 1]) { view.tween = null; const t = new THREE.Vector3(...target); const d = new THREE.Vector3(...dir).normalize(); camera.position.copy(t).addScaledVector(d, dist); controls.target.copy(t); controls.update(); },
   texTimes, texturesPending, texturesReady: () => texturesReady().then(() => true),
   buildTime: (type, len) => { const t = performance.now(); const g = buildPlant(type, len || PLANTS[type].defLen, 5); const dt = performance.now() - t; let v = 0; g.traverse(o => { if (o.isMesh) v += o.geometry.attributes.position.count * (o.isInstancedMesh ? o.count : 1); }); g.traverse(x => { if (x.isMesh) { x.geometry.dispose(); if (x.isInstancedMesh) x.dispose(); } }); for (const m of g.userData.accent || []) m.dispose(); return { ms: Math.round(dt), verts: v }; },
+  arrangeInfo: id => arrangeInfo(stemById(id)), setFocalHeight: (id, h) => { record(); const t = setStemHeightDeep(stemById(id), h); sync(); return t; }, nudgeDepth,
   tipHeight: id => tipOf(stemById(id)), totalHeight, nudgeHeight, raiseAll, scaleAll,
   setStemHeight: (id, h) => { record(); const s = stemById(id); const r = setStemHeight(s, h); sync(); return { tip: tipOf(s), length: s.length, limit: r }; },
   // 用 AABB 之外的方法交叉校验：逐顶点求世界坐标最高点（不含摆动）

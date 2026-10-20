@@ -2,6 +2,7 @@
 import { maxTiltFor } from '../physics.js';
 import { fallbackPlantType } from '../substitutes.js';
 import { hashSeed } from './seed.js';
+import { normalizeArrange } from './arrange.js';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 export const BEND_RANGE = [-45, 90];
@@ -34,6 +35,7 @@ export function validateWork(d, { vessels, plants, templates, lights }) {
     color: colorOk(s.color, plants[s.type]) ? s.color : plants[s.type].colors[0], ...(s.role >= 0 && s.role <= 2 ? { role: s.role | 0 } : {}),
     bend: clamp(Math.round(+s.bend || 0), BEND_RANGE[0], BEND_RANGE[1]),
     ...(isFinite(+s.headScale) && s.headScale !== null && s.headScale !== '' && +s.headScale !== 1 ? { headScale: Math.round(clamp(+s.headScale, 0.5, 2) * 20) / 20 } : {}),
+    ...normalizeArrange({ depth: s.depth, faceYaw: s.faceYaw, facePitch: s.facePitch, drape: s.drape, drapeDepth: s.drapeDepth }), // 模板插花参数（headScale 上一行已处理）
     ...(insOk(s.ins) ? { ins: { mech: s.ins.mech, x: +s.ins.x, z: +s.ins.z, depth: clamp(+s.ins.depth, 0, 30) } } : {}),
   }));
   const water = isFinite(+d.water) && d.water !== null && d.water !== '' ? clamp(+d.water, 0, 1) : 0.6;
