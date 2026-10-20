@@ -1,7 +1,7 @@
 // 真 3D「黄蜘蛛菊」切花（管状匙瓣单头菊）。1 unit = 1 cm，原点为茎基，+Y 向上。
 // 形态（对照花市黄蜘蛛菊）：
-// - 最外两轮是扁弯匙：浅 U 槽、瓣根窄、中段最宽、末端是圆钝的尖。主体向外水平放射，只有最外轮末端下垂约 20–35°。
-// - 中心是一层层向内卷的短匙，从里到外逐渐变长，接到外圈。正中留一点黄绿花心。侧面是饱满的圆拱，高约为花径的 0.45–0.55。
+// - 最外两轮是扁弯匙：浅 U 槽、瓣根窄、中段最宽、尖端收到圆点，中线弯成弧。瓣长是最内轮的 2.5–3 倍。
+// - 圆丘和外圈之间有过渡轮。侧面轮廓从圆丘顺滑落到下垂的外瓣。高约为花径的 0.45–0.55。
 // - 瓣面是明亮的柠檬金黄（约 #ffd21a）。只有瓣缝和瓣下是暗黄。花心正中一点黄绿。
 // - 茎直立。3–4 片同一中绿色的宽卵形叶：主脉、3–5 个圆裂片、叶面微弯。
 import * as THREE from 'three';
@@ -97,7 +97,7 @@ export function tubePetal(o) {
   const line = petalCenterline(o);
   const cp = Math.cos(o.phi);
   const sp = Math.sin(o.phi);
-  if (o.kind === 'flat' || o.kind === 'bridge' || o.kind === 'curl') return flatSpoon(o, line, cp, sp);
+  if (o.kind === 'flat' || o.kind === 'bridge' || o.kind === 'mound') return flatSpoon(o, line, cp, sp);
   const surf = (u, gv, out) => {
     // 网格的后一半用来画末端 25% 的圆匙，避免四分之一圆只有三四段、看起来像齐口。
     const v = gv <= 0.5 ? gv * 1.5 : 0.75 + (gv - 0.5) * 0.5;
@@ -170,11 +170,13 @@ function moundColor(o, gv) {
  * 瓣根窄，中段最宽，尖端沿圆弧收到一个点。没有管口，也没有贴在末端的平圆盖。
  */
 function flatSpoon(o, line, cp, sp) {
-  // 内卷短匙稍深一点，外圈仍是浅 U。圆钝的尖只占末端很短一截，不把整段收成刺。
-  const span = o.kind === 'curl' ? 2.15 : o.kind === 'bridge' ? 2.05 : 1.92;
+  const mound = o.kind === 'mound';
+  const span = mound ? 2.2 : o.kind === 'bridge' ? 2.22 : 1.92;
   const surf = (u, gv, out) => {
-    // 多留几行给末端圆头，避免最后一段被拉成尖刺。
-    const v = gv <= 0.68 ? gv * (0.84 / 0.68) : 0.84 + (gv - 0.68) * (0.16 / 0.32);
+    // 外瓣把多几行分给末端圆头，尖是短半圆，不是从中段拉出去的刺。
+    const v = o.kind === 'flat'
+      ? (gv <= 0.72 ? gv * (0.86 / 0.72) : 0.86 + (gv - 0.72) * (0.14 / 0.28))
+      : gv;
     const bx = -sp;
     const by = 0;
     const bz = cp;
@@ -189,12 +191,12 @@ function flatSpoon(o, line, cp, sp) {
     const ncy = saC;
     const ncz = -caC * sp;
     const tipW = o.width || 0.5;
-    // 末端约 16% 是半圆头：宽度保持到圆头起点，再按圆弧收到一点，避免拉成刺。
-    const nose = 0.84;
+    const peak = o.kind === 'flat' ? 0.4 : 0.36;
+    const nose = o.kind === 'flat' ? 0.86 : 0.62;
     let chord;
-    if (v <= 0.38) chord = lerp(tipW * 0.34, tipW, smooth(0.0, 0.38, v));
-    else if (v <= nose) chord = tipW;
-    else chord = tipW * Math.sqrt(Math.max(0, 1 - ((v - nose) / (1 - nose)) ** 2));
+    if (v <= peak) chord = lerp(tipW * (o.kind === 'flat' ? 0.3 : 0.16), tipW, smooth(0.0, peak, v));
+    else if (v <= nose) chord = o.kind === 'flat' ? tipW : tipW * lerp(1, 0.78, ((v - peak) / (nose - peak)) ** 2);
+    else chord = tipW * (o.kind === 'flat' ? 1 : 0.78) * Math.sqrt(Math.max(0, 1 - ((v - nose) / (1 - nose)) ** 2));
     const rad = chord < 1e-4 ? 0 : chord / (2 * Math.sin(span / 2));
     const ang = (u - 0.5) * span;
     const across = Math.sin(ang) * rad;
@@ -213,10 +215,11 @@ function flatSpoon(o, line, cp, sp) {
   return paramSurface(surf, o.nu, o.nv, {
     thickness: 0,
     color: (u, gv) => {
+      if (mound) return moundColor(o, gv);
       const root = 1 - smooth(0.0, 0.16, gv);
-      // 槽心略压暗，俯视能看见浅槽里的阴影。色相仍是柠檬金，不是另涂一条黑线。
+      // 槽心只轻轻压一点，亮面仍是柠檬金。
       const groove = Math.cos((u - 0.5) * Math.PI);
-      const k = (1 - root * 0.18) * (1 - groove * groove * 0.4);
+      const k = (1 - root * 0.12) * (1 - groove * groove * 0.18);
       return [k, k, k];
     },
   });
@@ -282,12 +285,27 @@ function capGeo(radius) {
   });
 }
 
+/** 茎顶浅托。外瓣是薄片，托把茎端和花盘连上，侧看不会露出一角背景。 */
+function collarGeo() {
+  const nu = 20;
+  const nv = 5;
+  return paramSurface((u, v, out) => {
+    const ang = u * TAU;
+    const r = v < 0.45 ? lerp(0.24, 1.25, v / 0.45) : 1.25;
+    const y = lerp(0.45, -2.55, v);
+    out.set(Math.cos(ang) * r, y, Math.sin(ang) * r);
+  }, nu, nv, {
+    thickness: 0,
+    color: () => [1, 1, 1],
+  });
+}
+
 function eyeGeo() {
-  const g = new THREE.SphereGeometry(0.46, 16, 12);
-  g.scale(1, 0.7, 1);
+  // 直径 0.62 cm。花径约 15.5 cm 时约占 4%，低于 5%。黄绿，被内卷瓣尖挡住内半。
+  const g = new THREE.SphereGeometry(0.31, 12, 8);
+  g.scale(1, 0.55, 1);
   const c = new Float32Array(g.attributes.position.count * 3);
-  // 顶点色把花心从柠檬金拧向黄绿，暖光下仍能和瓣面分开。
-  for (let i = 0; i < g.attributes.position.count; i++) c.set([0.45, 1, 0.22], i * 3);
+  for (let i = 0; i < g.attributes.position.count; i++) c.set([0.72, 0.92, 0.28], i * 3);
   g.setAttribute('color', new THREE.BufferAttribute(c, 3));
   return g;
 }
@@ -318,36 +336,45 @@ export function rayRecipe(f, random, tier, petalScale = 1, reach = 1) {
   const vary = (base, frac) => base * (1 + (random() - 0.5) * 2 * frac);
   const seg = SEG[tier] || SEG.high;
   const q = Math.min(1, Math.max(0, f));
-  // 取样点和 build 的各轮对齐。内层短匙向内卷，长度向外递增；
-  // 外两轮接近水平，最外轮末端再下垂约 25°。
-  const keys = [0, 0.25, 0.5, 0.66, 0.76, 0.88, 1];
-  let i = 0;
-  while (i < keys.length - 2 && q > keys[i + 1]) i++;
-  const u = Math.min(1, Math.max(0, (q - keys[i]) / (keys[i + 1] - keys[i])));
-  const pick = (arr) => lerp(arr[i], arr[i + 1], u);
-  const len0 = pick([2.82, 3.4, 4.15, 5.0, 5.7, 7.16, 7.32]);
-  const a00 = pick([0.8, 0.95, 1.02, 1.18, 1.32, 1.14, 1.34]);
-  const bend0 = pick([0.12, 0.09, 0.04, -0.01, -0.02, -0.042, -0.04]);
-  const curl0 = pick([2.05, 1.55, 0.45, -0.05, -0.18, -0.5, -0.64]);
-  const curlBand = q < 0.62;
-  const bridge = !curlBand && q < 0.82;
-  const len = Math.max(1.2, vary(len0, curlBand ? 0.15 : 0.04) * reach);
-  const kind = curlBand ? 'curl' : bridge ? 'bridge' : 'flat';
+  // 内三轮（q<0.62）保持原来的圆丘。0.62–0.80 是过渡轮，再往外是扁弯匙。
+  const mound = q < 0.62;
+  const bridge = !mound && q < 0.80;
+  const t = mound ? q / 0.62 : bridge ? (q - 0.62) / 0.18 : (q - 0.80) / 0.20;
+  const len0 = mound
+    ? lerp(2.88, 3.35, Math.pow(t, 0.85))
+    : bridge
+      ? lerp(4.15, 5.45, t)
+      : lerp(7.12, 7.36, Math.pow(Math.max(t, 0), 0.75));
+  const outerBand = !mound && !bridge;
+  const uOut = Math.pow(Math.max(t, 0), 0.75);
+  const a00 = mound
+    ? lerp(0.48, 0.92, t)
+    : bridge
+      ? lerp(1.06, 1.18, t)
+      : lerp(1.32, 1.4, uOut);
+  const bend0 = mound
+    ? lerp(0.2, 0.16, t)
+    : bridge
+      ? lerp(-0.24, -0.22, t)
+      : lerp(0.01, -0.03, uOut);
+  const len = Math.max(1.2, vary(len0, mound ? (t < 0.2 ? 0.05 : 0.15) : 0.05) * reach);
+  const kind = mound ? 'mound' : bridge ? 'bridge' : 'flat';
   return {
     phi: 0,
-    r0: pick([0.88, 1.0, 0.9, 0.7, 0.55, 0.25, 0.18]),
-    y0: pick([5.58, 4.5, 3.55, 3.4, 3.2, 2.25, 2.5]),
-    a0: Math.min(1.62, Math.max(0.28, vary(a00, 0.08))),
+    r0: mound ? lerp(0.48, 1.28, Math.pow(t, 0.85)) : bridge ? lerp(1.25, 1.22, t) : lerp(0.42, 0.2, uOut),
+    // 外瓣根留在茎顶附近，花头才不会悬空；内卷匙从这儿抬起来，侧面才有高度。
+    y0: mound ? lerp(2.5, 1.5, Math.pow(t, 0.8)) : bridge ? lerp(1.7, 0.9, t) : lerp(-0.45, -0.95, uOut),
+    a0: Math.min(1.72, Math.max(0.35, vary(a00, mound && t < 0.2 ? 0.035 : 0.09))),
     len,
-    bend: bend0 + (random() - 0.5) * 0.016,
-    curl: curl0,
-    rad: pick([0.9, 1.1, 1.4, 3.5, 5, 9, 9]),
+    bend: bend0 + (random() - 0.5) * (mound ? 0.016 : outerBand ? 0.02 : 0.09),
+    curl: mound ? lerp(2.55, 1.85, t) : outerBand ? lerp(-0.05, -0.6, Math.pow(Math.max(t, 0), 0.75)) : 0,
+    rad: mound ? lerp(0.72, 0.62, t) : outerBand ? 4 : 1.4,
     tube: Math.max(0.06, len * 0.02),
-    width: len / pick([3.7, 3.9, 4.2, 4.8, 5.4, 6.0, 6.25]),
+    width: len / (mound ? lerp(3.7, 4.4, t) : bridge ? lerp(5.2, 5.6, t) : lerp(6.0, 6.4, t)),
     drift: (random() - 0.5) * 0.03,
-    roll: (random() - 0.5) * (curlBand ? 0.1 : bridge ? 0.28 : 0.45),
+    roll: (random() - 0.5) * (mound ? 0.08 : bridge ? 0.5 : 0.72),
     nu: seg.nu,
-    nv: segCount(curlBand ? seg.nv : Math.max(6, seg.nv - 4), petalScale),
+    nv: segCount(mound ? seg.nv : Math.max(6, seg.nv - 4), petalScale),
     center: false,
     kind,
   };
@@ -424,7 +451,7 @@ function buildSpider(length, random, color, detail) {
     for (let i = 0; i < nRays; i++) {
       const o = rayRecipe(f, random, tier, ps, 1);
       const widthRatio = o.width / o.len;
-      o.len *= 1 + (o.kind === 'curl' ? 0.08 : 0.025) * Math.sin((i + 0.37) * 2.15 + w * 1.3);
+      o.len *= 1 + (o.kind === 'mound' ? (f < 0.1 ? 0.03 : 0.08) : 0.04) * Math.sin((i + 0.37) * 2.15 + w * 1.3);
       o.width = o.len * widthRatio;
       o.phi = phase + ((i + 0.5) / nRays) * TAU + (random() - 0.5) * spacing * 0.06;
       B.add(tubePetal(o), petalMat, H);
@@ -433,8 +460,12 @@ function buildSpider(length, random, color, detail) {
       else if (w === whorls - 1) { outer++; outerLen += o.len; }
     }
   }
-  B.add(capGeo(0.42), petalMat, matYawPitch(new THREE.Vector3(0, 6.85, 0), 0, 0, 0).premultiply(H));
-  B.add(eyeGeo(), centerMat, matYawPitch(new THREE.Vector3(0, 7.22, 0), 0, 0, 0).premultiply(H));
+  const collarMat = petalMat.clone();
+  collarMat.vertexColors = false;
+  collarMat.side = THREE.DoubleSide;
+  B.add(collarGeo(), collarMat, H);
+  B.add(capGeo(0.18), petalMat, matYawPitch(new THREE.Vector3(0, 4.18, 0), 0, 0, 0).premultiply(H));
+  B.add(eyeGeo(), centerMat, matYawPitch(new THREE.Vector3(0, 4.35, 0), 0, 0, 0).premultiply(H));
   const leafCount = Math.max(3, Math.round(4 * ls));
   let leaves = 0;
   let leafMin = Infinity;
