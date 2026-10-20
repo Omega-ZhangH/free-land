@@ -614,33 +614,34 @@ function buildHydrangea(length, random, color, detail) {
       ry,
       poke,
       inner,
-      // 正面保持原来的大小。靠下的小花再大一点，把花球下缘的窗补上。
-      scale: (inner ? 1.52 : 1.22) * (1 + smoothstep(0.0, -0.55, nl.y) * (inner ? 0.1 : 0.34)),
+      // 最底一圈略放大，只补下缘的窄缝，不上半部。
+      scale: (inner ? 1.4 : 1.22) * (1 + (inner ? 0 : smoothstep(-0.15, -0.5, nl.y) * 0.1)),
       local: new THREE.Vector3(nl.x * rx, nl.y * ry, nl.z * rx),
     };
   });
-  const shells = [...placeLayer(outerNormals, 1, false), ...placeLayer(innerNormals, 0.94, true)];
-  // 四分之三球的下口会从正面透出背景。用几朵里层小花把口封住，茎就藏在它们后面。
+  const shells = [...placeLayer(outerNormals, 1, false), ...placeLayer(innerNormals, 0.9, true)];
+  // 下口中间补外层规格的完整十字，花面朝外。贴在口径上的话，正面只能看见一圈边，中间仍是缺口。
   const capN = ps >= 0.95 ? 8 : ps >= 0.75 ? 4 : 3;
   for (let i = 0; i < capN; i++) {
-    const th = (i + 0.5) / capN * Math.PI * 2 + 0.35;
-    const rad = i === 0 ? 0.35 : 1.5 + ((i - 1) % 2) * 2.4;
-    const y = DOME_Y_MIN * DOME_RY + 0.35;
+    const th = (i + 0.2) / capN * Math.PI * 2;
+    const rad = i % 2 === 0 ? 1.7 : 3.55;
+    const y = DOME_Y_MIN * DOME_RY - 0.2;
     const local = new THREE.Vector3(Math.cos(th) * rad, y, Math.sin(th) * rad);
-    const nl = local.clone().normalize();
+    const nl = new THREE.Vector3(Math.cos(th), -0.22, Math.sin(th)).normalize();
     shells.push({
       nl,
       horiz: Math.hypot(nl.x, nl.z),
       rx: DOME_RX,
       ry: DOME_RY,
       poke: false,
-      inner: true,
-      scale: 1.85,
+      inner: false,
+      cap: true,
+      scale: 1.48,
       local,
     });
   }
   for (const layer of [false, true]) {
-    const group = shells.filter((s) => s.inner === layer);
+    const group = shells.filter((s) => s.inner === layer && !s.cap);
     const locals = group.map((s) => s.local);
     const minD = FLORET_MIN_GAP * (layer ? 0.78 : 1);
     for (let pass = 0; pass < 3; pass++) {
@@ -677,7 +678,7 @@ function buildHydrangea(length, random, color, detail) {
   const outerPts = [];
   shells.forEach((shell) => {
     const { nl, horiz, poke, local } = shell;
-    const style = shell.inner ? 'fill' : (random() < 0.5 ? 'a' : 'b');
+    const style = shell.cap || !shell.inner ? (random() < 0.5 ? 'a' : 'b') : 'fill';
     if (poke) protrude++;
     minLocalY = Math.min(minLocalY, local.y);
     const shellPos = center.clone()
@@ -704,11 +705,15 @@ function buildHydrangea(length, random, color, detail) {
     // 天蓝、粉蓝、淡紫三档，明度也按朵分开。白的着色器会盖掉色相，只留明暗。
     const hue = pick < 0.5 ? [0.55, 0.95, 1.22] : pick < 0.78 ? [0.92, 0.78, 1.12] : [1.02, 0.68, 1.08];
     // 不额外消耗随机数，白花的明暗和 aa5e970 一致。蓝的色相只给着色器。
-    const hueDeg = pick < 0.72
+    let hueDeg = pick < 0.72
       ? 216 + (pick / 0.72) * 10
       : pick < 0.9
         ? 220 + ((pick - 0.72) / 0.18) * 8
         : 240 + ((pick - 0.9) / 0.1) * 6;
+    // 下半部、里层和补口都不进淡紫档，用外层那套天蓝到粉蓝。里层只把明度压低一点。
+    let shade = 1;
+    if (shell.inner || shell.cap || nl.y < 0.1) hueDeg = 216 + pick * 8;
+    if (shell.inner && !shell.cap) shade = 0.88;
     const s = shell.scale * (0.97 + random() * 0.06);
     const roll = (shell.inner ? Math.PI / 4 : 0) + random() * Math.PI * 2;
     // 渐变跟高度走。用水平半径的话，正对镜头的赤道会被涂成边缘色。
@@ -716,11 +721,11 @@ function buildHydrangea(length, random, color, detail) {
     rimMin = Math.min(rimMin, rim);
     rimMax = Math.max(rimMax, rim);
     const c = new THREE.Color(
-      Math.min(1.25, value * hue[0]),
-      Math.min(1.25, value * hue[1]),
-      Math.min(1.25, value * hue[2]),
+      Math.min(1.25, value * hue[0] * shade),
+      Math.min(1.25, value * hue[1] * shade),
+      Math.min(1.25, value * hue[2] * shade),
     );
-    if (!shell.inner) outerPts.push(pos.clone());
+    if (!shell.inner && !shell.cap) outerPts.push(pos.clone());
     groups[style].push({ matrix: matAlong(pos, face, roll, s), rim, color: c, hue: hueDeg });
 
     const pedLen = Math.min(0.98, Math.max(0.24, stand * 0.92));
