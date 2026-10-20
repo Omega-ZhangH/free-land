@@ -249,7 +249,7 @@ function softDecal(radius, opacity, y) {
   mesh.receiveShadow = false;
   mesh.castShadow = false;
   mesh.name = 'photo-contact';
-  mesh.userData.ownedTextures = [map];
+  mesh.material.userData.ownedTextures = [map];
   return mesh;
 }
 
@@ -504,15 +504,18 @@ function disposeObject3D(root) {
   if (!root) return;
   const mats = new Set();
   const geos = new Set();
+  const textures = new Set();
   root.traverse(o => {
     if (o.geometry) geos.add(o.geometry);
+    for (const t of o.userData?.ownedTextures || []) textures.add(t);
     for (const m of [].concat(o.material || [])) if (m) mats.add(m);
   });
   for (const g of geos) g.dispose?.();
   for (const m of mats) {
-    for (const t of m.userData?.ownedTextures || []) t.dispose?.();
+    for (const t of m.userData?.ownedTextures || []) textures.add(t);
     m.dispose?.();
   }
+  for (const t of textures) t.dispose?.();
 }
 
 export function disposePhotoStage(built) {
