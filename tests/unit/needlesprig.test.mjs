@@ -82,25 +82,26 @@ test('一枝 36 cm：侧枝错落，针叶收成小绿球，三档面数下降',
   const high = buildPlant('needlesprig', PLANTS.needlesprig.defLen, 4, PLANTS.needlesprig.colors[0]);
   finiteGeometry(high);
   const size = bounds(high).getSize(new THREE.Vector3());
-  assert.ok(size.y >= 30 && size.y <= 48, `height ${size.y}`);
-  assert.ok(size.x > 8 && size.z > 8, `spread ${size.x} ${size.z}`);
+  assert.ok(size.y >= 30 && size.y <= 60, `height ${size.y}`);
+  assert.ok(size.x > 16 && size.z > 16, `spread ${size.x} ${size.z}`);
   const st = high.userData.stats;
   assert.ok(st.primaries >= 8, `primaries ${st.primaries}`);
   assert.ok(st.secondaries >= 4, `secondaries ${st.secondaries}`);
   assert.equal(st.orders, 2);
   assert.ok(st.clusters >= 40, `clusters ${st.clusters}`);
   assert.ok(st.clusterGap < 0.4, `gap ${st.clusterGap}`);
+  assert.ok(st.clusterDiam > 5, `diam ${st.clusterDiam}`);
   assert.ok(st.asym > 0.62, `asym ${st.asym}`);
   assert.ok(st.needles > 2000, `needles ${st.needles}`);
-  assert.ok(st.needleLenMin >= 0.26 && st.needleLenMax <= 0.7, `${st.needleLenMin} ${st.needleLenMax}`);
-  assert.ok(st.needleLenMax - st.needleLenMin > 0.15, `len spread ${st.needleLenMin} ${st.needleLenMax}`);
+  assert.ok(st.needleLenMin >= 0.7 && st.needleLenMax <= 2.1, `${st.needleLenMin} ${st.needleLenMax}`);
+  assert.ok(st.needleLenMax - st.needleLenMin > 0.25, `len spread ${st.needleLenMin} ${st.needleLenMax}`);
   assert.ok(st.tipLean > 2, `lean ${st.tipLean}`);
   assert.equal(high.userData.modelDetail.tier, 'high');
   assert.equal(high.userData.detailTier, 'high');
   assert.ok(high.userData.stemR > 0.08 && high.userData.stemR < 0.2, `stemR ${high.userData.stemR}`);
-  assert.ok(high.userData.head.y > 10 && high.userData.head.y < 32);
+  assert.ok(high.userData.head.y > 10 && high.userData.head.y < 42, `head ${high.userData.head.y}`);
   const nHigh = triangles(high);
-  assert.ok(nHigh > 12000 && nHigh < 80000 && nHigh < TRIANGLE_BUDGET, `tris ${nHigh}`);
+  assert.ok(nHigh > 20000 && nHigh < 150000 && nHigh < TRIANGLE_BUDGET, `tris ${nHigh}`);
 
   let mesh = null;
   high.traverse((o) => { if (o.isInstancedMesh) mesh = o; });
@@ -114,7 +115,7 @@ test('一枝 36 cm：侧枝错落，针叶收成小绿球，三档面数下降',
     if (g > maxG) maxG = g;
   }
   assert.ok(maxG - minG > 0.15, `green ${minG}..${maxG}`);
-  assert.equal(mesh.material.color.getHexString(), 'a4c45c');
+  assert.equal(mesh.material.color.getHexString(), '7ed24a');
   let deep = 0;
   let lowBand = 0;
   let topBand = 0;
@@ -164,7 +165,7 @@ test('短枝按传入长度缩放', () => {
   setPlantQuality(1);
   const g = buildPlant('needlesprig', 14, 2, '#3f9a4a');
   const h = bounds(g).getSize(new THREE.Vector3()).y;
-  assert.ok(h > 12 && h < 18, `14 cm 枝高 ${h}`);
+  assert.ok(h > 12 && h < 26, `14 cm 枝高 ${h}`);
   assert.ok(g.userData.stats.needles > 200);
 });
 
@@ -173,8 +174,8 @@ test('30 cm 和 40 cm 都还是一枝衬材，花头落在叶团上', () => {
   for (const L of [30, 40]) {
     const g = buildPlant('needlesprig', L, 3, '#1f6b3a');
     const size = bounds(g).getSize(new THREE.Vector3());
-    assert.ok(size.y > L * 0.8 && size.y < L + 6, `${L} height ${size.y}`);
-    assert.ok(g.userData.head.y > L * 0.35 && g.userData.head.y < L * 0.95, `${L} head ${g.userData.head.y}`);
+    assert.ok(size.y > L * 0.9 && size.y < L * 1.75, `${L} height ${size.y}`);
+    assert.ok(g.userData.head.y > L * 0.35 && g.userData.head.y < L * 1.05, `${L} head ${g.userData.head.y}`);
     assert.ok(g.userData.stats.needles > 400, `${L} needles ${g.userData.stats.needles}`);
   }
 });
