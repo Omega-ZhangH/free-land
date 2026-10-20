@@ -2260,6 +2260,99 @@
       },
       "inApp": true,
       "cardNote": "单列条目：模型是重瓣 / RoseLily 风格参考，具体品种待确认；与单瓣「西伯利亚」不是同一商品，所以不共用数据。"
+    },
+    "ruiyundian_white": {
+      "name": "瑞云殿（白）",
+      "inApp": true,
+      "season": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "真 3D 瑞云殿白花。斗南上市季节没有单独公开来源，不套用「小菊」条目。"
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "大花管瓣菊与报价表里的「小雏菊」（多头小菊）不是同一商品，不套用小菊单价。",
+        "perStemMin": null,
+        "perStemMax": null
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "瑞云殿瓶插天数：待确认。"
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "瑞云殿处理要点：待确认。"
+      },
+      "cardNote": "单列条目：大花管瓣菊，与「小菊」（多头小菊）不是同一商品，所以不共用数据。"
+    },
+    "ruiyundian_pink": {
+      "name": "瑞云殿（粉）",
+      "inApp": true,
+      "season": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "真 3D 瑞云殿粉花。与白花同一品种不同花色，季节仍待确认。"
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "不套用小菊单价。",
+        "perStemMin": null,
+        "perStemMax": null
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "瑞云殿瓶插天数：待确认。"
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "瑞云殿处理要点：待确认。"
+      },
+      "cardNote": "单列条目：与白花瑞云殿同一品种，数据不共用小菊。"
+    },
+    "spider_chrysanthemum": {
+      "name": "黄蜘蛛菊",
+      "inApp": true,
+      "season": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "单头黄蜘蛛菊切花。斗南上市季节没有单独公开来源，不套用「小菊」条目。"
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "花市单枝或成扎的蜘蛛菊与报价表里的「小雏菊」（多头小菊）不是同一商品，不套用小菊单价。",
+        "perStemMin": null,
+        "perStemMax": null
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "黄蜘蛛菊瓶插天数：待确认。"
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "黄蜘蛛菊处理要点：待确认。"
+      },
+      "cardNote": "单列条目：细管瓣放射的单头蜘蛛菊，与「小菊」（多头小菊）不是同一商品，所以不共用数据。"
     }
   }
 }

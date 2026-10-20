@@ -38,8 +38,9 @@ with sync_playwright() as p:
             if f["value"]!="待确认" and not (f.get("source","").startswith("http") and f.get("accessed")): bad.append((t,k))
     ok("data_fields_sourced_or_pending", not bad, bad)
     # v3.0-D：合并补充数据后，只有绣球 / 莲花 / 莲蓬 的季节有（新闻）来源，其余仍待确认
-    # v3.1：马蹄莲 4 个颜色条目（ikebana-codex 补充，花卉网来源）也有季节；通用 calla / lily 的季节仍待确认
-    ok("data_seasons_sourced_only_known", {t for t,fl in F.items() if fl["season"]["value"]!="待确认"} <= {"hydrangea","lotusflower","lotuspod","calla_yellow","calla_pink","calla_purple","calla_winered"}, [t for t,fl in F.items() if fl["season"]["value"]!="待确认"])
+    # v3.1：马蹄莲 4 个颜色条目（ikebana-codex 补充，花卉网来源）也有季节
+    # PR-B：百合三条（lily / lily_yellow / lily_white）补了低质量来源的两季供货说明
+    ok("data_seasons_sourced_only_known", {t for t,fl in F.items() if fl["season"]["value"]!="待确认"} <= {"hydrangea","lotusflower","lotuspod","calla_yellow","calla_pink","calla_purple","calla_winered","lily","lily_yellow","lily_white"}, [t for t,fl in F.items() if fl["season"]["value"]!="待确认"])
     # v3.1：app 花材 id 经 meta.appAliases（mrose→rose、bird→strelitzia）对应到数据条目
     AL=data["meta"].get("appAliases",{}); APP={AL.get(k,k) for k in (E("Object.keys(__ikebana.PLANTS||{})") or [])}
     ok("data_new_flowers_hidden", all(fl.get("inApp") is False for t,fl in F.items() if t not in APP) and all(F[t].get("inApp") is True for t in APP) and any(fl.get("inApp") is False for fl in F.values()))

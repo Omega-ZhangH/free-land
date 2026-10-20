@@ -7,6 +7,7 @@ globalThis.Worker ??= class {
 };
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { PLANTS, buildPlant, setPlantColor, setPlantQuality, QUALITY_TYPES } from '../../src/plants.js';
 import { SPIDER_CHRYSANTHEMUM, petalCenterline, rayRecipe } from '../../src/models3d/spiderChrysanthemum.js';
@@ -170,4 +171,15 @@ test('茎直立', () => {
 test('花头缩放可用', () => {
   const g = buildPlant(ID, 60, 3, '#f6c400', 1.3);
   assert.ok(Math.abs(g.userData.headScale - 1.3) < 1e-6);
+});
+
+test('花材数据单列，季节价格瓶插和处理都待确认', () => {
+  const D = JSON.parse(readFileSync(new URL('../../public/flower-data.json', import.meta.url), 'utf8'));
+  const fl = D.flowers[ID];
+  assert.equal(fl.name, '黄蜘蛛菊');
+  assert.equal(fl.inApp, true);
+  assert.equal(D.meta.appAliases[ID], undefined);
+  for (const k of ['season', 'price', 'vaseLife', 'care']) assert.equal(fl[k].value, '待确认', k);
+  assert.equal(fl.price.perStemMin, null);
+  assert.equal(fl.price.perStemMax, null);
 });
