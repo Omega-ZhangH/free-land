@@ -66,41 +66,57 @@ test('台面按器皿放大，但普通瓶保持实物尺寸', () => {
   assert.ok(wide > 1 && Math.abs(wide - (31.6 / 17)) < 1e-9);
 });
 
-test('摄影棚取景盖住台脚到花顶，中心在两者之间', () => {
+test('摄影棚取景盖住台脚到花顶，并留出地面', () => {
   const b = photoFrameBounds({ standH: STAGE_A.height, bouquetTop: 48, bouquetRadius: 14, halfTop: 20 });
   assert.ok(b.center[1] < 48 && b.center[1] > -STAGE_A.height);
   assert.ok(b.radius >= (48 - -STAGE_A.height) / 2);
+  assert.ok(b.center[1] - b.radius < -STAGE_A.height - 8, '取景落到台脚以下的地面');
 });
 
-test('场景 A：宽 40cm、高 75cm，侧面方形空格是空的', () => {
-  assert.equal(STAGE_A.width, 40);
-  assert.equal(STAGE_A.height, 75);
+test('场景 A：矮方浅橡木，两个错开的方盒，下方大开口是空的', () => {
+  const ratio = STAGE_A.height / STAGE_A.width;
+  assert.ok(ratio >= 1.2 && ratio <= 1.5, ratio);
+  const stagger = Math.hypot(STAGE_A.lower.ox - STAGE_A.upper.ox, STAGE_A.lower.oz - STAGE_A.upper.oz);
+  assert.ok(stagger > 4, stagger);
+  const openingW = STAGE_A.lower.w - STAGE_A.lower.t * 2;
+  const openingH = STAGE_A.lower.h - STAGE_A.lower.t * 2;
+  assert.ok(Math.abs(openingW - openingH) < 0.5, '开口是方格');
+  assert.ok(openingW / STAGE_A.lower.w > 0.7, '开口占正面大部分，不是小方孔');
   const parts = woodColumnAabbs();
   const probe = openingProbe();
   assert.ok(parts.every(p => !aabbHasPoint(p, probe)), '空格中心不被结构块填上');
-  const cap = parts.find(p => p.role === 'cap');
-  assert.equal(cap.max[1], 75);
-  assert.ok(probe[1] > 0 && probe[1] < 75);
+  assert.ok(parts.some(p => p.grain === 'end'), '横板用端面');
+  const cap = parts.find(p => p.role === 'upper-cap');
+  assert.equal(cap.grain, 'top');
+  assert.ok(Math.abs(cap.max[1] - STAGE_A.height) < 1e-6);
+  assert.ok(probe[1] > STAGE_A.lower.t && probe[1] < STAGE_A.lower.h - STAGE_A.lower.t);
   const built = buildWoodColumn(STAGE_A, 'low');
   built.group.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(built.group);
-  assert.ok(Math.abs(box.max.y - 75) < 0.08, box.max.y);
-  assert.ok(Math.abs((box.max.x - box.min.x) - 40) < 0.2);
-  assert.ok(Math.abs((box.max.z - box.min.z) - 40) < 0.2);
+  assert.ok(Math.abs(box.max.y - STAGE_A.height) < 0.08, box.max.y);
+  assert.ok(Math.abs(box.min.y) < 1e-4, box.min.y);
+  assert.ok(Math.abs((box.max.x - box.min.x) - STAGE_A.width) < 0.3);
   const point = new THREE.Vector3(...probe);
   let hit = false;
+  let capMat = null;
   built.group.traverse(o => {
     if (!o.isMesh || o.name === 'photo-contact') return;
+    if (o.name === 'wood-upper-cap') capMat = o.material;
     const b = new THREE.Box3().setFromObject(o);
     if (b.containsPoint(point)) hit = true;
   });
   assert.equal(hit, false);
-  assert.equal(built.topY, 75);
-  assert.equal(built.halfW, 20);
+  assert.equal(built.topY, STAGE_A.height);
+  assert.equal(built.halfW, STAGE_A.upper.w / 2);
+  assert.equal(capMat.type, 'MeshStandardMaterial');
+  assert.ok(capMat.roughness >= 0.7, '哑光，不是清漆');
+  assert.equal(capMat.color.getHex(), 0xd2b896);
 });
 
-test('场景 B：几面略窄，直腿，牙板壸门中间拱起', () => {
-  assert.ok(STAGE_B.topW <= 36 && STAGE_B.topW < STAGE_A.width);
+test('场景 B：矮宽小几，直腿，牙板壸门中间拱起', () => {
+  const ratio = STAGE_B.height / STAGE_B.topW;
+  assert.ok(ratio >= 0.8 && ratio <= 1, ratio);
+  assert.ok(STAGE_B.topW > 40);
   assert.equal(humenY(0, STAGE_B.archRise), 0);
   assert.equal(humenY(1, STAGE_B.archRise), 0);
   assert.ok(humenY(0.5, STAGE_B.archRise) > humenY(0.15, STAGE_B.archRise));
@@ -125,5 +141,10 @@ test('场景 B：几面略窄，直腿，牙板壸门中间拱起', () => {
   assert.equal(miss.intersectObjects(aprons, false).length, 0, '壸门拱内是空的');
   assert.ok(hit.intersectObjects(aprons, false).length >= 1, '拱顶以上的牙板还在');
   assert.equal(built.topY, STAGE_B.height);
-  assert.ok(built.halfW < STAGE_A.width / 2);
+  assert.equal(built.halfW, STAGE_B.topW / 2);
+  let topMat = null;
+  built.group.traverse(o => { if (o.name === 'ming-top') topMat = o.material; });
+  assert.equal(topMat.type, 'MeshStandardMaterial');
+  assert.equal(topMat.color.getHex(), 0x4a382c, '深色木，不是全黑漆');
+  assert.ok(topMat.roughness >= 0.5);
 });

@@ -4,46 +4,49 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
+// 两个错开的方盒：下方大开口方格（板厚可见），上方实心盒居中给花器。总高 / 总宽约 1.36。
 export const STAGE_A = Object.freeze({
   id: 'wood_plinth',
-  width: 40,
-  depth: 40,
-  height: 75,
-  /** 正面（+Z，朝向镜头的侧面）方形空格。cx/cy 是空格中心，cy 从地面起算。 */
-  opening: Object.freeze({ size: 16, cx: -2, cy: 28, depth: 15 }),
+  width: 50,
+  depth: 46,
+  height: 68,
+  // 下方方盒偏左、偏前；上方实心盒落在它后右，前面露出一圈端面。总高 / 总宽 = 1.36。
+  lower: Object.freeze({ w: 50, d: 46, h: 50, t: 4.2, ox: -6, oz: 7 }),
+  upper: Object.freeze({ w: 38, d: 34, h: 18, ox: -1, oz: 2 }),
 });
 
+// 矮宽小几：高 / 台面宽 = 42 / 48 = 0.875。
 export const STAGE_B = Object.freeze({
   id: 'chinese_ming_table',
-  topW: 34,
-  topD: 34,
-  topT: 2.6,
-  height: 52,
-  leg: 2.7,
-  legTop: 2.25,
-  inset: 1.35,
-  apronH: 9.2,
-  apronT: 1.45,
-  archRise: 6.8,
+  topW: 48,
+  topD: 40,
+  topT: 2.3,
+  height: 42,
+  leg: 3.6,
+  legTop: 3.05,
+  inset: 2.1,
+  apronH: 8.2,
+  apronT: 1.7,
+  archRise: 5.4,
 });
 
 /** 左前侧光的暖灰白棚 / 上侧光的深灰偏青棚。下午是验收用的基准，晨光与夜灯只做轻微偏移。 */
 export const PHOTO_LIGHTS = Object.freeze({
   wood_plinth: Object.freeze({
-    bg: 0xe6e1d8,
-    hemiSky: 0xf4f0e8, hemiGround: 0xc9c1b4, hemi: 0.5,
-    key: 0xfff3e4, keyI: 2.25, elev: 34, az: -56,
-    fill: 0xf7f2ea, fillI: 0.46, fillElev: 12, fillAz: 148,
-    rim: 0xfffaf4, rimI: 0.16, rimElev: 20, rimAz: 190,
-    env: 0.4, exp: 1.02, shadow: 0.38, shadowRadius: 8,
+    bg: 0xe6e8ea,
+    hemiSky: 0xf3f4f6, hemiGround: 0xd4d6d8, hemi: 0.62,
+    key: 0xfff7f1, keyI: 1.85, elev: 24, az: -46,
+    fill: 0xeef1f3, fillI: 0.62, fillElev: 10, fillAz: 140,
+    rim: 0xf7f8f8, rimI: 0.08, rimElev: 16, rimAz: 188,
+    env: 0.18, exp: 1.0, shadow: 0.22, shadowRadius: 14,
   }),
   chinese_ming_table: Object.freeze({
-    bg: 0x2c3436,
-    hemiSky: 0x3a464a, hemiGround: 0x121618, hemi: 0.1,
-    key: 0xfff7f0, keyI: 4.4, elev: 64, az: -34,
-    fill: 0x7d9094, fillI: 0.045, fillElev: 8, fillAz: 164,
-    rim: 0xfff3e6, rimI: 1.45, rimElev: 26, rimAz: 172,
-    env: 0.14, exp: 1.05, shadow: 0.72, shadowRadius: 2.6,
+    bg: 0x59666a,
+    hemiSky: 0x738084, hemiGround: 0x3e4a4e, hemi: 0.26,
+    key: 0xfff6ee, keyI: 2.35, elev: 52, az: -38,
+    fill: 0xa8b8ba, fillI: 0.2, fillElev: 14, fillAz: 148,
+    rim: 0xfff1e4, rimI: 0.85, rimElev: 20, rimAz: 168,
+    env: 0.24, exp: 1.02, shadow: 0.42, shadowRadius: 8,
   }),
 });
 
@@ -54,8 +57,8 @@ export const PHOTO_TIME = Object.freeze({
 });
 
 const CYC = Object.freeze({
-  wood_plinth: Object.freeze({ wall: 0xe4dfd6, floor: 0xddd8cf, shade: 0xb7b1a6, mood: 'warm' }),
-  chinese_ming_table: Object.freeze({ wall: 0x31393b, floor: 0x262c2e, shade: 0x101416, mood: 'dark' }),
+  wood_plinth: Object.freeze({ wall: 0xe7e8ea, floor: 0xe4e5e7, shade: 0xd8dadc, mood: 'cool' }),
+  chinese_ming_table: Object.freeze({ wall: 0x627074, floor: 0x556266, shade: 0x3e4a4e, mood: 'dusk' }),
 });
 
 /** 壸门下沿：两端落在牙板底，正中拱起 archRise。 */
@@ -66,28 +69,33 @@ export function humenY(t, archRise) {
   return archRise * Math.pow(Math.max(0, s), 0.55);
 }
 
-/** 方柱各块的轴对齐范围。空格中心不落在任何一块里。 */
+/** 下方开口方盒 + 上方实心盒。空格中心不落在任何一块里。 */
 export function woodColumnAabbs(spec = STAGE_A) {
-  const { width: W, depth: D, height: H, opening: o } = spec;
-  const x0 = -W / 2, x1 = W / 2, z0 = -D / 2, z1 = D / 2;
-  const hx0 = o.cx - o.size / 2, hx1 = o.cx + o.size / 2;
-  const hy0 = o.cy - o.size / 2, hy1 = o.cy + o.size / 2;
-  const zHole = z1 - o.depth;
-  const cap = 0.45;
+  const L = spec.lower;
+  const U = spec.upper;
+  const x0 = L.ox - L.w / 2, x1 = L.ox + L.w / 2;
+  const z0 = L.oz - L.d / 2, z1 = L.oz + L.d / 2;
+  const t = L.t;
+  const gap = 0.08;
+  const ux0 = U.ox - U.w / 2, ux1 = U.ox + U.w / 2;
+  const uz0 = U.oz - U.d / 2, uz1 = U.oz + U.d / 2;
+  const uy0 = L.h + gap, uy1 = L.h + U.h;
   return [
-    { role: 'back', min: [x0, 0, z0], max: [x1, H - cap, zHole] },
-    { role: 'left', min: [x0, 0, zHole], max: [hx0, H - cap, z1] },
-    { role: 'right', min: [hx1, 0, zHole], max: [x1, H - cap, z1] },
-    { role: 'sill', min: [hx0, 0, zHole], max: [hx1, hy0, z1] },
-    { role: 'lintel', min: [hx0, hy1, zHole], max: [hx1, H - cap, z1] },
-    { role: 'cap', min: [x0, H - cap, z0], max: [x1, H, z1] },
+    { role: 'back', grain: 'side', min: [x0, 0, z0], max: [x1, L.h, z0 + t] },
+    { role: 'left', grain: 'side', min: [x0, 0, z0 + t], max: [x0 + t, L.h, z1] },
+    { role: 'right', grain: 'side', min: [x1 - t, 0, z0 + t], max: [x1, L.h, z1] },
+    { role: 'sill', grain: 'end', min: [x0 + t, 0, z0 + t], max: [x1 - t, t, z1] },
+    { role: 'lintel', grain: 'end', min: [x0 + t, L.h - t, z0 + t], max: [x1 - t, L.h, z1] },
+    { role: 'upper', grain: 'side', min: [ux0, uy0, uz0], max: [ux1, uy1 - 0.45, uz1] },
+    { role: 'upper-cap', grain: 'top', min: [ux0, uy1 - 0.45, uz0], max: [ux1, uy1, uz1] },
   ];
 }
 
-/** 空格腔体中心（应在所有结构块之外）。 */
+/** 下方方格开口的中心（应在所有结构块之外）。 */
 export function openingProbe(spec = STAGE_A) {
-  const z1 = spec.depth / 2;
-  return [spec.opening.cx, spec.opening.cy, z1 - spec.opening.depth * 0.45];
+  const L = spec.lower;
+  const z1 = L.oz + L.d / 2;
+  return [L.ox, L.h / 2, z1 - L.t * 0.45];
 }
 
 export function aabbHasPoint(box, p, eps = 1e-4) {
@@ -117,11 +125,6 @@ function noise(x, y) {
   const ab = PERM[PERM[xi] + yi + 1], bb = PERM[PERM[xi + 1] + yi + 1];
   return ((aa + (ba - aa) * u) + ((ab + (bb - ab) * u) - (aa + (ba - aa) * u)) * v) / 255;
 }
-function fbm(x, y, oct = 4) {
-  let a = 0, amp = 0.5, f = 1, n = 0;
-  for (let i = 0; i < oct; i++) { a += amp * noise(x * f, y * f); n += amp; amp *= 0.5; f *= 2.03; }
-  return a / n;
-}
 const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
 const lerp = (a, b, t) => a + (b - a) * t;
 
@@ -129,37 +132,39 @@ function canPaint() {
   return typeof document !== 'undefined' && typeof document.createElement === 'function';
 }
 
-function paintOak(mode, size) {
+function paintGrain(mode, size, palette) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   const img = ctx.createImageData(size, size);
   const data = img.data;
   const height = new Float32Array(size * size);
+  const [lo, hi] = palette;
   for (let y = 0; y < size; y++) {
     const v = y / (size - 1);
     for (let x = 0; x < size; x++) {
       const u = x / (size - 1);
-      const warp = fbm(u * 2.1 + 0.4, v * 1.3 + 1.2, 3);
-      let shade, h;
-      if (mode === 'top') {
-        const fiber = fbm(u * 1.6 + warp, v * 8.5, 5);
-        const ribbon = fbm(u * 0.7 + 2, v * 2.2, 3);
-        shade = clamp01(0.58 + fiber * 0.26 + ribbon * 0.1);
-        h = (fiber - 0.48) * 0.32;
+      let shade;
+      if (mode === 'end') {
+        const r = Math.hypot(u - 0.5, v - 0.5);
+        const ring = Math.sin((r * 54 + noise(u * 3.2, v * 3.2) * 0.7) * Math.PI * 2);
+        shade = clamp01(0.5 + ring * 0.09 + (noise(u * 9, v * 9) - 0.5) * 0.14);
+      } else if (mode === 'top') {
+        const line = noise(u * 0.45, v * 26);
+        const fine = Math.sin(v * 70 * Math.PI);
+        shade = clamp01(0.6 + (line - 0.5) * 0.32 + fine * 0.035);
       } else {
-        const fiber = fbm(u * 8.2, v * 2.6 + warp * 0.8, 5);
-        const streak = Math.sin((u * 22 + warp * 3.5) * Math.PI);
-        const pore = fbm(u * 16, v * 4.2, 2);
-        shade = clamp01(0.4 + fiber * 0.36 + streak * 0.05 + (pore - 0.5) * 0.07);
-        h = (1 - fiber) * 0.5 + Math.abs(streak) * 0.06;
+        // 细、直的竖向纹理：主要沿 u 变化，v 只给一点点起伏
+        const band = noise(u * 22, v * 0.35);
+        const fine = Math.sin((u * 86) * Math.PI);
+        shade = clamp01(0.52 + (band - 0.5) * 0.62 + (noise(u * 48, v * 0.2) - 0.5) * 0.22 + fine * 0.04);
       }
       const i = (y * size + x) * 4;
-      data[i] = lerp(0.42, 0.79, shade) * 255;
-      data[i + 1] = lerp(0.3, 0.58, shade) * 255;
-      data[i + 2] = lerp(0.16, 0.34, shade) * 255;
+      data[i] = lerp(lo[0], hi[0], shade) * 255;
+      data[i + 1] = lerp(lo[1], hi[1], shade) * 255;
+      data[i + 2] = lerp(lo[2], hi[2], shade) * 255;
       data[i + 3] = 255;
-      height[y * size + x] = h;
+      height[y * size + x] = (shade - 0.5) * 0.22;
     }
   }
   ctx.putImageData(img, 0, 0);
@@ -168,8 +173,8 @@ function paintOak(mode, size) {
     for (let x = 0; x < size; x++) {
       const xm = (x + size - 1) % size, xp = (x + 1) % size;
       const ym = (y + size - 1) % size, yp = (y + 1) % size;
-      const dx = (height[y * size + xm] - height[y * size + xp]) * 1.6;
-      const dy = (height[ym * size + x] - height[yp * size + x]) * 1.6;
+      const dx = (height[y * size + xm] - height[y * size + xp]) * 0.7;
+      const dy = (height[ym * size + x] - height[yp * size + x]) * 0.7;
       const len = Math.hypot(dx, dy, 1);
       const i = (y * size + x) * 4;
       nData[i] = (dx / len * 0.5 + 0.5) * 255;
@@ -181,34 +186,76 @@ function paintOak(mode, size) {
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
-  map.wrapS = map.wrapT = THREE.ClampToEdgeWrapping;
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
   map.needsUpdate = true;
   const normal = new THREE.DataTexture(nData, size, size, THREE.RGBAFormat);
   normal.colorSpace = THREE.LinearSRGBColorSpace;
-  normal.wrapS = normal.wrapT = THREE.ClampToEdgeWrapping;
+  normal.wrapS = normal.wrapT = THREE.RepeatWrapping;
   normal.needsUpdate = true;
   return { map, normal };
 }
 
+const OAK_PALETTE = {
+  side: [[0.74, 0.61, 0.44], [0.93, 0.82, 0.64]],
+  top: [[0.76, 0.63, 0.46], [0.94, 0.84, 0.66]],
+  end: [[0.64, 0.49, 0.33], [0.82, 0.66, 0.46]],
+};
+const DARK_PALETTE = {
+  side: [[0.16, 0.11, 0.09], [0.46, 0.33, 0.24]],
+  top: [[0.20, 0.14, 0.11], [0.52, 0.38, 0.28]],
+};
+
 function oakMaterial(mode, quality, tint) {
-  const mat = new THREE.MeshPhysicalMaterial({
-    color: tint || (mode === 'top' ? 0xfff8ee : 0xfff4e6),
-    roughness: mode === 'top' ? 0.58 : 0.68,
+  const fallback = mode === 'end' ? 0xb69674 : mode === 'top' ? 0xd2b896 : 0xc6aa84;
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: mode === 'top' ? 0.8 : mode === 'end' ? 0.88 : 0.84,
     metalness: 0,
-    clearcoat: mode === 'top' ? 0.06 : 0.03,
-    clearcoatRoughness: 0.65,
-    envMapIntensity: 0.14,
+    envMapIntensity: 0.06,
   });
   if (canPaint()) {
-    const tex = paintOak(mode, quality === 'low' ? 384 : 512);
+    const tex = paintGrain(mode, quality === 'low' ? 384 : 512, OAK_PALETTE[mode] || OAK_PALETTE.side);
     mat.map = tex.map;
     mat.normalMap = tex.normal;
-    mat.normalScale = new THREE.Vector2(mode === 'top' ? 0.35 : 0.5, mode === 'top' ? 0.35 : 0.5);
+    mat.normalScale = new THREE.Vector2(0.22, 0.22);
     mat.userData.ownedTextures = [tex.map, tex.normal];
+    if (tint) mat.color.set(tint);
   } else {
-    mat.color.set(mode === 'top' ? 0xc6a36a : 0xb4895c);
+    mat.color.set(tint || fallback);
   }
   return mat;
+}
+
+function darkWoodMaterial(mode) {
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: mode === 'top' ? 0.58 : 0.64,
+    metalness: 0,
+    envMapIntensity: 0.2,
+  });
+  if (canPaint()) {
+    const tex = paintGrain(mode === 'top' ? 'top' : 'side', 512, DARK_PALETTE[mode] || DARK_PALETTE.side);
+    mat.map = tex.map;
+    mat.normalMap = tex.normal;
+    mat.normalScale = new THREE.Vector2(0.32, 0.32);
+    mat.userData.ownedTextures = [tex.map, tex.normal];
+    const rep = mode === 'top' ? [3.1, 2.5] : [2.2, 2.6];
+    for (const t of [tex.map, tex.normal]) t.repeat.set(rep[0], rep[1]);
+  } else {
+    mat.color.set(mode === 'top' ? 0x4a382c : 0x3a2c24);
+  }
+  return mat;
+}
+
+function fitGrainRepeat(mat, part) {
+  if (!mat.map) return;
+  const w = Math.abs(part.max[0] - part.min[0]);
+  const h = Math.abs(part.max[1] - part.min[1]);
+  const d = Math.abs(part.max[2] - part.min[2]);
+  let rx = 1, ry = 1;
+  if (part.grain === 'top') { rx = Math.max(1, w / 18); ry = Math.max(1, d / 18); }
+  else if (part.grain !== 'end') { rx = Math.max(1, Math.max(w, d) / 15); ry = Math.max(1, h / 15); }
+  for (const tex of [mat.map, mat.normalMap]) if (tex) tex.repeat.set(rx, ry);
 }
 
 function shadow(mesh) {
@@ -256,25 +303,28 @@ function softDecal(radius, opacity, y) {
 export function buildWoodColumn(spec = STAGE_A, quality = 'high') {
   const group = new THREE.Group();
   group.name = 'plinth-wood_plinth';
-  const side = oakMaterial('side', quality);
-  const top = oakMaterial('top', quality);
-  const interior = oakMaterial('side', quality, 0x8a6848);
   for (const part of woodColumnAabbs(spec)) {
-    const mat = part.role === 'cap' ? top : side;
+    const grain = part.grain === 'top' || part.grain === 'end' ? part.grain : 'side';
+    const mat = oakMaterial(grain, quality);
+    fitGrainRepeat(mat, part);
     group.add(boxBetween(part.min, part.max, mat, `wood-${part.role}`));
   }
-  const o = spec.opening;
-  const zHole = spec.depth / 2 - o.depth;
-  const pad = 0.35;
+  const L = spec.lower;
+  const x0 = L.ox - L.w / 2, x1 = L.ox + L.w / 2;
+  const z0 = L.oz - L.d / 2;
+  const t = L.t;
+  const lip = 0.7;
+  const interior = oakMaterial('side', quality, 0x9a7d62);
   group.add(boxBetween(
-    [o.cx - o.size / 2 + pad, o.cy - o.size / 2 + pad, zHole + 0.08],
-    [o.cx + o.size / 2 - pad, o.cy + o.size / 2 - pad, zHole + 0.42],
+    [x0 + t + lip, t + lip, z0 + t + 0.05],
+    [x1 - t - lip, L.h - t - lip, z0 + t + 0.38],
     interior,
     'wood-hole-back',
   ));
-  const decal = softDecal(9.5, 0.22, spec.height + 0.035);
+  const decal = softDecal(10, 0.1, spec.height + 0.03);
   if (decal) group.add(decal);
-  return { group, topY: spec.height, halfW: spec.width / 2, halfD: spec.depth / 2 };
+  const U = spec.upper;
+  return { group, topY: spec.height, halfW: U.w / 2, halfD: U.d / 2 };
 }
 
 function taperedLeg(bottom, top, h) {
@@ -319,14 +369,8 @@ function apronGeometry(span, apronH, archRise, apronT) {
 export function buildMingTable(spec = STAGE_B) {
   const group = new THREE.Group();
   group.name = 'plinth-chinese_ming_table';
-  const legMat = new THREE.MeshPhysicalMaterial({
-    color: 0x14110e, roughness: 0.38, metalness: 0.05,
-    clearcoat: 0.5, clearcoatRoughness: 0.28, envMapIntensity: 0.42,
-  });
-  const topMat = legMat.clone();
-  topMat.color.set(0x1c1713);
-  topMat.roughness = 0.3;
-  topMat.clearcoat = 0.62;
+  const legMat = darkWoodMaterial('side');
+  const topMat = darkWoodMaterial('top');
   const { topW, topD, topT, height, leg, legTop, inset, apronH, apronT, archRise } = spec;
   const topGeo = new RoundedBoxGeometry(topW, topT, topD, 3, 0.18);
   topGeo.translate(0, height - topT / 2, 0);
@@ -363,7 +407,7 @@ export function buildMingTable(spec = STAGE_B) {
     mesh.name = 'ming-apron';
     group.add(mesh);
   }
-  const decal = softDecal(8.2, 0.32, height + 0.03);
+  const decal = softDecal(11, 0.22, height + 0.03);
   if (decal) group.add(decal);
   return { group, topY: height, halfW: topW / 2, halfD: topD / 2 };
 }
@@ -403,25 +447,21 @@ export function buildCyclorama(id) {
       positions[p++] = y;
       positions[p++] = z;
       const edge = Math.abs(u - 0.5) * 2;
-      const side = u - 0.5;
-      const up = Math.min(1, Math.max(0, (y + 0.15) / 36));
+      const up = Math.min(1, Math.max(0, (y + 0.15) / 48));
       const col = floorC.clone().lerp(wallC, up);
       let light;
-      if (look.mood === 'dark') {
-        const lx = u - 0.3;
-        const ly = (y - 78) / 190;
-        const wash = Math.exp(-(lx * lx * 2.2 + ly * ly * 1.5));
-        light = 0.48 + wash * 0.9;
-        light *= 1 - edge * edge * 0.38;
-        light *= 1 - Math.max(0, side) * 0.28;
+      if (look.mood === 'dusk') {
+        const lx = u - 0.34;
+        const ly = (y - 96) / 210;
+        const wash = Math.exp(-(lx * lx * 1.35 + ly * ly));
+        light = 0.88 + wash * 0.14 - edge * edge * 0.05;
       } else {
-        const wx = u - 0.44;
-        const wy = (y - 62) / 140;
-        const blob = Math.exp(-(wx * wx * 2.6 + wy * wy * 2.1));
-        light = 1.03 - Math.max(0, side) * 0.18 - edge * edge * 0.1 - blob * 0.16;
+        // 冷灰白：只有左前略亮，不在右侧画弯曲的暗块
+        const left = Math.max(0, 0.4 - u);
+        light = 1 + left * 0.045 - edge * edge * 0.025;
       }
-      col.lerp(shadeC, Math.max(0, 1 - light) * (look.mood === 'dark' ? 0.72 : 0.45));
-      col.multiplyScalar(Math.max(0.28, Math.min(1.2, light)));
+      if (look.mood === 'dusk') col.lerp(shadeC, Math.max(0, 0.94 - light) * 0.28);
+      col.multiplyScalar(Math.max(0.72, Math.min(1.06, light)));
       colors[c++] = col.r;
       colors[c++] = col.g;
       colors[c++] = col.b;
@@ -471,7 +511,7 @@ export function buildEnvScene(id) {
   const geo = new THREE.BoxGeometry();
   const dark = id === 'chinese_ming_table';
   const room = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
-    color: dark ? 0x242c2e : 0xe7e2da,
+    color: dark ? 0x3e4a4e : 0xe4e6e8,
     roughness: 1,
     metalness: 0,
     side: THREE.BackSide,
@@ -485,10 +525,12 @@ export function buildEnvScene(id) {
     m.scale.set(sx, sy, sz);
     env.add(m);
   };
-  if (dark) panel(0xfff1e0, -11, 12, 4, 0.35, 5.5, 3.2);
-  else {
-    panel(0xfff6ea, -12, 8, 3, 0.3, 8, 6);
-    panel(0xf3eee6, 6, 10, 12, 8, 3, 0.25);
+  if (dark) {
+    panel(0xfff1e0, -11, 12, 4, 0.35, 5.5, 3.2);
+    panel(0x8aa0a4, 9, 7, 11, 5, 2.2, 0.2);
+  } else {
+    panel(0xf4f6f7, -12, 8, 3, 0.3, 8, 6);
+    panel(0xe8eaec, 6, 10, 12, 8, 3, 0.25);
   }
   return env;
 }
