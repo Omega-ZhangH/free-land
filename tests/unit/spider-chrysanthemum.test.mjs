@@ -88,8 +88,8 @@ test('外圈是弯匙，先上扒再下垂，花心短瓣内扣', () => {
   assert.ok(secondRatio >= 3.1 && secondRatio <= 4.3, `次外轮/内圈 ${secondRatio.toFixed(2)}`);
   const outerW = outer.width / outer.len;
   const innerW = inner.width / inner.len;
-  assert.ok(outerW >= 1 / 11 && outerW <= 1 / 8, `外圈开口/瓣长 ${outerW.toFixed(3)}`);
-  assert.ok(innerW > outerW && innerW >= 1 / 7.5 && innerW <= 1 / 5.2, `内圈匙应稍宽 ${innerW.toFixed(3)}`);
+  assert.ok(outerW >= 1 / 7.4 && outerW <= 1 / 6.2, `外圈开口/瓣长 ${outerW.toFixed(3)}`);
+  assert.ok(innerW > outerW && innerW >= 1 / 5 && innerW <= 1 / 4.2, `内圈匙应稍宽 ${innerW.toFixed(3)}`);
   assert.ok(outer.a0 < Math.PI / 2 - 0.15, `外圈根部应先向上 a0 ${outer.a0.toFixed(2)}`);
   const line = petalCenterline(outer);
   const n = line.a.length;

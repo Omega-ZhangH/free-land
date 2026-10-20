@@ -132,8 +132,8 @@ export function tubePetal(o) {
     const ncz = -caC * sp;
     const flare = smooth(0.06, 0.68, vLine);
     // 根部将近一周的细管，前端收到约 200° 的浅匙。
-    const span = lerp(5.15, 3.45, flare);
-    const rad = tubeR * lerp(0.36, 1.05, flare);
+    const span = lerp(5.05, 3.15, flare);
+    const rad = tubeR * lerp(0.32, 1.12, flare);
     const ang = (u - 0.5) * span;
     const across = Math.sin(ang) * rad;
     const bowl = (1 - Math.cos(ang)) * rad * 0.90;
@@ -157,9 +157,9 @@ export function tubePetal(o) {
       const crown = Math.cos((u - 0.5) * Math.PI);
       const core = o.core || 0;
       // 底色抬高，避免管壁变成土褐色。瓣尖再提白，花心短瓣偏黄绿。
-      let k = 0.84 + 0.16 * crown * crown;
-      k = Math.min(1, k + 0.06 * tip * (1 - core));
-      const pale = tip * (1 - 0.65 * core) * 0.22;
+      let k = 0.92 + 0.08 * crown * crown;
+      k = Math.min(1, k);
+      const pale = tip * (1 - 0.55 * core) * 0.30;
       return paleColor([
         k * (1 - 0.10 * core),
         k,
@@ -265,25 +265,27 @@ function segCount(base, petalScale) {
 }
 
 // 内端短、内扣，外端先上扒再把末端弯下去。FIT 只缩进镜头，不改变高/径。
+// 根的高度单独过渡：中段仍从较高处长出，肩部才填得进圆拱，不会在圆丘外缘断成一截。
 const FIT = 0.78;
-const INNER = { a0: 0.30, bend: 0.20, curl: 1.85, rad: 1.05 * FIT, y0: 7.15 * FIT, r0: 0.80 * FIT, len: 1.50 * FIT };
-const OUTER = { a0: 0.80, bend: -0.22, curl: -1.42, rad: 3.00 * FIT, y0: 1.15 * FIT, r0: 0.36 * FIT, len: 5.45 * FIT };
+const INNER = { a0: 0.28, bend: 0.22, curl: 2.35, rad: 0.95 * FIT, y0: 6.9 * FIT, r0: 0.48 * FIT, len: 1.45 * FIT };
+const OUTER = { a0: 0.74, bend: -0.16, curl: -1.40, rad: 3.00 * FIT, y0: 1.6 * FIT, r0: 0.36 * FIT, len: 5.6 * FIT };
 
 /** 圆丘里瓣长保持短。倾角平滑打开，下垂从内到外按 q^0.72 逐步加上，避免最后几轮突然掉下去。 */
 function shapeAt(q) {
-  const sLen = smooth(0.32, 0.88, q);
-  const sAng = smooth(0.12, 0.80, q);
+  const sLen = smooth(0.10, 0.70, q);
+  const sAng = smooth(0.00, 0.80, q);
+  const sY = smooth(0.18, 0.86, q);
   const sCurl = q ** 0.72;
   // 内圈根铺开一圈，短瓣才堆得成一个更大的圆丘，而不是花心上的一小撮。
-  const mound = Math.exp(-(((q - 0.18) / 0.14) ** 2));
+  const mound = Math.exp(-(((q - 0.16) / 0.16) ** 2));
   return {
     len: lerp(INNER.len, OUTER.len, sLen),
     a0: lerp(INNER.a0, OUTER.a0, sAng),
     bend: lerp(INNER.bend, OUTER.bend, sAng),
     curl: lerp(INNER.curl, OUTER.curl, sCurl),
     rad: lerp(INNER.rad, OUTER.rad, sAng),
-    y0: lerp(INNER.y0, OUTER.y0, sAng),
-    r0: lerp(INNER.r0, OUTER.r0, sAng) + 1.25 * FIT * mound,
+    y0: lerp(INNER.y0, OUTER.y0, sY),
+    r0: lerp(INNER.r0, OUTER.r0, sAng) + 1.15 * FIT * mound,
   };
 }
 
@@ -310,7 +312,7 @@ export function rayRecipe(f, random, tier, petalScale = 1, reach = 1) {
     curl: shape.curl,
     rad: shape.rad,
     tube: Math.max(0.06, len * 0.02),
-    width: len / lerp(6.2, 9.0, q),
+    width: len / lerp(4.6, 6.8, q),
     drift: (random() - 0.5) * 0.04,
     roll: (random() - 0.5) * (mound ? 0.12 : 0.18),
     twist: (random() - 0.5) * 0.28,
@@ -387,8 +389,8 @@ function buildSpider(length, random, color, detail) {
   }
   // 小圆花托跨过茎的可见顶端（花心以下约 0.7 cm），不再用方托。
   B.add(receptacleGeo(), receptacleMat, matYawPitch(new THREE.Vector3(0, -0.34, 0), 0, 0, 0).premultiply(H));
-  B.add(capGeo(0.32 * FIT), petalMat, matYawPitch(new THREE.Vector3(0, 7.55 * FIT, 0), 0, 0, 0).premultiply(H));
-  B.add(eyeGeo(), centerMat, matYawPitch(new THREE.Vector3(0, 7.9 * FIT, 0), 0, 0, 0).premultiply(H));
+  B.add(capGeo(0.32 * FIT), petalMat, matYawPitch(new THREE.Vector3(0, 6.55 * FIT, 0), 0, 0, 0).premultiply(H));
+  B.add(eyeGeo(), centerMat, matYawPitch(new THREE.Vector3(0, 6.8 * FIT, 0), 0, 0, 0).premultiply(H));
   const leafCount = Math.max(3, Math.round(4 * ls));
   let leaves = 0;
   let leafMin = Infinity;
