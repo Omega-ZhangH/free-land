@@ -189,9 +189,9 @@ function applyMingCeladon() {
           specularIntensity: mat.specularIntensity,
           clearcoat: mat.clearcoat,
         };
-        if (mat.clearcoatRoughness !== undefined) mat.clearcoatRoughness = Math.max(mat.clearcoatRoughness, 0.82);
-        if (mat.specularIntensity !== undefined) mat.specularIntensity = Math.min(mat.specularIntensity, 0.08);
-        if (mat.clearcoat !== undefined) mat.clearcoat = Math.min(mat.clearcoat, 0.22);
+        if (mat.clearcoatRoughness !== undefined) mat.clearcoatRoughness = Math.max(mat.clearcoatRoughness, 0.94);
+        if (mat.specularIntensity !== undefined) mat.specularIntensity = Math.min(mat.specularIntensity, 0.04);
+        if (mat.clearcoat !== undefined) mat.clearcoat = Math.min(mat.clearcoat, 0.08);
       }
       const src = o.userData.glazeSrc;
       const arr = attr.array;

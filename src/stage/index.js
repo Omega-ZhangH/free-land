@@ -407,7 +407,7 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
       fill.target.position.set(0, 30, 0);
       // 灯放在花冠侧面、与花同一高度，锥角收在花束上，瓶肩落在锥外，青瓷才不会被聚光冲白。
       // 从正面照亮整束花和瓶身。花心、叶背和青瓷不再落成黑块，锥边留出余量免得瓶肩冲白。
-      flowerSpot.intensity = 52000;
+      flowerSpot.intensity = 76000;
       flowerSpot.angle = 0.85;
       flowerSpot.penumbra = 0.5;
       flowerSpot.position.set(-64, 188, 78);
@@ -667,9 +667,9 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
       if (look === 'chinese_ming_table') {
         // 对焦在几面上方的花。后墙比花远一截，书案再远，同一道景深里会更虚。
         focusTarget.set(0, 42, 0);
-        // 对焦在花上。光圈收小，几脚旁边的地板纹理还认得出来，远处书案只略虚。
-        bokeh.uniforms.aperture.value = 0.000018 + dofAmount * 0.000028;
-        bokeh.uniforms.maxblur.value = 0.0035 + dofAmount * 0.01;
+        // 对焦在花上。近处地板只虚一两像素，后墙侧的书案离焦点五百厘米，同一光圈下明显更虚。
+        bokeh.uniforms.aperture.value = 0.000016 + dofAmount * 0.00062;
+        bokeh.uniforms.maxblur.value = 0.012 + dofAmount * 0.42;
       } else {
         focusTarget.set(0, topY + 1.2, 0);
         bokeh.uniforms.aperture.value = 0.000012 + dofAmount * 0.000045;

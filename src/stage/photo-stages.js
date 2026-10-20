@@ -524,34 +524,56 @@ export function buildMingTable(spec = STAGE_B) {
   return { group, topY: height, halfW: topW / 2, halfD: topD / 2 };
 }
 
+// 一块贴图 = 横向 120 cm（八块板，每块 12–18 cm）× 纵向 150 cm。板顺着进深铺。
+const FLOOR_WIDTHS_CM = Object.freeze([16, 13, 15, 18, 12, 14, 17, 15]);
+const FLOOR_PATCH_W = FLOOR_WIDTHS_CM.reduce((sum, w) => sum + w, 0);
+const FLOOR_PATCH_L = 150;
+
 function paintFloorBoards() {
   if (!canPaint()) return null;
-  const size = 512;
+  const tw = 960;
+  const th = 480;
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
+  canvas.width = tw;
+  canvas.height = th;
   const ctx = canvas.getContext('2d');
-  const boards = 8;
-  for (let i = 0; i < boards; i++) {
-    const y0 = Math.round(i * size / boards);
-    const h = Math.round(size / boards) - 2;
-    const tone = i % 4;
-    // 贴图只做深浅变化，底色由材质 #6F5840 乘出来。缝和木纹要够深，近处才看得出来。
-    const g = 214 + tone * 14;
-    ctx.fillStyle = `rgb(${g}, ${g - 3}, ${g - 6})`;
-    ctx.fillRect(0, y0, size, h);
-    ctx.strokeStyle = 'rgba(42,24,12,0.72)';
-    ctx.lineWidth = 2;
-    for (let k = 0; k < 5; k++) {
-      const y = y0 + 6 + k * (h / 5);
-      const wobble = (noise(i * 1.7, k * 0.6) - 0.5) * 8;
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.bezierCurveTo(size * 0.28, y + 2 + wobble, size * 0.68, y - 2, size, y + 1);
-      ctx.stroke();
-    }
-    ctx.fillStyle = 'rgba(0,0,0,0.55)';
-    ctx.fillRect(0, y0 + h, size, 3);
+  const img = ctx.createImageData(tw, th);
+  const data = img.data;
+  const edges = [];
+  let acc = 0;
+  for (const wcm of FLOOR_WIDTHS_CM) {
+    acc += wcm;
+    edges.push(Math.round(acc / FLOOR_PATCH_W * tw));
   }
+  const tones = [8, -10, 4, 14, -6, 2, -12, 6];
+  const joints = FLOOR_WIDTHS_CM.map((_, i) => 0.18 + ((i * 29) % 62) / 100);
+  let board = 0;
+  let x0 = 0;
+  for (let x = 0; x < tw; x++) {
+    while (board < edges.length - 1 && x >= edges[board]) {
+      x0 = edges[board];
+      board += 1;
+    }
+    const x1 = edges[board];
+    const seam = x - x0 < 2 || x1 - x < 3;
+    const tone = tones[board];
+    const joint = joints[board];
+    const jy = joint * th;
+    for (let y = 0; y < th; y++) {
+      const n = noise(x * 0.035 + board, y * 0.02);
+      const grain = (noise(x * 0.012, y * 0.08 + board * 1.7) - 0.5) * 10;
+      let g = 214 + tone + (n - 0.5) * 8 + grain;
+      if (Math.abs(y - jy) < 2) g -= 28;
+      if (seam) g -= 36;
+      g = Math.max(150, Math.min(236, g));
+      const i = (y * tw + x) * 4;
+      data[i] = g;
+      data[i + 1] = g - 4;
+      data[i + 2] = g - 8;
+      data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -853,7 +875,7 @@ export const MING_ROOM = Object.freeze({
   height: 460,
   backZ: -168,
   sideZ: 860,
-  deskX: 360,
+  deskX: 660,
   deskZ: -140,
 });
 
@@ -894,10 +916,11 @@ export function buildMingRoom() {
   const floor = quietMesh(new THREE.PlaneGeometry(floorW, floorD), floorMat(), 'ming-floor');
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(0, 0.06, (sideZ + backZ) / 2);
-  if (floor.material.map) floor.material.map.repeat.set(floorW / 160, floorD / 18);
+  // U 顺着板宽（12–18 cm），V 顺着板长。一块贴图盖 120 × 150 cm。
+  if (floor.material.map) floor.material.map.repeat.set(floorW / FLOOR_PATCH_W, floorD / FLOOR_PATCH_L);
   room.add(floor);
 
-  // 半张书案：案面中心偏到画面右侧之外，正面只能看见左半张，并且贴着后墙所以景深里更虚。
+  // 书案贴后墙、再往右偏。60° 里与香几至少隔开一个几面宽，离焦点更远，景深里会虚。
   const desk = new THREE.Group();
   desk.name = 'ming-desk';
   const deskMat = huanghualiMaterial('top');
