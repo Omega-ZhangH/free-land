@@ -107,10 +107,16 @@ export function fit() {
     r.updateMatrixWorld(true);
     if (keyLight) {
       const { top, rad } = bouquetExtent();
-      const reach = Math.max(Math.hypot(footprint.hw, footprint.hd) * k + 16, rad + 12, top * 0.62 + 14, photoScene(prefs.scene) ? 96 : 0);
+      const photo = photoScene(prefs.scene);
+      const wood = prefs.scene === 'wood_plinth';
+      // 木展台的影子只罩住台子和近处地面，花和瓶不要投到远处的墙上。
+      const reach = wood
+        ? Math.max(52, Math.hypot(footprint.hw, footprint.hd) * k + 18)
+        : Math.max(Math.hypot(footprint.hw, footprint.hd) * k + 16, rad + 12, top * 0.62 + 14, photo ? 96 : 0);
       const c = keyLight.shadow.camera;
       c.left = -reach; c.right = reach; c.top = reach; c.bottom = -reach;
-      c.near = 10; c.far = Math.max(photoScene(prefs.scene) ? 640 : 240, 150 * k + top * 1.5 + 40);
+      c.near = 10;
+      c.far = wood ? 240 : Math.max(photo ? 640 : 240, 150 * k + top * 1.5 + 40);
       c.updateProjectionMatrix();
     }
   }

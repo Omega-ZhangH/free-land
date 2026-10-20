@@ -46,12 +46,13 @@ export function stageFitScale(vesselRadius, halfW, halfD) {
  * 摄影棚取景：从台脚到花束最高点，花器落在台面上。返回 frameSpherePose 用的 center / radius。
  */
 export function photoFrameBounds({ standH = 0, bouquetTop = 0, bouquetRadius = 0, halfTop = 0 } = {}) {
-  // 退远：台脚以下留出地面，花顶以上留出墙，整座台子和瓶花都在画面里。
-  const floor = -Math.max(0, +standH || 0) - 14;
-  const top = Math.max(+bouquetTop || 0, 12) + 10;
-  const halfH = (top - floor) / 2;
-  const halfX = Math.max(+bouquetRadius || 0, +halfTop || 0, 14);
-  return { center: [0, (floor + top) / 2, 0], radius: Math.max(halfH, halfX) * 1.12 };
+  // 台脚到花顶约占画面高度的 70%。两套摄影棚用同一条规则。横向装不下时再放大。
+  const feet = -Math.max(0, +standH || 0);
+  const crown = Math.max(+bouquetTop || 0, 12);
+  const halfH = (crown - feet) / 2;
+  const halfX = Math.max(+bouquetRadius || 0, +halfTop || 0, 8);
+  // 包围球比看得见的花和台子略高，近处台脚还会再往下投一点。1.40 让两套场景的台子加作品都落到画面高度的七成左右。
+  return { center: [0, (feet + crown) / 2, 0], radius: Math.max(halfH * 1.4, halfX * 0.92) };
 }
 export const PLINTH_KEYS = ['wood', 'bamboo', 'slate', 'moss'];
 export const SCENE_PREF_KEY = 'zhujian.scene.v1';

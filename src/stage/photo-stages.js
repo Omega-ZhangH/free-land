@@ -36,10 +36,10 @@ export const PHOTO_LIGHTS = Object.freeze({
   wood_plinth: Object.freeze({
     bg: 0xe6e8ea,
     hemiSky: 0xf3f4f6, hemiGround: 0xd4d6d8, hemi: 0.62,
-    key: 0xfff6ee, keyI: 1.65, elev: 48, az: -36,
-    fill: 0xf3f4f5, fillI: 0.48, fillElev: 12, fillAz: 24,
-    rim: 0xf7f8f8, rimI: 0.04, rimElev: 16, rimAz: 188,
-    env: 0.14, exp: 1.0, shadow: 0.16, shadowRadius: 20,
+    key: 0xfff1e2, keyI: 1.35, elev: 62, az: -28,
+    fill: 0xfff6ee, fillI: 0.72, fillElev: 8, fillAz: 6,
+    rim: 0xf7f8f8, rimI: 0.03, rimElev: 16, rimAz: 188,
+    env: 0.12, exp: 1.02, shadow: 0.09, shadowRadius: 7,
   }),
   chinese_ming_table: Object.freeze({
     bg: 0x59666a,
@@ -156,9 +156,9 @@ function paintGrain(mode, size, palette) {
         shade = clamp01(0.6 + (line - 0.5) * 0.32 + fine * 0.035);
       } else {
         // 细、直的竖向纹理：主要沿 u 变化，v 只给一点点起伏
-        const band = noise(u * 11, v * 0.18);
-        const fine = Math.sin(u * 96 * Math.PI);
-        shade = clamp01(0.28 + (band - 0.42) * 0.95 + fine * 0.07);
+        const band = noise(u * 8, v * 0.08);
+        const fine = Math.sin(u * 64 * Math.PI);
+        shade = clamp01(0.5 + (band - 0.5) * 0.8 + fine * 0.14);
       }
       const i = (y * size + x) * 4;
       data[i] = lerp(lo[0], hi[0], shade) * 255;
@@ -197,9 +197,9 @@ function paintGrain(mode, size, palette) {
 }
 
 const OAK_PALETTE = {
-  side: [[0.20, 0.11, 0.06], [0.55, 0.33, 0.17]],
-  top: [[0.24, 0.14, 0.08], [0.62, 0.38, 0.20]],
-  end: [[0.16, 0.09, 0.05], [0.46, 0.26, 0.13]],
+  side: [[0.58, 0.40, 0.22], [0.94, 0.76, 0.50]],
+  top: [[0.62, 0.44, 0.24], [0.96, 0.80, 0.54]],
+  end: [[0.50, 0.34, 0.18], [0.84, 0.64, 0.40]],
 };
 const DARK_PALETTE = {
   side: [[0.16, 0.11, 0.09], [0.46, 0.33, 0.24]],
@@ -207,7 +207,7 @@ const DARK_PALETTE = {
 };
 
 function oakMaterial(mode, quality, tint) {
-  const fallback = mode === 'end' ? 0x5c3a24 : mode === 'top' ? 0x7a4e32 : 0x6b432c;
+  const fallback = mode === 'end' ? 0xa67c52 : mode === 'top' ? 0xc4a06a : 0xb68b55;
   const mat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     roughness: mode === 'top' ? 0.8 : mode === 'end' ? 0.88 : 0.84,

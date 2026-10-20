@@ -67,11 +67,12 @@ test('台面按器皿放大，但普通瓶保持实物尺寸', () => {
   assert.ok(wide > 1 && Math.abs(wide - (31.6 / 17)) < 1e-9);
 });
 
-test('摄影棚取景盖住台脚到花顶，并留出地面', () => {
+test('摄影棚取景盖住台脚到花顶，台子加作品约占画面七成', () => {
   const b = photoFrameBounds({ standH: STAGE_A.height, bouquetTop: 48, bouquetRadius: 14, halfTop: 20 });
+  const half = (48 - -STAGE_A.height) / 2;
   assert.ok(b.center[1] < 48 && b.center[1] > -STAGE_A.height);
-  assert.ok(b.radius >= (48 - -STAGE_A.height) / 2);
-  assert.ok(b.center[1] - b.radius < -STAGE_A.height - 8, '取景落到台脚以下的地面');
+  assert.ok(b.radius >= half * 1.35 && b.radius <= half * 1.5, b.radius / half);
+  assert.ok(b.center[1] - b.radius <= -STAGE_A.height + 1, '取景盖住台脚');
 });
 
 test('场景 A：两个竖盒错开立在地上，左前底部是横槽，顶面约两倍花器宽', () => {
@@ -115,7 +116,7 @@ test('场景 A：两个竖盒错开立在地上，左前底部是横槽，顶面
   assert.equal(built.halfW, back.w / 2);
   assert.equal(capMat.type, 'MeshStandardMaterial');
   assert.ok(capMat.roughness >= 0.7);
-  assert.equal(capMat.color.getHex(), 0x7a4e32, '中深暖棕，不是浅黄橡木');
+  assert.equal(capMat.color.getHex(), 0xc4a06a, '中暖橡木，不是胡桃');
 });
 
 test('场景 B：矮宽小几，直腿，牙板壸门中间拱起', () => {
