@@ -2,12 +2,12 @@
 // 形态依据（Wikimedia Commons 实拍，参考图只留本地，不进仓库）：
 // - 闭合花苞倒卵形（上胖下瘦）、上端收成尖，长约 8 cm，最宽处在约 0.58 高度，直径约 4.6 cm；下半部明显收瘦接花托。
 // - 宽卵形、先端尖的花瓣覆瓦状包裹（这里 3 层 × 5 片，层间错开 36°）：外层短、内层长，层层递高，接缝和瓣尖清楚可见，最内层在顶上汇成一个尖。
-// - 每片花瓣有从瓣基向瓣尖汇聚的明显平行纵脉（颜色深浅条纹 + 微棱）；花市青荷苞是嫩黄绿色，瓣尖略偏绿。
+// - 每片花瓣有从瓣基向瓣尖汇聚的明显平行纵脉（颜色深浅条纹 + 微棱）；花市青荷苞是嫩黄绿色；v3 起基部偏嫩绿、苞尖压一点淡粉，整体提高饱和度。
 // - 花苞底部 2 片小萼片贴在外面，花托平滑收细接茎。
 // - 花梗细长（直径约 0.6 cm），略弯，花苞微微点头；表面散生小刺状突起。切花不带叶。
 import * as THREE from 'three';
 import { Builder, paramSurface, taperTube, matAlong, V3, rng, smooth } from '../geom.js';
-import { applyOrganMaps, addBacklight, addPaleMix } from './petal-material.js';
+import { applyOrganMaps, addBacklight } from './petal-material.js';
 
 const TAU = Math.PI * 2;
 
@@ -59,8 +59,9 @@ function petalGeo(o) {
         const inter = 0.04 * Math.pow(1 - c, 2);
         const edge = 0.1 * Math.pow(Math.abs(s), 8);
         const k = 0.86 + 0.12 * smooth(0.1, 0.9, v) - vein + inter - edge;
-        // 瓣基偏奶黄、瓣尖略偏绿（红分量低一点）
-        return back ? [0.6, 0.66, 0.42] : [k * (1.02 - 0.08 * v), k, k * (0.82 + 0.12 * v)];
+        // 沿花苞高度的色带：基部嫩绿 → 中段所选颜色（提饱和）→ 苞尖淡粉（顶点色 = 目标色 / 材质色）
+        const t = o.tint(v * o.top);
+        return back ? [t[0] * 0.72, t[1] * 0.72, t[2] * 0.72] : [t[0] * k, t[1] * k, t[2] * k];
       },
     },
   );
@@ -145,13 +146,22 @@ function buildLotusBud(length, random, color, detail) {
   B.add(rec, stemMat, H);
   const HB = H.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.75, 0));
 
+  // 配色：基部嫩绿、苞尖压一点淡粉，中段用所选颜色并提高饱和度（不发灰）
+  const baseC = new THREE.Color(color);
+  const midC = baseC.clone().offsetHSL(0, 0.18, -0.02);
+  const greenC = new THREE.Color(0x92c83c);
+  const pinkC = new THREE.Color(0xf29ab4);
+  const tint = (sh) => {
+    const c = greenC.clone().lerp(midC, smooth(0.02, 0.5, sh)).lerp(pinkC, 0.88 * smooth(0.7, 0.97, sh));
+    return [c.r / Math.max(0.04, baseC.r), c.g / Math.max(0.04, baseC.g), c.b / Math.max(0.04, baseC.b)];
+  };
   const petalMat = new THREE.MeshPhysicalMaterial({
     color,
     vertexColors: true,
     roughness: 0.5,
-    sheen: 0.3,
+    sheen: 0.15,
     sheenRoughness: 0.5,
-    sheenColor: new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.25),
+    sheenColor: new THREE.Color(color),
     emissive: new THREE.Color(color),
     emissiveIntensity: 0.03,
   });
@@ -159,7 +169,7 @@ function buildLotusBud(length, random, color, detail) {
   petalMat.userData.owned = true;
   applyOrganMaps(petalMat, 'petal', 0.25);
   addBacklight(petalMat, 0.35);
-  addPaleMix(petalMat);
+  // 不用 addPaleMix：顶点色要能 > 1（淡粉、嫩绿都是相对材质色的比值），提白混合会把颜色洗灰
 
   const nu = tier === 'high' ? 16 : tier === 'medium' ? 12 : 9;
   const nv = tier === 'high' ? 16 : tier === 'medium' ? 12 : 9;
@@ -181,6 +191,7 @@ function buildLotusBud(length, random, color, detail) {
         top: L.top * (0.97 + random() * 0.05),
         flare: L.flare,
         veins: 9,
+        tint,
         nu,
         nv,
       });
@@ -195,7 +206,12 @@ function buildLotusBud(length, random, color, detail) {
     coreProf.push(new THREE.Vector2(envelope(sh) * 0.93, sh * BUD_H * 0.995));
   }
   const core = new THREE.LatheGeometry(coreProf, tier === 'low' ? 8 : 12);
-  core.setAttribute('color', new THREE.BufferAttribute(new Float32Array(core.attributes.position.count * 3).fill(0.8), 3));
+  {
+    const cc = new Float32Array(core.attributes.position.count * 3);
+    const pos = core.attributes.position;
+    for (let i = 0; i < pos.count; i++) cc.set(tint(pos.getY(i) / BUD_H).map((x) => x * 0.85), i * 3);
+    core.setAttribute('color', new THREE.BufferAttribute(cc, 3));
+  }
   B.add(core, petalMat, HB);
   // 两片萼片
   const sepals = 2;
@@ -219,9 +235,9 @@ export const LOTUS_BUD = {
     en: 'Lotus bud · true 3D',
     cat: 'main',
     defLen: 55,
-    colors: ['#d6e26c', '#e6efc4', '#bcd877'],
+    colors: ['#cfe04a', '#dcedae', '#aed655'],
     colorNames: ['嫩黄绿', '绿白', '嫩绿'],
-    note: '真 3D 荷花花苞（Nelumbo nucifera）切花：嫩黄绿色闭合花苞长约 8 cm，上胖下瘦、上端收尖；三层覆瓦状、层层递高的尖卵形花瓣，纵脉清楚；底部两片小萼片；细长花梗略弯，散生小刺。品种、花期、价格 待确认。',
+    note: '真 3D 荷花花苞（Nelumbo nucifera）切花：嫩黄绿色闭合花苞（基部嫩绿、苞尖带一点淡粉）长约 8 cm，上胖下瘦、上端收尖；三层覆瓦状、层层递高的尖卵形花瓣，纵脉清楚；底部两片小萼片；细长花梗略弯，散生小刺。品种、花期、价格 待确认。',
   },
 };
 
