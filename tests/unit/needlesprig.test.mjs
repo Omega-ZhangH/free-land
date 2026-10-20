@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { PLANTS, buildPlant, setPlantColor, setPlantQuality, QUALITY_TYPES } from '../../src/plants.js';
 import { MODEL3D_TYPES, TRIANGLE_BUDGET } from '../../src/model-detail.js';
 import { PHYS, physEstimated } from '../../src/physics.js';
-import { frontEnvelopeCoverage } from '../../src/models3d/needlesprig.js';
+import { frontPixelCoverage } from '../../src/models3d/needlesprig.js';
 
 function triangles(group) {
   let n = 0;
@@ -78,7 +78,7 @@ test('针叶小枝注册为叶材，松枝和文竹保持原样', () => {
   assert.equal(PHYS.pine, undefined);
 });
 
-test('一枝 36 cm：针叶连成云，针长 1–1.5 cm，簇径 2–3 cm，厚宽比 0.5–0.6，正面覆盖率 ≥ 70%', () => {
+test('一枝 36 cm：针叶连成云，针长 1–1.5 cm，簇径 2–3 cm，厚宽比 0.5–0.6，正面像素覆盖率 ≥ 70%', () => {
   setPlantQuality(1);
   const high = buildPlant('needlesprig', PLANTS.needlesprig.defLen, 4, PLANTS.needlesprig.colors[0]);
   finiteGeometry(high);
@@ -101,7 +101,7 @@ test('一枝 36 cm：针叶连成云，针长 1–1.5 cm，簇径 2–3 cm，厚
   assert.ok(st.lateralAngle >= 40 && st.lateralAngle <= 60, `angle ${st.lateralAngle}`);
   assert.ok(st.angleSpread > 18, `angle spread ${st.angleSpread}`);
   assert.ok(st.droops >= 1, `droops ${st.droops}`);
-  const cover = frontEnvelopeCoverage(high);
+  const cover = frontPixelCoverage(high);
   assert.ok(Math.abs(cover - st.cover) < 1e-9, `cover stat ${st.cover} measured ${cover}`);
   assert.ok(cover >= 0.7, `cover ${cover}`);
   assert.ok(st.asym > 0.51, `asym ${st.asym}`);

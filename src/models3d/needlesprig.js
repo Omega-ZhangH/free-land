@@ -1,7 +1,7 @@
 // 针叶小枝：花市蓬莱松的一枝切枝。下段是浅一点的细杆，靠近顶端被叶簇盖住。
-// 高档侧枝长短、角度和弯度都不齐，下部往外再往下垂，顶梢有一两条偏离主轴。
-// 针叶结成大小错开的球状小簇，填满侧枝之间，正面投影盖住外包络的七成以上。
-// 侧面厚度仍约为正面宽度的一半。针长 1–1.5 cm，簇径 2–3 cm。高档不超过 10 万面。1 unit = 1 cm。
+// 高档叶团向上向外张开，边缘有凸有缺，下部侧枝只微微外伸下垂，不垂成帘子。
+// 针簇互相叠压连成大块，内部稍深、外缘稍亮。正面按针叶真实像素算外包络覆盖率。
+// 侧面边缘同样起伏，厚宽比仍在一半左右。针长 1–1.5 cm，簇径 2–3 cm。高档不超过 10 万面。1 unit = 1 cm。
 import * as THREE from 'three';
 import { Builder, naturalCurve, matAlong, V3, rng } from '../geom.js';
 import { seg, sampleCurve, polyTube, toneMat, finishPlant } from './k6-kit.js';
@@ -10,13 +10,13 @@ const COLORS = ['#7ed24a', '#3d8a28', '#c6e86a'];
 const geoCache = new Map();
 
 const SPEC = {
-  high: { primaries: 10, perCluster: 13, along: 0.78, secGap: 1.08, secondaries: true, tertiaries: true, cloud: true },
+  high: { primaries: 10, perCluster: 26, along: 0.78, secGap: 1.08, secondaries: true, tertiaries: true, cloud: true },
   medium: { primaries: 7, perCluster: 7, along: 1.45, secGap: 1.9, secondaries: true, tertiaries: false },
   low: { primaries: 5, perCluster: 5, along: 2.2, secGap: 2.6, secondaries: true, tertiaries: false },
 };
 
-const COVER_CELL = 0.15;
-const COVER_RADIUS = 0.1;
+// 约 20 像素/厘米，和交付图的比例接近。按针叶网格的真实投影填像素，不再把针画成 0.1 cm 粗的胶囊。
+const PIXEL_CM = 0.05;
 
 function needleGeometry() {
   const key = 'stiff-short-needle';
@@ -89,100 +89,128 @@ function pointAlong(pts, segLens, total, cursor) {
   return { p, tangent: tangent.normalize(), u: cursor / Math.max(1e-4, total) };
 }
 
-function convexHull(points) {
-  const pts = points.slice().sort((a, b) => a.x - b.x || a.y - b.y);
-  const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
-  const lower = [];
-  for (const p of pts) {
-    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop();
-    lower.push(p);
+function fillTri(ax, ay, bx, by, cx, cy, grid, W, H) {
+  let minx = Math.floor(Math.min(ax, bx, cx));
+  let maxx = Math.ceil(Math.max(ax, bx, cx));
+  let miny = Math.floor(Math.min(ay, by, cy));
+  let maxy = Math.ceil(Math.max(ay, by, cy));
+  if (maxx < 0 || maxy < 0 || minx >= W || miny >= H) return;
+  if (minx < 0) minx = 0;
+  if (miny < 0) miny = 0;
+  if (maxx >= W) maxx = W - 1;
+  if (maxy >= H) maxy = H - 1;
+  const area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+  if (area === 0) return;
+  const sign = area < 0 ? -1 : 1;
+  for (let y = miny; y <= maxy; y++) {
+    const row = y * W;
+    for (let x = minx; x <= maxx; x++) {
+      const px = x + 0.5;
+      const py = y + 0.5;
+      const w0 = ((bx - ax) * (py - ay) - (by - ay) * (px - ax)) * sign;
+      const w1 = ((cx - bx) * (py - by) - (cy - by) * (px - bx)) * sign;
+      const w2 = ((ax - cx) * (py - cy) - (ay - cy) * (px - cx)) * sign;
+      if (w0 >= 0 && w1 >= 0 && w2 >= 0) grid[row + x] = 1;
+    }
   }
-  const upper = [];
-  for (let i = pts.length - 1; i >= 0; i--) {
-    const p = pts[i];
-    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop();
-    upper.push(p);
-  }
-  lower.pop();
-  upper.pop();
-  return lower.concat(upper);
 }
 
-/** 正面（XY）投影：针叶按细胶囊画进凸包，覆盖格子占外包络的比例。 */
-export function frontEnvelopeCoverage(group) {
+function rasterNeedleCoverage(geometry, matrices) {
+  const pix = PIXEL_CM;
+  const pos = geometry.attributes.position.array;
+  const index = geometry.index.array;
+  const triN = index.length / 3;
+  const v = new THREE.Vector3();
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  const projected = new Float32Array(matrices.length * triN * 6);
+  let w = 0;
+  for (let n = 0; n < matrices.length; n++) {
+    const m = matrices[n];
+    for (let t = 0; t < triN; t++) {
+      const ia = index[t * 3] * 3;
+      const ib = index[t * 3 + 1] * 3;
+      const ic = index[t * 3 + 2] * 3;
+      v.set(pos[ia], pos[ia + 1], pos[ia + 2]).applyMatrix4(m);
+      const ax = v.x;
+      const ay = v.y;
+      v.set(pos[ib], pos[ib + 1], pos[ib + 2]).applyMatrix4(m);
+      const bx = v.x;
+      const by = v.y;
+      v.set(pos[ic], pos[ic + 1], pos[ic + 2]).applyMatrix4(m);
+      const cx = v.x;
+      const cy = v.y;
+      if (ax < minX) minX = ax;
+      if (bx < minX) minX = bx;
+      if (cx < minX) minX = cx;
+      if (ax > maxX) maxX = ax;
+      if (bx > maxX) maxX = bx;
+      if (cx > maxX) maxX = cx;
+      if (ay < minY) minY = ay;
+      if (by < minY) minY = by;
+      if (cy < minY) minY = cy;
+      if (ay > maxY) maxY = ay;
+      if (by > maxY) maxY = by;
+      if (cy > maxY) maxY = cy;
+      projected[w++] = ax;
+      projected[w++] = ay;
+      projected[w++] = bx;
+      projected[w++] = by;
+      projected[w++] = cx;
+      projected[w++] = cy;
+    }
+  }
+  if (!w || !Number.isFinite(minX)) return 0;
+  const W = Math.max(1, Math.ceil((maxX - minX) / pix) + 2);
+  const H = Math.max(1, Math.ceil((maxY - minY) / pix) + 2);
+  const grid = new Uint8Array(W * H);
+  const ox = minX - pix;
+  const oy = minY - pix;
+  for (let i = 0; i < w; i += 6) {
+    fillTri(
+      (projected[i] - ox) / pix,
+      (projected[i + 1] - oy) / pix,
+      (projected[i + 2] - ox) / pix,
+      (projected[i + 3] - oy) / pix,
+      (projected[i + 4] - ox) / pix,
+      (projected[i + 5] - oy) / pix,
+      grid, W, H,
+    );
+  }
+  let env = 0;
+  let cov = 0;
+  for (let y = 0; y < H; y++) {
+    const row = y * W;
+    let left = -1;
+    let right = -1;
+    let n = 0;
+    for (let x = 0; x < W; x++) {
+      if (!grid[row + x]) continue;
+      n++;
+      if (left < 0) left = x;
+      right = x;
+    }
+    if (left < 0) continue;
+    env += right - left + 1;
+    cov += n;
+  }
+  return env ? cov / env : 0;
+}
+
+/** 正面正交投影：把针叶三角网格栅格成像素，再算外包络（每行最左到最右）里的覆盖率。 */
+export function frontPixelCoverage(group) {
   let mesh = null;
   group.traverse((o) => { if (o.isInstancedMesh) mesh = o; });
   if (!mesh || !mesh.count) return 0;
   const m = new THREE.Matrix4();
-  const segments = [];
+  const matrices = [];
   for (let i = 0; i < mesh.count; i++) {
     mesh.getMatrixAt(i, m);
-    const e = m.elements;
-    segments.push({ x0: e[12], y0: e[13], x1: e[12] + e[4], y1: e[13] + e[5] });
+    matrices.push(m.clone());
   }
-  return segmentCoverage(segments);
-}
-
-function segmentCoverage(segments) {
-  if (!segments.length) return 0;
-  const cell = COVER_CELL;
-  const radius = COVER_RADIUS;
-  const occupied = new Set();
-  const samples = [];
-  const radCells = Math.ceil(radius / cell);
-  for (const seg of segments) {
-    const dx = seg.x1 - seg.x0;
-    const dy = seg.y1 - seg.y0;
-    const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / cell));
-    for (let s = 0; s <= steps; s++) {
-      const t = s / steps;
-      const x = seg.x0 + dx * t;
-      const y = seg.y0 + dy * t;
-      samples.push({ x, y });
-      const ix0 = Math.floor(x / cell);
-      const iy0 = Math.floor(y / cell);
-      for (let iy = iy0 - radCells; iy <= iy0 + radCells; iy++) {
-        for (let ix = ix0 - radCells; ix <= ix0 + radCells; ix++) {
-          const cx = (ix + 0.5) * cell;
-          const cy = (iy + 0.5) * cell;
-          if ((cx - x) ** 2 + (cy - y) ** 2 <= radius * radius) occupied.add(`${ix},${iy}`);
-        }
-      }
-    }
-  }
-  const h = convexHull(samples);
-  if (h.length < 3) return 0;
-  let minY = Infinity;
-  let maxY = -Infinity;
-  for (const p of h) {
-    if (p.y < minY) minY = p.y;
-    if (p.y > maxY) maxY = p.y;
-  }
-  const y0 = Math.floor(minY / cell);
-  const y1 = Math.floor(maxY / cell);
-  let env = 0;
-  let cov = 0;
-  for (let iy = y0; iy <= y1; iy++) {
-    const y = (iy + 0.5) * cell;
-    const xs = [];
-    for (let i = 0; i < h.length; i++) {
-      const p = h[i];
-      const q = h[(i + 1) % h.length];
-      if ((p.y <= y && q.y > y) || (q.y <= y && p.y > y)) {
-        const u = (y - p.y) / (q.y - p.y);
-        xs.push(p.x + (q.x - p.x) * u);
-      }
-    }
-    if (xs.length < 2) continue;
-    xs.sort((a, b) => a - b);
-    const ix0 = Math.floor(xs[0] / cell);
-    const ix1 = Math.floor(xs[xs.length - 1] / cell);
-    for (let ix = ix0; ix <= ix1; ix++) {
-      env++;
-      if (occupied.has(`${ix},${iy}`)) cov++;
-    }
-  }
-  return env ? cov / env : 0;
+  return rasterNeedleCoverage(mesh.geometry, matrices);
 }
 
 function arcOf(pts) {
@@ -246,14 +274,14 @@ export function buildNeedleSprig(length, random, color, detail) {
     cover: 0,
   };
 
-  function pushNeedle(origin, dir, len, fresh) {
+  function pushNeedle(origin, dir, len, fresh, bulk) {
     if (dir.lengthSq() < 1e-8) return 0;
     const nlen = Math.max(1, Math.min(1.5, len));
     needleLenMin = Math.min(needleLenMin, nlen);
     needleLenMax = Math.max(needleLenMax, nlen);
-    const thick = 0.82 + random() * 0.16;
+    const thick = (0.82 + random() * 0.16) * (bulk || 1);
     matrices.push(matAlong(origin, dir, random() * Math.PI * 2, V3(thick, nlen, thick * 0.9)));
-    const k = 0.8 + fresh * 0.2;
+    const k = bulk ? (0.55 + fresh * 0.45) : (0.8 + fresh * 0.2);
     const yel = 0.84 + fresh * 0.22;
     tone.setRGB(Math.min(1.12, k * yel), k * (0.94 + fresh * 0.06), k * (0.38 + (1 - fresh) * 0.05));
     colors.push(tone.clone());
@@ -287,8 +315,18 @@ export function buildNeedleSprig(length, random, color, detail) {
       dir.normalize();
       const want = (1.05 + random() * 0.42) * lenK * Math.max(0.72, Math.min(1, S));
       const outward = Math.max(0, dir.dot(axis));
-      const fresh = Math.min(1, 0.12 + outward * 0.28 + branchU * 0.72);
-      const nlen = pushNeedle(origin, dir, want, fresh);
+      const fresh = opts
+        ? Math.min(1, (opts.edge ?? 0.45) * 0.78 + outward * 0.28)
+        : Math.min(1, 0.12 + outward * 0.28 + branchU * 0.72);
+      let start = origin;
+      if (opts) {
+        const j = 0.48 * Math.max(0.85, Math.min(1.05, S));
+        start = origin.clone()
+          .addScaledVector(frame.side, (random() - 0.5) * j)
+          .addScaledVector(frame.up, (random() - 0.5) * j)
+          .addScaledVector(axis, (random() - 0.35) * j);
+      }
+      const nlen = pushNeedle(start, dir, want, fresh, opts ? (opts.bulk || 2.35) : 0);
       if (!nlen) continue;
       sum += nlen;
       count++;
@@ -340,9 +378,9 @@ export function buildNeedleSprig(length, random, color, detail) {
     else stats.secondaries++;
     if (balls) {
       const lenK = 0.86 + random() * 0.26;
-      addCluster(pts[pts.length - 1], d, Math.min(1, branchU + 0.2), { lenK });
+      addCluster(pts[pts.length - 1], d, Math.min(1, branchU + 0.2), { lenK, edge: 0.92, bulk: 2.2 });
     } else layClusters(pts, branchU);
-    if (order === 2 && spec.tertiaries && len > 2.3 * S) {
+    if (order === 2 && spec.tertiaries && len > (balls ? 1.15 : 2.3) * S) {
       const { segLens, total } = arcOf(pts);
       const forks = 1;
       for (let f = 0; f < forks; f++) {
@@ -350,7 +388,7 @@ export function buildNeedleSprig(length, random, color, detail) {
         const hit = pointAlong(pts, segLens, total, Math.min(total * 0.82, cursor));
         const frame = perp(hit.tangent);
         const nd = hit.tangent.clone().multiplyScalar(0.36)
-          .addScaledVector(frame.side, (f === 0 ? -1 : 1) * (0.62 + random() * 0.18))
+          .addScaledVector(frame.side, (f === 0 ? -1 : 1) * ((balls ? 0.34 : 0.62) + random() * (balls ? 0.1 : 0.18)))
           .addScaledVector(frame.up, 0.16 + random() * 0.14)
           .add(V3((random() - 0.5) * 0.12, 0.04, (random() - 0.5) * 0.14));
         if (nd.lengthSq() < 1e-8) continue;
@@ -425,7 +463,7 @@ export function buildNeedleSprig(length, random, color, detail) {
       p = p.clone().addScaledVector(d, len / steps);
       pts.push(p);
     }
-    if (sag > 0.25 && p.y < start.y - 0.6) stats.droops++;
+    if (p.y < start.y - 0.35) stats.droops++;
     B.add(polyTube(pts, (t) => Math.max(0.016, 0.03 * (1 - 0.4 * t)), 4, {
       color: (t) => {
         const k = 0.82 + 0.18 * t;
@@ -496,12 +534,12 @@ export function buildNeedleSprig(length, random, color, detail) {
       const tg = curve.getTangentAt(t);
       let sideSign = i % 2 === 0 ? 1 : -1;
       if (random() < 0.16) sideSign *= -1;
-      const low = u < 0.36;
-      let angleDeg = low ? 58 + random() * 20 : 34 + random() * 24;
+      const low = u < 0.34;
+      let angleDeg = low ? 50 + random() * 18 : 38 + random() * 18;
       const foreSign = Math.floor(i / 2) % 2 === 0 ? 1 : -1;
-      let yaw = (sideSign > 0 ? 0 : Math.PI) + foreSign * (0.16 + random() * 0.06);
-      let reach = (0.42 - u * 0.25) * (sideSign > 0 ? 1.05 : 0.9) * (0.9 + random() * 0.16);
-      let sag = low ? 0.4 + random() * 0.4 : (random() - 0.2) * 0.24;
+      let yaw = (sideSign > 0 ? 0 : Math.PI) + foreSign * (0.28 + random() * 0.22);
+      let reach = (0.11 + u * 0.1) * (sideSign > 0 ? 1.05 : 0.88) * (0.72 + random() * 0.4);
+      let sag = low ? 0.95 + random() * 0.45 : (random() - 0.55) * 0.1;
       if (i === nP - 1) {
         angleDeg = 18 + random() * 36;
         yaw = (random() < 0.5 ? 0.42 : Math.PI - 0.42) + (random() - 0.5) * 0.35;
@@ -524,22 +562,37 @@ export function buildNeedleSprig(length, random, color, detail) {
       const len = Math.max(2.1 * S, L * reach);
       lateralCloud(p.clone().addScaledVector(dir, 0.06), dir, len, 0.1 + u * 0.8, angleDeg, sag);
     }
-    const clouds = 540;
-    for (let i = 0; i < clouds; i++) {
-      const u = random();
-      const half = L * (0.36 - u * 0.22) * (0.82 + random() * 0.18);
-      const t = Math.min(0.94, 0.2 + u * 0.72);
-      const p = curve.getPointAt(t);
-      const side = random() < 0.54 ? 1 : -1;
-      const sag = u < 0.42 ? (0.42 - u) * (1.2 + random() * 3.2) : (random() - 0.5) * 0.6;
-      const origin = V3(
-        p.x + side * half * random(),
-        p.y - sag,
-        p.z + (random() * 2 - 1) * half * 0.34,
-      );
-      const axis = V3(side * (0.2 + random()), (random() - 0.35) * 1.2, (random() - 0.5) * 0.6);
-      if (axis.lengthSq() < 1e-8) axis.set(side, 0.4, 0);
-      addCluster(origin, axis, 0.25 + u * 0.7, { lenK: 0.86 + random() * 0.26 });
+    const phase = random() * Math.PI * 2;
+    const rows = 16;
+    const cols = 15;
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < cols; col++) {
+        const u = Math.min(0.96, 0.06 + ((row + 0.12 + random() * 0.76) / rows) * 0.9);
+        const flare = Math.pow(Math.min(1, Math.max(0, (u - 0.04) / 0.68)), 0.85);
+        const open = 0.56 + 0.44 * flare;
+        const tipFade = u > 0.88 ? Math.max(0.42, (1 - u) / 0.12) : 1;
+        const lobe = 0.92 + 0.12 * Math.sin(u * 4.4 + phase) + 0.06 * Math.sin(u * 1.6 + phase * 0.6);
+        const half = L * 0.30 * open * tipFade * lobe;
+        const t = Math.min(0.94, 0.08 + u * 0.84);
+        const p = curve.getPointAt(t);
+        let xNorm = ((col + 0.16 + random() * 0.68) / cols) * 2 - 1;
+        const bite = (xNorm < 0 && u > 0.48 && u < 0.64) || (xNorm > 0 && u > 0.26 && u < 0.4);
+        if (bite && Math.abs(xNorm) > 0.58) xNorm *= 0.74;
+        const side = xNorm >= 0 ? 1 : -1;
+        const reach = half * Math.abs(xNorm);
+        const droop = (u < 0.36 && Math.abs(xNorm) > 0.7) ? (0.36 - u) * (0.18 + random() * 0.4) : (random() - 0.5) * 0.18;
+        const zShape = 0.32 + 0.16 * Math.sin(u * 6.8 + phase) + 0.08 * Math.sin(u * 15 + col);
+        const zReach = half * Math.max(0.14, zShape) * (0.28 + 0.72 * random()) * 1.14;
+        const origin = V3(
+          p.x + side * reach,
+          p.y - droop,
+          p.z + (random() < 0.5 ? -1 : 1) * zReach,
+        );
+        const axis = V3(side * (0.12 + random() * 0.55), 0.25 + random() * 0.7, (random() - 0.5) * 0.7);
+        if (axis.lengthSq() < 1e-8) axis.set(side, 0.5, 0);
+        const edge = Math.min(1, Math.abs(xNorm) * 0.9 + (u > 0.78 ? 0.2 : 0));
+        addCluster(origin, axis, 0.35 + u * 0.55, { lenK: 0.9 + random() * 0.18, edge, bulk: 3.15 });
+      }
     }
   } else {
   const nP = spec.primaries;
@@ -584,13 +637,16 @@ export function buildNeedleSprig(length, random, color, detail) {
     needleLenMin = 0;
     needleLenMax = 0;
   }
-  stats.cover = segmentCoverage(matrices.map((m) => {
-    const e = m.elements;
-    return { x0: e[12], y0: e[13], x1: e[12] + e[4], y1: e[13] + e[5] };
-  }));
+  const placed = matrices.map((m) => {
+    const c = m.clone();
+    const e = c.elements;
+    for (let k = 0; k < 16; k++) e[k] = Math.fround(e[k]);
+    return c;
+  });
+  stats.cover = rasterNeedleCoverage(needleGeometry(), placed);
 
-  const mesh = new THREE.InstancedMesh(needleGeometry(), needleMat, Math.max(1, matrices.length));
-  matrices.forEach((m, i) => mesh.setMatrixAt(i, m));
+  const mesh = new THREE.InstancedMesh(needleGeometry(), needleMat, Math.max(1, placed.length));
+  placed.forEach((m, i) => mesh.setMatrixAt(i, m));
   colors.forEach((c, i) => mesh.setColorAt(i, c));
   mesh.count = matrices.length;
   mesh.instanceMatrix.needsUpdate = true;
@@ -641,7 +697,7 @@ export const NEEDLESPRIG = {
     defLen: 36,
     colors: COLORS,
     colorNames: ['草绿', '深绿', '黄绿'],
-    note: '花市蓬莱松切枝。侧枝长短角度不齐，下部往外下垂，针叶结成大小错开的小球，连成一团。主茎偏浅，上段多被叶簇盖住。黄绿，枝梢更浅。',
+    note: '花市蓬莱松切枝。叶团向上向外张开，边缘有凸有缺，下部只微微外伸。针簇叠成大块，内部稍深、外缘稍亮。主茎偏浅，上段多被叶簇盖住。',
   },
 };
 
