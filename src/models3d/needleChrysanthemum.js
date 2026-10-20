@@ -9,9 +9,9 @@
 // 花市瓶花只作构图参照，版权图不入库。
 //
 // 独头切花：花径约 10 cm（落在 8–12 cm）。舌状花是细圆管。
-// 从花心向外管瓣连续变长，合成紧凑圆蓬。花心短管更细更密、向内抱。
-// 外圈长度大约是花心半径的 1–1.5 倍，多数向外向上弯，只有少数下垂。
-// 先端是平滑圆弧。花色从深苹果绿到黄绿。茎直立，叶互生、羽状深裂。
+// 花头是略扁的实心圆穹：花心短管接近垂直朝上、向中心内卷，是整朵的最高点。
+// 仰角随半径放下：中圈约 45° 斜向外，外圈接近水平或稍向下，从穹顶向外、向下放射。
+// 管长由内向外变长，末端是平滑弯钩。底下有一层管瓣盖住花托。轮廓没有内凹。
 // 对照以 Malvern 的 Anastasia Green 独头切花为准。
 import * as THREE from 'three';
 import { Builder, paramSurface, taperTube, matAlong, matYawPitch, V3, rng, smooth } from '../geom.js';
@@ -98,30 +98,33 @@ function resample(raw, steps) {
 }
 
 /**
- * 一根管瓣。u=0 在花心，u=1 在外缘。长度、起点和朝向都随 u 连续变化，
- * 中间没有另一套更长的下垂管。朝向用平滑步进沿管长慢慢转：
- * 花心先向外拱再向内抱，外圈多数向外向上，只有最外一圈末端轻轻下弯。
+ * 一根管瓣。u=0 在花心，u=1 在外缘。
+ * 管身大体沿着一个略扁的椭圆射出：花心接近垂直，中圈约 45°，外圈略低于水平。
+ * 长度取该方向上的椭圆半径，所以由内向外变长。先端在后段平滑内卷或下弯，不是折角。
  */
 function floretCurve(u, phi, scale, side, steps) {
-  const len = (4.57 + 1.11 * u) * scale;
+  const S = 0.92 * scale;
+  const theta = 0.087 + 1.323 * u + 0.6 * smooth(0.62, 1, u);
+  const Rh = 4.84 * S;
+  const Rv = 4.41 * S;
+  const s = Math.sin(theta);
+  const c = Math.cos(theta);
+  const len = (1 / Math.sqrt((s * s) / (Rh * Rh) + (c * c) / (Rv * Rv))) * (1 + 0.08 * u);
   const fine = 36;
-  let r = (0.44 + 1.76 * u) * scale;
-  let y = (1.04 - 0.65 * u) * scale;
-  const startH = 1.11 - 0.6 * u;
-  const peakH = 1.63 - 0.93 * u;
-  const endH = -1.29 + 0.9 * smooth(0.11, 0.59, u);
-  const tp = Math.min(0.68, 0.3 + 0.2 * u);
+  let r = (0.1 + 0.35 * u) * S;
+  let y = (0.45 + 0.2 * (1 - u)) * S;
+  const curl = (1 - smooth(0.08, 0.5, u)) * 0.75;
+  const hook = smooth(0.55, 1, u) * 0.55;
   const raw = [];
   for (let i = 0; i <= fine; i++) {
     const t = i / fine;
-    const heading = t <= tp
-      ? startH + (peakH - startH) * smooth(0, tp, t)
-      : peakH + (endH - peakH) * smooth(tp, 1, t);
+    const tip = smooth(0.72, 1, t);
+    const heading = theta - curl * tip + hook * tip;
     if (i > 0) {
       const ds = len / fine;
       r += Math.sin(heading) * ds;
       y += Math.cos(heading) * ds;
-      r = Math.max(0.02, r);
+      r = Math.max(0.015, r);
     }
     const ph = phi + side * smooth(0.62, 1, t);
     raw.push(V3(Math.cos(ph) * r, y, Math.sin(ph) * r));
@@ -297,7 +300,12 @@ function buildNeedleMesh(count, radial, steps, random) {
     const side = (random() - 0.5) * 0.35;
     const pts = floretCurve(u, phi, scale, side, steps);
     const reach = curveReach(pts);
-    florets.push({ u, ...reach, len: arcLength(pts), turn: maxTurnDeg(pts) });
+    let rAtMax = 0;
+    for (const p of pts) if (p.y >= reach.maxY - 1e-4) rAtMax = Math.hypot(p.x, p.z);
+    const mid = pts[Math.min(pts.length - 1, Math.round(pts.length * 0.4))];
+    const base = pts[0];
+    const elev = Math.atan2(Math.hypot(mid.x, mid.z) - Math.hypot(base.x, base.z), mid.y - base.y);
+    florets.push({ u, ...reach, rAtMax, elev, len: arcLength(pts), turn: maxTurnDeg(pts) });
     maxR = Math.max(maxR, reach.maxR);
     minY = Math.min(minY, reach.minY);
     maxY = Math.max(maxY, reach.maxY);
@@ -307,21 +315,36 @@ function buildNeedleMesh(count, radial, steps, random) {
     aspect = geo.userData.aspect;
     geos.push(geo);
   }
-  const inner = florets.filter((f) => f.u < 0.38);
-  const outer = florets.filter((f) => f.u > 0.78);
-  const centerR = inner.reduce((m, f) => Math.max(m, f.maxR), 0);
-  const lengths = outer.map((f) => f.len / Math.max(0.01, centerR)).sort((a, b) => a - b);
-  const clasp = inner.filter((f) => f.tipR < f.maxR * 0.82).length / Math.max(1, inner.length);
-  const droop = florets.filter((f) => f.maxY - f.tipY > 0.45).length / count;
-  let monotone = true;
-  let prev = -Infinity;
+  const inner = florets.filter((f) => f.u < 0.22);
+  const mids = florets.filter((f) => f.u > 0.4 && f.u < 0.6);
+  const outer = florets.filter((f) => f.u > 0.82);
+  const mean = (arr, pick) => arr.reduce((s, f) => s + pick(f), 0) / Math.max(1, arr.length);
+  const clasp = inner.filter((f) => f.tipR < Math.max(0.2, f.maxR) * 0.85).length / Math.max(1, inner.length);
+  const lenIn = mean(inner, (f) => f.len);
+  const lenOut = mean(outer, (f) => f.len);
+  let lengthMonotone = true;
+  let prevLen = -Infinity;
   for (let b = 0; b < 6; b++) {
     const bin = florets.filter((f) => f.u >= b / 6 && f.u < (b + 1) / 6);
     if (!bin.length) continue;
-    const mean = bin.reduce((s, f) => s + f.maxR, 0) / bin.length;
-    if (mean < prev - 0.05) monotone = false;
-    prev = mean;
+    const ml = mean(bin, (f) => f.len);
+    if (ml < prevLen - 0.08) lengthMonotone = false;
+    prevLen = ml;
   }
+  // 上沿包络要随半径下降，花心是最高点，中间不能凹进去。
+  const env = new Array(8).fill(-Infinity);
+  for (const f of florets) {
+    const b = Math.min(7, Math.floor((f.rAtMax / Math.max(0.01, maxR)) * 8));
+    env[b] = Math.max(env[b], f.maxY);
+  }
+  let dome = true;
+  let prevEnv = Infinity;
+  for (const y of env) {
+    if (y < -1e8) continue;
+    if (y > prevEnv + 0.12) dome = false;
+    prevEnv = y;
+  }
+  const peak = florets.reduce((a, f) => (f.maxY > a.maxY ? f : a), florets[0]);
   return {
     geo: mergeTubes(geos),
     maxR,
@@ -329,13 +352,15 @@ function buildNeedleMesh(count, radial, steps, random) {
     maxY,
     midY: sumY / Math.max(1, count),
     petals: count,
-    centerR,
-    centerDiameter: centerR * 2,
-    outerLenRatio: lengths[lengths.length >> 1] || 0,
+    peakR: peak.rAtMax,
+    dome,
+    lenRatio: lenOut / Math.max(0.01, lenIn),
+    centerElev: mean(inner, (f) => f.elev),
+    midElev: mean(mids, (f) => f.elev),
+    outerElev: mean(outer, (f) => f.elev),
     claspFrac: clasp,
-    droopFrac: droop,
     maxTurn: turn,
-    lengthMonotone: monotone,
+    lengthMonotone,
     tubeAspect: aspect,
     centerTubeR: tubeRadius(0.5, 0),
   };
@@ -536,10 +561,14 @@ function buildNeedleChrysanthemum(length, random, color, detail) {
       bracts,
       diameter: head.maxR * 2,
       petalSpan: head.maxY - head.minY,
-      centerDiameter: head.centerDiameter,
-      outerLenRatio: head.outerLenRatio,
+      minY: head.minY,
+      peakR: head.peakR,
+      dome: head.dome,
+      lenRatio: head.lenRatio,
+      centerElev: head.centerElev,
+      midElev: head.midElev,
+      outerElev: head.outerElev,
       claspFrac: head.claspFrac,
-      droopFrac: head.droopFrac,
       maxTurn: head.maxTurn,
       lengthMonotone: head.lengthMonotone,
       tubeAspect: head.tubeAspect,
@@ -560,7 +589,7 @@ export const NEEDLE_CHRYSANTHEMUM = {
     defLen: 55,
     colors: ['#c3dc55', '#9ecf78', '#e3ef86', '#7fb56a'],
     colorNames: ['黄绿', '青绿', '浅黄绿', '中绿'],
-    note: '绿色针菊（切花独头，管瓣型）：花径约 10 cm。细圆管从花心向外逐渐变长，合成紧凑圆蓬。花心短管更细更密、向内抱；外圈多数向外向上弯，只有少数下垂，末端是平滑小卷。花色由深苹果叶绿到黄绿，管壁有丝光。茎直立，叶互生、羽状深裂。高 / 中 / 低三档。上市季节、瓶插天数、价格：待确认。',
+    note: '绿色针菊（切花独头，管瓣型）：花径约 10 cm。花头是略扁的实心圆穹，花心短管垂直隆起并向内卷，是整朵最高点；中圈约 45° 斜向外，外圈接近水平或稍向下，末端平滑弯钩。底下有一层管瓣盖住花托。花色由深苹果叶绿到黄绿，管壁有丝光。茎直立，叶互生、羽状深裂。高 / 中 / 低三档。上市季节、瓶插天数、价格：待确认。',
   },
 };
 
