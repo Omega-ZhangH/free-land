@@ -75,7 +75,7 @@ test('能构建：四分之三圆球、叠压的圆萼片、一对卵形叶、�
   assert.equal(g.userData.detailTier, 'high');
   assert.equal(g.userData.stats.hollow, true);
   const n = g.userData.stats.florets;
-  assert.ok(n >= 80 && n <= 120, String(n));
+  assert.ok(n >= 44 && n <= 64, String(n));
   assert.equal(g.userData.stats.petals, n * 4);
   assert.equal(g.userData.stats.leaves, 2);
   assert.equal(g.userData.stats.leafGaps.length, 1);
@@ -85,7 +85,7 @@ test('能构建：四分之三圆球、叠压的圆萼片、一对卵形叶、�
   for (const t of g.userData.stats.leafAttachT) {
     assert.ok(t > 0.62 && t < 0.88, `叶贴在花头底面或落到茎中段 t=${t}`);
   }
-  assert.ok(g.userData.stats.protrude >= 8 && g.userData.stats.protrude <= 55, `探出的小花 ${g.userData.stats.protrude}`);
+  assert.ok(g.userData.stats.protrude >= 6 && g.userData.stats.protrude <= 40, `探出的小花 ${g.userData.stats.protrude}`);
   assert.ok(g.userData.stats.outlineSpread > 0.04 && g.userData.stats.outlineSpread < 0.22, `轮廓 ${g.userData.stats.outlineSpread}`);
   assert.ok(g.userData.stats.tipOffset > 1.4, `茎太平 ${g.userData.stats.tipOffset}`);
   assert.ok(g.userData.stats.aspect > 0.68 && g.userData.stats.aspect < 0.82, `花头高宽比 ${g.userData.stats.aspect}`);
@@ -114,8 +114,8 @@ test('能构建：四分之三圆球、叠压的圆萼片、一对卵形叶、�
   florets.geometry.computeBoundingBox();
   const size = florets.geometry.boundingBox.getSize(new THREE.Vector3());
   const span = Math.max(size.x, size.z);
-  assert.ok(size.x > 3.4 && size.x < 5.2 && size.z > 3.4 && size.z < 5.2, `四瓣直径 ${size.x} ${size.z}`);
-  assert.ok(span >= 3.6 && span <= 5.0, `小花直径 ${span}`);
+  assert.ok(size.x > 4.8 && size.x < 6.6 && size.z > 4.8 && size.z < 6.6, `四瓣直径 ${size.x} ${size.z}`);
+  assert.ok(span >= 5 && span <= 6.2, `小花直径 ${span}`);
   assert.ok(size.y > 0.2 && size.y < span * 0.38, `萼片要微拱 ${size.y}`);
   assert.ok(florets.geometry.getAttribute('floretRim'), '缺边缘渐变');
   const depths = meshes.map((m) => {
@@ -127,10 +127,12 @@ test('能构建：四分之三圆球、叠压的圆萼片、一对卵形叶、�
 
   const pts = meshes.flatMap(instancePoints);
   const gap = minPairDistance(pts);
-  assert.ok(gap < span * 0.82, `小花没有叠压 ${gap} vs ${span}`);
+  assert.ok(gap < span * 0.85, `小花没有叠压 ${gap} vs ${span}`);
   assert.ok(gap > span * 0.4, `小花堆成一点 ${gap}`);
 
   const head = g.userData.head;
+  const facing = pts.filter((p) => p.y > head.y).length;
+  assert.ok(facing >= 24 && facing <= 38, `可见半球小花 ${facing}`);
   let minDy = Infinity;
   let maxDy = -Infinity;
   let maxH = 0;
@@ -180,7 +182,7 @@ test('能构建：四分之三圆球、叠压的圆萼片、一对卵形叶、�
   assert.equal(florets.material.opacity, 1);
   assert.equal(florets.material.depthWrite, true);
   assert.doesNotMatch(florets.material.onBeforeCompile.toString(), /diffuseColor\.a \*=/);
-  assert.match(florets.material.customProgramCacheKey(), /hydrangea-edge-v5/);
+  assert.match(florets.material.customProgramCacheKey(), /hydrangea-edge-v6/);
   assert.match(florets.material.onBeforeCompile.toString(), /vFloretRim/);
   assert.equal(florets.material.userData.gradientEdges.mode, 'same-hue');
   assert.equal(florets.material.sheen, 0);
@@ -215,9 +217,12 @@ test('五个色款都保持本色，只在外缘略变浅', () => {
     else assert.ok(dist > 0.04 && dist < 0.55, `${hex} ${dist}`);
   }
   const blue = hydrangeaRimColor('#8fa6d6', 0);
-  assert.ok(blue.b > blue.g + 0.55 && blue.b > blue.r + 0.7, `蓝不够 ${blue.r} ${blue.g} ${blue.b}`);
+  assert.ok(blue.b > blue.g + 0.4 && blue.r < blue.g && blue.r > blue.g * 0.55, `蓝要带一点紫 ${blue.r} ${blue.g} ${blue.b}`);
   const blueEdge = hydrangeaRimColor('#8fa6d6', 1);
-  assert.ok(blueEdge.b > blueEdge.g + 0.45 && blueEdge.g > blueEdge.r, `蓝边发灰绿 ${blueEdge.r} ${blueEdge.g} ${blueEdge.b}`);
+  assert.ok(blueEdge.b > blueEdge.g && blueEdge.r < blueEdge.g, `蓝边要还是蓝 ${blueEdge.r} ${blueEdge.g} ${blueEdge.b}`);
+  assert.ok(blueEdge.r + blueEdge.g + blueEdge.b > blue.r + blue.g + blue.b + 0.15, '蓝要向浅色过渡');
+  const pink = hydrangeaRimColor('#d97fa6', 0);
+  assert.ok(pink.r > 0.75 && pink.g < 0.22 && pink.b > 0.12 && pink.b < pink.r - 0.25, `粉要是玫红 ${pink.r} ${pink.g} ${pink.b}`);
 });
 
 test('换色只改花瓣，茎和五色预设都生效', () => {
@@ -279,7 +284,7 @@ test('画质分档：低 < 中 < 高，低档花梗不投阴影', () => {
   assert.equal(hi.userData.stats.leaves, 2);
   assert.equal(mid.userData.stats.leaves, 2);
   assert.equal(low.userData.stats.leaves, 2);
-  assert.ok(mid.userData.stats.florets >= 60 && mid.userData.stats.florets <= 90, `中档小花 ${mid.userData.stats.florets}`);
+  assert.ok(mid.userData.stats.florets >= 32 && mid.userData.stats.florets <= 46, `中档小花 ${mid.userData.stats.florets}`);
   assert.ok(low.userData.stats.florets < mid.userData.stats.florets && mid.userData.stats.florets < hi.userData.stats.florets);
   assert.equal(named(low, 'hydrangea-pedicels').castShadow, false);
   assert.equal(named(hi, 'hydrangea-pedicels').castShadow, true);

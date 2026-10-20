@@ -1,7 +1,7 @@
 // 大花绣球（Hydrangea macrophylla）切花，真 3D。
-// 花头是大约四分之三的圆球，直径 15–20 cm。轮廓由小花边缘顶出来，不是光滑球面。
-// 每朵四片大而圆的萼片，微微拱起，花心一个小点。小花互相叠压，任何角度只看到一层花，不透底、不露花核。
-// 叶一对，大卵形，细齿，主脉，深绿有光泽。茎细，褐绿，略弯。
+// 花头是大约四分之三的圆球，直径 15–20 cm。可见的半球上大约 25–35 朵小花，每朵 5–6 cm。
+// 四片宽圆萼片，边缘有亮边，花心一个浅色小点。小花叠压但不透底。
+// 蓝带一点紫，并向浅色过渡。粉是玫红。叶一对，较长较尖的卵形，中深绿，主脉有高光。茎细，褐绿，略弯。
 // 小花用 InstancedMesh，三角形随 modelDetail().petalScale / leafScale 分档。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -14,13 +14,13 @@ const UP = new THREE.Vector3(0, 1, 0);
 const AXIS_X = new THREE.Vector3(1, 0, 0);
 
 // 约 3/4 球：y 从 1 收到 -0.52。萼片比壳半径伸出一截，花头外径仍落在 15–20 cm。
-const DOME_RX = 6.55;
-const DOME_RY = 6.42;
+const DOME_RX = 6.35;
+const DOME_RY = 6.22;
 const DOME_Y_MIN = -0.64;
 const CENTER_LIFT = 2.55;
-const SEPAL_LEN = 1.82;
-const LEAF_LEN = 11;
-const LEAF_HALF_W = 3.7;
+const SEPAL_LEN = 2.48;
+const LEAF_LEN = 12;
+const LEAF_HALF_W = 2.85;
 const STEM_R0 = 0.33;
 
 const geoCache = new Map();
@@ -35,12 +35,12 @@ if (typeof document !== 'undefined') {
 }
 const leafMaterial = new THREE.MeshStandardMaterial({
   name: 'hydrangea-leaf',
-  color: 0x1f5a28,
-  roughness: 0.32,
-  metalness: 0.02,
+  color: 0x3e8a38,
+  roughness: 0.22,
+  metalness: 0.04,
   vertexColors: true,
 });
-applyOrganMaps(leafMaterial, 'leaf', 0.42);
+applyOrganMaps(leafMaterial, 'leaf', 0.55);
 const pedicelMat = new THREE.MeshStandardMaterial({ color: 0x5a6840, roughness: 0.86, vertexColors: true });
 
 function smoothstep(edge0, edge1, x) {
@@ -87,30 +87,39 @@ function colorFamily(color) {
 }
 
 function vividAmount(family) {
-  if (family === 'blue') return 2.2;
+  if (family === 'blue') return 2.0;
   if (family === 'purple') return 1.95;
   if (family === 'green') return 1.8;
-  if (family === 'pink') return 1.65;
+  if (family === 'pink') return 2.35;
   return 1.1;
 }
 
-/** 蓝的色票偏灰青。饱和之后再压低绿通道，正面才是蓝，不是灰绿。 */
+/** 蓝留一点红，读成蓝紫，不要压成纯钴。粉压掉发灰的绿，收成玫红。 */
 function displayCenter(base, family) {
   const center = vividColor(base, vividAmount(family));
-  if (family !== 'blue') return center;
-  return new THREE.Color(center.r * 0.42, center.g * 0.58, Math.min(1, center.b * 1.06));
+  if (family === 'blue') {
+    return new THREE.Color(
+      Math.min(center.g * 0.92, center.r * 0.85 + 0.16),
+      center.g * 0.78,
+      Math.min(1, center.b * 1.02),
+    );
+  }
+  if (family === 'pink') {
+    return new THREE.Color(
+      Math.min(1, center.r * 1.08),
+      center.g * 0.45,
+      Math.min(1, center.b * 0.72),
+    );
+  }
+  return center;
 }
 
 function familyEdge(center, family) {
   if (family === 'white') return center.clone().lerp(new THREE.Color(0.93, 0.96, 0.94), 0.18);
-  if (family === 'pink') return center.clone().lerp(new THREE.Color(1, 0.62, 0.78), 0.28);
+  if (family === 'pink') return center.clone().lerp(new THREE.Color(1, 0.28, 0.48), 0.38);
   if (family === 'green') return center.clone().lerp(new THREE.Color(0.62, 1, 0.55), 0.26);
   if (family === 'purple') return center.clone().lerp(new THREE.Color(0.72, 0.58, 1), 0.22);
-  return new THREE.Color(
-    Math.min(1, center.r + 0.05),
-    Math.min(1, center.g + 0.07),
-    Math.min(1, center.b + 0.03),
-  );
+  return center.clone().lerp(new THREE.Color(0.78, 0.82, 1), 0.42);
 }
 
 /**
@@ -159,11 +168,12 @@ function sepalGeometry(nu, nv, len, halfW, curl, lift) {
     thickness: 0.045,
     color: (u, v, back) => {
       const across = Math.abs(u - 0.5) * 2;
-      const along = Math.sin(Math.PI * Math.pow(Math.min(1, v), 0.8));
-      // 基部深、中部亮、边缘略收。只在同色相里变明暗。
-      const body = 0.74 + 0.26 * along - 0.1 * across * across;
-      const pale = (back ? 0.02 : 0.08) * Math.pow(across, 3) * Math.pow(v, 1.4);
-      return edgePaleColor(Math.min(1, Math.max(0.62, body)), pale, back);
+      const along = Math.sin(Math.PI * Math.pow(Math.min(1, v), 0.75));
+      const rimT = Math.max(Math.pow(across, 1.5), Math.pow(v, 2.2));
+      // 瓣心压暗，外缘提亮，四瓣之间才分得开。
+      const body = 0.52 + 0.22 * along * (1 - rimT);
+      const pale = (back ? 0.06 : 0.78) * Math.pow(rimT, 1.25);
+      return edgePaleColor(Math.min(1, Math.max(0.48, body)), pale, back);
     },
   });
 }
@@ -189,14 +199,14 @@ function coloredPrimitive(geo, rgb) {
 }
 
 function pistilParts() {
-  const eye = coloredPrimitive(new THREE.SphereGeometry(0.16, 10, 8), [0.97, 0.74, 0.16]);
-  eye.translate(0, 0.07, 0);
+  const eye = coloredPrimitive(new THREE.SphereGeometry(0.46, 14, 10), [0.98, 0.97, 0.92]);
+  eye.translate(0, 0.14, 0);
   return [eye];
 }
 
 function floretGeometry(nu, nv, style) {
-  return cached(`floret-v7-${nu}x${nv}-${style}`, () => {
-    const curl = style === 'b' ? 0.22 : 0.12;
+  return cached(`floret-v8-${nu}x${nv}-${style}`, () => {
+    const curl = style === 'b' ? 0.16 : 0.08;
     const yaws = [0.04, Math.PI / 2 - 0.02, Math.PI + 0.03, Math.PI * 1.5 + 0.02];
     const parts = [];
     const specs = [
@@ -226,32 +236,28 @@ function floretGeometry(nu, nv, style) {
 function leafGeometry(seg) {
   const nu = Math.max(12, Math.round(16 * seg));
   const nv = Math.max(48, Math.round(64 * seg));
-  return cached(`leaf-v7-${nu}x${nv}`, () => paramSurface((u, v, out) => {
+  return cached(`leaf-v8-${nu}x${nv}`, () => paramSurface((u, v, out) => {
     const s = u * 2 - 1;
     const t = Math.min(1, Math.max(0, v));
-    // 卵形：近基部最宽，先端圆，不要裂成橡树叶。
-    const belly = Math.sin(Math.PI * Math.pow(t, 0.62));
-    const q = Math.max(0, (t - 0.62) / 0.38);
-    const roundTip = Math.sqrt(Math.max(0, 1 - q * q));
-    const tipBlend = smoothstep(0.58, 0.78, t);
-    let w = belly * (1 - tipBlend) + roundTip * tipBlend;
-    w *= smoothstep(0.0, 0.05, t);
+    // 较长较尖的卵形：近基部宽，先端收到一个尖。
+    let w = Math.sin(Math.PI * Math.pow(t, 0.82)) * Math.pow(1 - smoothstep(0.48, 1, t), 0.42);
+    w *= smoothstep(0.0, 0.045, t);
     const teeth = Math.sin(t * Math.PI * 20);
     const edge = smoothstep(0.06, 0.12, t) * (1 - smoothstep(0.93, 0.99, t));
     w *= 1 + 0.055 * teeth * edge;
     const x = s * LEAF_HALF_W * w;
     const y = t * LEAF_LEN;
-    const midrib = Math.exp(-((s * 5.2) ** 2)) * 0.28 * (1 - t * 0.25);
+    const midrib = Math.exp(-((s * 7.2) ** 2)) * 0.46 * (1 - t * 0.15);
     const camber = (1 - s * s) * 0.16 * Math.sin(Math.PI * Math.pow(t, 0.8));
     const droop = 0.42 * t * t;
     out.set(x * (1 - 0.04 * t), y, camber - midrib - droop);
   }, nu, nv, {
     thickness: 0.06,
     color: (u, v, back) => {
-      const rib = Math.exp(-(((u - 0.5) * 16) ** 2));
-      const k = 0.9 + 0.08 * (1 - v * 0.25);
-      if (back) return [0.58, 0.74, 0.46];
-      return [k * 0.7 + rib * 0.1, k * 0.96 + rib * 0.08, k * 0.52];
+      const rib = Math.exp(-(((u - 0.5) * 18) ** 2));
+      const k = 1.02;
+      if (back) return [0.72, 0.9, 0.58];
+      return [k * 0.78 + rib * 0.28, k * 1.02 + rib * 0.22, k * 0.55 + rib * 0.04];
     },
   }));
 }
@@ -307,20 +313,22 @@ function addEdgeTranslucency(material) {
   float greenW = (1.0 - whiteW) * (1.0 - pinkW) * step(0.02, d.g - max(d.r, d.b));
   float purpleW = (1.0 - whiteW) * (1.0 - pinkW) * (1.0 - greenW) * step(0.0, d.b - d.g) * step(d.g, d.r + 0.001);
   float blueW = (1.0 - whiteW) * (1.0 - pinkW) * (1.0 - greenW) * (1.0 - purpleW);
-  float amt = 2.2;
+  float amt = 2.0;
   amt = mix(amt, 1.1, whiteW);
-  amt = mix(amt, 1.65, pinkW);
+  amt = mix(amt, 2.35, pinkW);
   amt = mix(amt, 1.8, greenW);
   amt = mix(amt, 1.95, purpleW);
   vec3 center = clamp(mix(vec3(mid), d, amt), 0.0, 1.0);
-  center = mix(center, vec3(center.r * 0.42, center.g * 0.58, min(1.0, center.b * 1.06)), blueW);
-  vec3 edge = vec3(min(1.0, center.r + 0.05), min(1.0, center.g + 0.07), min(1.0, center.b + 0.03));
+  center = mix(center, vec3(min(center.g * 0.92, center.r * 0.85 + 0.16), center.g * 0.78, min(1.0, center.b * 1.02)), blueW);
+  center = mix(center, vec3(min(1.0, center.r * 1.08), center.g * 0.45, min(1.0, center.b * 0.72)), pinkW);
+  vec3 edge = center;
+  edge = mix(edge, mix(center, vec3(0.78, 0.82, 1.0), 0.42), blueW);
   edge = mix(edge, mix(center, vec3(0.72, 0.58, 1.0), 0.22), purpleW);
   edge = mix(edge, mix(center, vec3(0.62, 1.0, 0.55), 0.26), greenW);
-  edge = mix(edge, mix(center, vec3(1.0, 0.62, 0.78), 0.28), pinkW);
+  edge = mix(edge, mix(center, vec3(1.0, 0.28, 0.48), 0.38), pinkW);
   edge = mix(edge, mix(center, vec3(0.93, 0.96, 0.94), 0.18), whiteW);
   vec3 tinted = center * src;
-  tinted = mix(tinted, vec3(1.0), edgePale * 0.45);
+  tinted = mix(tinted, vec3(1.0), edgePale * 0.62);
   float rim = clamp(vFloretRim, 0.0, 1.0);
   float tt = smoothstep(0.48, 0.98, rim);
   diffuseColor.rgb = mix(tinted, edge * src, tt);
@@ -343,7 +351,7 @@ function addEdgeTranslucency(material) {
 #include <lights_fragment_end>`,
       );
   };
-  material.customProgramCacheKey = () => 'hydrangea-edge-v5';
+  material.customProgramCacheKey = () => 'hydrangea-edge-v6';
   material.userData.edgeTranslucent = true;
   material.userData.rimGradient = true;
   material.userData.gradientEdges = { mode: 'same-hue' };
@@ -396,9 +404,9 @@ function segmentsFor(petalScale, leafScale) {
   const ps = petalScale > 0 ? petalScale : 1;
   const ls = leafScale > 0 ? leafScale : 1;
   return {
-    nu: ps >= 0.95 ? 8 : ps >= 0.75 ? 6 : 4,
-    nv: ps >= 0.95 ? 8 : ps >= 0.75 ? 6 : 4,
-    florets: ps >= 0.95 ? 96 : ps >= 0.75 ? 74 : 48,
+    nu: ps >= 0.95 ? 12 : ps >= 0.75 ? 8 : 5,
+    nv: ps >= 0.95 ? 10 : ps >= 0.75 ? 7 : 5,
+    florets: ps >= 0.95 ? 50 : ps >= 0.75 ? 38 : 26,
     // 切花通常一对对生叶。高中低都是一对，只是叶面分段不同。
     leaves: 2,
   };
@@ -462,7 +470,8 @@ function buildHydrangea(length, random, color, detail) {
   });
   accent.userData.role = 'petal';
   // 花瓣法线是很密的细纹。强度一大，远看就像脑纹，把一朵朵小花糊掉。
-  applyOrganMaps(accent, 'petal', 0.05);
+  // 细密法线会把大萼片画成脑纹。亮边和拱起已经有明暗，这里不再加皱纹。
+  applyOrganMaps(accent, 'petal', 0);
   addEdgeTranslucency(accent);
 
   const normals = domeSamples(seg.florets, random);
@@ -474,8 +483,8 @@ function buildHydrangea(length, random, color, detail) {
     const scallop = 1 + (0.05 * Math.sin(th * 4 + phase) + 0.028 * Math.sin(th * 8 + phase * 1.4)) * (0.35 + 0.65 * loosen);
     let rx = DOME_RX * scallop * (0.94 + random() * 0.08);
     const ry = DOME_RY * (0.96 + random() * 0.06);
-    const poke = horiz > 0.5 && random() < 0.38;
-    if (poke) rx *= 1.035 + random() * 0.045;
+    const poke = horiz > 0.4 && random() < 0.45;
+    if (poke) rx *= 1.015 + random() * 0.02;
     return {
       nl,
       horiz,
@@ -487,7 +496,7 @@ function buildHydrangea(length, random, color, detail) {
   });
   const locals = shells.map((s) => s.local);
   // 只把几乎重合的花心轻轻推开。间距小于花径，萼片互相叠压，不留透底的洞。
-  for (let pass = 0; pass < 3; pass++) separateShell(locals, 2.15);
+  for (let pass = 0; pass < 3; pass++) separateShell(locals, 3.05);
 
   const radii = shells.map((s) => Math.hypot(s.local.x, s.local.z)).sort((a, b) => a - b);
   const p50 = radii[Math.floor(radii.length * 0.5)] || DOME_RX;
@@ -521,13 +530,13 @@ function buildHydrangea(length, random, color, detail) {
     if (nl.y < 0) face.addScaledVector(dir, -0.28 * (-nl.y)).normalize();
     const helper = Math.abs(face.dot(dir)) > 0.92 ? headX : dir;
     tangent.crossVectors(helper, face).normalize();
-    const tilt = (random() - 0.5) * 0.62;
-    face.addScaledVector(dir, (random() - 0.5) * 0.18);
+    const tilt = (random() - 0.5) * 0.28;
+    face.addScaledVector(dir, (random() - 0.5) * 0.1);
     face.addScaledVector(tangent, tilt);
     face.normalize();
-    const stand = 0.02 + random() * 0.28;
+    const stand = 0.04 + random() * 0.16;
     const pos = shellPos.clone().addScaledVector(face, stand);
-    const s = 0.92 + random() * 0.14;
+    const s = 0.96 + random() * 0.08;
     const roll = random() * Math.PI * 2;
     // 渐变跟高度走。用水平半径的话，正对镜头的赤道会被涂成边缘色。
     const rim = Math.min(1, smoothstep(0.18, -0.5, nl.y));
@@ -646,7 +655,7 @@ export const HYDRANGEA = {
     defLen: 24,
     colors: ['#8fa6d6', '#b7a6d6', '#e6eef0', '#d97fa6', '#a6c48a'],
     colorNames: ['蓝', '淡紫', '白', '粉', '绿'],
-    note: '大花绣球切花：花头是大约四分之三的圆球，直径 15–20 cm，轮廓由小花边缘顶出。每朵四片圆萼片，微拱，互相叠压，不透底。叶一对，卵形，细齿，深绿有光泽。茎细，褐绿，略弯。花期与价格仍用绣球数据条目。',
+    note: '大花绣球切花：花头是大约四分之三的圆球，直径 15–20 cm。可见半球大约 25–35 朵小花，每朵 5–6 cm，四片宽圆萼片，亮边，浅色花心。蓝带一点紫，粉是玫红。叶一对，尖卵形，中深绿。茎细，褐绿，略弯。花期与价格仍用绣球数据条目。',
   },
 };
 
