@@ -187,7 +187,7 @@ function sepalSurface(nu, nv) {
     const z = len;
     const dish = -0.08 * t * t;
     const arch = 0.07 * Math.sin(Math.PI * t) * (1 - 0.4 * s * s);
-    const curl = 0.16 * Math.pow(smoothstep(0.64, 1, t), 1.2) * (1 - 0.22 * s * s);
+    const curl = 0.08 * Math.pow(smoothstep(0.64, 1, t), 1.2) * (1 - 0.22 * s * s);
     out.set(x, dish + arch + curl, z);
   }, nu, nv, {
     thickness: 0,
@@ -300,7 +300,7 @@ function pistilParts() {
 }
 
 function floretGeometry(nu, nv, thick) {
-  return cached(`floret-v36-${nu}x${nv}-${thick ? 1 : 0}`, () => {
+    return cached(`floret-v37-${nu}x${nv}-${thick ? 1 : 0}`, () => {
     // 四片成十字。高低只错开一点点，正面才能看见瓣与瓣之间的缺口。
     const specs = [
       { yaw: 0, lift: 0.04, sc: 1 },
@@ -450,13 +450,16 @@ function addEdgeTranslucency(material) {
   float coreW = (1.0 - smoothstep(0.02, 0.22, edgePale)) * (1.0 - seamW) * (1.0 - dotW);
   float rimPale = smoothstep(0.15, 0.7, edgePale) * (1.0 - dotW);
   float young = smoothstep(0.45, 1.15, vKind);
-  // 花心只取萼片基部一小段。coreW 几乎盖住整片，会把球心涂成一块黄绿。
-  float floretHeart = (1.0 - smoothstep(0.20, 0.36, bodyN)) * (1.0 - eyeW) * (1.0 - young);
-  vec3 whiteCol = vec3(0.98, 0.985, 0.99);
-  whiteCol = mix(whiteCol, vec3(0.78, 0.88, 0.48), floretHeart * 0.72);
-  whiteCol = mix(whiteCol, vec3(0.70, 0.82, 0.50), young * 0.7);
-  whiteCol = mix(whiteCol, vec3(0.58, 0.74, 0.42), smoothstep(1.45, 2.1, vKind) * 0.45);
-  whiteCol = mix(whiteCol, vec3(0.80, 0.90, 1.0), rimPale * 0.8 * (1.0 - young));
+  // 先端保持白。花心一段才进芹绿，范围停在萼片变宽之前，避免整朵发绿。
+  // 约两成小花先铺淡蓝，花心的绿盖在上面。梯度用 bodyN，不跟视角。
+  float floretHeart = (1.0 - smoothstep(0.42, 0.70, bodyN)) * (1.0 - eyeW) * (1.0 - young);
+  float bluePick = smoothstep(0.62, 0.82, fract(vHue * 0.37));
+  vec3 whiteCol = vec3(0.93, 0.95, 0.93);
+  whiteCol = mix(whiteCol, vec3(0.52, 0.68, 0.98), bluePick * 0.55 * (1.0 - young));
+  whiteCol = mix(whiteCol, vec3(0.58, 0.80, 0.36), floretHeart * 0.66);
+  whiteCol = mix(whiteCol, vec3(0.52, 0.74, 0.34), young * 0.42);
+  whiteCol = mix(whiteCol, vec3(0.42, 0.58, 0.28), smoothstep(1.45, 2.1, vKind) * 0.30);
+  whiteCol = mix(whiteCol, vec3(0.58, 0.72, 0.98), rimPale * 0.18 * (1.0 - young) * (1.0 - floretHeart));
   tinted = mix(tinted, whiteCol, whiteW);
   vec3 greenCol = vec3(0.40, 0.76, 0.34) * (0.76 + 0.24 * bodyN);
   greenCol = mix(greenCol, vec3(0.76, 0.94, 0.72), rimPale * 0.75);
@@ -465,7 +468,7 @@ function addEdgeTranslucency(material) {
   tinted = mix(tinted, greenCol, greenW);
   tinted = mix(tinted, vec3(0.58, 0.72, 0.46), purpleW * max(coreW, dotW) * 0.30 * (1.0 - eyeW));
   vec3 eyeCol = vec3(0.10, 0.22, 0.52);
-  eyeCol = mix(eyeCol, vec3(0.55, 0.68, 0.22), whiteW);
+  eyeCol = mix(eyeCol, vec3(0.70, 0.80, 0.46), whiteW);
   eyeCol = mix(eyeCol, vec3(0.28, 0.48, 0.16), greenW);
   eyeCol = mix(eyeCol, vec3(0.42, 0.10, 0.24), pinkW);
   eyeCol = mix(eyeCol, vec3(0.28, 0.16, 0.48), purpleW);
@@ -719,9 +722,9 @@ function buildHydrangea(length, random, color, detail) {
   const clusterLift = (nl) => {
     let best = -1;
     for (const c of clusterDirs) best = Math.max(best, nl.dot(c));
-    // 簇心抬高大约花径的 6–7%。只有靠近簇心的一圈抬起来，外廓才鼓出圆包。
-    const w = smoothstep(0.86, 0.99, best);
-    return 0.9 + 1.9 * w;
+    // 一圈邻居一起抬，外廓是圆包。单朵抬太高会在轮廓上侧立翘出去。
+    const w = smoothstep(0.76, 0.96, best);
+    return 0.85 + 1.45 * w;
   };
   const placeLayer = (normals, radiusScale, layer) => normals.map((nl) => {
     const horiz = Math.hypot(nl.x, nl.z);
@@ -736,7 +739,7 @@ function buildHydrangea(length, random, color, detail) {
       poke: false,
       inner: layer > 0,
       layer,
-      scale: layer === 0 ? 1.2 : layer === 1 ? 1.28 : 1.18,
+      scale: layer === 0 ? 1.12 : layer === 1 ? 1.22 : 1.12,
       local: new THREE.Vector3(nl.x * rx, nl.y * ry, nl.z * rx),
     };
   });
@@ -800,10 +803,20 @@ function buildHydrangea(length, random, color, detail) {
     // 赤道和侧面保留簇起伏。开口那一圈收到簇的平均高度，半径不往里缩，底边才贴着同一张球面。
     const raw = clusterLift(shell.nl) * (shell.layer === 0 ? 1 : 0.5);
     const lowT = smoothstep(-0.15, -0.45, shell.nl.y);
-    const lift = raw * (1 - 0.28 * lowT) + 0.1 * 0.28 * lowT;
-    shell.lift = lift;
-    shell.local.addScaledVector(shell.nl, lift);
+    shell.lift = raw * (1 - 0.28 * lowT) + 0.1 * 0.28 * lowT;
   }
+  const liftOuters = shells.filter((s) => s.layer === 0);
+  for (let pass = 0; pass < 3; pass++) {
+    for (const shell of liftOuters) {
+      let low = Infinity;
+      for (const o of liftOuters) {
+        if (o === shell) continue;
+        if (shell.nl.dot(o.nl) > 0.93 && o.lift < low) low = o.lift;
+      }
+      if (low < Infinity && shell.lift > low + 0.48) shell.lift = low + 0.48;
+    }
+  }
+  for (const shell of shells) shell.local.addScaledVector(shell.nl, shell.lift);
   // 短侧底边若缺一截，把长侧底边镜像到球面上补上。补花贴着球面朝外，不推向镜头。
   {
     const bendH = new THREE.Vector3(top.x, 0, top.z);
@@ -843,7 +856,8 @@ function buildHydrangea(length, random, color, detail) {
       const len = Math.hypot(nx, ny, nz) || 1;
       const nl = new THREE.Vector3(nx / len, ny / len, nz / len);
       if (nl.y > -0.2) return false;
-      const local = new THREE.Vector3(nl.x * DOME_RX, nl.y * DOME_RY, nl.z * DOME_RX);
+      const lift = Math.min(clusterLift(nl), 1.05);
+      const local = new THREE.Vector3(nl.x * DOME_RX, nl.y * DOME_RY, nl.z * DOME_RX).addScaledVector(nl, lift);
       const world = worldOf(local);
       if (nearest(world) < 1.75) return false;
       shells.push({
@@ -854,9 +868,9 @@ function buildHydrangea(length, random, color, detail) {
         poke: false,
         inner: false,
         layer: 0,
-        scale: 1.2,
+        scale: 1.12,
         local,
-        lift: 1.1,
+        lift,
       });
       occupied.push(world);
       added += 1;
@@ -913,7 +927,8 @@ function buildHydrangea(length, random, color, detail) {
     shade *= 1 - 0.4 * valley;
     const s = shell.scale * (1.02 + random() * 0.04);
     // 下口的萼片缝对着开口。尖端沿球面横着走，不会有一片单独垂下去。
-    let roll = random() * Math.PI * 2;
+    // 十字斜放，轮廓上才不会有一片萼片顺着切线翘成羽毛。
+    let roll = Math.PI / 4 + (random() - 0.5) * 0.35;
     if (nl.y < -0.05) {
       const qAlign = new THREE.Quaternion().setFromUnitVectors(UP, face);
       const ref = new THREE.Vector3(0, 0, 1).applyQuaternion(qAlign);
@@ -1003,19 +1018,30 @@ function buildHydrangea(length, random, color, detail) {
     const tint = new THREE.Color(color);
     const hsl = { h: 0, s: 0, l: 0 };
     tint.getHSL(hsl);
-    const kernelCol = (hsl.s < 0.22 && hsl.l > 0.72)
-      ? new THREE.Color(0xaebaa8)
-      : (hsl.h > 0.52 && hsl.h < 0.78)
-        ? new THREE.Color(0x2a2454)
-        : tint.clone().multiplyScalar(0.36);
-    const mat = new THREE.MeshStandardMaterial({ color: kernelCol, roughness: 0.96, metalness: 0 });
+    // #e6eef0 饱和度约 0.25，不能用 0.22 当白花门槛，否则会掉进下面的蓝壳。
+    // 白壳用淡灰绿。环境光会把缝洗成发蓝的白，所以自发光压住反射，缝只比花瓣略暗。
+    const whiteShell = hsl.l > 0.8 && hsl.s < 0.42;
+    const blueShell = !whiteShell && hsl.h > 0.52 && hsl.h < 0.78;
+    const kernelCol = whiteShell
+      ? new THREE.Color(0xB9C2A8)
+      : blueShell
+        ? new THREE.Color(0x807eae)
+        : tint.clone().multiplyScalar(0.7);
+    const mat = new THREE.MeshStandardMaterial({
+      color: kernelCol,
+      emissive: kernelCol,
+      emissiveIntensity: whiteShell ? 1.05 : 0.82,
+      roughness: 0.94,
+      metalness: 0,
+      envMapIntensity: 0.12,
+    });
     const kernel = new THREE.InstancedMesh(geo, mat, 1);
     kernel.name = 'hydrangea-kernel';
     const kernelR = DOME_RX * 0.94;
     kernel.setMatrixAt(0, matAlong(center, dir, 0, kernelR));
     kernel.instanceMatrix.needsUpdate = true;
     kernel.castShadow = false;
-    kernel.receiveShadow = true;
+    kernel.receiveShadow = false;
     // 实例在花头上，包围球要跟着过去，否则会被视锥裁掉，缺口又透出背景。
     kernel.boundingSphere = new THREE.Sphere(center.clone(), kernelR + 0.4);
     kernel.frustumCulled = false;
