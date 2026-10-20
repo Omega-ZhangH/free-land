@@ -36,6 +36,7 @@ export const PHYS = {
   carnation: { w: 0.34, rho: 0.3, head: 11 },
   ruiyundian_white: { w: 0.5, rho: 0.35, head: 20 },
   ruiyundian_pink: { w: 0.5, rho: 0.35, head: 20 },
+  needlemum: { w: 0.45, rho: 0.35, head: 16 },
   daisy: { w: 0.14, rho: 0.2, head: 5 },
   sprayrose: { w: 0.36, rho: 0.32, head: 14 },
   bird: { w: 0.22, rho: 0.7, head: 30 },
