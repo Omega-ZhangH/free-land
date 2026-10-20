@@ -346,12 +346,19 @@ function buildOrchid(length, r, color, detail) {
     // 左右交替：一朵挂得低、一朵贴近花梗且更靠前，都在拱弧下侧 / 前方；全部转到 +Z 观赏面
     const down = side > 0 ? 2.1 : 0.7;
     const fwd = isBud ? 0.6 : side > 0 ? 1.4 : 2.2;
-    const ped = (isBud ? 0.45 : it.kind === 'half' ? 0.8 : 1) * S.pedicel;
+    // 花柄长度和弯曲略有随机，避免每朵花像用尺画出来
+    const pedJitter = isBud ? 1 : 1 + (r() - 0.5) * 0.3;
+    const ped = (isBud ? 0.45 : it.kind === 'half' ? 0.8 : 1) * S.pedicel * pedJitter;
     const k = ped / 3;
     const c = p.clone().addScaledVector(N, (isBud ? 0.6 : down) * k).addScaledVector(Z, fwd * k);
     if (!isBud) c.addScaledVector(T, 0.4 * k);
     const mid = p.clone().addScaledVector(N, (isBud ? 0.2 : down * 0.2 - 0.35) * k).addScaledVector(Z, fwd * 0.55 * k)
       .addScaledVector(T, 0.5 * k);
+    if (!isBud) {
+      mid.addScaledVector(N, (r() - 0.5) * 0.18 * k)
+        .addScaledVector(T, (r() - 0.5) * 0.12 * k)
+        .addScaledVector(Z, (r() - 0.5) * 0.12 * k);
+    }
     const pc = new THREE.CatmullRomCurve3([p, mid, c]);
     // 花柄 + 子房：越近花越粗
     SB.add(taperTube(pc, (u) => 0.07 + 0.05 * u * u, g.pedT, g.pedRad, { color: () => [1.05, 1.1, 1.0] }), sm);
@@ -371,7 +378,15 @@ function buildOrchid(length, r, color, detail) {
       const up = V3(0, 1, 0).addScaledVector(face, -face.y).normalize();
       const x = new THREE.Vector3().crossVectors(up, face);
       h.quaternion.setFromRotationMatrix(M4().makeBasis(x, up, face));
-      h.rotateZ((r() - 0.5) * 0.18);
+      // 每朵花有独立的朝向，仍保持大致朝向观赏面和背萼向上
+      const deg = Math.PI / 180;
+      const yaw = (15 + r() * 15) * deg * (r() < 0.65 ? side : -side);
+      const pitch = (10 + r() * 5) * deg * (r() < 0.5 ? 1 : -1);
+      const roll = (10 + r() * 10) * deg * (r() < 0.5 ? 1 : -1);
+      h.quaternion.multiply(new THREE.Quaternion().setFromEuler(
+        new THREE.Euler(pitch, yaw, roll, 'YXZ'),
+      ));
+      h.userData.orient = { yaw, pitch, roll };
       addFlower(HB, g, pm, it.kind === 'half' ? 0.32 : 1, r);
       h.userData.kind = it.kind === 'half' ? 'half' : 'open';
     }

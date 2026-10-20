@@ -5,6 +5,7 @@ globalThis.navigator ??= { hardwareConcurrency: 2 };
 globalThis.Worker ??= class { postMessage() {} };
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as THREE from 'three';
 import { PLANTS, buildPlant, setPlantColor, setPlantQuality, QUALITY_TYPES } from '../../src/plants.js';
 import { ORCHID, buildOrchidPlant } from '../../src/models3d/orchid.js';
 
@@ -61,6 +62,25 @@ test('花序：7–9 个花头，5–6 朵开花 + 1 朵半开 + 1–2 个顶端
     for (let i = 1; i < buds.length; i++) assert.ok(buds[i] < buds[i - 1]);
     // 花全部在花梗拱段（高于全长的 35%）且朝 +Z 观赏面
     for (const h of heads) assert.ok(h.position.y > 42 * 0.35 && h.position.z > 0);
+  }
+});
+
+test('开放花朵朝向有自然且可复现的差异', () => {
+  for (const seed of [2, 11, 42]) {
+    const a = buildOrchidPlant('orchid', 42, seed, COLORS[0]);
+    const b = buildOrchidPlant('orchid', 42, seed, COLORS[0]);
+    const open = a.userData.heads.filter((h) => h.userData.kind !== 'bud');
+    const openB = b.userData.heads.filter((h) => h.userData.kind !== 'bud');
+    const face = (h) => h.localToWorld(new THREE.Vector3(0, 0, 1)).sub(h.getWorldPosition(new THREE.Vector3())).normalize();
+    const up = (h) => h.localToWorld(new THREE.Vector3(0, 1, 0)).sub(h.getWorldPosition(new THREE.Vector3())).normalize();
+    const faces = open.map(face), ups = open.map(up);
+    assert.ok(faces.every((v) => v.z > 0.7));
+    assert.ok(ups.every((v) => v.y > 0.7));
+    assert.ok(faces.some((v, i) => faces.slice(i + 1).some((w) => v.angleTo(w) > 15 * Math.PI / 180)));
+    assert.ok(new Set(open.map((h) => h.userData.orient.yaw.toFixed(6))).size >= 3);
+    assert.deepEqual(open.map((h) => h.quaternion.toArray()), openB.map((h) => h.quaternion.toArray()));
+    const positions = (g) => g.userData.heads.map((h) => h.position.toArray());
+    assert.deepEqual(positions(a), positions(b));
   }
 });
 
