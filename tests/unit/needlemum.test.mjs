@@ -58,7 +58,7 @@ function headPoints() {
   return { list, pts };
 }
 
-test('v3 侧形：偏扁半球 + 下垂外圈，厚度 = 宽度 0.75–0.85（防平顶圆柱 / 碗 / 散须烟花）', () => {
+test('侧形：偏扁半球 + 外圈，厚度 = 宽度 0.75–0.85（防平顶圆柱 / 碗 / 散须烟花）', () => {
   const { pts } = headPoints();
   const box = new THREE.Box3().setFromPoints(pts);
   const s = box.getSize(new THREE.Vector3());
@@ -115,10 +115,10 @@ test('花瓣从花心放射且彼此相连：起点都在花托 / 球心附近�
     assert.ok(r < 3.6, `起点离球心 ${r.toFixed(2)}`);
     assert.ok(o.p0.y > 0.5, '起点在花托以上');
   }
-  // 外圈下垂瓣从花托上沿出发，往下垂
-  const low = list.filter((o) => o.droop > 0.3);
-  assert.ok(low.length > 40, `下垂瓣 ${low.length}`);
-  for (const o of low) assert.ok(o.p0.y < HEAD_C, '下垂瓣从花托上沿出发');
+  // 外圈平伸瓣从花托上沿出发
+  const low = list.filter((o) => o.droop > 0);
+  assert.ok(low.length > 40, `外圈瓣 ${low.length}`);
+  for (const o of low) assert.ok(o.p0.y < HEAD_C, '外圈瓣从花托上沿出发');
 });
 
 test('瓣尖弯成钩：每枚都有末段卷曲，转角 ≥ 100°', () => {
@@ -143,6 +143,24 @@ test('三档三角形在预算内且逐档递减（高档 ≤ 15 万）', () => 
   }
   assert.ok(n[1] > n[0.85] && n[0.85] > n[0.6]);
   console.log('needlemum triangles', JSON.stringify(n));
+});
+
+test('v4：外圈瓣向下 10°–35°、微弯，长度与角度错开（不是水母裙边）', () => {
+  const { list } = headPoints();
+  const ring = list.filter((o) => o.tilt > 0);
+  assert.ok(ring.length > 40, `外圈 ${ring.length}`);
+  const deg = ring.map((o) => (o.tilt * 180) / Math.PI);
+  for (const a of deg) assert.ok(a >= 10 && a <= 35, `下倾 ${a.toFixed(1)}°`);
+  for (const o of ring) {
+    assert.ok(o.droop < 0.1, `下垂率 ${o.droop}`);
+    assert.ok(o.len < 5, `外圈长 ${o.len.toFixed(2)}（v3 为 4.8–6.6）`);
+  }
+  const sd = (xs) => {
+    const m = xs.reduce((a, b) => a + b, 0) / xs.length;
+    return Math.sqrt(xs.reduce((a, b) => a + (b - m) ** 2, 0) / xs.length);
+  };
+  assert.ok(sd(deg) > 5, `角度离散 ${sd(deg).toFixed(1)}°`);
+  assert.ok(sd(ring.map((o) => o.len)) > 0.4, '长度错开');
 });
 
 test('换色只改花瓣，花托 / 叶不变；花头缩放可用', () => {

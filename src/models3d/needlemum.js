@@ -1,15 +1,17 @@
 // 真 3D「绿针菊」（针管型单头菊，花市常见品种 Anastasia Green）。1 unit = 1 cm，原点为茎基，+Y 向上。
 // 形态依据（参考图来自 Wikimedia Commons，只留本地，见 PR）：
 // - 花头是偏扁的半球毛团（厚度约为宽度 0.8）：上半部细管瓣密集、从花心向四周放射；
-//   外圈一圈瓣从花托上沿近水平伸出后往下、往外垂，露出花托和一截花茎。
+//   外圈一圈短瓣从花托上沿向四周平伸、微微下倾，露出花托和一截花茎。
 // - 每枚花瓣是细长圆管（舌状花卷成管），根细、中段略粗，末端向内卷成钩；钩的长短、朝向错开。
 // - 花心一簇短管瓣向内抱合，偏黄；外圈瓣尖转深绿。
 // - 着生方式：一枝一头，花头坐在茎顶的绿色杯状花托（总苞）上，总苞片三角形覆瓦排列；
 //   茎直立、顶端略偏，茎中段互生 6–7 片深裂菊叶（切花下段叶已摘除）。
+// v4：外圈改为平伸、向下 10°–35° 随机，长度砍约 40% 并错开；瓣尖最后 20% 压深绿；最上叶下移约 3.5 cm。
 // v3：侧形改为偏扁半球 + 下垂外圈（露出花托和花茎）；压低高光、去掉 sheen，底色改饱和柠檬黄绿，花心偏黄、外圈瓣尖深绿；中层管瓣方向偏转加大。
 // v2：花心改为更短更密、向内卷的管瓣并打乱方向；整体更亮更偏黄绿，花心浅、外圈瓣尖略深；外圈钩长短方向错开；叶加大加密。
 // 代码作者：v1、v2 由 Grok Bot 编写（Codex 三档均满载）；v3 中 Codex gpt-6-astra 在满载退出前改了材质参数、
-// 单测高宽比和中层瓣偏转，其余（侧形、颜色、单测）由 Grok Bot 编写，见 PR。
+// 单测高宽比和中层瓣偏转，其余（侧形、颜色、单测）由 Grok Bot 编写；v4 外圈角度 / 长度、瓣尖色、叶位初稿
+// 由 Codex gpt-6-sol 写（满载前），下垂率与长度错开、单测由 Grok Bot 调整，见 PR。
 import * as THREE from 'three';
 import { Builder, taperTube, matAlong, matYawPitch, V3, rng, smooth } from '../geom.js';
 import { applyOrganMaps, addBacklight } from './petal-material.js';
@@ -80,7 +82,8 @@ export function tubePetals(list, segAll, radial) {
       const r = o.rad * (0.55 + 0.45 * smooth(0, 0.25, t)) * (1 - 0.6 * smooth(0.7, 1, t));
       // 顶点色：花心偏黄（R 提、B 压）；外圈瓣尖往深绿走（R、G 一起压，R 压得更多）
       const g = o.shade + (1 - o.shade) * smooth(0, 0.55, t);
-      const tip = (o.tipDark || 0) * smooth(0.55, 1, t);
+      // 外圈瓣尖最后约 20% 压成明显深绿，和花心黄绿色拉开层次
+      const tip = (o.tipDark || 0) * smooth(0.8, 1, t);
       const yl = o.yellow ? 0.18 : 0;
       const cr = Math.min(1, g * (0.9 + yl) * (1 - 0.6 * tip));
       const cg = g * (1 - 0.32 * tip);
@@ -157,12 +160,17 @@ export function petalLayout(n, random) {
     // 外圈下垂瓣（极角 > ~80°）：从花托上沿出发，先近水平伸出，再往下、往外垂，瓣尖钩向上翻
     const ring = smooth(1.45, 1.75, theta);
     let droop = 0;
+    let tilt = 0;
     if (ring > 0) {
       const h = V3(d.x, 0, d.z).normalize();
       p0.lerp(V3(0, 2.0, 0).addScaledVector(h, 1.8), ring);
-      d.lerp(h.clone().multiplyScalar(Math.cos(0.25)).add(V3(0, Math.sin(0.25), 0)), ring).normalize();
-      droop = ring * (0.46 + 0.12 * random());
-      len = lerp(len, 4.8 + 1.8 * random(), ring);
+      // 先向四周平伸，再以每片独立的 10°–35° 下倾角缓慢下垂
+      const downAngle = (10 + 25 * random()) * Math.PI / 180;
+      tilt = ring >= 1 ? downAngle : 0;
+      d.lerp(h.clone().multiplyScalar(Math.cos(downAngle)).add(V3(0, -Math.sin(downAngle), 0)), ring).normalize();
+      droop = ring * (0.02 + 0.05 * random()); // 只微微下弯，整体保持 10°–35° 下倾
+      // 相比 v3，下垂外圈长度缩短约 40%，并保留明显的随机错开
+      len = lerp(len, 2.5 + 2.0 * random(), ring);
       bend = V3(0, 1, 0).addScaledVector(d, -d.y).normalize();
       const sd = V3().crossVectors(d, bend).normalize();
       const mx = (random() - 0.5) * 1.6;
@@ -171,6 +179,7 @@ export function petalLayout(n, random) {
     bend.addScaledVector(d, -bend.dot(d)).normalize();
     list.push({
       droop,
+      tilt,
       p0,
       d,
       bendDir: bend,
@@ -180,7 +189,7 @@ export function petalLayout(n, random) {
       arc,
       rad: 0.145 + 0.05 * random() - 0.03 * inner,
       shade: 0.62 + 0.12 * random() - 0.05 * inner,
-      tipDark: 0.25 + 0.45 * outer,
+      tipDark: 0.78 + 0.18 * outer,
       theta,
     });
   }
@@ -380,7 +389,9 @@ function buildNeedlemum(length, random, color, detail) {
   const yaw0 = random() * TAU;
   let leaves = 0;
   for (let i = 0; i < leafCount; i++) {
-    const t = 0.3 + (0.45 * i) / Math.max(1, leafCount - 1);
+    // 最上面一片叶子下移约 3–4 cm（按茎长换算为参数位移）
+    const topDrop = i === leafCount - 1 ? 0.085 : 0;
+    const t = 0.3 + (0.45 * i) / Math.max(1, leafCount - 1) - topDrop;
     const p = stem.getPointAt(t);
     const len = 10 + 2.5 * (1 - i / leafCount) + 1.5 * random();
     B.add(leafGeo(len, len * 0.44, ls), leafMat, matYawPitch(p, yaw0 + i * TAU * 0.4, 0.8 + 0.2 * random(), 0, 1));
@@ -407,7 +418,7 @@ export const NEEDLEMUM = {
     defLen: 50,
     colors: ['#b2d600', '#cfe62a', '#86b800'],
     colorNames: ['绿色', '浅绿', '深绿'],
-    note: '单头针管型菊（绿针菊），花径约 12 cm、偏扁半球：约 620 枚细管瓣与 220 枚花心短卷瓣从花心向四面放射，瓣尖弯成钩，外圈一圈下垂；'
+    note: '单头针管型菊（绿针菊），花径约 12 cm、偏扁半球：约 620 枚细管瓣与 220 枚花心短卷瓣从花心向四面放射，瓣尖弯成钩，外圈短瓣向四周平伸微下倾；'
       + '花头坐在杯状绿花托上，茎中段互生 6–7 片深裂菊叶。',
   },
 };
