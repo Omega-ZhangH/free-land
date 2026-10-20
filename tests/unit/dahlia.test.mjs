@@ -71,15 +71,16 @@ test('多个种子：顶点有限、网格挂在根上、单花头、上百枚�
   }
 });
 
-test('花头是直径约 9–14 cm、接近整球的绒球（厚宽比 0.85–0.95）', () => {
-  const g = buildPlant(ID, 45, 3, COLORS[0]);
-  const petal = g.children.find((m) => m.material === g.userData.accent[0]);
-  const box = new THREE.Box3().setFromBufferAttribute(petal.geometry.attributes.position);
-  const size = box.getSize(new THREE.Vector3());
-  // v6：花面朝 +Z，x / y 为花头宽高，z 为厚度
-  for (const d of [size.x, size.y]) assert.ok(d >= 9 && d <= 14, `直径 ${d.toFixed(2)}`);
-  const ratio = size.z / Math.max(size.x, size.y);
-  assert.ok(ratio >= 0.85 && ratio <= 0.95, `厚宽比 ${ratio.toFixed(3)}`);
+test('三档花头是直径约 9–14 cm、接近整球的绒球（厚宽比 0.95–1.05）', () => {
+  for (const q of [1, 0.85, 0.6]) {
+    const g = withQuality(q, () => buildPlant(ID, 45, 3, COLORS[0]));
+    const petal = g.children.find((m) => m.material === g.userData.accent[0]);
+    const box = new THREE.Box3().setFromBufferAttribute(petal.geometry.attributes.position);
+    const size = box.getSize(new THREE.Vector3());
+    for (const d of [size.x, size.y]) assert.ok(d >= 9 && d <= 14, `q ${q} 直径 ${d.toFixed(2)}`);
+    const ratio = size.z / Math.max(size.x, size.y);
+    assert.ok(ratio >= 0.95 && ratio <= 1.05, `q ${q} 厚宽比 ${ratio.toFixed(3)}`);
+  }
 });
 
 test('三档三角形在预算内且逐档递减（defLen 45）', () => {
@@ -87,7 +88,7 @@ test('三档三角形在预算内且逐档递减（defLen 45）', () => {
   const [high, medium, low] = counts;
   assert.ok(high <= 40000, `high ${high}`);
   assert.ok(medium <= 30000, `medium ${medium}`);
-  assert.ok(low <= 22000, `low ${low}`);
+  assert.ok(low < 14000, `low ${low}`);
   assert.ok(high > medium && medium > low, counts.join(' / '));
   withQuality(0.6, () => {
     const g = buildPlant(ID, 45, 3, COLORS[0]);
