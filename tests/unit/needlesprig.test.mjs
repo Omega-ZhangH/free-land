@@ -77,19 +77,23 @@ test('针叶小枝注册为叶材，松枝和文竹保持原样', () => {
   assert.equal(PHYS.pine, undefined);
 });
 
-test('一枝 36 cm：羽状三角，针长 1–1.5 cm，簇径 2–3 cm', () => {
+test('一枝 36 cm：羽状三角，针长 1–1.5 cm，簇径 2–3 cm，厚宽比 0.5–0.6', () => {
   setPlantQuality(1);
   const high = buildPlant('needlesprig', PLANTS.needlesprig.defLen, 4, PLANTS.needlesprig.colors[0]);
   finiteGeometry(high);
   const size = bounds(high).getSize(new THREE.Vector3());
   assert.ok(size.y >= 30 && size.y <= 60, `height ${size.y}`);
   const wide = Math.max(size.x, size.z);
+  const thick = Math.min(size.x, size.z);
   const ratio = wide / size.y;
   assert.ok(ratio >= 0.6 && ratio <= 0.8, `aspect ${ratio} (${wide.toFixed(1)}/${size.y.toFixed(1)})`);
+  const depthRatio = thick / wide;
+  assert.ok(depthRatio >= 0.5 && depthRatio <= 0.6, `depth ${depthRatio} (${thick.toFixed(1)}/${wide.toFixed(1)})`);
   const st = high.userData.stats;
   assert.ok(st.primaries >= 8, `primaries ${st.primaries}`);
   assert.ok(st.secondaries >= 4, `secondaries ${st.secondaries}`);
-  assert.equal(st.orders, 2);
+  assert.ok(st.tertiaries >= 4, `tertiaries ${st.tertiaries}`);
+  assert.equal(st.orders, 3);
   assert.ok(st.clusters >= 80, `clusters ${st.clusters}`);
   assert.ok(st.clusterGap < 0.4, `gap ${st.clusterGap}`);
   assert.ok(st.clusterDiam >= 2 && st.clusterDiam <= 3, `diam ${st.clusterDiam}`);
@@ -104,7 +108,7 @@ test('一枝 36 cm：羽状三角，针长 1–1.5 cm，簇径 2–3 cm', () => 
   assert.ok(high.userData.stemR > 0.08 && high.userData.stemR < 0.2, `stemR ${high.userData.stemR}`);
   assert.ok(high.userData.head.y > 10 && high.userData.head.y < 42, `head ${high.userData.head.y}`);
   const nHigh = triangles(high);
-  assert.ok(nHigh > 20000 && nHigh < 130000 && nHigh < TRIANGLE_BUDGET, `tris ${nHigh}`);
+  assert.ok(nHigh > 65000 && nHigh < 110000 && nHigh < TRIANGLE_BUDGET, `tris ${nHigh}`);
 
   let mesh = null;
   high.traverse((o) => { if (o.isInstancedMesh) mesh = o; });

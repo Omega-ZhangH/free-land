@@ -1,7 +1,8 @@
 // 针叶小枝：花市蓬莱松的一枝切枝。下段是略偏褐绿的细杆，枝梢略往一侧弯。
-// 侧枝从主杆以 40–60° 向外斜伸，越往下越长，往上渐短，收成偏三角的一片。
-// 侧枝上再分出二级小枝，小枝上排着许多小针簇。针长 1–1.5 cm，簇径 2–3 cm，略硬。
-// 枝与枝之间能看见杆子和空隙。整体黄绿，枝梢更浅。高档面数在 13 万以内。1 unit = 1 cm。
+// 侧枝从主杆以 40–60° 向外斜伸，同时向前后展开，越往下越长，往上渐短。
+// 正面仍是宽约为高 0.6–0.8 的羽状三角，侧面厚度约为正面宽度的一半多。
+// 侧枝上有二级、三级小枝，小枝上密排小针簇。针长 1–1.5 cm，簇径 2–3 cm。
+// 枝与枝之间只透一点空。整体黄绿，枝梢更浅。高档面数大约 8 万，不超过 13 万。1 unit = 1 cm。
 import * as THREE from 'three';
 import { Builder, naturalCurve, matAlong, V3, rng } from '../geom.js';
 import { seg, sampleCurve, polyTube, toneMat, finishPlant } from './k6-kit.js';
@@ -10,9 +11,9 @@ const COLORS = ['#7ed24a', '#3d8a28', '#c6e86a'];
 const geoCache = new Map();
 
 const SPEC = {
-  high: { primaries: 9, perCluster: 14, along: 1.05, secondaries: true },
-  medium: { primaries: 7, perCluster: 8, along: 1.55, secondaries: true },
-  low: { primaries: 5, perCluster: 5, along: 2.3, secondaries: true },
+  high: { primaries: 9, perCluster: 14, along: 0.78, secGap: 1.08, secondaries: true, tertiaries: true },
+  medium: { primaries: 7, perCluster: 7, along: 1.45, secGap: 1.9, secondaries: true, tertiaries: false },
+  low: { primaries: 5, perCluster: 5, along: 2.2, secGap: 2.6, secondaries: true, tertiaries: false },
 };
 
 function needleGeometry() {
@@ -135,7 +136,7 @@ export function buildNeedleSprig(length, random, color, detail) {
     quaternaries: 0,
     clusters: 0,
     needles: 0,
-    orders: 2,
+    orders: spec.tertiaries ? 3 : 2,
     tipLean: 0,
     tier,
     clusterGap: 0,
@@ -205,25 +206,43 @@ export function buildNeedleSprig(length, random, color, detail) {
     }
   }
 
-  function secondary(start, dir, len, branchU) {
-    const steps = 4;
+  function twig(start, dir, len, branchU, order) {
+    const steps = order === 3 ? 3 : 4;
     const pts = [start.clone()];
     let p = start.clone();
     let d = dir.clone().normalize();
     for (let i = 1; i <= steps; i++) {
       const t = i / steps;
-      d = d.clone().add(V3(0, 0.04 * (1 - t), 0)).normalize();
+      d = d.clone().add(V3(0, 0.035 * (1 - t), 0)).normalize();
       p = p.clone().addScaledVector(d, len / steps);
       pts.push(p);
     }
-    B.add(polyTube(pts, (t) => Math.max(0.012, 0.02 * (1 - 0.4 * t)), 3, {
+    B.add(polyTube(pts, (t) => Math.max(0.01, (order === 3 ? 0.014 : 0.02) * (1 - 0.4 * t)), 3, {
       color: (t) => {
         const k = 0.75 + 0.25 * t;
         return [k * 0.7, k * 0.95, k * 0.38];
       },
     }), twigMat);
-    stats.secondaries++;
+    if (order === 3) stats.tertiaries++;
+    else stats.secondaries++;
     layClusters(pts, branchU);
+    if (order === 2 && spec.tertiaries && len > 2.3 * S) {
+      const { segLens, total } = arcOf(pts);
+      const forks = 1;
+      for (let f = 0; f < forks; f++) {
+        const cursor = total * (0.38 + f * 0.28);
+        const hit = pointAlong(pts, segLens, total, Math.min(total * 0.82, cursor));
+        const frame = perp(hit.tangent);
+        const nd = hit.tangent.clone().multiplyScalar(0.36)
+          .addScaledVector(frame.side, (f === 0 ? -1 : 1) * (0.62 + random() * 0.18))
+          .addScaledVector(frame.up, 0.16 + random() * 0.14)
+          .add(V3((random() - 0.5) * 0.12, 0.04, (random() - 0.5) * 0.14));
+        if (nd.lengthSq() < 1e-8) continue;
+        nd.normalize();
+        const tlen = Math.max(1.05 * S, Math.min(2.05 * Math.max(S, 0.7), len * (0.38 + random() * 0.1)));
+        twig(hit.p, nd, tlen, Math.min(1, branchU + 0.12), 3);
+      }
+    }
   }
 
   function lateral(start, dir, len, branchU, angleDeg) {
@@ -253,27 +272,27 @@ export function buildNeedleSprig(length, random, color, detail) {
       let cursor = 0.7 * Math.max(0.7, S);
       let guard = 0;
       let k = 0;
-      while (cursor < total - 0.45 * S && guard < 12) {
+      while (cursor < total - 0.4 * S && guard < 28) {
         guard++;
         const hit = pointAlong(pts, segLens, total, cursor);
         const frame = perp(hit.tangent);
         const sideSign = k % 2 === 0 ? 1 : -1;
-        const nd = hit.tangent.clone().multiplyScalar(0.38)
-          .addScaledVector(frame.side, sideSign * (0.82 + random() * 0.2))
-          .addScaledVector(frame.up, 0.12 + random() * 0.16)
-          .add(V3(0, 0.08, (random() - 0.5) * 0.2));
+        const nd = hit.tangent.clone().multiplyScalar(0.36)
+          .addScaledVector(frame.side, sideSign * (0.8 + random() * 0.18))
+          .addScaledVector(frame.up, 0.14 + random() * 0.14)
+          .add(V3((random() - 0.5) * 0.1, 0.06, (random() - 0.5) * 0.12));
         if (nd.lengthSq() > 1e-8) {
           nd.normalize();
-          const blen = Math.max(1.6 * S, Math.min(3.8 * Math.max(S, 0.7), len * (0.16 + random() * 0.08)));
-          secondary(hit.p, nd, blen, Math.min(1, branchU + hit.u * 0.4));
+          const blen = Math.max(1.7 * S, Math.min(3.5 * Math.max(S, 0.7), len * (0.17 + random() * 0.07)));
+          twig(hit.p, nd, blen, Math.min(1, branchU + hit.u * 0.4), 2);
         }
-        cursor += (1.55 + random() * 0.45) * Math.max(0.72, S);
+        cursor += spec.secGap * (0.88 + random() * 0.24) * Math.max(0.72, S);
         k++;
       }
     }
   }
 
-  const curve = naturalCurve(L, random, { bend: 0.12, wobble: 0.016, droop: 0.02 });
+  const curve = naturalCurve(L, random, { bend: 0.12, wobble: 0.016, droop: 0.02, phase: 0.06 + random() * 0.26 });
   const mainPts = sampleCurve(curve, seg(18, ps, 10));
   B.add(polyTube(mainPts, (t) => 0.11 * (1 - 0.28 * t), seg(5, ps, 4), {
     color: (t) => [0.85 - 0.2 * t, 0.55 + 0.4 * t, 0.3 + 0.08 * t],
@@ -291,7 +310,8 @@ export function buildNeedleSprig(length, random, color, detail) {
     const sideSign = i % 2 === 0 ? 1 : -1;
     const angleDeg = 42 + random() * 16;
     const angle = angleDeg * Math.PI / 180;
-    const yaw = (sideSign > 0 ? 0 : Math.PI) + (random() - 0.5) * 0.32;
+    const foreSign = Math.floor(i / 2) % 2 === 0 ? 1 : -1;
+    const yaw = (sideSign > 0 ? 0 : Math.PI) + foreSign * (0.30 + random() * 0.08);
     const dir = V3(
       Math.cos(yaw) * Math.sin(angle),
       Math.cos(angle),
@@ -299,7 +319,7 @@ export function buildNeedleSprig(length, random, color, detail) {
     ).addScaledVector(tg, 0.04);
     if (dir.lengthSq() < 1e-8) dir.set(sideSign, 0.6, 0);
     dir.normalize();
-    const reach = (0.48 - u * 0.33) * (sideSign > 0 ? 1.05 : 0.9);
+    const reach = (0.50 - u * 0.34) * (sideSign > 0 ? 1.06 : 0.92);
     const len = Math.max(2.4 * S, L * reach);
     lateral(p.clone().addScaledVector(dir, 0.08), dir, len, 0.15 + u * 0.8, angleDeg);
   }
@@ -374,7 +394,7 @@ export const NEEDLESPRIG = {
     defLen: 36,
     colors: COLORS,
     colorNames: ['草绿', '深绿', '黄绿'],
-    note: '花市蓬莱松切枝。下部长侧枝、往上渐短，收成偏三角的一片，枝梢略侧弯。侧枝以 40–60° 斜出，上有二级小枝和 1–1.5 cm 的小针簇。黄绿，枝梢更浅。',
+    note: '花市蓬莱松切枝。下部长侧枝、往上渐短，正面是偏三角的一片，侧面有厚度。侧枝向前后斜出，上有二、三级小枝和 1–1.5 cm 的小针簇。黄绿，枝梢更浅。',
   },
 };
 
