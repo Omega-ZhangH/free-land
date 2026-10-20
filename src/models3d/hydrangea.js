@@ -181,16 +181,18 @@ function sepalSurface(nu, nv) {
     const a = 0.545;
     const b = 0.54;
     const zc = 0.58;
-    const z = zc + b * (t * 2 - 1);
-    const vell = Math.max(0, 1 - ((z - zc) * (z - zc)) / (b * b));
+    // 先端停在椭圆 0.9 处，留一点宽度，低分段不会收成一根刺。
+    const te = -1 + 1.9 * t;
+    const z = zc + b * te;
+    const vell = Math.max(0, 1 - te * te);
     const halfW = a * Math.sqrt(vell);
     const x = s * halfW;
     const along = Math.min(1, Math.max(0, (z - (zc - b)) / (2 * b)));
     const dish = -0.02 * along * along;
-    const arch = 0.12 * Math.sin(Math.PI * along) * (1 - 0.35 * s * s);
-    const sideUp = 0.055 * s * s * smoothstep(0.2, 0.75, along);
-    // 先端略向球心收，轮廓上不再伸出细刺。
-    const tuck = -0.035 * Math.pow(smoothstep(0.78, 1, along), 1.15);
+    const arch = 0.045 * Math.sin(Math.PI * along) * (1 - 0.55 * s * s);
+    const sideUp = 0.012 * s * s * smoothstep(0.25, 0.7, along);
+    // 先端收到瓣腹后面。侧面看轮廓时，露出来的是圆边，不是瓣尖。
+    const tuck = -0.30 * Math.pow(smoothstep(0.5, 1, along), 1.2);
     out.set(x, dish + arch + sideUp + tuck, z);
   }, nu, nv, {
     thickness: 0,
@@ -226,6 +228,14 @@ function sepalGeometry(nu, nv, thick) {
     const tmp = arr[i + 1];
     arr[i + 1] = arr[i + 2];
     arr[i + 2] = tmp;
+  }
+  // 背面不带亮边。轮廓上若侧到背面，看到的是暗面，不是一圈发白的假光面。
+  const col = back.attributes.color;
+  if (col) {
+    for (let i = 0; i < col.count; i++) {
+      const r = Math.min(1, col.getX(i));
+      col.setXYZ(i, r * 0.76, col.getY(i) * 0.76, col.getZ(i) * 0.76);
+    }
   }
   back.computeVertexNormals();
   return mergeGeometries([front, back], false);
@@ -304,7 +314,7 @@ function pistilParts() {
 }
 
 function floretGeometry(nu, nv, thick) {
-    return cached(`floret-v44-${nu}x${nv}-${thick ? 1 : 0}`, () => {
+    return cached(`floret-v47-${nu}x${nv}-${thick ? 1 : 0}`, () => {
     // 邻片只在基部略高，压住根部。外端分开，才看得出四瓣。
     const specs = [
       { yaw: 0, lift: 0.0, sc: 1 },
@@ -744,14 +754,14 @@ function buildHydrangea(length, random, color, detail) {
       poke: false,
       inner: layer > 0,
       layer,
-      scale: layer === 0 ? 1.12 : layer === 1 ? 1.22 : 1.12,
+      scale: layer === 0 ? 1.32 : layer === 1 ? 1.18 : 1.08,
       local: new THREE.Vector3(nl.x * rx, nl.y * ry, nl.z * rx),
     };
   });
   const shells = [
     ...placeLayer(outerNormals, 1, 0),
-    ...placeLayer(innerNormals, 0.92, 1),
-    ...placeLayer(coreNormals, 0.8, 2),
+    ...placeLayer(innerNormals, 1, 1),
+    ...placeLayer(coreNormals, 1, 2),
   ];
   for (const layer of [0, 1, 2]) {
     const group = shells.filter((s) => s.layer === layer);
@@ -806,7 +816,7 @@ function buildHydrangea(length, random, color, detail) {
   }
   for (const shell of shells) {
     // 赤道和侧面保留簇起伏。开口那一圈收到簇的平均高度，半径不往里缩，底边才贴着同一张球面。
-    const raw = clusterLift(shell.nl) * (shell.layer === 0 ? 1 : 0.5);
+    const raw = clusterLift(shell.nl);
     const lowT = smoothstep(-0.15, -0.45, shell.nl.y);
     shell.lift = raw * (1 - 0.28 * lowT) + 0.1 * 0.28 * lowT;
   }
@@ -902,6 +912,51 @@ function buildHydrangea(length, random, color, detail) {
     const len = Math.hypot(nx, ny, nz) || 1;
     shell.nl.set(nx / len, ny / len, nz / len);
   }
+  // 里层贴在外层下面 4 mm，缺口里看到的是暗一档的小花，不是光球壳。
+  for (const shell of shells) {
+    if (shell.layer === 0) continue;
+    shell.local.addScaledVector(shell.nl, -0.4);
+  }
+  // 补花已经落位，再把外层单朵收进邻居 1.8 mm 以内。轮廓上不再有侧立翘出的尖。
+  {
+    const outers = shells.filter((s) => s.layer === 0);
+    const refit = (shell) => {
+      const rx = shell.rx || DOME_RX;
+      const ry = shell.ry || DOME_RY;
+      const nx = shell.local.x / rx;
+      const ny = shell.local.y / ry;
+      const nz = shell.local.z / rx;
+      const len = Math.hypot(nx, ny, nz) || 1;
+      shell.nl.set(nx / len, ny / len, nz / len);
+    };
+    const rad = outers.map((s) => s.local.length());
+    for (let i = 0; i < outers.length; i++) {
+      const neigh = [];
+      for (let j = 0; j < outers.length; j++) {
+        if (i === j) continue;
+        if (outers[i].nl.dot(outers[j].nl) > 0.93) neigh.push(rad[j]);
+      }
+      if (neigh.length < 2) continue;
+      neigh.sort((a, b) => a - b);
+      const med = neigh[Math.floor(neigh.length / 2)];
+      if (rad[i] > med + 0.22) {
+        outers[i].local.multiplyScalar((med + 0.22) / rad[i]);
+        refit(outers[i]);
+      }
+    }
+    // 只加宽水平半径，底边高度不动，叶子的落点不变。花头直径回到 18 cm 以上。
+    const horiz = outers.map((s) => Math.hypot(s.local.x, s.local.z)).sort((a, b) => a - b);
+    const p70now = horiz[Math.floor(horiz.length * 0.7)] || DOME_RX;
+    const p70target = 18.45 / 2 - SEPAL_LEN * 0.82;
+    const widen = Math.min(1.08, Math.max(1, p70target / p70now));
+    if (widen > 1.002) {
+      for (const shell of shells) {
+        shell.local.x *= widen;
+        shell.local.z *= widen;
+        refit(shell);
+      }
+    }
+  }
   const protrude = CLUSTER_N;
 
   const outerShells = shells.filter((s) => !s.inner);
@@ -940,11 +995,11 @@ function buildHydrangea(length, random, color, detail) {
     let hueDeg = 220 + pick * 8;
     if (pick > 0.94) hueDeg += (pick - 0.94) * 80;
     let shade = 1;
-    if (shell.layer === 1) shade = 0.72;
-    if (shell.layer === 2) shade = 0.55;
+    if (shell.layer === 1) shade = 0.8;
+    if (shell.layer === 2) shade = 0.74;
     const valley = 1 - smoothstep(1.0, 1.9, shell.lift || 0);
     shade *= 1 - 0.38 * valley;
-    const depth = (pick - 0.5) * 0.85;
+    const depth = Math.min(0.06, (pick - 0.5) * 0.85);
     shade *= 1 - 0.22 * smoothstep(0.02, -0.28, depth);
     // 外层贴球面朝外。前后差一截，花与花才有层次，靠里的更暗。
     const stand = shell.layer === 2 ? -0.12 : shell.layer === 1 ? -0.05 : 0;
@@ -1054,22 +1109,23 @@ function buildHydrangea(length, random, color, detail) {
     // 白壳用淡灰绿。环境光会把缝洗成发蓝的白，所以自发光压住反射，缝只比花瓣略暗。
     const whiteShell = hsl.l > 0.8 && hsl.s < 0.42;
     const blueShell = !whiteShell && hsl.h > 0.52 && hsl.h < 0.78;
+    // 哑光，比花暗一档。不自发光、不吃环境高光，缝里才不会像半透明气球。
     const kernelCol = whiteShell
-      ? new THREE.Color(0xB9C2A8)
+      ? new THREE.Color(0x9aa58c)
       : blueShell
-        ? new THREE.Color(0x807eae)
-        : tint.clone().multiplyScalar(0.7);
+        ? new THREE.Color(0x5c587f)
+        : tint.clone().multiplyScalar(0.55);
     const mat = new THREE.MeshStandardMaterial({
       color: kernelCol,
-      emissive: kernelCol,
-      emissiveIntensity: whiteShell ? 1.05 : 0.82,
-      roughness: 0.94,
+      emissive: new THREE.Color(0x000000),
+      emissiveIntensity: 0,
+      roughness: 1,
       metalness: 0,
-      envMapIntensity: 0.12,
+      envMapIntensity: 0,
     });
     const kernel = new THREE.InstancedMesh(geo, mat, 1);
     kernel.name = 'hydrangea-kernel';
-    const kernelR = DOME_RX * 0.94;
+    const kernelR = DOME_RX * 0.72;
     kernel.setMatrixAt(0, matAlong(center, dir, 0, kernelR));
     kernel.instanceMatrix.needsUpdate = true;
     kernel.castShadow = false;
