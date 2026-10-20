@@ -66,6 +66,20 @@ function tasselCurve(p0, dir, drop, nearR, bellyR, random) {
   return new THREE.CatmullRomCurve3(pts, false, 'centripetal');
 }
 
+/** 一颗绒粒的矩阵：fuzz=true 时为沿外法线伸出的细长绒毛，否则为随机朝向的小粒 */
+function grainM(pos, outv, s, fuzz, random) {
+  if (fuzz) {
+    const o = outv.clone().add(V3(random() - 0.5, random() - 0.5, random() - 0.5).multiplyScalar(0.5)).normalize();
+    const q = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), o);
+    return new THREE.Matrix4().compose(pos.clone().addScaledVector(o, s * 0.6), q, V3(s * 0.55, s * 1.3, s * 0.55));
+  }
+  return new THREE.Matrix4().compose(
+    pos,
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(random() * TAU, random() * TAU, 0)),
+    V3(s, s * (0.8 + 0.4 * random()), s),
+  );
+}
+
 /** 沿中轴排串珠花簇；返回花簇数 */
 function addTassel(B, mat, curve, thick, cfg, random) {
   const len = curve.getLength();
@@ -100,48 +114,61 @@ function addTassel(B, mat, curve, thick, cfg, random) {
     const bump = Math.pow(Math.sin(Math.PI * ph), 1.6);
     const nodeScale = (nodeIndex % 2 ? 0.82 : 1.12) * (0.9 + 0.2 * hash(nodeIndex));
     const NODE = 1.9;
-    const knot = NODE * (0.38 + (nodeScale - 0.38) * bump);
     const ex = 0.8 + 0.4 * hash(nodeIndex + 0.37), ey = 2 - ex; // 团块横截面椭圆
     const ox = (hash(nodeIndex + 0.71) - 0.5) * 0.3 * bump, oy = (hash(nodeIndex + 0.13) - 0.5) * 0.3 * bump; // 偏心
     const root = smooth(0, 0.2, t);
-    // v7：每节一个实心的不规则团块（低模椭球，面数从绒粒里匀出来），绒粒再覆盖在它表面
+    const rootFill = 0.38 + 0.62 * root;
+    // v8：每节一团绒——不规则椭团（长宽比 1.2–1.8、主轴朝向随机），表面全部由绒粒堆出；
+    // 里面只留一颗很小的暗芯当骨架，被绒粒完全盖住，看不到光滑球面
     if (ph >= 0.5 && nodeIndex !== lastNode) {
       lastNode = nodeIndex;
-      const R0 = rr * NODE * nodeScale * 0.6 * (0.5 + 0.5 * root); // 比绒粒层小一圈，表面由绒粒覆盖
+      const Rb = rr * NODE * nodeScale * 0.85 * rootFill;
+      const ar = 1.2 + 0.6 * hash(nodeIndex + 0.53);
+      const A = Rb * Math.pow(ar, 2 / 3), Bq = Rb * Math.pow(ar, -1 / 3) * (0.9 + 0.2 * hash(nodeIndex + 0.29)), C = (Rb * Rb * Rb) / (A * Bq);
+      const phi = (hash(nodeIndex + 0.91) - 0.5) * 1.6; // 主轴偏离穗轴的角度（随机朝向）
+      const psi = hash(nodeIndex + 0.47) * TAU; // 绕穗轴转
+      const rd = e1.clone().multiplyScalar(Math.cos(psi)).addScaledVector(e2, Math.sin(psi));
+      const ax = T.clone().multiplyScalar(Math.cos(phi)).addScaledVector(rd, Math.sin(phi)).normalize();
+      const ay = rd.clone().multiplyScalar(Math.cos(phi)).addScaledVector(T, -Math.sin(phi)).normalize();
+      const az = ax.clone().cross(ay);
       const c = p.clone().addScaledVector(e1, ox * rr).addScaledVector(e2, oy * rr);
-      const M = new THREE.Matrix4().makeBasis(e1, e2, T).scale(V3(R0 * ex, R0 * ey, Math.max(R0, nodeLen * 0.36)));
-      M.setPosition(c);
-      B.add(cfg.blob, mat, M);
+      const core = new THREE.Matrix4().makeBasis(ax, ay, az).scale(V3(A * 0.5, Bq * 0.5, C * 0.5));
+      core.setPosition(c);
+      B.add(cfg.blob, mat, core);
+      const area = 4 * Math.PI * Math.pow((Math.pow(A * Bq, 1.6) + Math.pow(A * C, 1.6) + Math.pow(Bq * C, 1.6)) / 3, 1 / 1.6);
+      const N = Math.max(10, Math.round(area * cfg.density));
+      const u = new THREE.Vector3();
+      for (let j = 0; j < N; j++) {
+        const z = 2 * random() - 1, th = random() * TAU, w = Math.sqrt(1 - z * z);
+        u.set(w * Math.cos(th), w * Math.sin(th), z);
+        const dep = 0.7 + 0.3 * Math.sqrt(random()); // 少数埋在里面填实
+        const pos = c.clone().addScaledVector(ax, u.x * A * dep).addScaledVector(ay, u.y * Bq * dep).addScaledVector(az, u.z * C * dep);
+        const outv = ax.clone().multiplyScalar(u.x / A).addScaledVector(ay, u.y / Bq).addScaledVector(az, u.z / C).normalize();
+        const s = cfg.beadR * (0.5 + 0.5 * taper) * (0.7 + 0.6 * random()) * (0.62 + 0.38 * root);
+        const fz = random() < cfg.fuzz;
+        B.add(fz ? cfg.hair : bead[j % bead.length], mat, grainM(pos, outv, s, fz, random));
+        n++;
+      }
     }
-    const rootFill = 0.38 + 0.62 * root;
     // 绒粒数按该处周长给（鼓包多、节间少），总数从 v5 匀出来
-    const k = Math.max(2, Math.round(cfg.perRing * (0.25 + 0.75 * taper) * Math.pow(knot, 1.3) * 0.62 * rootFill));
+    // 团块里面已被团块绒粒盖住，只在节间铺绒（省面数）
+    const k = bump > 0.55 ? 0 : Math.max(2, Math.round(cfg.perRing * (0.25 + 0.75 * taper) * 0.62 * rootFill));
     const a0 = random() * TAU + i * cfg.twist; // v6：绕穗轴扭转
     for (let j = 0; j < k; j++) {
       const a = a0 + (j / k) * TAU + (random() - 0.5) * 0.6;
       // 绒粒密密堆在穗表层：大多在外层，少数埋在里面填实
-      const rad = rr * knot * rootFill * (0.78 + 0.22 * Math.sqrt(random()));
+      const rad = rr * NODE * 0.38 * rootFill * (0.78 + 0.22 * Math.sqrt(random())); // 节间也盖绒，粗细 ~0.38×
       const nx = Math.cos(a), ny = Math.sin(a);
       const pos = p
         .clone()
         .addScaledVector(e1, (nx * ex + ox) * rad)
         .addScaledVector(e2, (ny * ey + oy) * rad)
         .addScaledVector(T, (random() - 0.5) * cfg.spacing);
-      const s = cfg.beadR * (0.45 + 0.55 * taper) * (0.7 + 0.6 * random()) * (0.62 + 0.38 * root) * (0.45 + 0.45 * bump); // 节间绒粒也变小，收细才看得出来
-      let m;
-      if (random() < cfg.fuzz) {
-        // 细绒：沿外法线方向伸出的细长小粒（表面毛茸茸）
-        const outv = e1.clone().multiplyScalar(nx).addScaledVector(e2, ny).addScaledVector(T, (random() - 0.5) * 0.8).normalize();
-        const q = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), outv);
-        m = new THREE.Matrix4().compose(pos.addScaledVector(outv, s * 0.8), q, V3(s * 0.45, s * 2.2, s * 0.45));
-      } else {
-        m = new THREE.Matrix4().compose(
-          pos,
-          new THREE.Quaternion().setFromEuler(new THREE.Euler(random() * TAU, random() * TAU, 0)),
-          V3(s, s * (0.8 + 0.4 * random()), s),
-        );
-      }
-      B.add(bead[(i + j) % bead.length], mat, m);
+      const s = cfg.beadR * (0.45 + 0.55 * taper) * (0.7 + 0.6 * random()) * (0.62 + 0.38 * root) * 0.6; // 节间绒粒小一些
+      const outv = e1.clone().multiplyScalar(nx).addScaledVector(e2, ny).normalize();
+      const fz = random() < cfg.fuzz;
+      const m = grainM(pos, outv, s, fz, random);
+      B.add(fz ? cfg.hair : bead[(i + j) % bead.length], mat, m);
       n++;
     }
   }
@@ -214,10 +241,10 @@ function buildAmaranthus(length, random, color, detail) {
 
   const cfg =
     tier === 'high'
-      ? { spacing: 0.31, perRing: 13, beadR: 0.28, nodeLen: 2.4, twist: 0.35, fuzz: 0.3 }
+      ? { spacing: 0.31, perRing: 5, density: 1.95, beadR: 0.42, nodeLen: 2.4, twist: 0.35, fuzz: 0.45 }
       : tier === 'medium'
-        ? { spacing: 0.38, perRing: 9, beadR: 0.34, nodeLen: 2.4, twist: 0.35, fuzz: 0.25 }
-        : { spacing: 0.5, perRing: 9, beadR: 0.42, nodeLen: 2.5, twist: 0.35, fuzz: 0.15 };
+        ? { spacing: 0.38, perRing: 4, density: 1.2, beadR: 0.46, nodeLen: 2.4, twist: 0.35, fuzz: 0.25 }
+        : { spacing: 0.5, perRing: 3, density: 0.6, beadR: 0.55, nodeLen: 2.5, twist: 0.35, fuzz: 0.15 };
   // v7：团块芯（低模椭球，球面法线；顶点轻微起伏，不是正圆）
   cfg.blob = (() => {
     const g = new THREE.IcosahedronGeometry(1, 0);
@@ -226,7 +253,7 @@ function buildAmaranthus(length, random, color, detail) {
     for (let i = 0; i < pos.count; i++) {
       const k = 1 + 0.12 * Math.sin(pos.getX(i) * 5.1 + pos.getY(i) * 3.7) * Math.cos(pos.getZ(i) * 4.3);
       pos.setXYZ(i, pos.getX(i) * k, pos.getY(i) * k, pos.getZ(i) * k);
-      const v = 0.68 + 0.06 * Math.sin(i * 1.7); // 团块芯略暗，衬出表面绒粒
+      const v = 0.5 + 0.05 * Math.sin(i * 1.7); // v8：骨架芯更暗，藏在绒粒下面，衬出表面绒粒
       c.set([v, v, v * 0.95], i * 3);
     }
     g.setAttribute('color', new THREE.BufferAttribute(c, 3));
@@ -251,6 +278,17 @@ function buildAmaranthus(length, random, color, detail) {
     g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
     return g;
   });
+
+  // v8：绒毛用 4 面四面体（比八面体省一半面数，可以铺得更密）
+  cfg.hair = (() => {
+    const g = new THREE.TetrahedronGeometry(1, 0);
+    const n = g.attributes.position.count;
+    const c = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { const v = 0.86 + 0.1 * Math.sin(i * 1.3); c.set([v, v, v * 0.95], i * 3); }
+    g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(g.attributes.position.array.slice(), 3));
+    return g;
+  })();
 
   const top = stem.getPointAt(1);
   const tOfY = (y) => Math.min(0.999, Math.max(0, (y + 0.4) / (stemLen + 0.4)));
