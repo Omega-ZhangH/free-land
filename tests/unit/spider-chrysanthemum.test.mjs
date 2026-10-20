@@ -53,27 +53,27 @@ test('多个种子：顶点有限、单头、外圈长于内圈、少量菊叶�
     const s = g.userData.stats;
     assert.equal(s.heads, 1);
     assert.ok(s.whorls >= 4 && s.whorls <= 6, `whorls ${s.whorls}`);
-    assert.ok(s.petals >= 140 && s.petals < 420, `petals ${s.petals}，应少于上一版 840 的一半`);
-    assert.equal(s.outer, s.inner);
+    assert.ok(s.petals >= 140 && s.petals < 420, `petals ${s.petals}`);
+    assert.equal(s.outer, Math.round(s.inner * 1.5), `外两轮应更密 inner ${s.inner} outer ${s.outer}`);
     const lenRatio = s.outerLen / s.innerLen;
     assert.ok(lenRatio >= 2 && lenRatio <= 3.15, `外圈/内圈瓣长 ${lenRatio.toFixed(2)}，应在 2–3`);
-    assert.ok(s.innerLen > 1.5 && s.innerLen < 3.1, `inner ${s.innerLen}`);
-    assert.ok(s.outerLen > 4.6 && s.outerLen < 7.2, `outer ${s.outerLen}`);
+    assert.ok(s.innerLen > 3.2 && s.innerLen < 4.8, `inner ${s.innerLen}`);
+    assert.ok(s.outerLen > 7.8 && s.outerLen < 9.8, `outer ${s.outerLen}`);
     assert.equal(s.center, 1);
     assert.ok(s.leaves >= 3 && s.leaves <= 4, `leaves ${s.leaves}`);
     assert.ok(s.leafMin >= 6 && s.leafMax <= 8.2, `leaf ${s.leafMin}–${s.leafMax}`);
   }
 });
 
-test('外圈放射拉长，花头不是圆整的面包', () => {
+test('侧面是圆顶：高约为花径的一半', () => {
   for (const seed of [1, 3, 7]) {
     const g = buildPlant(ID, 60, seed, '#f6a400');
     const box = new THREE.Box3().setFromBufferAttribute(petalMesh(g).geometry.attributes.position);
     const size = box.getSize(new THREE.Vector3());
     const d = Math.max(size.x, size.z);
     const ratio = size.y / d;
-    assert.ok(d >= 11 && d <= 16, `seed ${seed} 花径 ${d.toFixed(2)}`);
-    assert.ok(ratio < 0.45 && ratio > 0.15, `seed ${seed} 高/径 ${ratio.toFixed(3)}，不应是圆面包`);
+    assert.ok(d >= 14.5 && d <= 19, `seed ${seed} 花径 ${d.toFixed(2)}`);
+    assert.ok(ratio >= 0.45 && ratio <= 0.55, `seed ${seed} 高/径 ${ratio.toFixed(3)}，应在 0.45–0.55`);
   }
 });
 
@@ -83,10 +83,10 @@ test('外圈细长放射，内圈瓣尾向内合抱，横截面是弯槽', () =>
   const inner = rayRecipe(0, still, 'high', 1);
   const lenRatio = outer.len / inner.len;
   assert.ok(lenRatio >= 2 && lenRatio <= 3.2, `外/内瓣长 ${lenRatio.toFixed(2)}`);
-  for (const o of [outer, inner]) {
-    const ratio = o.width / o.len;
-    assert.ok(ratio >= 1 / 8.5 && ratio <= 1 / 6, `瓣宽/瓣长 ${ratio.toFixed(3)}`);
-  }
+  const outerW = outer.width / outer.len;
+  const innerW = inner.width / inner.len;
+  assert.ok(outerW >= 1 / 11 && outerW <= 1 / 9, `外圈瓣宽/瓣长 ${outerW.toFixed(3)}，应约 1/10`);
+  assert.ok(innerW > outerW && innerW <= 1 / 6.5, `内圈应稍宽 ${innerW.toFixed(3)}`);
   assert.ok(outer.a0 > 1.15, `外圈应向外放 a0 ${outer.a0.toFixed(2)}`);
   const line = petalCenterline(outer);
   const n = line.a.length;
@@ -102,12 +102,20 @@ test('外圈细长放射，内圈瓣尾向内合抱，横截面是弯槽', () =>
   const chord = at(0).clone().add(at(outer.nu)).multiplyScalar(0.5);
   const bow = at(Math.round(outer.nu / 2)).distanceTo(chord);
   assert.ok(bow > outer.width * 0.12, `横截面弓高 ${bow.toFixed(3)}，应是弯槽`);
-  assert.ok(inner.bend > 0.5, '内圈应向内收');
+  assert.ok(inner.bend > 0.05 && inner.bend > outer.bend, '内圈应立起向内收，外圈向外打开');
   const il = petalCenterline(inner);
   let iMax = -Infinity;
-  for (let i = 0; i < il.r.length; i++) iMax = Math.max(iMax, il.r[i]);
-  assert.ok(il.r[il.r.length - 1] < iMax - 0.25, `内圈瓣尾应合抱回来 tip ${il.r.at(-1).toFixed(2)} max ${iMax.toFixed(2)}`);
-  assert.ok(il.a[il.a.length - 1] < inner.a0 - 0.8, '内圈末端转向花心');
+  let iMin = Infinity;
+  for (let i = 0; i < il.r.length; i++) {
+    iMax = Math.max(iMax, il.r[i]);
+    iMin = Math.min(iMin, il.r[i]);
+  }
+  assert.ok(iMin > 0.05, `内圈不应穿过花轴 min r ${iMin.toFixed(2)}`);
+  assert.ok(il.r[il.r.length - 1] < iMax - 0.12, `内圈瓣尾应合抱回来 tip ${il.r.at(-1).toFixed(2)} max ${iMax.toFixed(2)}`);
+  assert.ok(il.a[il.a.length - 1] < inner.a0 - 0.45, '内圈末端转向花心');
+  const ol = petalCenterline(outer);
+  assert.ok(ol.a[ol.a.length - 1] > Math.PI / 2, '外圈应从水平往下垂');
+  assert.ok(ol.y[ol.y.length - 1] < outer.y0, '外圈瓣尖低于瓣根');
 });
 
 test('内圈更直立、外圈更长（配方），同一位置的瓣有明显随机差', () => {
@@ -120,8 +128,8 @@ test('内圈更直立、外圈更长（配方），同一位置的瓣有明显�
     const out = rayRecipe(0.88 + 0.1 * (i / (n - 1)), random, 'high', 1);
     aIn += inn.a0;
     aOut += out.a0;
-    assert.ok(out.len > 4 && out.len < 7.6, `outer len ${out.len}`);
-    assert.ok(inn.len > 1.4 && inn.len < 3.6, `inner len ${inn.len}`);
+    assert.ok(out.len > 6.2 && out.len < 10.2, `outer len ${out.len}`);
+    assert.ok(inn.len > 3.2 && inn.len < 6, `inner len ${inn.len}`);
     assert.ok(out.len > inn.len);
   }
   assert.ok(aOut / n > aIn / n + 0.22, '外圈更平展');
@@ -137,7 +145,7 @@ test('内圈更直立、外圈更长（配方），同一位置的瓣有明显�
   const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
   const rel = (a) => (Math.max(...a) - Math.min(...a)) / Math.abs(mean(a));
   assert.ok(rel(lens) > 0.28, `长度相对极差 ${rel(lens).toFixed(2)}，应约 ±15–25%`);
-  assert.ok(rel(angs) > 0.25, `角度相对极差 ${rel(angs).toFixed(2)}`);
+  assert.ok(rel(angs) > 0.12 && rel(angs) < 0.35, `角度相对极差 ${rel(angs).toFixed(2)}，要有参差但不能拧成束`);
   // 弯曲只留小差：大的弯曲差会把相邻瓣拧成一束。均匀放射优先。
   assert.ok(Math.max(...bends) - Math.min(...bends) > 0.01, '弯曲完全没有差别');
   assert.ok(Math.max(...bends) - Math.min(...bends) < 0.08, '弯曲差太大，瓣会聚成束');
@@ -177,11 +185,11 @@ test('换色只改花瓣，花心保持绿黄、叶不变', () => {
   const beforeLeaf = g.children.find((m) => m.material.color.getHex() === 0x4e9a43).material.color.getHex();
   const c = center.material.color;
   assert.ok(c.r > 0.7 && c.g > 0.6 && c.b < 0.4 && c.r > c.b + 0.35, `花心应偏黄、只带一点绿 ${c.r.toFixed(2)} ${c.g.toFixed(2)} ${c.b.toFixed(2)}`);
-  assert.equal(new THREE.Color(PLANTS[ID].colors[0]).getHexString(), 'f5c800');
+  assert.equal(new THREE.Color(PLANTS[ID].colors[0]).getHexString(), 'ffd21a');
   const petal = g.userData.accent[0].color;
-  assert.equal(petal.getHexString(), 'f5c800');
+  assert.equal(petal.getHexString(), 'ffd21a');
   const srgb = petal.clone().convertLinearToSRGB();
-  assert.ok(srgb.r > 0.92 && srgb.g > 0.72 && srgb.g < 0.86 && srgb.b < 0.08 && srgb.r > srgb.g + 0.08, '默认花瓣是明亮金黄');
+  assert.ok(srgb.r > 0.97 && srgb.g > 0.78 && srgb.g < 0.9 && srgb.b > 0.06 && srgb.b < 0.16 && srgb.r > srgb.g + 0.08, '默认花瓣是明亮柠檬金黄');
   assert.ok(g.userData.accent[0].sheen < 0.05, '高光丝光要压掉，避免发白');
   assert.ok(g.userData.accent[0].emissiveIntensity < 0.05, '自发光会把金黄洗成奶油色');
   assert.ok(g.userData.accent[0].roughness > 0.25 && g.userData.accent[0].clearcoat < 0.12, '不要像塑料');
