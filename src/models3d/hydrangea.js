@@ -1,6 +1,6 @@
 // 大花绣球（Hydrangea macrophylla）切花，真 3D。
 // 花头是大约四分之三的圆球，直径 15–20 cm。小花 40–60 朵，分两层。
-// 每朵是四片宽卵形萼片的十字，基部窄、缺刻深，边缘有起伏。外层只在先端相压，里层十字挡住空隙。
+// 外层每朵是四片光滑宽卵形萼片的完整十字，相邻只在边缘轻叠。里层缩在外层下面，只在缝里挡空隙。
 // 蓝是灰蓝到天蓝，略带一点淡紫，深浅交错。白是奶白到淡绿，不是死白。粉是玫红。
 // 萼片不透明。叶一对，较长较尖的卵形。茎细，褐绿，略弯。
 // 小花用 InstancedMesh，三角形随 modelDetail().petalScale / leafScale 分档。
@@ -164,36 +164,31 @@ function edgePaleColor(body, pale, back) {
 }
 
 function sepalGeometry(nu, nv, len, halfW, curl, lift) {
-  // 宽卵形：基部收成窄爪，中上部最宽，先端圆。四片之间的缺刻伸进花心附近，正面是十字。
-  const z0 = len * 0.06;
-  const z1 = len * 1.02;
+  // 一片光滑的宽卵形：基部窄，中上部最宽，先端圆。没有折波和碎齿。
+  const z0 = len * 0.2;
+  const z1 = len * 1.0;
   return paramSurface((u, v, out) => {
     const s = u * 2 - 1;
     const t = Math.min(1, Math.max(0, v));
     const z = z0 + t * (z1 - z0);
-    // 近花心的一段彼此叠住，缺刻留在中外部，正面仍是四瓣，但不会从花心透过去。
-    const lobe = Math.sin(Math.PI * Math.pow(t, 0.92));
-    const claw = smoothstep(0.0, 0.12, t);
-    const base = Math.exp(-(((t - 0.16) / 0.16) ** 2)) * 0.55;
-    const half = halfW * (lobe * (0.72 + 0.28 * claw) + base * claw);
+    const lobe = Math.sin(Math.PI * Math.pow(t, 0.8));
+    const half = halfW * lobe;
     const x = s * half;
-    // 中肋拱起，两侧边缘上下起伏，不要平得像纸片。
-    const arch = 0.14 * len * Math.sin(Math.PI * t) * (1 - 0.45 * s * s);
-    const wave = 0.09 * len * Math.sin(t * Math.PI * 2.6 + s * 1.6 + curl * 2) * (0.08 + 0.92 * s * s);
-    const cup = 0.05 * len * t * t;
-    out.set(x, lift + arch + wave + cup, z);
+    // 中肋微拱，先端轻轻上翘。整片是一个弧，不是一折一折的。
+    const arch = 0.09 * len * Math.sin(Math.PI * t) * (1 - 0.25 * s * s);
+    const tip = 0.05 * len * curl * t * t;
+    out.set(x, lift + arch + tip, z);
   }, nu, nv, {
-    thickness: 0.05,
+    thickness: 0.04,
     color: (u, v, back) => {
+      const t = Math.min(1, Math.max(0, v));
       const across = Math.abs(u - 0.5) * 2;
-      const along = Math.sin(Math.PI * Math.pow(Math.min(1, v), 0.72));
-      const sideShade = Math.pow(across, 1.45);
-      const rimT = Math.max(Math.pow(across, 1.35), Math.pow(v, 1.8));
-      // 两侧和先端收暗，缺刻处是深缝，一片萼片一块亮。
-      const lip = smoothstep(0.7, 1, Math.max(across, Math.pow(v, 0.82)));
-      const body = (0.34 + 0.28 * along * (1 - 0.4 * rimT)) * (1 - 0.48 * sideShade) * (1 - 0.32 * lip);
-      const pale = (back ? 0.05 : 0.7) * Math.pow(rimT, 1.2) * (1 - 0.35 * lip);
-      return edgePaleColor(Math.min(1, Math.max(0.2, body)), pale, back);
+      const along = Math.sin(Math.PI * Math.pow(t, 0.8));
+      const rimT = Math.pow(Math.max(across * 0.65, t), 1.7);
+      // 基部略深，片身平顺变浅。边缘不再压一条深齿。
+      const body = (0.36 + 0.26 * along) * (1 - 0.12 * rimT);
+      const pale = (back ? 0.04 : 0.42) * Math.pow(rimT, 1.45);
+      return edgePaleColor(Math.min(1, Math.max(0.3, body)), pale, back);
     },
   });
 }
@@ -219,28 +214,28 @@ function coloredPrimitive(geo, rgb) {
 }
 
 function pistilParts() {
-  // 四片萼片中间的小花心。扁圆片，没有球面高光。
-  const plug = coloredPrimitive(new THREE.CircleGeometry(0.16, 12), edgePaleColor(0.9, 0.15, false));
+  // 四片萼片中间的小花心，要比缺刻清楚，不要高光。
+  const plug = coloredPrimitive(new THREE.CircleGeometry(0.26, 14), edgePaleColor(0.55, 0.02, false));
   plug.rotateX(-Math.PI / 2);
-  plug.translate(0, 0.08, 0);
-  const eye = coloredPrimitive(new THREE.CircleGeometry(0.07, 10), edgePaleColor(1, 0.7, false));
+  plug.translate(0, 0.07, 0);
+  const eye = coloredPrimitive(new THREE.CircleGeometry(0.09, 10), edgePaleColor(0.72, 0.2, false));
   eye.rotateX(-Math.PI / 2);
-  eye.translate(0, 0.12, 0);
+  eye.translate(0, 0.1, 0);
   return [plug, eye];
 }
 
 function floretGeometry(nu, nv, style) {
-  return cached(`floret-v18-${nu}x${nv}-${style}`, () => {
-    const curl = style === 'b' ? 1 : 0.7;
-    const yaws = [0.02, Math.PI / 2 + 0.03, Math.PI - 0.02, Math.PI * 1.5 + 0.01];
+  return cached(`floret-v19-${nu}x${nv}-${style}`, () => {
+    const curl = style === 'b' ? 0.85 : 0.55;
+    const yaws = [0.0, Math.PI / 2, Math.PI, Math.PI * 1.5];
     const parts = [];
-    // 外层宽卵形，缺刻清楚。里层仍是十字，只略宽，用来挡球心，不要铺成圆盘。
-    const wide = style === 'fill' ? 0.72 : 0.4;
+    // 外层是清楚的四瓣十字。里层略宽，但缩在下面，只填缝。
+    const wide = style === 'fill' ? 0.68 : 0.36;
     const specs = [
       [yaws[0], SEPAL_LEN, SEPAL_LEN * wide, curl, 0.0],
-      [yaws[1], SEPAL_LEN * 0.96, SEPAL_LEN * (wide - 0.02), curl, 0.035],
-      [yaws[2], SEPAL_LEN * 0.98, SEPAL_LEN * (wide - 0.01), curl, 0.012],
-      [yaws[3], SEPAL_LEN * 0.94, SEPAL_LEN * (wide - 0.03), curl, 0.045],
+      [yaws[1], SEPAL_LEN, SEPAL_LEN * wide, curl, 0.0],
+      [yaws[2], SEPAL_LEN * 0.98, SEPAL_LEN * wide, curl, 0.0],
+      [yaws[3], SEPAL_LEN * 0.98, SEPAL_LEN * wide, curl, 0.0],
     ];
     for (const [yaw, len, halfW, curl, lift] of specs) {
       const g = sepalGeometry(nu, nv, len, halfW, curl, lift);
@@ -359,14 +354,13 @@ function addEdgeTranslucency(material) {
   float dotW = smoothstep(0.84, 0.94, edgePale);
   float rimAmt = smoothstep(0.55, 0.88, edgePale) * (1.0 - dotW);
   float heartAmt = (1.0 - smoothstep(0.0, 0.04, edgePale)) * (1.0 - dotW);
-  // 灰蓝到天蓝，红略低于绿，只有一点淡紫，不要饱和蓝紫。
-  vec3 blueCol = mix(vec3(0.12, 0.30, 0.55), vec3(0.40, 0.60, 0.98), smoothstep(0.24, 0.52, bodyN));
-  float lav = clamp((src.r / max(src.g, 0.04) - 1.0) * 6.0, 0.0, 1.0);
-  blueCol.r = mix(blueCol.r, min(blueCol.g * 0.86, blueCol.r + 0.04), lav * 0.8);
+  // 饭和的灰蓝到天蓝，饱和一些。花心和萼片基部再深一档，红仍低于绿，只带一点淡紫。
+  vec3 blueCol = mix(vec3(0.12, 0.24, 0.52), vec3(0.42, 0.60, 0.96), smoothstep(0.28, 0.62, bodyN));
+  blueCol.r = mix(blueCol.r, blueCol.g * 0.78, 0.28);
   tinted = mix(tinted, blueCol, blueW);
-  tinted = mix(tinted, vec3(0.72, 0.80, 0.90), blueW * heartAmt * 0.55);
-  vec3 blueRim = vec3(tinted.r + 0.02, tinted.g * 0.98, min(1.0, tinted.b + 0.03));
-  tinted = mix(tinted, blueRim, blueW * rimAmt * 0.18);
+  tinted = mix(tinted, vec3(0.08, 0.16, 0.38), blueW * heartAmt * 0.45);
+  vec3 blueRim = vec3(tinted.r * 0.96, tinted.g * 0.97, min(1.0, tinted.b * 1.04));
+  tinted = mix(tinted, blueRim, blueW * rimAmt * 0.12);
   tinted = mix(tinted, vec3(1.0), edgePale * 0.45 * (1.0 - blueW) * (1.0 - whiteW) * (1.0 - dotW));
   tinted = mix(tinted, vec3(0.72, 0.82, 0.97), dotW * 0.8);
   // 白和绿不用上面那层暖色压暗。白是奶白到淡绿，缝和花心再深一点。
@@ -414,7 +408,7 @@ function addEdgeTranslucency(material) {
 #include <lights_fragment_end>`,
       );
   };
-  material.customProgramCacheKey = () => 'hydrangea-edge-v12';
+  material.customProgramCacheKey = () => 'hydrangea-edge-v13';
   material.userData.edgeTranslucent = true;
   material.userData.rimGradient = true;
   material.userData.gradientEdges = { mode: 'same-hue' };
@@ -596,11 +590,11 @@ function buildHydrangea(length, random, color, detail) {
       ry,
       poke,
       inner,
-      scale: inner ? 1.5 : 1.16,
+      scale: inner ? 1.4 : 1.12,
       local: new THREE.Vector3(nl.x * rx, nl.y * ry, nl.z * rx),
     };
   });
-  const shells = [...placeLayer(outerNormals, 1, false), ...placeLayer(innerNormals, 0.93, true)];
+  const shells = [...placeLayer(outerNormals, 1, false), ...placeLayer(innerNormals, 0.83, true)];
   for (const layer of [false, true]) {
     const group = shells.filter((s) => s.inner === layer);
     const locals = group.map((s) => s.local);
@@ -655,14 +649,14 @@ function buildHydrangea(length, random, color, detail) {
     const helper = Math.abs(face.dot(dir)) > 0.92 ? headX : dir;
     tangent.crossVectors(helper, face).normalize();
     // 只轻轻偏一点，萼片保持正对外侧，不要侧过来变成大薄片。
-    const tilt = (random() - 0.5) * 0.16;
-    face.addScaledVector(dir, (random() - 0.5) * 0.03);
+    const tilt = (random() - 0.5) * 0.06;
     face.addScaledVector(tangent, tilt);
     face.normalize();
-    const stand = shell.inner ? random() * 0.02 : random() * 0.04;
+    // 里层往球心收，不要从外层萼片中间拱出来。
+    const stand = shell.inner ? -0.08 : 0.02;
     const pos = shellPos.clone().addScaledVector(face, stand);
-    let tone = 0.52 + random() * 0.62;
-    if (shell.inner) tone *= 0.82;
+    let tone = 0.7 + random() * 0.4;
+    if (shell.inner) tone *= 0.9;
     const warm = (random() - 0.5) * 0.12;
     const s = shell.scale * (0.98 + random() * 0.05);
     const roll = (shell.inner ? Math.PI / 4 : 0) + random() * Math.PI * 2;
