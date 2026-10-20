@@ -256,10 +256,31 @@ function armMingBouquet() {
         if (ming) {
           if (mat.userData.mingEmSaved === undefined) mat.userData.mingEmSaved = mat.emissiveIntensity;
           // 只灭花头上很弱的自发光。叶片那档是用来托住叶背的，灭掉会变成一块黑。
-          if (mat.userData.mingEmSaved < 0.2) mat.emissiveIntensity = 0;
+          // 花瓣的光泽和背光会在花周围留一圈红边，看起来像在发光。花头这档关掉，亮度交给聚光。
+          if (mat.userData.mingEmSaved < 0.2) {
+            mat.emissiveIntensity = 0;
+            if (mat.sheen !== undefined) {
+              if (mat.userData.mingSheenSaved === undefined) mat.userData.mingSheenSaved = mat.sheen;
+              mat.sheen = 0;
+            }
+            if (mat.userData.backlightStrength !== undefined) {
+              if (mat.userData.mingBackSaved === undefined) mat.userData.mingBackSaved = mat.userData.backlightStrength;
+              mat.userData.backlightStrength = 0;
+              if (mat.userData.backlightUniform) mat.userData.backlightUniform.value = 0;
+            }
+          }
         } else if (mat.userData.mingEmSaved !== undefined) {
           mat.emissiveIntensity = mat.userData.mingEmSaved;
           delete mat.userData.mingEmSaved;
+          if (mat.userData.mingSheenSaved !== undefined) {
+            mat.sheen = mat.userData.mingSheenSaved;
+            delete mat.userData.mingSheenSaved;
+          }
+          if (mat.userData.mingBackSaved !== undefined) {
+            mat.userData.backlightStrength = mat.userData.mingBackSaved;
+            if (mat.userData.backlightUniform) mat.userData.backlightUniform.value = mat.userData.mingBackSaved;
+            delete mat.userData.mingBackSaved;
+          }
         }
       }
     });

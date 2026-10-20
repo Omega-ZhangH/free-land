@@ -407,12 +407,12 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
       fill.target.position.set(0, 30, 0);
       // 灯放在花冠侧面、与花同一高度，锥角收在花束上，瓶肩落在锥外，青瓷才不会被聚光冲白。
       // 从正面照亮整束花和瓶身。花心、叶背和青瓷不再落成黑块，锥边留出余量免得瓶肩冲白。
-      // 锥收在花冠上，墙不进这盏灯，花上的一块亮才看得出来。
-      flowerSpot.intensity = 40000;
-      flowerSpot.angle = 0.62;
-      flowerSpot.penumbra = 0.45;
-      flowerSpot.position.set(-36, 176, 96);
-      flowerSpotTarget.position.set(0, 158, 6);
+      // 聚光贴在花冠正面。近处的花头亮，束心和靠后的花落在锥边和距离衰减里，不靠自发光。
+      flowerSpot.intensity = 14000;
+      flowerSpot.angle = 0.46;
+      flowerSpot.penumbra = 0.58;
+      flowerSpot.position.set(0, 178, 46);
+      flowerSpotTarget.position.set(0, 164, 12);
     } else {
       flowerSpot.intensity = 0;
       keyTarget.set(0, topY + 18, 0);
