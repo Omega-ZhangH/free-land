@@ -615,7 +615,7 @@ function buildHydrangea(length, random, color, detail) {
       poke,
       inner,
       // 最底一圈略放大，只补下缘的窄缝，不上半部。
-      scale: (inner ? 1.4 : 1.22) * (1 + (inner ? 0 : smoothstep(-0.15, -0.5, nl.y) * 0.1)),
+      scale: (inner ? 1.4 : 1.22) * (1 + (inner ? 0 : smoothstep(-0.15, -0.5, nl.y) * 0.22)),
       local: new THREE.Vector3(nl.x * rx, nl.y * ry, nl.z * rx),
     };
   });
@@ -636,7 +636,7 @@ function buildHydrangea(length, random, color, detail) {
       poke: false,
       inner: false,
       cap: true,
-      scale: 1.48,
+      scale: 1.76,
       local,
     });
   }
