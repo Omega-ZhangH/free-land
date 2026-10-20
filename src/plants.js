@@ -808,6 +808,7 @@ Object.assign(PLANTS, FLOWERS); // v3.1 新花材（flowers-next.js）
 // colors[0] = 「扫描原色」（不着色）；其余是 scan-stems README 里用过的四种着色（natural 模式）。
 // defLen / 枝长范围按扫描的真实长度：枝长 = 入口到 head_0 花颈，剪口至少留在入口以下约 2 cm（见 solver.scanLenRange）。
 PLANTS.lily.tag = '程序建模';
+if (!PLANTS.lily.note) PLANTS.lily.note = '黄/粉/白分别用黄天霸、Tabledance、西伯利亚精细 3D 模型构建，可换色。';
 PLANTS.twlily = { name: '台湾百合', tag: '实物扫描', en: 'Lilium formosanum · scan', cat: 'main', defLen: 14, scan: true,
   colors: ['#f3efe4', '#e87fa8', '#f2c230', '#f0802c', '#8f55c8'], colorNames: ['扫描原色', '粉色', '黄色', '橙色', '紫色'] };
 PLANTS.cindicum = { name: '小菊', tag: '实物扫描', en: 'Chrysanthemum indicum · scan', cat: 'filler', defLen: 10, scan: true,
@@ -845,8 +846,27 @@ export function presetOf(type, color) {
   const pal = PLANTS[type]?.palette;
   return pal && typeof color === 'string' ? pal.find(p => p.id === color) || null : null;
 }
+// 百合颜色映射到对应的精细 3D 品种。
+export function lilyModelOf(color) {
+  const presets = [
+    ['manissa', '#f2c84a'],
+    ['tabledance', '#f4b6c8'],
+    ['siberia', '#f7f5f2'],
+  ];
+  if (color == null || color === '') return 'manissa';
+  let c;
+  try { c = new THREE.Color(color); } catch { return 'manissa'; }
+  if (!c.isColor) return 'manissa';
+  let best = 'manissa', dist = Infinity;
+  for (const [id, hex] of presets) {
+    const p = new THREE.Color(hex);
+    const d = (c.r - p.r) ** 2 + (c.g - p.g) ** 2 + (c.b - p.b) ** 2;
+    if (d < dist) { dist = d; best = id; }
+  }
+  return best;
+}
 /** 双色这类「构建时决定」的颜色：换色时需要重建 */
-export const isBuildColor = (type, color) => !!presetOf(type, color)?.color2;
+export const isBuildColor = (type, color) => type === 'lily' ? typeof color === 'string' : !!presetOf(type, color)?.color2;
 
 let QUALITY = 1;
 /** 设置花材细节档位；返回是否发生变化（v3.0-C′：画质切换只重建受影响的花材） */
@@ -931,6 +951,15 @@ export function buildPlant(type, length, seed, color, headScale = 1, opts = {}) 
   // 第 5 参是细分描述（#13 model-detail.js）；四个 3D 模型都读取它，缺省等于全细节。花头缩放只由 applyHeadScale 做一次。
   const detail = modelDetail(QUALITY);
   if (ROSE_CUT[type]) return applyHeadScale(tagModelDetail(buildRoseCutPlant(type, length, seed, color, detail), detail), hs);
+  if (type === 'lily') {
+    const lilyColor = color || PLANTS.lily.colors[0];
+    const model = lilyModelOf(lilyColor);
+    const builders = { manissa: buildManissaPlant, tabledance: buildTabledancePlant, siberia: buildSiberiaPlant };
+    const g = builders[model](model, length, seed, lilyColor, detail);
+    g.userData.type = 'lily';
+    g.userData.lilyModel = model;
+    return applyHeadScale(tagModelDetail(g, detail), hs);
+  }
   if (MANISSA[type]) return applyHeadScale(tagModelDetail(buildManissaPlant(type, length, seed, color, detail), detail), hs);
   if (TABLEDANCE[type]) return applyHeadScale(tagModelDetail(buildTabledancePlant(type, length, seed, color, detail), detail), hs);
   if (SIBERIA[type]) return applyHeadScale(tagModelDetail(buildSiberiaPlant(type, length, seed, color, detail), detail), hs);
