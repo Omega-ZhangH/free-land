@@ -1,10 +1,9 @@
 // 真 3D 装饰型大丽花（Dahlia, informal decorative / 半仙人掌型，花市切花）。1 unit = 1 cm，入口点为原点，+Y 向上。
 // 形态依据（作品原图 + Wikimedia Commons 切花图，参考图只留本地，不进仓库）：
-// - v8（绒球型）：花头接近整球，直径约 11 cm、厚宽比约 0.91；约 120 枚舌状花按黄金角（137.5°）Vogel 螺旋
-//   一直排到花托附近。每瓣是封底的卷勺：勺底封死、杯壁有厚度、纵向 4 段，瓣缘往里卷成圆润卷边，不外张；
-//   勺口朝花心方向倾斜 50°（花心）→ 30°（外圈），正面主要看到勺背圆鼓的外壁和卷边。
-//   最内 16 枚是紧挤的小封口杯（口径 0.4–0.7 cm），外圈 1.15 → 2.6 cm。花托按极角取近瓣背色挡缝；
-//   杯里压暗约 30%、卷边提亮，花心到外圈两档明度渐变。花面正对模型正面，不点头。
+// - v9（绒球型）：花头接近整球，直径约 10–11 cm；约 160 枚舌状花按黄金角（137.5°）Vogel 螺旋一直排到花托附近，
+//   相邻互相挤压无缝。每瓣是实心、短胖的圆头胶囊（长宽比约 1.3，闭合曲面，不再是薄壳卷筒），朝花心一端
+//   的外面压一个浅凹窝（深约宽度的 1/3），凹窝压暗 50% 以上，鼓背带高光。最内 2–3 圈保持 v8 倾角（约 25°，凹窝朝前），
+//   外圈瓣轴朝花心倾 60° → 50°、更小更密、一片压一片，以鼓起的瓣背为主；最内 16 枚是 0.4–0.7 cm 的小圆团。花托恢复深色；花心到外圈两档明度渐变。
 // - 颜色：中心深、往外越来越浅——花心和内层瓣杏橙色，中层过渡，外层瓣桃粉；瓣基暖黄橙，瓣尖偏粉偏浅。
 // - 花背一圈绿色反卷总苞片。
 // - 茎粗（约 1.3 cm）、中空，花下一段长花梗；中下部两节对生一回羽状复叶，3–5 片卵形小叶，钝锯齿，深绿。
@@ -37,39 +36,34 @@ function basis(pos, dir, zHint, scale = 1) {
   return m;
 }
 
-/* ---------------- 花瓣（v5：球型 / 装饰型的杯状管瓣） ---------------- */
+/* ---------------- 花瓣（实心、短胖的圆头胶囊） ---------------- */
 
 /**
- * v8：一枚封底的卷勺（绒球大丽花的舌状花向内卷成的圆勺）：局部 +Y 为勺轴、勺口朝 +Y，+Z 指向花心一侧。
- * 勺底是 v=0 的极点（封死，无孔）；杯壁极角走到约 106°，瓣缘往里卷成圆润的卷边，不外张；
- * 朝花心一侧（+Z）的勺沿更低，勺口本身再斜向花心。单位杯：口径约 1、深约 0.9（按 W/L 缩放）。
- * thick>0 时出双层（有厚度）：外层（勺背）亮，内层（勺里）压暗约 30%，卷边提亮。
+ * v9：一枚实心、短胖的圆头胶囊（绒球大丽花舌状花卷成的圆团）：闭合球面压成长宽比约 1.3，局部 +Y 为长轴
+ * （瓣轴倾向花心，+Y 端朝花心），-Z 为朝外（鼓背）一侧，+Z 朝花托。
+ * 在朝花心的 +Y 端、朝外一面压一个浅凹窝（深约宽度的 1/3），凹窝里压暗 50% 以上，鼓背带高光。
  */
-function petalGeo(nu, nv, tint = [1, 1, 1], thick = 0) {
-  const TMAX = 1.85;
-  return paramSurface(
-    (u, v, out) => {
-      const a = u * TAU;
-      const t = TMAX * v;
-      const r = 0.5 * Math.sin(t);
-      const side = Math.sin(a); // +1 = 朝花心一侧
-      // 勺口斜：朝花心一侧的壁短一些
-      const h = (1 - Math.cos(t)) * 0.62 * (1 - 0.22 * Math.max(0, side) * v);
-      out.set(r * Math.cos(a), h, r * side);
-    },
-    nu,
-    nv,
-    {
-      thickness: thick,
-      color: (u, v, back) => {
-        const rim = smooth(0.7, 1, v); // 卷边提亮
-        const inside = back ? 0 : 1 - rim; // 正面（法线朝勺里）压暗
-        const k = (1 - 0.3 * inside) * (0.9 + 0.1 * v) * (1 + 0.14 * rim);
-        const warm = 1 - smooth(0, 0.7, v);
-        return [k * tint[0], k * (0.95 + 0.06 * warm) * tint[1], k * (0.96 - 0.2 * warm) * tint[2]];
-      },
-    },
-  );
+function petalGeo(nu, nv, tint = [1, 1, 1]) {
+  const g = new THREE.SphereGeometry(0.5, nu, nv);
+  const p = g.attributes.position;
+  const c = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i);
+    const out = Math.max(0, -z0 * 2); // 朝外一面
+    // 凹窝：落在朝花心的一端（y≈+0.2）朝外的面上，中心压入约宽度的 1/3
+    const bowl = Math.exp(-7 * x * x - 7 * (y - 0.14) * (y - 0.14)) * Math.pow(out, 0.8);
+    p.setY(i, y * 1.3);
+    p.setZ(i, z0 + 0.34 * bowl);
+    // 鼓背高光：朝外、远离凹窝处最亮；凹窝里压暗 50% 以上；朝花托一面略暗
+    const hi = out * (1 - bowl) * Math.exp(-6 * (y + 0.12) * (y + 0.12));
+    const shade = (0.92 + 0.3 * hi) * (1 - 0.6 * smooth(0.15, 0.75, bowl)) * (1 - 0.25 * Math.max(0, z0 * 2));
+    c[i * 3] = tint[0] * shade;
+    c[i * 3 + 1] = tint[1] * shade;
+    c[i * 3 + 2] = tint[2] * shade;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  g.computeVertexNormals();
+  return g;
 }
 
 // 中心深、往外越来越浅：花心 / 内层瓣推到杏橙色，中层过渡，外层保持所选桃粉
@@ -87,13 +81,12 @@ function bandTints(color) {
 }
 
 function addHead(B, mat, H, random, tier, color) {
-  // v5：按黄金角 Vogel 螺旋把瓣基排在一个压扁的球冠上（半球形、有厚度）
-  const N = tier === 'high' ? 120 : tier === 'medium' ? 100 : 92;
-  const NC = 16; // 最内 2–3 圈：紧挤的小封口杯
+  // 按黄金角 Vogel 螺旋排布，保持 140–160 枚短胖胶囊互相挤压。
+  const N = tier === 'high' ? 160 : tier === 'medium' ? 150 : 140;
+  const NC = 16; // 最内 2–3 圈：紧挤的小圆团
   const TH1 = 0.24; // 小杯区的极角半径
-  const nu = tier === 'high' ? 12 : tier === 'medium' ? 10 : 9; // 杯口 12 边（高）
-  const nv = tier === 'low' ? 3 : 4; // v8：纵向恢复 4 段
-  const thick = tier === 'low' ? 0 : 0.05; // v8：杯壁加厚
+  const nu = tier === 'high' ? 12 : tier === 'medium' ? 11 : 10;
+  const nv = tier === 'high' ? 8 : tier === 'medium' ? 7 : 6;
   const { out: tints, deep } = bandTints(color);
   // 花心整体再深一档
   // v7：花心 → 外圈约两档明度渐变（花心约 0.55，外圈 1.0）
@@ -101,8 +94,8 @@ function addHead(B, mat, H, random, tier, color) {
     const k = 0.55 + 0.45 * Math.pow(b / (BANDS - 1), 0.8);
     tints[b] = tints[b].map((x) => x * k);
   }
-  const geos = tints.map((t) => petalGeo(nu, nv, t, thick));
-  const Rs = 4.25; // 接近整球的花头半径
+  const geos = tints.map((t) => petalGeo(nu, nv, t));
+  const Rs = 4.5; // 接近整球的花头半径（v9 外圈瓣变小，球半径略放大保持直径约 9.5 cm）
   const SQ = 0.94; // 轻微压扁，厚宽比约 0.9
   const cy = 1.7;
   const center = V3(0, cy, 0);
@@ -118,12 +111,12 @@ function addHead(B, mat, H, random, tier, color) {
     // 球面法线（压扁球按 1/SQ 校正）与沿球面朝外（远离花心）的切向
     const nrm = radial.clone().multiplyScalar(st).addScaledVector(V3(0, 1, 0), ct / SQ).normalize();
     const away = new THREE.Vector3().crossVectors(nrm, tang).normalize();
-    // v8：勺口朝花心方向倾斜 50°（花心）→ 30°（外圈）
     const g = Math.min(1, th / 1.9);
-    const beta = (50 - 20 * g - 15 * smooth(1.7, 2.4, th)) * (Math.PI / 180) * (i < NC ? 0.5 : 1); // 花背一圈再放平些，盖住花托
+    // v9（按 Coding 修订）：最内 2–3 圈保持 v8 倾角（约 25° → 杯口朝前）；外圈 60° → 50°，以露勺背为主
+    const beta = (i < NC ? (50 - 20 * g) * 0.5 : 60 - 10 * g) * (Math.PI / 180);
     const dir = nrm.clone().multiplyScalar(Math.cos(beta)).addScaledVector(away, -Math.sin(beta)).normalize();
     const inner = away.clone().multiplyScalar(-Math.cos(beta)).addScaledVector(nrm, -Math.sin(beta)).normalize();
-    const W = (i < NC ? 0.4 + 0.3 * (i / (NC - 1)) : 1.15 + 1.45 * Math.pow(g, 0.9)) * (0.96 + random() * 0.08);
+    const W = (i < NC ? 0.4 + 0.3 * (i / (NC - 1)) : 1.0 + 0.8 * Math.pow(g, 0.9)) * (0.98 + random() * 0.04); // 外圈更小更密、尺寸更齐
     const L = W * 0.95; // 杯深约等于口径
     const sink = i < NC ? 0.12 : 0.4 + 0.2 * g; // 瓣基深埋，底部收拢并挡住缝
     const base = V3(radial.x * st * Rs * (1 - sink / Rs), cy + ct * Rs * SQ - nrm.y * sink, radial.z * st * Rs * (1 - sink / Rs));
@@ -139,11 +132,9 @@ function addHead(B, mat, H, random, tier, color) {
   core.scale(1, SQ, 1);
   const cc = new Float32Array(core.attributes.position.count * 3);
   for (let i = 0; i < core.attributes.position.count; i++) cc.set(deep.map((d) => d * 0.52), i * 3);
-  // v8：花托外表面按所在极角取和瓣背相近的颜色，个别缝里不再露出深色
+  // 花托恢复深色，作为瓣缝中的暗部。
   for (let i = 0; i < core.attributes.position.count; i++) {
-    const y = core.attributes.position.getY(i) / ((Rs - 0.25) * SQ);
-    const bt = tints[Math.min(BANDS - 1, Math.floor((Math.acos(Math.max(-1, Math.min(1, y))) / 1.65) * (BANDS - 1) + 0.5))];
-    cc.set(bt.map((x) => x * 0.8), i * 3);
+    cc.set(deep.map((d) => d * 0.52), i * 3);
   }
   core.setAttribute('color', new THREE.BufferAttribute(cc, 3));
   B.add(core, mat, H.clone().multiply(new THREE.Matrix4().makeTranslation(0, cy, 0)));
