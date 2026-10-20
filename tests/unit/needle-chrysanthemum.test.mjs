@@ -91,7 +91,13 @@ test('多个种子都能构建：顶点有限、网格挂在根上、几百根�
     assert.ok(s.bracts >= 20, `bracts ${s.bracts}`);
     assert.ok(s.stemLean < 0.35, `stemLean ${s.stemLean}`);
     assert.ok(s.diameter >= 8 && s.diameter <= 12, `diameter ${s.diameter}`);
-    assert.ok(s.petalSpan > s.diameter * 0.5, `span ${s.petalSpan} dia ${s.diameter}`);
+    assert.ok(s.petalSpan > s.diameter * 0.5 && s.petalSpan < s.diameter * 0.78, `span ${s.petalSpan} dia ${s.diameter}`);
+    const ratio = s.centerDiameter / s.diameter;
+    assert.ok(ratio > 0.42 && ratio < 0.6, `center ball ${s.centerDiameter} / ${s.diameter}`);
+    assert.ok(s.claspFrac > 0.8, `clasp ${s.claspFrac}`);
+    assert.ok(s.droopFrac > 0.75, `droop ${s.droopFrac}`);
+    assert.ok(s.hookFrac > 0.7, `hook ${s.hookFrac}`);
+    assert.ok(s.tubeAspect > 0.85 && s.tubeAspect < 1.2, `tube ${s.tubeAspect}`);
     for (let i = 1; i < s.leafYaws.length; i++) {
       let d = Math.abs(s.leafYaws[i] - s.leafYaws[i - 1]);
       d = Math.min(d, Math.PI * 2 - d);

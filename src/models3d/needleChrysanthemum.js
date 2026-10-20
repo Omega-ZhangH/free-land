@@ -8,12 +8,13 @@
 // - Wikimedia Commons: Quilled Styled Chrysanthemum（管瓣先端）、Chrysanthemum × morifolium leaf（羽状深裂叶）
 // 花市瓶花只作构图参照，版权图不入库。
 //
-// 独头切花：花径约 10 cm（落在 8–12 cm）。几百枚细管状舌状花从花托放射，
-// 中心短、近直立，外圈长并略下弯，侧看是圆蓬而不是扁盘或垂丝。
-// 花色由青绿过渡到黄绿，管壁有丝光。茎直立，叶互生、羽状深裂。
+// 独头切花：花径约 10 cm（落在 8–12 cm）。舌状花是细圆管，不是扁片。
+// 花心是一颗密实的球，直径大约花径的一半，由大量短管瓣向内抱合。
+// 外圈长管从肩部弯出去再下垂，末端卷成小钩。侧看整朵是圆蓬半球。
+// 花色是鲜亮的苹果绿到黄绿，花心更深，管壁有丝光和明暗。茎直立，叶互生、羽状深裂。
 import * as THREE from 'three';
 import { Builder, paramSurface, taperTube, matAlong, matYawPitch, V3, rng, smooth } from '../geom.js';
-import { applyOrganMaps, addBacklight, addPaleMix, paleColor } from './petal-material.js';
+import { applyOrganMaps, addBacklight, addPaleMix } from './petal-material.js';
 
 const TAU = Math.PI * 2;
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
@@ -26,23 +27,21 @@ const stemMat = new THREE.MeshStandardMaterial({ color: 0x5b7a3c, roughness: 0.6
 const leafMat = new THREE.MeshStandardMaterial({ color: 0x3d6a32, roughness: 0.52, vertexColors: true });
 applyOrganMaps(leafMat, 'leaf', 0.4);
 const bractMat = new THREE.MeshStandardMaterial({ color: 0x6e9348, roughness: 0.6, vertexColors: true });
-const discMat = new THREE.MeshStandardMaterial({
-  color: 0xd2e06a, roughness: 0.48, vertexColors: true, emissive: 0x6d7a28, emissiveIntensity: 0.16,
-});
+const discMat = new THREE.MeshStandardMaterial({ color: 0x2c5524, roughness: 0.72, vertexColors: true });
 
 function petalMaterial(color) {
   const c = new THREE.Color(color);
   const m = new THREE.MeshPhysicalMaterial({
     color: c,
     vertexColors: true,
-    roughness: 0.34,
-    sheen: 0.72,
-    sheenRoughness: 0.3,
-    sheenColor: c.clone().lerp(new THREE.Color(0xfff6c8), 0.55),
+    roughness: 0.4,
+    sheen: 0.58,
+    sheenRoughness: 0.46,
+    sheenColor: c.clone().lerp(new THREE.Color(0xb6d84a), 0.35),
     emissive: c.clone(),
-    emissiveIntensity: 0.04,
+    emissiveIntensity: 0.03,
   });
-  applyOrganMaps(m, 'petal', 0.12);
+  applyOrganMaps(m, 'petal', 0.06);
   addBacklight(m, 0.26);
   addPaleMix(m);
   m.userData.role = 'petal';
@@ -86,40 +85,12 @@ function mergeTubes(geos) {
   return g;
 }
 
-/**
- * 外轮廓是一个球心略低于花托的穹顶：花心到穹顶的距离短，外圈更长，先端可以落到花托以下。
- * 管只画露出垫子的那一段，避免全部从一点射出、看起来像海胆。
- */
-function domePoint(theta, phi, scale) {
-  // 横半径 5 cm（花径约 10），竖半径接近横半径，球心略高于花托，下沿能垂到总苞附近。
-  const rx = 5.0 * scale;
-  const ry = 4.9 * scale;
-  return V3(
-    Math.sin(theta) * Math.cos(phi) * rx,
-    0.25 + Math.cos(theta) * ry,
-    Math.sin(theta) * Math.sin(phi) * rx,
-  );
-}
+const BALL_R = 2.58;
+const BALL_Y = 2.62;
+const CENTER_FRAC = 0.62;
 
-function needlePoints(theta, phi, series, hook, twist, steps, centerFloret) {
-  const full = domePoint(theta, phi, series);
-  const emergeScale = centerFloret ? 0.05 : 0.26 + 0.06 * Math.min(1, theta / 1.4);
-  const emerge = domePoint(theta, phi, emergeScale);
-  // 露出段：花心整根都看得见；外圈从垫子表面才开始
-  const fine = 16;
-  const raw = [];
-  for (let i = 0; i <= fine; i++) {
-    const t = i / fine;
-    const p = emerge.clone().lerp(full, t);
-    // 中段略向花轴外鼓，先端按 hook 再向外下方带一点，针是弯的不是直尺
-    const bow = Math.sin(Math.PI * t) * (centerFloret ? 0.08 : 0.28);
-    const side = (t * t) * hook;
-    const out = Math.hypot(Math.cos(phi), Math.sin(phi)) || 1;
-    p.x += (Math.cos(phi) * bow + Math.cos(phi + Math.PI / 2) * side) / out;
-    p.z += (Math.sin(phi) * bow + Math.sin(phi + Math.PI / 2) * side) / out;
-    p.y += bow * 0.25 * (centerFloret ? 0.2 : 1);
-    raw.push(p);
-  }
+function resample(raw, steps) {
+  const fine = raw.length - 1;
   const pts = [];
   for (let i = 0; i <= steps; i++) {
     const f = (i / steps) * fine;
@@ -129,19 +100,73 @@ function needlePoints(theta, phi, series, hook, twist, steps, centerFloret) {
   return pts;
 }
 
-/** 管瓣宽约 2–4 mm：基部收进花心，先端收成针尖，花心的更宽一些所以垫得住。 */
-function quillWidth(t, k) {
-  const body = 0.2 + 0.22 * (1 - k);
-  const base = 0.4 + 0.6 * smooth(0, 0.14, t);
-  const tip = 1 - 0.72 * smooth(0.78, 1, t);
-  return Math.max(0.045, body * base * tip);
+/** 花心短管：贴着小球表面走一段，先端向花轴内卷，抱成一颗密球。 */
+function centerCurve(alpha, phi, scale, twist, steps) {
+  const R = BALL_R * scale;
+  const fine = 18;
+  const raw = [];
+  for (let i = 0; i <= fine; i++) {
+    const t = i / fine;
+    const out = smooth(0.04, 0.58, t);
+    const clasp = smooth(0.58, 1, t);
+    const rad = R * (0.46 + 0.58 * out - 0.36 * clasp);
+    const ang = Math.max(0.02, alpha * (0.58 + 0.42 * out - 0.5 * clasp));
+    const ph = phi + twist * clasp;
+    const h = Math.sin(ang) * rad;
+    raw.push(V3(Math.cos(ph) * h, BALL_Y + Math.cos(ang) * rad, Math.sin(ph) * h));
+  }
+  return resample(raw, steps);
+}
+
+/** 外圈长管：从花心球肩部沿穹顶弯出并下垂，最后 1 cm 转成向上内收的小钩。 */
+function outerCurve(u, phi, series, hook, side, steps) {
+  const yC = 0.45;
+  const Rout = (4.55 + u * 0.4) * series;
+  const a0 = 0.62;
+  const a1 = 1.15 + u * 0.72;
+  const fine = 14;
+  const raw = [];
+  for (let i = 0; i <= fine; i++) {
+    const t = i / fine;
+    const te = t * t * (3 - 2 * t);
+    const ang = a0 + (a1 - a0) * te;
+    const rad = 2.05 + (Rout - 2.05) * te;
+    const h = Math.sin(ang) * rad;
+    raw.push(V3(Math.cos(phi) * h, yC + Math.cos(ang) * rad, Math.sin(phi) * h));
+  }
+  const prev = raw[raw.length - 2];
+  let dir = raw[raw.length - 1].clone().sub(prev).normalize();
+  const inward = V3(-Math.cos(phi), 0, -Math.sin(phi));
+  const up = V3(0, 1, 0);
+  const sideDir = V3(-Math.sin(phi), 0, Math.cos(phi));
+  const target = up.clone().multiplyScalar(0.85).addScaledVector(inward, 0.7).addScaledVector(sideDir, side).normalize();
+  const hookLen = 0.75 + 0.3 * Math.min(1.3, hook);
+  let p = raw[raw.length - 1].clone();
+  const nHook = 5;
+  for (let k = 1; k <= nHook; k++) {
+    dir = dir.clone().lerp(target, 0.42).normalize();
+    p = p.clone().addScaledVector(dir, hookLen / nHook);
+    raw.push(p);
+  }
+  return resample(raw, steps);
+}
+
+/** 圆管半径。花心略粗以便抱成密球，外圈约 2.5 mm，先端仍是开口圆管而不是扁尖。 */
+function tubeRadius(t, center) {
+  const body = center ? 0.175 : 0.128;
+  const base = 0.78 + 0.22 * smooth(0, 0.1, t);
+  const tip = 1 - 0.16 * smooth(0.84, 1, t);
+  return body * base * tip;
 }
 
 /**
- * 沿中线的扁管（正面、背面和两条长边）。比圆管更容易连成蓬，侧看仍是细针。
+ * 沿折线的圆管。截面是圆，平行移动标架，端盖封口。
+ * colorAt(t, ang, ny) 的 ny 是该点法线的上分量，用来压出管壁明暗。
  */
-function ribbonAlong(points, widthAt, colorAt) {
+function tubeAlong(points, radiusAt, radial, colorAt) {
   const n = points.length - 1;
+  const R = Math.max(4, radial);
+  const ring = R + 1;
   const tangents = [];
   for (let i = 0; i <= n; i++) {
     const a = points[Math.max(0, i - 1)];
@@ -163,125 +188,176 @@ function ribbonAlong(points, widthAt, colorAt) {
     normals.push(normal.clone());
     binormals.push(V3().crossVectors(next, normal).normalize());
   }
-  const U = 3;
-  const cols = U + 1;
-  const rows = n + 1;
-  const N = cols * rows;
-  const thick = 0.04;
-  const pos = new Float32Array(N * 2 * 3);
-  const nrmA = new Float32Array(N * 2 * 3);
-  const uv = new Float32Array(N * 2 * 2);
-  const col = new Float32Array(N * 2 * 3);
+  const bodyV = (n + 1) * ring;
+  const capExtra = 2 * (1 + ring);
+  const pos = new Float32Array((bodyV + capExtra) * 3);
+  const nrm = new Float32Array((bodyV + capExtra) * 3);
+  const uv = new Float32Array((bodyV + capExtra) * 2);
+  const col = new Float32Array((bodyV + capExtra) * 3);
   const idx = [];
+  const put = (vi, x, y, z, nx, ny, nz, u, v, c) => {
+    pos.set([x, y, z], vi * 3);
+    nrm.set([nx, ny, nz], vi * 3);
+    uv.set([u, v], vi * 2);
+    col.set(c, vi * 3);
+  };
+  let extN = 0;
+  let extB = 0;
   for (let i = 0; i <= n; i++) {
     const t = i / n;
     const P = points[i];
+    const N = normals[i];
     const B = binormals[i];
-    const Nn = normals[i];
-    const w = widthAt(t);
-    for (let j = 0; j <= U; j++) {
-      const u = j / U;
-      const s = u * 2 - 1;
-      const spoon = s * s * w * 0.16 * smooth(0.15, 0.85, t);
-      const ox = B.x * s * w * 0.5 + Nn.x * spoon;
-      const oy = B.y * s * w * 0.5 + Nn.y * spoon;
-      const oz = B.z * s * w * 0.5 + Nn.z * spoon;
-      const c = colorAt(t, u);
-      const vi = i * cols + j;
-      pos.set([P.x + ox, P.y + oy, P.z + oz], vi * 3);
-      nrmA.set([Nn.x, Nn.y, Nn.z], vi * 3);
-      uv.set([u, t], vi * 2);
-      col.set(c, vi * 3);
-      const bi = N + vi;
-      pos.set([P.x + ox - Nn.x * thick, P.y + oy - Nn.y * thick, P.z + oz - Nn.z * thick], bi * 3);
-      nrmA.set([-Nn.x, -Nn.y, -Nn.z], bi * 3);
-      uv.set([u, t], bi * 2);
-      col.set(c, bi * 3);
+    const rad = Math.max(0.05, radiusAt(t));
+    const mid = i === Math.floor(n / 2);
+    for (let j = 0; j <= R; j++) {
+      const a = (j / R) * TAU;
+      const cx = Math.cos(a);
+      const sy = Math.sin(a);
+      if (mid) {
+        extN = Math.max(extN, Math.abs(cx) * rad);
+        extB = Math.max(extB, Math.abs(sy) * rad);
+      }
+      const vx = N.x * cx + B.x * sy;
+      const vy = N.y * cx + B.y * sy;
+      const vz = N.z * cx + B.z * sy;
+      put(i * ring + j, P.x + vx * rad, P.y + vy * rad, P.z + vz * rad, vx, vy, vz, j / R, t, colorAt(t, a, vy));
     }
   }
-  for (let i = 0; i < n; i++) for (let j = 0; j < U; j++) {
-    const a = i * cols + j;
-    const b = a + 1;
-    const c = a + cols;
-    const d = c + 1;
-    idx.push(a, b, d, a, d, c);
-    idx.push(N + a, N + d, N + b, N + a, N + c, N + d);
+  const aspect = extN / Math.max(1e-6, extB);
+  for (let i = 0; i < n; i++) for (let j = 0; j < R; j++) {
+    const a = i * ring + j;
+    const b = a + ring;
+    idx.push(a, a + 1, b, b, a + 1, b + 1);
+  }
+  let cursor = bodyV;
+  for (const end of [0, 1]) {
+    const i = end ? n : 0;
+    const P = points[i];
+    const T = tangents[i];
+    const sgn = end ? 1 : -1;
+    const c = colorAt(end, 0, T.y * sgn);
+    const ci = cursor++;
+    put(ci, P.x, P.y, P.z, T.x * sgn, T.y * sgn, T.z * sgn, 0.5, end, c);
+    const start = cursor;
+    for (let j = 0; j <= R; j++) {
+      const k = i * ring + j;
+      put(cursor++, pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2], T.x * sgn, T.y * sgn, T.z * sgn, j / R, end, c);
+    }
+    for (let j = 0; j < R; j++) {
+      if (end) idx.push(ci, start + j, start + j + 1);
+      else idx.push(ci, start + j + 1, start + j);
+    }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.BufferAttribute(nrmA, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.setIndex(idx);
+  g.userData.aspect = aspect;
   return g;
 }
 
-/** 青绿（瓣基、外圈）→ 黄绿（瓣端、花心）。丝光用周向高光，提白留给 addPaleMix。 */
-function needleColor(t, ang, k) {
-  const silk = 0.5 + 0.5 * Math.cos(ang * 2);
-  const tip = smooth(0.12, 1, t);
-  const center = 1 - k;
-  const r = 0.62 + 0.4 * tip + 0.22 * center + 0.05 * silk;
-  const g = 0.86 + 0.16 * tip + 0.06 * center + 0.04 * silk;
-  const b = Math.max(0.18, 0.78 - 0.48 * tip - 0.2 * center - 0.04 * silk);
-  const pale = Math.min(0.7, 0.05 + 0.22 * tip + 0.16 * center * (1 - t * 0.5) + 0.1 * silk * tip);
-  return paleColor([r, g, b], pale);
-}
-
-function needleSpecs(count, steps, random) {
-  const specs = [];
-  const centerN = Math.round(count * 0.34);
-  for (let i = 0; i < count; i++) {
-    const centerFloret = i < centerN;
-    let theta;
-    if (centerFloret) {
-      const u = (i + 0.5) / centerN;
-      theta = 0.05 + 0.5 * Math.sqrt(u);
-    } else {
-      const u = (i - centerN + 0.5) / (count - centerN);
-      theta = 0.18 + u * 2.02;
-    }
-    theta += (random() - 0.5) * 0.06;
-    const k = clamp01((theta - 0.05) / 1.7);
-    const phi = i * GOLDEN + (random() - 0.5) * 0.12;
-    const band = i % 5;
-    let series = band === 0 ? 0.72 : band === 1 ? 0.86 : 1;
-    if (centerFloret) series = 0.84 + 0.1 * random();
-    series *= 0.96 + random() * 0.08;
-    const hook = !centerFloret && k > 0.62 && series > 0.8 ? 0.12 + random() * 0.22 : (random() - 0.5) * 0.06;
-    const twist = (random() - 0.5) * 0.2;
-    specs.push({ theta, phi, series, hook, twist, k, centerFloret });
+/** 花心更深的苹果绿，外圈到黄绿。不提白，避免管壁发灰发白。明暗随法线上下。 */
+function needleColor(t, ang, centerFloret, ny) {
+  const tip = smooth(0.1, 1, t);
+  const flank = 0.5 + 0.5 * Math.cos(ang * 2);
+  const k = (0.74 + 0.26 * clamp01(ny * 0.5 + 0.5)) * (0.94 + 0.06 * flank);
+  let r;
+  let g;
+  let b;
+  if (centerFloret) {
+    // 花心整根都更深，看见的是内卷的先端，不能只把基部压暗
+    r = 0.46 + 0.1 * tip;
+    g = 0.64 + 0.1 * tip;
+    b = 0.5 - 0.16 * tip;
+  } else {
+    r = 0.94 + 0.06 * tip;
+    g = 1;
+    b = 0.46 - 0.22 * tip;
   }
-  return { specs, steps };
+  b = Math.max(0.08, b);
+  return [r * k, g * k, b * k];
 }
 
-function buildNeedleMesh(count, steps, random) {
-  const { specs } = needleSpecs(count, steps, random);
-  const geos = [];
+function curveReach(pts) {
   let maxR = 0;
   let minY = Infinity;
   let maxY = -Infinity;
+  for (const p of pts) {
+    maxR = Math.max(maxR, Math.hypot(p.x, p.z));
+    minY = Math.min(minY, p.y);
+    maxY = Math.max(maxY, p.y);
+  }
+  const tip = pts[pts.length - 1];
+  return { maxR, minY, maxY, tipR: Math.hypot(tip.x, tip.z), tipY: tip.y };
+}
+
+function buildNeedleMesh(count, radial, cSteps, oSteps, random) {
+  const centerN = Math.round(count * CENTER_FRAC);
+  const outerN = count - centerN;
+  const cap = 1.48;
+  const geos = [];
+  let maxR = 0;
+  let centerR = 0;
+  let minY = Infinity;
+  let maxY = -Infinity;
   let sumY = 0;
-  let tipN = 0;
-  for (const s of specs) {
-    const pts = needlePoints(s.theta, s.phi, s.series, s.hook, s.twist, steps, s.centerFloret);
-    const tip = pts[pts.length - 1];
-    maxR = Math.max(maxR, Math.hypot(tip.x, tip.z));
-    for (const p of pts) {
-      minY = Math.min(minY, p.y);
-      maxY = Math.max(maxY, p.y);
+  let clasp = 0;
+  let droop = 0;
+  let hook = 0;
+  let aspect = 1;
+  for (let i = 0; i < count; i++) {
+    const centerFloret = i < centerN;
+    let pts;
+    if (centerFloret) {
+      const z = 1 - ((i + 0.5) / centerN) * (1 - Math.cos(cap));
+      const alpha = Math.acos(Math.min(1, Math.max(-1, z)));
+      const phi = i * GOLDEN + (random() - 0.5) * 0.08;
+      const scale = 0.9 + random() * 0.14;
+      const twist = (random() - 0.5) * 0.55;
+      pts = centerCurve(alpha, phi, scale, twist, cSteps);
+      const m = curveReach(pts);
+      if (m.tipR < m.maxR * 0.86) clasp++;
+      centerR = Math.max(centerR, m.maxR);
+    } else {
+      const j = i - centerN;
+      const u = outerN === 1 ? 0.6 : j / (outerN - 1);
+      const phi = j * GOLDEN + (random() - 0.5) * 0.15;
+      const band = j % 3;
+      const series = (band === 0 ? 0.9 : band === 1 ? 0.97 : 1.03) * (0.97 + random() * 0.05);
+      const hookAmt = 0.85 + random() * 0.45;
+      const side = (random() - 0.5) * 0.7;
+      pts = outerCurve(u, phi, series, hookAmt, side, oSteps);
+      const m = curveReach(pts);
+      const iA = Math.max(1, Math.round((pts.length - 1) * 0.18));
+      const iB = Math.min(pts.length - 2, Math.round((pts.length - 1) * 0.62));
+      if (pts[iB].y < pts[iA].y - 0.35) droop++;
+      if (m.tipY > m.minY + 0.12) hook++;
     }
-    sumY += tip.y;
-    tipN++;
-    geos.push(ribbonAlong(pts, (t) => quillWidth(t, s.k), (t, u) => needleColor(t, u * TAU, s.k)));
+    const reach = curveReach(pts);
+    maxR = Math.max(maxR, reach.maxR);
+    minY = Math.min(minY, reach.minY);
+    maxY = Math.max(maxY, reach.maxY);
+    sumY += reach.tipY;
+    const geo = tubeAlong(pts, (t) => tubeRadius(t, centerFloret), radial, (t, a, ny) => needleColor(t, a, centerFloret, ny));
+    aspect = geo.userData.aspect;
+    geos.push(geo);
   }
   return {
     geo: mergeTubes(geos),
     maxR,
     minY,
     maxY,
-    midY: sumY / Math.max(1, tipN),
-    petals: specs.length,
+    midY: sumY / Math.max(1, count),
+    petals: count,
+    centerR,
+    centerN,
+    claspFrac: clasp / Math.max(1, centerN),
+    droopFrac: droop / Math.max(1, outerN),
+    hookFrac: hook / Math.max(1, outerN),
+    tubeAspect: aspect,
   };
 }
 
@@ -335,7 +411,7 @@ function receptacleGeo(ps) {
     for (let i = 0; i <= rows; i++) {
       const a = (i / rows) * Math.PI * 0.62;
       const wobble = 1 + 0.035 * Math.sin(i * 3.1);
-      pts.push(new THREE.Vector2(Math.sin(a) * 2.25 * wobble, 0.05 + Math.cos(a) * 1.85));
+      pts.push(new THREE.Vector2(Math.sin(a) * 1.05 * wobble, 0.02 + Math.cos(a) * 0.62));
     }
     const g = new THREE.LatheGeometry(pts, seg);
     const pos = g.attributes.position;
@@ -346,8 +422,8 @@ function receptacleGeo(ps) {
       const z = pos.getZ(i);
       const bump = Math.sin(x * 7.5) * Math.sin(z * 7.5) * Math.cos(y * 5);
       pos.setXYZ(i, x * (1 + 0.035 * bump), y + 0.05 * bump, z * (1 + 0.035 * bump));
-      const k = 0.82 + 0.2 * clamp01(y / 2.2);
-      col.set([0.98 * k, 1.04 * k, 0.48 * k], i * 3);
+      const k = 0.75 + 0.2 * clamp01(y / 1.2);
+      col.set([0.55 * k, 0.78 * k, 0.42 * k], i * 3);
     }
     g.computeVertexNormals();
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -411,19 +487,19 @@ function lodOf(detail) {
   const ls = detail?.leafScale ?? 1;
   const tier = detail?.tier || (ps >= 0.95 ? 'high' : ps >= 0.75 ? 'medium' : 'low');
   if (tier === 'low') {
-    return { tier, ps, ls, petals: 120, steps: 4, leaves: Math.max(3, Math.round(7 * ls)), bractRows: 1 };
+    return { tier, ps, ls, petals: 120, radial: 5, cSteps: 4, oSteps: 5, leaves: Math.max(3, Math.round(7 * ls)), bractRows: 1 };
   }
   if (tier === 'medium') {
-    return { tier, ps, ls, petals: 200, steps: 5, leaves: Math.max(4, Math.round(7 * ls)), bractRows: 2 };
+    return { tier, ps, ls, petals: 200, radial: 6, cSteps: 5, oSteps: 6, leaves: Math.max(4, Math.round(7 * ls)), bractRows: 2 };
   }
-  return { tier, ps, ls, petals: 320, steps: 7, leaves: Math.max(5, Math.round(7 * ls)), bractRows: 2 };
+  return { tier, ps, ls, petals: 320, radial: 8, cSteps: 6, oSteps: 8, leaves: Math.max(5, Math.round(7 * ls)), bractRows: 2 };
 }
 
 function buildNeedleChrysanthemum(length, random, color, detail) {
   const lod = lodOf(detail);
   const B = new Builder();
   // 花顶大约高出茎端 6 cm，整枝高度跟枝长走
-  const stemLen = Math.max(16, (length || 55) - 6.1);
+  const stemLen = Math.max(16, (length || 55) - 4.6);
   const stem = stemCurve(stemLen, random);
   B.add(
     taperTube(stem, (t) => 0.4 - 0.1 * t, Math.max(18, Math.round(32 * lod.ps)), 8, {
@@ -438,7 +514,7 @@ function buildNeedleChrysanthemum(length, random, color, detail) {
   }
 
   const petalMat = petalMaterial(color);
-  const head = buildNeedleMesh(lod.petals, lod.steps, random);
+  const head = buildNeedleMesh(lod.petals, lod.radial, lod.cSteps, lod.oSteps, random);
   const top = stem.getPointAt(1);
   const tangent = stem.getTangentAt(1);
   const H = matAlong(top, tangent, random() * TAU);
@@ -480,6 +556,11 @@ function buildNeedleChrysanthemum(length, random, color, detail) {
       bracts,
       diameter: head.maxR * 2,
       petalSpan: head.maxY - head.minY,
+      centerDiameter: head.centerR * 2,
+      claspFrac: head.claspFrac,
+      droopFrac: head.droopFrac,
+      hookFrac: head.hookFrac,
+      tubeAspect: head.tubeAspect,
       stemLean,
       leafYaws,
       tier: lod.tier,
@@ -496,7 +577,7 @@ export const NEEDLE_CHRYSANTHEMUM = {
     defLen: 55,
     colors: ['#c3dc55', '#9ecf78', '#e3ef86', '#7fb56a'],
     colorNames: ['黄绿', '青绿', '浅黄绿', '中绿'],
-    note: '绿色针菊（切花独头，管瓣 / 针瓣型）：花径约 10 cm，几百枚细管状舌状花从花托放射，中心短、外圈长，侧看圆蓬。花色由青绿过渡到黄绿，瓣面有丝光。茎直立，叶互生、羽状深裂。高 / 中 / 低三档。上市季节、瓶插天数、价格：待确认。',
+    note: '绿色针菊（切花独头，管瓣型）：花径约 10 cm。花心是密实内卷的短管球，约占花径一半；外圈长圆管弯曲下垂，末端带小钩。侧看圆蓬半球。花色由深苹果叶绿到黄绿，管壁有丝光。茎直立，叶互生、羽状深裂。高 / 中 / 低三档。上市季节、瓶插天数、价格：待确认。',
   },
 };
 
