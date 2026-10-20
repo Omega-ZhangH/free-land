@@ -10,6 +10,8 @@
 //   外圈 4 片沿法线前后错开 2–3 mm；整朵花头偏斜 2.5°。
 // - v14：外圈口转过切面（gam 最大约 115°），侧看只见一层压一层的瓣背；花心几圈保持朝前；外圈瓣略放大排密、花托缩小并改暗玫红（×0.3）；
 //   瓣形改平滑水滴（无折线），高档瓣背多一环；口底只比外缘暗一档（×0.38–0.42）；去掉自发光；花头偏斜改绕局部 X 轴。
+// - v15：转角 gam = 115°·smooth(0.1, 0.55, g)：花心约 3.5–4°（同 v13），侧面那几圈转过切面约 25°；外圈瓣加宽 13%（黄金角螺旋相邻排
+//   天然相差约半个瓣距，下一排压上一排接缝）；口底系数随色段 0.26 → 0.42（花心深、往外渐亮）；Rs/SQ 按 seed 3/7/11 只卡宽度校准。
 // - 颜色：中心深、往外越来越浅——花心和内层瓣杏橙色，中层过渡，外层瓣桃粉；瓣基暖黄橙，瓣尖偏粉偏浅。
 // - 花背一圈绿色反卷总苞片。
 // - 茎粗（约 1.3 cm）、中空，花下一段长花梗；中下部两节对生一回羽状复叶，3–5 片卵形小叶，钝锯齿，深绿。
@@ -49,7 +51,7 @@ function basis(pos, dir, zHint, scale = 1) {
  * 外形是圆鼓的短桶（宽 1、高约 1）；顶部一圈亮杯沿（比瓣背亮一档）往里卷，包着一个圆形、下凹的深色杯口，
  * 杯口宽约瓣宽 60%，口里压暗到约 0.4（≥50%）。
  */
-function petalGeo(nu, nv, tint = [1, 1, 1]) {
+function petalGeo(nu, nv, tint = [1, 1, 1], mouthK = 0.42) {
   // v13：向里卷的浅勺（不是圆环 / 管子）。局部 +Y 为勺口朝向，+Z 为背向花心（away）。
   // 勺口是椭圆 / 水滴形，长轴沿 Z（指向花心），长宽比约 1.5；横截面 ≥ 16 段，瓣背是光滑鳞片状穹顶。
   // 勺沿只在背向花心那半边（+Z）高起、加厚、发亮；朝花心那半边（-Z）压低、并进瓣背，被前一片瓣盖住。
@@ -97,10 +99,10 @@ function petalGeo(nu, nv, tint = [1, 1, 1]) {
   strip(rs[rs.length - 1], lipB);
   strip(lipB, lipC);
   // 浅勺口：同色系深一档（瓣色 × 0.2 左右，花心色段本身更深），口底仍是瓣面
-  const m0 = ring(0.5, (a) => 0.1 + 0.12 * hiK(a), () => 0.42); // v14：口底只比外缘暗一档，同色相
+  const m0 = ring(0.5, (a) => 0.1 + 0.12 * hiK(a), () => mouthK); // 口底由花心深色向外圈渐亮，同色相
   strip(lipC, m0);
   const mc = pos.length / 3;
-  push(0, 0.07, 0.06, 0.38);
+  push(0, 0.07, 0.06, mouthK * 0.9);
   for (let q = 0; q < seg; q++) idx.push(m0 + q, m0 + (q + 1) % seg, mc);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -141,9 +143,10 @@ function addHead(B, mat, H, random, tier, color) {
     const k = 0.55 + 0.45 * Math.pow(b / (BANDS - 1), 0.8);
     tints[b] = tints[b].map((x) => x * k);
   }
-  const geos = tints.map((t) => petalGeo(nu, nv, t));
-  const Rs = tier === 'high' ? 3.9 : tier === 'medium' ? 3.895 : 3.93; // v14：按 seed 3 / 7 / 11 网格搜索校准直径与厚宽比
-  const SQ = tier === 'high' ? 1.13 : tier === 'medium' ? 1.14 : 1.21; // 轻微沿花轴拉长，补偿勺瓣的扁平截面
+  const mouthKs = tints.map((_, b) => 0.26 + 0.16 * (b / (BANDS - 1))); // v15：口底花心 0.26（渲染 V≈0.5）→ 外圈 0.42
+  const geos = tints.map((t, b) => petalGeo(nu, nv, t, mouthKs[b]));
+  const Rs = tier === 'high' ? 4.06 : tier === 'medium' ? 4.04 : 4.04; // v15：按 seed 3 / 7 / 11 网格搜索，只卡宽度 9.6–10 // v15：按 seed 3 / 7 / 11 网格搜索，只卡宽度 // v14：按 seed 3 / 7 / 11 网格搜索校准直径与厚宽比
+  const SQ = tier === 'high' ? 1.09 : tier === 'medium' ? 1.1 : 1.21; // 轻微沿花轴拉长，补偿勺瓣的扁平截面
   const cy = 1.7;
   const center = V3(0, cy, 0);
   const TH = 2.78; // 外圈瓣基极角约 150°，底部收拢包住花托
@@ -157,6 +160,7 @@ function addHead(B, mat, H, random, tier, color) {
   const capTH = 1 - Math.cos(TH);
   let petals = 0;
   for (let i = 0; i < N; i++) {
+    // 黄金角螺旋本身让相邻排相差约半个瓣距（下一排压在上一排两片的接缝上，鱼鳞式）
     const phi = i * GOLDEN + (shapeRng() - 0.5) * 0.12; // 角度抖动约 ±5%
     const th = Math.min(TH, Math.acos(1 - capTH * (cum[i] / acc)) * (1 + (shapeRng() - 0.5) * 0.06));
     const st = Math.sin(th), ct = Math.cos(th);
@@ -168,7 +172,7 @@ function addHead(B, mat, H, random, tier, color) {
     // 勺口方向：花心 2–3 圈沿球面法线朝前（正面看到整个圆口），往外连续转向花心（-away），
     // 外圈转到约 80°，只露出越来越窄的月牙
     // v14：外圈两三层继续翻过切面约 20–30°（口压进球内、瓣背朝外），侧面只见一层压一层的光滑瓣背
-    const gam = (105 * smooth(0.05, 0.6, g) + 10 * smooth(0.6, 0.9, g)) * (Math.PI / 180); // 侧面那几圈口转过切面、朝正面，侧看只见瓣背
+    const gam = (115 * smooth(0.1, 0.55, g)) * (Math.PI / 180); // v15：花心约 3.5–4°（同 v13），侧面那几圈转过切面约 25° // 侧面那几圈口转过切面、朝正面，侧看只见瓣背
     const outer = smooth(0.55, 0.85, g) - 1.4 * smooth(0.86, 1, g); // 外圈加大、排密盖住花托；花背最末几片收小
     const dir = nrm.clone().multiplyScalar(Math.cos(gam)).addScaledVector(away, -Math.sin(gam)).normalize();
     const inner = away.clone();
@@ -186,7 +190,8 @@ function addHead(B, mat, H, random, tier, color) {
     const bi = Math.min(BANDS - 1, Math.floor((th / 1.65) * (BANDS - 1) + 0.5));
     const M = basis(base, dir, inner, 1);
     // 勺瓣横向略宽、背厚略收，三档外包络保持 10 cm 内的近球比例。
-    M.multiply(new THREE.Matrix4().makeScale(W * 1.02 * (1 + 0.06 * outer), L, W * 0.98 * (1 + 0.06 * outer)));
+    const wide = 1 + 0.13 * smooth(0.4, 0.7, g); // v15：外圈瓣加宽 13%，盖住接缝和花托
+    M.multiply(new THREE.Matrix4().makeScale(W * 1.02 * wide * (1 + 0.06 * outer), L, W * 0.98 * (1 + 0.06 * outer)));
     B.add(geos[bi], mat, H.clone().multiply(M));
     petals++;
   }
