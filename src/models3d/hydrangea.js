@@ -303,18 +303,17 @@ function coloredPrimitive(geo, rgb) {
 }
 
 function pistilParts() {
-  // 约 1.8 mm 的淡黄绿点。G 留得够高，乘上实例色后仍大于 1.15，着色器才认成花心。
-  const eye = coloredPrimitive(new THREE.CircleGeometry(0.16, 10), [0.62, 24, 0.32]);
+  // 点径是原来的一半。G 留得够高，乘上实例色后仍大于 1.15，着色器才认成花心。
+  const eye = coloredPrimitive(new THREE.CircleGeometry(0.08, 8), [0.62, 24, 0.32]);
   const uv = eye.attributes.uv;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5, 0.5);
   eye.rotateX(-Math.PI / 2);
-  // 抬到瓣缝之上，避免中心落进阴影里看成腐点。
-  eye.translate(0, 0.26, 0);
+  eye.translate(0, 0.18, 0);
   return [eye];
 }
 
-function floretGeometry(nu, nv, thick) {
-    return cached(`floret-v47-${nu}x${nv}-${thick ? 1 : 0}`, () => {
+function floretGeometry(nu, nv, thick, withEye) {
+    return cached(`floret-v48-${nu}x${nv}-${thick ? 1 : 0}-${withEye ? 1 : 0}`, () => {
     // 邻片只在基部略高，压住根部。外端分开，才看得出四瓣。
     const specs = [
       { yaw: 0, lift: 0.0, sc: 1 },
@@ -330,7 +329,7 @@ function floretGeometry(nu, nv, thick) {
       g.applyMatrix4(new THREE.Matrix4().makeRotationY(spec.yaw));
       parts.push(g);
     }
-    parts.push(...pistilParts());
+    if (withEye) parts.push(...pistilParts());
     const merged = mergeGeometries(parts.map(ensureIndex), false);
     parts.forEach((g) => g.dispose());
     // 保留参数曲面自己的正反法线，不要在合并后再算一遍（正反面会互相抵消）。
@@ -480,7 +479,9 @@ function addEdgeTranslucency(material) {
   greenCol = mix(greenCol, vec3(0.68, 0.90, 0.60), dotW);
   tinted = mix(tinted, greenCol, greenW);
   tinted = mix(tinted, vec3(0.58, 0.72, 0.46), purpleW * max(coreW, dotW) * 0.30 * (1.0 - eyeW));
-  vec3 eyeCol = vec3(0.86, 0.94, 0.30);
+  // 蓝花淡蓝绿，白花淡黄绿。明度贴着花瓣，不再单独提亮。
+  vec3 eyeCol = vec3(0.50, 0.64, 0.58);
+  eyeCol = mix(eyeCol, vec3(0.74, 0.80, 0.52), whiteW);
   tinted = mix(tinted, eyeCol, eyeW);
   #ifdef USE_MAP
     vec3 veil = texture2D(map, vMapUv).rgb;
@@ -512,16 +513,16 @@ function addEdgeTranslucency(material) {
   reflectedLight.indirectDiffuse += diffuseColor.rgb * transmit * 0.18;
 #endif
 #if defined( USE_COLOR )
+  float eyeLit = step(1.15, vColor.g);
   float dotLit = smoothstep(0.84, 0.94, clamp(max(max(vColor.r, vColor.g), vColor.b) - 1.0, 0.0, 1.0));
+  dotLit *= 1.0 - eyeLit;
   reflectedLight.directSpecular *= 0.0;
   reflectedLight.indirectSpecular *= 0.0;
   reflectedLight.indirectDiffuse *= mix(0.58, 1.0, dotLit);
   reflectedLight.directDiffuse *= 1.22;
 #endif
 #include <lights_fragment_end>
-#if defined( USE_COLOR )
-  reflectedLight.indirectDiffuse += vec3(0.48, 0.56, 0.14) * eyeW;
-#endif`,
+`,
       );
   };
   material.customProgramCacheKey = () => 'hydrangea-edge-v16-solid';
@@ -1035,13 +1036,20 @@ function buildHydrangea(length, random, color, detail) {
     if (!shell.inner) outerPts.push(pos.clone());
     // 内层、花心，以及少数外层未开的小花。白花把它们涂绿，并散在整球上。
     const kind = shell.layer > 0 ? shell.layer : (pick > 0.88 ? 1 : 0);
-    groups[style].push({ matrix: matAlong(pos, face, roll, s), rim, color: c, hue: hueDeg, kind, shade });
+    groups[style].push({
+      matrix: matAlong(pos, face, roll, s),
+      rim,
+      color: c,
+      hue: hueDeg,
+      kind,
+      shade,
+      showEye: pick >= 0.5,
+    });
 
     const pedLen = Math.min(0.98, Math.max(0.24, -stand * 0.9 + 0.24));
     pedicelMax = Math.max(pedicelMax, pedLen);
-    // 花梗朝球心，停在萼片下面。朝外会从花心戳出来，看起来像一颗钉子。
-    const pedOrigin = shellPos.clone().addScaledVector(face, -0.04);
-    pedicelMats.push(matAlong(pedOrigin, face.clone().negate(), 0, new THREE.Vector3(0.85, pedLen, 0.85)));
+    // 花梗收到花球深处。露在花缝和轮廓上会变成白花里的黑点。
+    pedicelMats.push(new THREE.Matrix4().makeScale(0.01, 0.01, 0.01).setPosition(center));
   });
 
   let minOuterGap = Infinity;
@@ -1051,12 +1059,9 @@ function buildHydrangea(length, random, color, detail) {
     }
   }
 
-  let floretCount = 0;
-  for (const style of ['a', 'b', 'fill']) {
-    const items = groups[style];
-    if (!items.length) continue;
-    const outerTier = style === 'a';
-    const geo = floretGeometry(outerTier ? seg.nu : 2, outerTier ? seg.nv : 4, outerTier).clone();
+  const addFloretMesh = (items, outerTier, withEye) => {
+    if (!items.length) return;
+    const geo = floretGeometry(outerTier ? seg.nu : 2, outerTier ? seg.nv : 4, outerTier, withEye).clone();
     const rims = new Float32Array(items.length);
     const hues = new Float32Array(items.length);
     const kinds = new Float32Array(items.length);
@@ -1084,6 +1089,15 @@ function buildHydrangea(length, random, color, detail) {
     florets.computeBoundingSphere();
     B.addObject(florets);
     floretCount += items.length;
+  };
+  let floretCount = 0;
+  for (const style of ['a', 'b', 'fill']) {
+    const items = groups[style];
+    if (!items.length) continue;
+    const outerTier = style === 'a';
+    // 先放有花心的，包围盒测试读第一张网格。大约一半小花不带花心。
+    addFloretMesh(items.filter((item) => item.showEye), outerTier, true);
+    addFloretMesh(items.filter((item) => !item.showEye), outerTier, false);
   }
 
   const pedicels = new THREE.InstancedMesh(pedicelGeometry().clone(), pedicelMat, pedicelMats.length);
