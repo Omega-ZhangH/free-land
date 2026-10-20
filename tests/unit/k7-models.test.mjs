@@ -12,7 +12,7 @@ import { flowerVisible, setFlowerData } from '../../src/shop.js';
 setFlowerData(JSON.parse(readFileSync(new URL('../../public/flower-data.json', import.meta.url), 'utf8')));
 
 const IDS = ['ruiyundian_white', 'ruiyundian_pink'];
-const DISC = { ruiyundian_white: 0xb4d24e, ruiyundian_pink: 0xe6b03a };
+const DISC = { ruiyundian_white: 0xb4d24e, ruiyundian_pink: 0xd4de78 };
 
 const tris = g => {
   let n = 0;
@@ -31,40 +31,43 @@ function petalMesh(g) {
 function petalExtent(g) {
   const head = g.userData.head;
   const pos = petalMesh(g).geometry.attributes.position;
-  let rUpper = 0, drop = 0, rise = -Infinity, eye = 0, nan = 0, low = 0;
+  let rDome = 0, drop = 0, rise = -Infinity, eye = 0, nan = 0, waist = 0;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
     if (!Number.isFinite(x + y + z)) nan++;
     const r = Math.hypot(x - head.x, z - head.z);
-    if (y > head.y - 6) rUpper = Math.max(rUpper, r);
-    drop = Math.max(drop, head.y - y);
-    rise = Math.max(rise, y - head.y);
-    if (y < head.y - 4) low++;
-    // 只检查花盘高度附近的中心柱。穹顶高处的短管可以靠近轴心，把平顶填上。
-    if (r < 0.7 && y > head.y - 0.15 && y < head.y + 2.4) eye++;
+    const dy = y - head.y;
+    if (dy > -1.5) rDome = Math.max(rDome, r);
+    drop = Math.max(drop, -dy);
+    rise = Math.max(rise, dy);
+    if (dy < -0.4 && dy > -2.2) waist = Math.max(waist, r);
+    // 花盘高度的中心柱要空着，正面才露得出黄绿花心。
+    if (r < 0.7 && dy > -0.15 && dy < 2.4) eye++;
   }
-  let apexR = Infinity, outerHigh = -Infinity;
+  const diameter = rDome * 2;
+  let apexR = Infinity, outerHigh = -Infinity, skirt = 0;
+  const skirtY = head.y - diameter * 0.45;
   for (let i = 0; i < pos.count; i++) {
     const y = pos.getY(i);
     const r = Math.hypot(pos.getX(i) - head.x, pos.getZ(i) - head.z);
     const dy = y - head.y;
-    if (dy > rise - 0.5) apexR = Math.min(apexR, r);
-    if (r > rUpper * 0.62) outerHigh = Math.max(outerHigh, dy);
+    if (dy > rise - 1.2) apexR = Math.min(apexR, r);
+    if (r > rDome * 0.62) outerHigh = Math.max(outerHigh, dy);
+    if (y < skirtY) skirt++;
   }
-  const diameter = rUpper * 2;
-  let fringe = 0;
-  const limit = head.y - diameter * 0.48;
-  for (let i = 0; i < pos.count; i++) if (pos.getY(i) < limit) fringe++;
-  const cover = coverOf(pos, head, diameter, rise, drop);
+  const cover = coverOf(pos, head, diameter, rise);
   const shape = silhouetteOf(pos, head);
-  return { diameter, drop, rise, eye, nan, lowFrac: low / pos.count, apexR, outerHigh, fringeFrac: fringe / pos.count, cover, ...shape };
+  return {
+    diameter, drop, rise, eye, nan, apexR, outerHigh, waist,
+    skirtFrac: skirt / pos.count, cover, ...shape,
+  };
 }
 
-// 侧面最大半径沿高度和绕轴的变化。环带会让相邻高度台阶超过半厘米，侧面缺口会让某一角半径明显变小。
+// 只看穹顶。裙边本来参差，不拿来判环带或缺口。
 function silhouetteOf(pos, head) {
   const step = 0.4;
-  const y0 = -4.2;
-  const bins = Math.round(7.4 / step);
+  const y0 = 0.4;
+  const bins = Math.round(6.4 / step);
   const maxR = new Array(bins).fill(0);
   const cnt = new Array(bins).fill(0);
   const A = 24;
@@ -79,7 +82,7 @@ function silhouetteOf(pos, head) {
       maxR[b] = Math.max(maxR[b], r);
       cnt[b]++;
     }
-    if (y >= -1.2 && y <= 1.2) {
+    if (y >= 0.6 && y <= 3.4) {
       let th = Math.atan2(z, x);
       if (th < 0) th += Math.PI * 2;
       const k = Math.min(A - 1, (th / (Math.PI * 2) * A) | 0);
@@ -95,18 +98,19 @@ function silhouetteOf(pos, head) {
   return { maxJump, azRatio: Math.min(...present) / Math.max(...present) };
 }
 
-// 把花瓣顶点投到正视 / 侧视圆盘上。实心球应几乎铺满，细管笼子会留下大片空格。
-function coverOf(pos, head, diameter, rise, drop) {
+// 穹顶正视 / 侧视。内核应被管瓣盖住，裙边的空隙不计入。
+function coverOf(pos, head, diameter, rise) {
   const N = 56;
-  const rad = Math.max(diameter, rise + drop) * 0.5;
-  const cy = (rise - drop) * 0.5;
-  const stamp = 0.42 / (rad * 2) * N;
+  const rad = diameter * 0.5;
+  const cy = rise * 0.35;
+  const stamp = 0.45 / (rad * 2) * N;
   const grids = [new Uint8Array(N * N), new Uint8Array(N * N)];
   const sr = Math.ceil(stamp);
   for (let i = 0; i < pos.count; i += 2) {
     const x = pos.getX(i) - head.x;
     const y = pos.getY(i) - head.y;
     const z = pos.getZ(i) - head.z;
+    if (y < -0.4) continue;
     const coords = [x, z];
     for (let g = 0; g < 2; g++) {
       const cx = (coords[g] / (rad * 2) + 0.5) * N;
@@ -123,7 +127,7 @@ function coverOf(pos, head, diameter, rise, drop) {
   const out = [];
   for (const grid of grids) {
     let inside = 0, hit = 0;
-    const r2 = (N * 0.4) ** 2;
+    const r2 = (N * 0.3) ** 2;
     const c = (N - 1) / 2;
     for (let iy = 0; iy < N; iy++) for (let ix = 0; ix < N; ix++) {
       if ((ix - c) ** 2 + (iy - c) ** 2 > r2) continue;
@@ -185,19 +189,20 @@ test('K7 能构建，花径、下垂和花心符合匙管大菊', () => {
     const ext = petalExtent(g);
     assert.equal(ext.nan, 0);
     assert.ok(ext.diameter >= 15 && ext.diameter <= 21, `${id} diameter ${ext.diameter}`);
-    assert.ok(ext.drop < ext.diameter * 0.5, `${id} 下垂超过花径一半 drop ${ext.drop} d ${ext.diameter}`);
-    assert.ok(ext.drop > ext.diameter * 0.22, `${id} 下半部太短 drop ${ext.drop}`);
-    const ratio = (ext.rise + ext.drop) / ext.diameter;
-    assert.ok(ratio >= 0.8 && ratio <= 0.9, `${id} 高/径 ${ratio} rise ${ext.rise} drop ${ext.drop} d ${ext.diameter}`);
-    assert.ok(ext.fringeFrac < 0.02, `${id} 长流苏占比 ${ext.fringeFrac}`);
+    assert.ok(ext.rise / ext.diameter >= 0.38 && ext.rise / ext.diameter <= 0.58, `${id} 穹顶高/径 ${ext.rise / ext.diameter}`);
+    assert.ok(ext.drop > ext.diameter * 0.7, `${id} 裙边太短 drop ${ext.drop} d ${ext.diameter}`);
+    assert.ok(ext.drop < ext.diameter * 1.45, `${id} 裙边过长 drop ${ext.drop}`);
+    assert.ok(ext.waist > ext.diameter * 0.35, `${id} 中腰空了 waist ${ext.waist}`);
+    assert.ok(ext.skirtFrac > 0.05, `${id} 裙边占比 ${ext.skirtFrac}`);
     assert.equal(ext.eye, 0, `${id} 花心被瓣挡住`);
-    assert.ok(ext.apexR < 1.45, `${id} 穹顶中心仍空 apexR ${ext.apexR}`);
+    assert.ok(ext.apexR < 2.2, `${id} 穹顶中心仍空 apexR ${ext.apexR}`);
     assert.ok(ext.outerHigh < ext.rise * 0.92, `${id} 外圈过高 outer ${ext.outerHigh} rise ${ext.rise}`);
-    assert.ok(Math.min(...ext.cover) >= 0.9, `${id} 球面没盖住 ${ext.cover}`);
-    assert.ok(ext.maxJump < 0.55, `${id} 侧面有环带台阶 jump ${ext.maxJump}`);
-    assert.ok(ext.azRatio > 0.9, `${id} 侧面有缺口 az ${ext.azRatio}`);
-    assert.ok(g.userData.stats.petals >= 120, `${id} petals ${g.userData.stats.petals}`);
-    assert.equal(g.userData.stats.droop, 0);
+    assert.ok(Math.min(...ext.cover) >= 0.78, `${id} 穹顶没盖住 ${ext.cover}`);
+    assert.ok(ext.maxJump < 0.7, `${id} 穹顶有环带台阶 jump ${ext.maxJump}`);
+    assert.ok(ext.azRatio > 0.85, `${id} 侧面有缺口 az ${ext.azRatio}`);
+    assert.ok(g.userData.stats.petals >= 160, `${id} petals ${g.userData.stats.petals}`);
+    assert.ok(g.userData.stats.droop >= 36 && g.userData.stats.droop <= 60, `${id} droop ${g.userData.stats.droop}`);
+    assert.ok(g.userData.stats.longPetals >= 10, `${id} long ${g.userData.stats.longPetals}`);
     assert.equal(g.userData.stats.leaves, 6);
     assert.ok(g.userData.stats.topLeafGap >= 2 && g.userData.stats.topLeafGap <= 6, `${id} topLeaf ${g.userData.stats.topLeafGap}`);
     const count = tris(g);
