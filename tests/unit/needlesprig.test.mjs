@@ -88,12 +88,12 @@ test('一枝 36 cm：短分枝末端是放射针簇，轮廓不规则', () => {
   assert.ok(st.primaries >= 8, `primaries ${st.primaries}`);
   assert.ok(st.secondaries >= 4, `secondaries ${st.secondaries}`);
   assert.equal(st.orders, 2);
-  assert.ok(st.clusters >= 40, `clusters ${st.clusters}`);
-  assert.ok(st.clusterGap > -0.3 && st.clusterGap < 1.6, `gap ${st.clusterGap}`);
-  assert.ok(st.clusterDiam > 1.2 && st.clusterDiam < 5.2, `diam ${st.clusterDiam}`);
+  assert.ok(st.clusters >= 160, `clusters ${st.clusters}`);
+  assert.ok(st.clusterGap < 0.4, `gap ${st.clusterGap}`);
+  assert.ok(st.clusterDiam > 2.2 && st.clusterDiam < 6.2, `diam ${st.clusterDiam}`);
   assert.ok(st.asym > 0.51, `asym ${st.asym}`);
   assert.ok(st.needles > 2000, `needles ${st.needles}`);
-  assert.ok(st.needleLenMin >= 1.6 && st.needleLenMax <= 4.6, `${st.needleLenMin} ${st.needleLenMax}`);
+  assert.ok(st.needleLenMin >= 1.8 && st.needleLenMax <= 5.3, `${st.needleLenMin} ${st.needleLenMax}`);
   assert.ok(st.needleLenMax - st.needleLenMin > 0.2, `len spread ${st.needleLenMin} ${st.needleLenMax}`);
   assert.ok(st.tipLean > 2, `lean ${st.tipLean}`);
   assert.equal(high.userData.modelDetail.tier, 'high');
@@ -101,7 +101,7 @@ test('一枝 36 cm：短分枝末端是放射针簇，轮廓不规则', () => {
   assert.ok(high.userData.stemR > 0.08 && high.userData.stemR < 0.2, `stemR ${high.userData.stemR}`);
   assert.ok(high.userData.head.y > 10 && high.userData.head.y < 42, `head ${high.userData.head.y}`);
   const nHigh = triangles(high);
-  assert.ok(nHigh > 20000 && nHigh < 150000 && nHigh < TRIANGLE_BUDGET, `tris ${nHigh}`);
+  assert.ok(nHigh > 20000 && nHigh < 130000 && nHigh < TRIANGLE_BUDGET, `tris ${nHigh}`);
 
   let mesh = null;
   high.traverse((o) => { if (o.isInstancedMesh) mesh = o; });
@@ -123,7 +123,7 @@ test('一枝 36 cm：短分枝末端是放射针簇，轮廓不规则', () => {
   const mat = new THREE.Matrix4();
   for (let i = 0; i < mesh.count; i++) {
     const g = mesh.instanceColor.getY(i);
-    if (g < 0.72) deep++;
+    if (g < 0.94) deep++;
     mesh.getMatrixAt(i, mat);
     const y = pos.setFromMatrixPosition(mat).y;
     if (y < 36 * 0.55) lowBand++;
