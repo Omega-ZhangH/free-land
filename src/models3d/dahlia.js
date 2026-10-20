@@ -2,7 +2,7 @@
 // 形态依据（作品原图 + Wikimedia Commons 切花图，参考图只留本地，不进仓库）：
 // - 花头扁球形，直径约 11 cm、高约 5 cm；宽舌状花瓣按黄金角螺旋排列，从花心层层往外展开：
 //   花心几层小瓣直立内抱，往外越来越大、越平展，最外两三层水平略下垂，瓣尖略外卷，整体松而不齐。
-// - 颜色：桃粉 / 橙粉，瓣基暖黄橙，瓣尖偏粉偏浅。
+// - 颜色：中心深、往外越来越浅——花心和内层瓣杏橙色，中层过渡，外层瓣桃粉；瓣基暖黄橙，瓣尖偏粉偏浅。
 // - 花背一圈绿色反卷总苞片。
 // - 茎粗（约 1.3 cm）、中空，花下一段长花梗；中下部两节对生一回羽状复叶，3–5 片卵形小叶，钝锯齿，深绿。
 // - 高 / 中档在上节叶腋带一个绿色球形花苞。
@@ -40,7 +40,7 @@ function basis(pos, dir, zHint, scale = 1) {
  * 一枚宽舌状花瓣：局部 +Y 为瓣长方向，+Z 为瓣的内面（朝花心 / 朝上）。
  * cup：横向内凹程度；arch：纵向弯曲（>0 向内抱，<0 向外反卷下垂）；tipPt：瓣尖尖度（0 圆钝 → 1 略尖）。
  */
-function petalGeo(nu, nv, cup, arch, tipPt) {
+function petalGeo(nu, nv, cup, arch, tipPt, tint = [1, 1, 1]) {
   return paramSurface(
     (u, v, out) => {
       const s = 2 * u - 1;
@@ -65,23 +65,44 @@ function petalGeo(nu, nv, cup, arch, tipPt) {
         const warm = 1 - smooth(0.0, 0.8, v);
         const pink = smooth(0.55, 1, v);
         const k = 0.92 + 0.06 * smooth(0, 0.6, v) + 0.03 * (1 - e);
-        return [k, k * (0.9 + 0.16 * warm - 0.12 * pink), k * (0.9 - 0.5 * warm + 0.2 * pink)];
+        return [k * tint[0], k * (0.9 + 0.16 * warm - 0.12 * pink) * tint[1], k * (0.9 - 0.5 * warm + 0.2 * pink) * tint[2]];
       },
     },
   );
 }
 
-function addHead(B, mat, H, random, tier) {
+// 中心深、往外越来越浅：花心 / 内层瓣推到杏橙色，中层过渡，外层保持所选桃粉
+const APRICOT = new THREE.Color(0xe0702a);
+const BANDS = 6;
+function bandTints(color) {
+  const base = new THREE.Color(color);
+  const deep = [APRICOT.r / base.r, APRICOT.g / base.g, APRICOT.b / base.b].map((x) => Math.min(1, x));
+  const out = [];
+  for (let b = 0; b < BANDS; b++) {
+    const k = smooth(0.12, 0.92, (b + 0.5) / BANDS); // 0 花心 → 1 外圈
+    out.push(deep.map((d) => d + (1 - d) * k));
+  }
+  return { out, deep };
+}
+
+function addHead(B, mat, H, random, tier, color) {
   const N = tier === 'high' ? 170 : tier === 'medium' ? 130 : 92;
   const nu = tier === 'high' ? 7 : tier === 'medium' ? 6 : 5;
   const nv = tier === 'high' ? 7 : tier === 'medium' ? 6 : 4;
   // 几种瓣形：花心直立内抱 → 中层杯状 → 外层平展 → 最外反卷下垂
-  const geos = [
-    petalGeo(nu, nv, 0.7, 0.3, 0.1),
-    petalGeo(nu, nv, 0.6, 0.12, 0.2),
-    petalGeo(nu, nv, 0.5, -0.05, 0.3),
-    petalGeo(nu, nv, 0.4, -0.18, 0.4),
+  const shapes = [
+    [0.7, 0.3, 0.1],
+    [0.6, 0.12, 0.2],
+    [0.5, -0.05, 0.3],
+    [0.4, -0.18, 0.4],
   ];
+  const { out: tints, deep } = bandTints(color);
+  const geoCache = new Map();
+  const geoFor = (si, bi) => {
+    const key = si * BANDS + bi;
+    if (!geoCache.has(key)) geoCache.set(key, petalGeo(nu, nv, ...shapes[si], tints[bi]));
+    return geoCache.get(key);
+  };
   const up = V3(0, 1, 0);
   const center = V3(0, 1.6, 0);
   let petals = 0;
@@ -102,7 +123,7 @@ function addHead(B, mat, H, random, tier) {
     inner.addScaledVector(tang, twist).normalize();
     const L = (0.9 + 3.7 * Math.pow(f, 0.75)) * (0.9 + random() * 0.2);
     const W = (0.75 + 1.75 * Math.pow(f, 0.7)) * (0.9 + random() * 0.2);
-    const g = geos[Math.min(3, Math.floor(f * 4.2))];
+    const g = geoFor(Math.min(3, Math.floor(f * 4.2)), Math.min(BANDS - 1, Math.floor(f * BANDS)));
     const base = V3(radial.x * rb, yb, radial.z * rb);
     const M = basis(base, dir, inner, 1);
     M.multiply(new THREE.Matrix4().makeScale(W, L, W));
@@ -112,7 +133,8 @@ function addHead(B, mat, H, random, tier) {
   // 花托：藏在花瓣下的浅色垫，挡缝
   const core = new THREE.SphereGeometry(1.6, tier === 'low' ? 10 : 14, tier === 'low' ? 6 : 9);
   core.scale(1, 0.75, 1);
-  const cc = new Float32Array(core.attributes.position.count * 3).fill(0.85);
+  const cc = new Float32Array(core.attributes.position.count * 3);
+  for (let i = 0; i < core.attributes.position.count; i++) cc.set(deep.map((d) => d * 0.8), i * 3);
   core.setAttribute('color', new THREE.BufferAttribute(cc, 3));
   B.add(core, mat, H.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.95, 0)));
   // 花头背面：8 枚绿色总苞片，反卷
@@ -329,7 +351,7 @@ function buildDahlia(length, random, color, detail) {
   const neck = new THREE.CylinderGeometry(0.75, 0.52, 0.9, 10, 1);
   neck.translate(0, 0.2, 0);
   B.add(neck, stemMat, H);
-  const head = addHead(B, petalMat, H, random, tier);
+  const head = addHead(B, petalMat, H, random, tier, color);
 
   return {
     B,
@@ -351,7 +373,7 @@ export const DAHLIA = {
     defLen: 50,
     colors: ['#f6a272', '#f2907a', '#f8bc94', '#ee8c9c'],
     colorNames: ['桃粉', '橙粉', '浅蜜桃', '粉'],
-    note: '真 3D 装饰型大丽花（花市切花）：花头直径约 11 cm，约 150 枚宽舌状花瓣从花心层层往外展开，花心直立内抱、外圈平展略下垂，瓣基暖黄橙、瓣尖偏粉；花背绿色总苞片；粗壮中空的长茎，中下部对生深绿羽状复叶。高 / 中画质带一个花苞。品种、花期、价格 待确认。',
+    note: '真 3D 装饰型大丽花（花市切花）：花头直径约 11 cm，约 150 枚宽舌状花瓣从花心层层往外展开，花心直立内抱、外圈平展略下垂；花心与内层瓣杏橙色、往外渐变到外层桃粉；花背绿色总苞片；粗壮中空的长茎，中下部对生深绿羽状复叶。高 / 中画质带一个花苞。品种、花期、价格 待确认。',
   },
 };
 
