@@ -75,7 +75,7 @@ test('能构建：四分之三圆球、十字圆萼片、一对卵形叶、细�
   assert.equal(g.userData.detailTier, 'high');
   assert.equal(g.userData.stats.hollow, true);
   const n = g.userData.stats.florets;
-  assert.ok(n >= 40 && n <= 60, String(n));
+  assert.ok(n >= 40 && n <= 80, String(n));
   assert.equal(g.userData.stats.petals, n * 4);
   assert.equal(g.userData.stats.leaves, 2);
   assert.equal(g.userData.stats.leafGaps.length, 1);
@@ -133,7 +133,7 @@ test('能构建：四分之三圆球、十字圆萼片、一对卵形叶、细�
 
   const head = g.userData.head;
   const facing = pts.filter((p) => p.y > head.y).length;
-  assert.ok(facing >= 24 && facing <= 38, `可见半球小花 ${facing}`);
+  assert.ok(facing >= 24 && facing <= 58, `可见半球小花 ${facing}`);
   let minDy = Infinity;
   let maxDy = -Infinity;
   let maxH = 0;
@@ -183,7 +183,7 @@ test('能构建：四分之三圆球、十字圆萼片、一对卵形叶、细�
   assert.equal(florets.material.opacity, 1);
   assert.equal(florets.material.depthWrite, true);
   assert.doesNotMatch(florets.material.onBeforeCompile.toString(), /diffuseColor\.a \*=/);
-  assert.match(florets.material.customProgramCacheKey(), /hydrangea-edge-v13/);
+  assert.match(florets.material.customProgramCacheKey(), /hydrangea-edge-v14/);
   assert.match(florets.material.onBeforeCompile.toString(), /vFloretRim/);
   assert.equal(florets.material.userData.gradientEdges.mode, 'same-hue');
   assert.equal(florets.material.sheen, 0);

@@ -1,7 +1,7 @@
 // 大花绣球（Hydrangea macrophylla）切花，真 3D。
-// 花头是大约四分之三的圆球，直径 15–20 cm。小花 40–60 朵，分两层。
-// 外层每朵是四片光滑宽卵形萼片的完整十字，相邻只在边缘轻叠。里层缩在外层下面，只在缝里挡空隙。
-// 蓝是灰蓝到天蓝，略带一点淡紫，深浅交错。白是奶白到淡绿，不是死白。粉是玫红。
+// 花头是大约四分之三的圆球，直径 15–20 cm。小花不超过 80 朵，分两层。
+// 外层每朵是四片光滑宽卵形萼片的完整十字，贴着球面朝外，边缘互相压住。里层缩在下面挡缝。
+// 蓝按朵在天蓝、粉蓝、淡紫之间变化。白偏暖，花心带一点奶黄绿。粉是玫红。
 // 萼片不透明。叶一对，较长较尖的卵形。茎细，褐绿，略弯。
 // 小花用 InstancedMesh，三角形随 modelDetail().petalScale / leafScale 分档。
 import * as THREE from 'three';
@@ -17,11 +17,11 @@ const AXIS_X = new THREE.Vector3(1, 0, 0);
 // 约 3/4 球。壳放大一点，40–60 朵 3.5–5 cm 的小花才能只在边缘碰上，外径仍落在 15–20 cm。
 const DOME_RX = 8.2;
 const DOME_RY = 8.03;
-const DOME_Y_MIN = -0.64;
+const DOME_Y_MIN = -0.58;
 const CENTER_LIFT = 2.55;
 const SEPAL_LEN = 2.2;
 // 同一层相邻花心的最小弦长。外层靠这个间距只让萼片边缘相压。
-const FLORET_MIN_GAP = 3.15;
+const FLORET_MIN_GAP = 2.85;
 const LEAF_LEN = 12;
 const LEAF_HALF_W = 2.85;
 const STEM_R0 = 0.33;
@@ -176,7 +176,7 @@ function sepalGeometry(nu, nv, len, halfW, curl, lift) {
     const x = s * half;
     // 中肋微拱，先端轻轻上翘。整片是一个弧，不是一折一折的。
     const arch = 0.09 * len * Math.sin(Math.PI * t) * (1 - 0.25 * s * s);
-    const tip = 0.05 * len * curl * t * t;
+    const tip = -0.03 * len * t * t;
     out.set(x, lift + arch + tip, z);
   }, nu, nv, {
     thickness: 0.04,
@@ -354,11 +354,16 @@ function addEdgeTranslucency(material) {
   float dotW = smoothstep(0.84, 0.94, edgePale);
   float rimAmt = smoothstep(0.55, 0.88, edgePale) * (1.0 - dotW);
   float heartAmt = (1.0 - smoothstep(0.0, 0.04, edgePale)) * (1.0 - dotW);
-  // 饭和的灰蓝到天蓝，饱和一些。花心和萼片基部再深一档，红仍低于绿，只带一点淡紫。
-  vec3 blueCol = mix(vec3(0.12, 0.24, 0.52), vec3(0.42, 0.60, 0.96), smoothstep(0.28, 0.62, bodyN));
-  blueCol.r = mix(blueCol.r, blueCol.g * 0.78, 0.28);
+  // 每朵的色相写在顶点色的红绿比上：天蓝、粉蓝、淡紫分开，不要整头一个灰蓝。
+  float lit = smoothstep(0.2, 0.78, bodyN);
+  float rg = src.r / max(src.g, 0.04);
+  vec3 skyCol = mix(vec3(0.10, 0.40, 0.82), vec3(0.30, 0.64, 1.0), lit);
+  vec3 roseCol = mix(vec3(0.36, 0.34, 0.70), vec3(0.68, 0.56, 0.92), lit);
+  vec3 lavCol = mix(vec3(0.38, 0.26, 0.60), vec3(0.70, 0.50, 0.86), lit);
+  vec3 blueCol = mix(skyCol, roseCol, smoothstep(0.85, 1.15, rg));
+  blueCol = mix(blueCol, lavCol, smoothstep(1.35, 1.62, rg));
   tinted = mix(tinted, blueCol, blueW);
-  tinted = mix(tinted, vec3(0.08, 0.16, 0.38), blueW * heartAmt * 0.45);
+  tinted = mix(tinted, blueCol * vec3(0.62, 0.68, 0.78), blueW * heartAmt * 0.5);
   vec3 blueRim = vec3(tinted.r * 0.96, tinted.g * 0.97, min(1.0, tinted.b * 1.04));
   tinted = mix(tinted, blueRim, blueW * rimAmt * 0.12);
   tinted = mix(tinted, vec3(1.0), edgePale * 0.45 * (1.0 - blueW) * (1.0 - whiteW) * (1.0 - dotW));
@@ -367,10 +372,10 @@ function addEdgeTranslucency(material) {
   float seamW = (1.0 - smoothstep(0.32, 0.58, bodyN)) * (1.0 - dotW);
   float coreW = (1.0 - smoothstep(0.02, 0.16, edgePale)) * (1.0 - seamW) * (1.0 - dotW);
   float rimPale = smoothstep(0.2, 0.72, edgePale) * (1.0 - dotW);
-  vec3 whiteCol = mix(vec3(0.58, 0.68, 0.54), vec3(0.82, 0.87, 0.74), smoothstep(0.16, 0.88, bodyN));
-  whiteCol = mix(whiteCol, vec3(0.64, 0.78, 0.56), coreW * 0.7);
-  whiteCol = mix(whiteCol, vec3(0.54, 0.64, 0.52), seamW * 0.72);
-  whiteCol = mix(whiteCol, vec3(0.74, 0.84, 0.64), dotW);
+  vec3 whiteCol = mix(vec3(0.80, 0.74, 0.58), vec3(0.99, 0.94, 0.80), smoothstep(0.16, 0.84, bodyN));
+  whiteCol = mix(whiteCol, vec3(0.93, 0.90, 0.42), coreW * 0.88);
+  whiteCol = mix(whiteCol, vec3(0.78, 0.72, 0.50), seamW * 0.4);
+  whiteCol = mix(whiteCol, vec3(0.94, 0.90, 0.48), dotW);
   tinted = mix(tinted, whiteCol, whiteW);
   vec3 greenCol = vec3(0.40, 0.76, 0.34) * (0.76 + 0.24 * bodyN);
   greenCol = mix(greenCol, vec3(0.76, 0.94, 0.72), rimPale * 0.75);
@@ -408,7 +413,7 @@ function addEdgeTranslucency(material) {
 #include <lights_fragment_end>`,
       );
   };
-  material.customProgramCacheKey = () => 'hydrangea-edge-v13';
+  material.customProgramCacheKey = () => 'hydrangea-edge-v14';
   material.userData.edgeTranslucent = true;
   material.userData.rimGradient = true;
   material.userData.gradientEdges = { mode: 'same-hue' };
@@ -502,9 +507,9 @@ function segmentsFor(petalScale, leafScale) {
   return {
     nu: ps >= 0.95 ? 10 : ps >= 0.75 ? 8 : 5,
     nv: ps >= 0.95 ? 9 : ps >= 0.75 ? 7 : 5,
-    outer: ps >= 0.95 ? 34 : ps >= 0.75 ? 24 : 16,
-    inner: ps >= 0.95 ? 26 : ps >= 0.75 ? 18 : 12,
-    florets: (ps >= 0.95 ? 34 : ps >= 0.75 ? 24 : 16) + (ps >= 0.95 ? 26 : ps >= 0.75 ? 18 : 12),
+    outer: ps >= 0.95 ? 48 : ps >= 0.75 ? 28 : 18,
+    inner: ps >= 0.95 ? 22 : ps >= 0.75 ? 14 : 10,
+    florets: (ps >= 0.95 ? 48 : ps >= 0.75 ? 28 : 18) + (ps >= 0.95 ? 22 : ps >= 0.75 ? 14 : 10),
     // 切花通常一对对生叶。高中低都是一对，只是叶面分段不同。
     leaves: 2,
   };
@@ -580,7 +585,7 @@ function buildHydrangea(length, random, color, detail) {
     const th = Math.atan2(nl.z, nl.x);
     const scallop = 1 + 0.012 * Math.sin(th * 3 + phase);
     const poke = !inner && random() < 0.3;
-    const proud = poke ? 1.015 : 1;
+    const proud = 1;
     const rx = DOME_RX * radiusScale * scallop * proud;
     const ry = DOME_RY * radiusScale * (1 + 0.01 * Math.sin(th * 2 + phase * 0.7)) * proud;
     return {
@@ -590,11 +595,11 @@ function buildHydrangea(length, random, color, detail) {
       ry,
       poke,
       inner,
-      scale: inner ? 1.4 : 1.12,
+      scale: inner ? 1.4 : 1.22,
       local: new THREE.Vector3(nl.x * rx, nl.y * ry, nl.z * rx),
     };
   });
-  const shells = [...placeLayer(outerNormals, 1, false), ...placeLayer(innerNormals, 0.83, true)];
+  const shells = [...placeLayer(outerNormals, 1, false), ...placeLayer(innerNormals, 0.9, true)];
   for (const layer of [false, true]) {
     const group = shells.filter((s) => s.inner === layer);
     const locals = group.map((s) => s.local);
@@ -641,33 +646,34 @@ function buildHydrangea(length, random, color, detail) {
       .addScaledVector(dir, local.y)
       .addScaledVector(headZ, local.z);
     const face = headX.clone().multiplyScalar(nl.x)
-      .addScaledVector(dir, nl.y * (DOME_RX / DOME_RY))
+      .addScaledVector(dir, nl.y)
       .addScaledVector(headZ, nl.z);
     if (face.lengthSq() < 1e-6) face.copy(dir);
     face.normalize();
-    if (nl.y < 0) face.addScaledVector(dir, -0.06 * (-nl.y)).normalize();
+    // 低处的小花略向花轴收，萼片贴着球面，不要侧立成刺，也不要向下挂成一圈空边。
+    const tuck = smoothstep(0.15, -0.55, nl.y) * 0.1;
+    face.addScaledVector(dir, tuck).normalize();
     const helper = Math.abs(face.dot(dir)) > 0.92 ? headX : dir;
     tangent.crossVectors(helper, face).normalize();
-    // 只轻轻偏一点，萼片保持正对外侧，不要侧过来变成大薄片。
-    const tilt = (random() - 0.5) * 0.06;
+    const tilt = (random() - 0.5) * 0.04;
     face.addScaledVector(tangent, tilt);
     face.normalize();
-    // 里层往球心收，不要从外层萼片中间拱出来。
-    const stand = shell.inner ? -0.08 : 0.02;
+    const stand = shell.inner ? -0.12 : 0.0;
     const pos = shellPos.clone().addScaledVector(face, stand);
-    let tone = 0.7 + random() * 0.4;
-    if (shell.inner) tone *= 0.9;
-    const warm = (random() - 0.5) * 0.12;
-    const s = shell.scale * (0.98 + random() * 0.05);
+    const value = 0.78 + random() * 0.4;
+    const pick = random();
+    // 天蓝、粉蓝、淡紫三档，明度也按朵分开。白的着色器会盖掉色相，只留明暗。
+    const hue = pick < 0.5 ? [0.55, 0.95, 1.22] : pick < 0.78 ? [0.92, 0.78, 1.12] : [1.02, 0.68, 1.08];
+    const s = shell.scale * (0.97 + random() * 0.06);
     const roll = (shell.inner ? Math.PI / 4 : 0) + random() * Math.PI * 2;
     // 渐变跟高度走。用水平半径的话，正对镜头的赤道会被涂成边缘色。
     const rim = Math.min(1, smoothstep(0.18, -0.5, nl.y));
     rimMin = Math.min(rimMin, rim);
     rimMax = Math.max(rimMax, rim);
     const c = new THREE.Color(
-      Math.min(1.2, tone * (1 + warm)),
-      Math.min(1.2, tone),
-      Math.min(1.2, tone * (1 - warm * 0.35)),
+      Math.min(1.25, value * hue[0]),
+      Math.min(1.25, value * hue[1]),
+      Math.min(1.25, value * hue[2]),
     );
     if (!shell.inner) outerPts.push(pos.clone());
     groups[style].push({ matrix: matAlong(pos, face, roll, s), rim, color: c });
