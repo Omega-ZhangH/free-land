@@ -127,7 +127,8 @@ test('三档三角形在预算内且逐档递减（defLen 50）', () => {
   assert.ok(high > medium && medium > low, counts.join(' / '));
   withQuality(0.6, () => {
     const g = buildPlant(ID, 50, 3, COLORS[0]);
-    assert.ok(g.userData.stats.clusters < 900);
+    // v5：绒粒变细变密，低档颗粒数也多了；仍明显少于高档
+    assert.ok(g.userData.stats.clusters < 2000, `low clusters ${g.userData.stats.clusters}`);
     assert.equal(g.userData.modelDetail.castShadowSmall, false);
   });
 });

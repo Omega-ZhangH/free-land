@@ -1,7 +1,7 @@
 // 真 3D 千穗谷（垂吊绿色尾穗苋 Amaranthus caudatus 'Viridis'，切花）。1 unit = 1 cm，入口点为原点，+Y 向上。
 // 形态依据（作品原图 + Wikimedia Commons 花市切花 / 绿色品种图，参考图只留本地，不进仓库）：
 // - 作品里是一簇从瓶口同一侧挂下来的绿穗：茎只比瓶口略高，4–5 条穗都挂向同一边，贴着瓶身往下坠。
-// - 穗粗短（粗约 2–2.5 cm），长短错开（约 7–22 cm，不等差、不对称），一节一节鼓成粗大团块，往穗尖逐渐变细，
+// - 穗粗短（粗约 2.5–3.2 cm），长短错开（约 7–22 cm，不等差、不对称），由很细的绒粒密密堆成、表面毛茸茸，往穗尖收细成尖，
 //   末端打一个小弯。
 // - 颜色黄绿到嫩绿、深浅不一。
 // - 不穿瓶：原点 = 瓶口入口点；穗先拱过瓶口沿，下垂段离瓶轴的距离按「贴瓶包络」只增不减
@@ -84,28 +84,38 @@ function addTassel(B, mat, curve, thick, cfg, random) {
     curve.getPointAt(t, p);
     const T = curve.getTangentAt(t);
     const [e1, e2] = perp(T);
-    // 粗细：从穗基往穗尖逐渐变细（团块也越来越小）
-    const taper = smooth(0, 0.04, t) * (1 - 0.72 * Math.pow(t, 1.3));
-    const rr = thick * 0.5 * (0.3 + 0.7 * taper);
-    // 一节一节粗大的团块：每 cfg.nodeRings 环鼓成一节，节间明显收细
+    // v5：粗细从穗基往穗尖逐渐收细，末端收成尖
+    const taper = smooth(0, 0.03, t) * Math.pow(1 - t, 0.75);
+    const rr = thick * 0.5 * (0.08 + 0.92 * taper);
+    // 节感只留一点轻微起伏（毛茸茸的绒穗，不再是一颗颗大团块）
     const ph = ((i + cfg.phase) % cfg.nodeRings) / cfg.nodeRings;
-    const knot = 0.55 + 0.75 * Math.pow(Math.sin(Math.PI * ph), 1.6) + 0.08 * (random() - 0.5);
-    const k = Math.max(3, Math.round(cfg.perRing * (0.5 + 0.5 * taper) * (0.7 + 0.3 * knot)));
+    const knot = 0.88 + 0.22 * Math.pow(Math.sin(Math.PI * ph), 2) + 0.06 * (random() - 0.5);
+    const k = Math.max(3, Math.round(cfg.perRing * (0.25 + 0.75 * taper)));
     const a0 = random() * TAU;
     for (let j = 0; j < k; j++) {
-      const a = a0 + (j / k) * TAU + (random() - 0.5) * 0.5;
-      const rad = rr * knot * (0.65 + 0.35 * random());
+      const a = a0 + (j / k) * TAU + (random() - 0.5) * 0.6;
+      // 绒粒密密堆在穗表层：大多在外层，少数埋在里面填实
+      const rad = rr * knot * (0.55 + 0.45 * Math.sqrt(random()));
+      const nx = Math.cos(a), ny = Math.sin(a);
       const pos = p
         .clone()
-        .addScaledVector(e1, Math.cos(a) * rad)
-        .addScaledVector(e2, Math.sin(a) * rad)
-        .addScaledVector(T, (random() - 0.5) * cfg.spacing * 0.5);
-      const s = cfg.beadR * (0.4 + 0.6 * taper) * (0.8 + 0.4 * random()) * (0.6 + 0.5 * knot);
-      const m = new THREE.Matrix4().compose(
-        pos,
-        new THREE.Quaternion().setFromEuler(new THREE.Euler(random() * TAU, random() * TAU, 0)),
-        V3(s, s * (0.85 + 0.3 * random()), s),
-      );
+        .addScaledVector(e1, nx * rad)
+        .addScaledVector(e2, ny * rad)
+        .addScaledVector(T, (random() - 0.5) * cfg.spacing);
+      const s = cfg.beadR * (0.45 + 0.55 * taper) * (0.7 + 0.6 * random());
+      let m;
+      if (random() < cfg.fuzz) {
+        // 细绒：沿外法线方向伸出的细长小粒（表面毛茸茸）
+        const outv = e1.clone().multiplyScalar(nx).addScaledVector(e2, ny).addScaledVector(T, (random() - 0.5) * 0.8).normalize();
+        const q = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), outv);
+        m = new THREE.Matrix4().compose(pos.addScaledVector(outv, s * 0.8), q, V3(s * 0.45, s * 2.2, s * 0.45));
+      } else {
+        m = new THREE.Matrix4().compose(
+          pos,
+          new THREE.Quaternion().setFromEuler(new THREE.Euler(random() * TAU, random() * TAU, 0)),
+          V3(s, s * (0.8 + 0.4 * random()), s),
+        );
+      }
       B.add(bead[(i + j) % bead.length], mat, m);
       n++;
     }
@@ -144,7 +154,8 @@ function buildAmaranthus(length, random, color, detail) {
   const B = new Builder();
   // 原点 = 瓶口入口点：茎只比瓶口高几厘米，穗从瓶口一侧挂下来
   const stemLen = Math.max(4.5, length - 2);
-  const lean = random() * TAU;
+  // v5：穗朝向固定在正面（观众方向 +Z），不随种子变
+  const lean = Math.PI / 2;
   const lx = Math.cos(lean);
   const lz = Math.sin(lean);
   const stem = new THREE.CatmullRomCurve3(
@@ -178,20 +189,20 @@ function buildAmaranthus(length, random, color, detail) {
 
   const cfg =
     tier === 'high'
-      ? { spacing: 0.75, perRing: 6, beadR: 0.78, nodeRings: 4 }
+      ? { spacing: 0.31, perRing: 13, beadR: 0.3, nodeRings: 6, fuzz: 0.3 }
       : tier === 'medium'
-        ? { spacing: 0.85, perRing: 5, beadR: 0.85, nodeRings: 4 }
-        : { spacing: 1.0, perRing: 4, beadR: 0.95, nodeRings: 3 };
+        ? { spacing: 0.38, perRing: 12, beadR: 0.34, nodeRings: 5, fuzz: 0.25 }
+        : { spacing: 0.5, perRing: 9, beadR: 0.42, nodeRings: 4, fuzz: 0.15 };
   // 花簇：低多边形小球（球面法线，平滑着色），三种深浅轮换
   cfg.bead = [0, 1, 2].map((k) => {
-    const g = new THREE.IcosahedronGeometry(1, 0);
+    const g = new THREE.OctahedronGeometry(1, 0); // v5：细绒粒，8 面小粒（球面法线，平滑着色）
     const c = new Float32Array(g.attributes.position.count * 3);
     for (let i = 0; i < g.attributes.position.count; i++) {
       const v = 0.82 + 0.1 * k + 0.08 * Math.sin(i * 2.3 + k);
       c.set([v, v, v * 0.95], i * 3);
     }
     g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-    // 法线取球面方向：20 面的小球看起来是圆的，不显棱角
+    // 法线取球面方向：小粒看起来是圆的，不显棱角
     const nrm = g.attributes.position.array.slice();
     g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
     return g;
@@ -205,12 +216,12 @@ function buildAmaranthus(length, random, color, detail) {
   // 粗短、一节一节，长短错开（22/16/12.5/9.5/7 cm，不等差）。
   const dmax = 24;
   const defs = [
-    { dy: 0.2, yaw: -0.12, drop: 22, thick: 2.5 },
-    { dy: 0.6, yaw: 0.34, drop: 16, thick: 2.35 },
-    { dy: 1.0, yaw: -0.5, drop: 12.5, thick: 2.2 },
-    { dy: 1.3, yaw: 0.66, drop: 9.5, thick: 2.1 },
+    { dy: 0.2, yaw: -0.12, drop: 22, thick: 3.2 },
+    { dy: 0.6, yaw: 0.34, drop: 16, thick: 3.0 },
+    { dy: 1.0, yaw: -0.5, drop: 12.5, thick: 2.85 },
+    { dy: 1.3, yaw: 0.66, drop: 9.5, thick: 2.7 },
   ];
-  if (tier !== 'low') defs.push({ dy: 1.7, yaw: -0.75, drop: 7, thick: 1.9 });
+  if (tier !== 'low') defs.push({ dy: 1.7, yaw: -0.75, drop: 7, thick: 2.5 });
   defs.forEach((sd) => {
     const p = stem.getPointAt(tOfY(Math.max(3, stemLen - sd.dy))); // 穗基至少高出瓶口 3 cm，粗穗基部不压到瓶口沿
     const yaw = lean + sd.yaw;
@@ -259,7 +270,7 @@ export const AMARANTHUS = {
     defLen: 8,
     colors: ['#a9c45a', '#b8cf6a', '#8fae4e'],
     colorNames: ['黄绿', '嫩绿', '绿色'],
-    note: '真 3D 垂吊绿色尾穗苋（Amaranthus caudatus，千穗谷）切花：从瓶口同一侧挂下来的一簇黄绿色粗短绒穗：4–5 条、长约 7–22 cm 长短错开，一节一节的粗大团块往穗尖渐细，贴着瓶身往下坠、末端打弯；去掉了大叶，只在穗基留两片小叶。品种、花期、价格 待确认。',
+    note: '真 3D 垂吊绿色尾穗苋（Amaranthus caudatus，千穗谷）切花：从瓶口同一侧挂下来的一簇黄绿色粗短绒穗：4–5 条、长约 7–22 cm 长短错开，由很细的绒粒密密堆成、表面毛茸茸，往穗尖收细成尖，贴着瓶身往下坠、末端打弯；去掉了大叶，只在穗基留两片小叶。品种、花期、价格 待确认。',
   },
 };
 
