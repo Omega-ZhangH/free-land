@@ -108,15 +108,14 @@ export function fit() {
     if (keyLight) {
       const { top, rad } = bouquetExtent();
       const photo = photoScene(prefs.scene);
-      const wood = prefs.scene === 'wood_plinth';
-      // 木展台的影子只罩住台子和近处地面，花和瓶不要投到远处的墙上。
-      const reach = wood
+      // 摄影棚的影子只罩住台子和近处地面。木展台、中式几架用同一套范围，花和瓶不要投到远处的地面或墙上。
+      const reach = photo
         ? Math.max(52, Math.hypot(footprint.hw, footprint.hd) * k + 18)
-        : Math.max(Math.hypot(footprint.hw, footprint.hd) * k + 16, rad + 12, top * 0.62 + 14, photo ? 96 : 0);
+        : Math.max(Math.hypot(footprint.hw, footprint.hd) * k + 16, rad + 12, top * 0.62 + 14);
       const c = keyLight.shadow.camera;
       c.left = -reach; c.right = reach; c.top = reach; c.bottom = -reach;
       c.near = 10;
-      c.far = wood ? 240 : Math.max(photo ? 640 : 240, 150 * k + top * 1.5 + 40);
+      c.far = photo ? 240 : Math.max(240, 150 * k + top * 1.5 + 40);
       c.updateProjectionMatrix();
     }
   }

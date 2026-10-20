@@ -44,10 +44,10 @@ export const PHOTO_LIGHTS = Object.freeze({
   chinese_ming_table: Object.freeze({
     bg: 0x59666a,
     hemiSky: 0x738084, hemiGround: 0x3e4a4e, hemi: 0.26,
-    key: 0xfff6ee, keyI: 2.35, elev: 52, az: -38,
+    key: 0xfff6ee, keyI: 2.35, elev: 64, az: -30,
     fill: 0xa8b8ba, fillI: 0.2, fillElev: 14, fillAz: 148,
     rim: 0xfff1e4, rimI: 0.85, rimElev: 20, rimAz: 168,
-    env: 0.24, exp: 1.02, shadow: 0.42, shadowRadius: 8,
+    env: 0.24, exp: 1.02, shadow: 0.16, shadowRadius: 12,
   }),
 });
 
