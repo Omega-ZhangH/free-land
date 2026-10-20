@@ -40,25 +40,28 @@ function basis(pos, dir, zHint, scale = 1) {
  * 一枚宽舌状花瓣：局部 +Y 为瓣长方向，+Z 为瓣的内面（朝花心 / 朝上）。
  * cup：横向内凹程度；arch：纵向弯曲（>0 向内抱，<0 向外反卷下垂）；tipPt：瓣尖尖度（0 圆钝 → 1 略尖）。
  */
-function petalGeo(nu, nv, cup, arch, tipPt, tint = [1, 1, 1]) {
+function petalGeo(nu, nv, cup, arch, tipPt, tint = [1, 1, 1], flip = 0, thick = 0) {
   return paramSurface(
-    (u, v, out) => {
+    (u, v0, out) => {
       const s = 2 * u - 1;
-      // 轮廓：基部窄（爪），中上部最宽，瓣尖圆钝或略收尖
-      // 瓣尖圆钝：v > 0.55 后按椭圆收口；tipPt 让最尖处略收成钝角
-      const e2 = Math.max(0, (v - 0.55) / 0.45);
-      const round = Math.sqrt(Math.max(0, 1 - Math.pow(e2, 2 + 2 * (1 - tipPt))));
-      const w = 0.5 * (0.4 + 0.6 * smooth(0, 0.3, v)) * Math.max(0.04, round);
+      // 纵向采样往瓣尖加密（瓣尖圆弧处行距更小，轮廓不出折角）
+      const v = 1 - Math.pow(1 - v0, 1.45);
+      // 轮廓（v4）：基部窄爪 → 中上部最宽 → 瓣尖椭圆形圆头（不尖），处处平滑
+      const body = 0.42 + 0.58 * smooth(0, 0.35, v);
+      const e = Math.max(0, (v - 0.58) / 0.42);
+      const tip = Math.pow(Math.max(0, 1 - Math.pow(e, 2.2 - tipPt * 0.6)), 0.5);
+      const w = 0.5 * body * Math.max(0.05, tip);
       const x = s * w;
-      // 横向内凹，瓣尖处边缘稍外卷（半仙人掌型的感觉）
-      const roll = cup * s * s * w * (1 - 0.8 * smooth(0.75, 1, v)) - 0.12 * tipPt * s * s * smooth(0.7, 1, v);
-      const z = roll + arch * v * v;
+      // 横向内卷成槽：两侧边缘按圆弧向内面（+Z）卷起，越靠瓣尖卷得越轻
+      const curl = cup * 0.95 * w * (1 - Math.cos(s * Math.PI * 0.5)) * (1 - 0.4 * smooth(0.7, 1, v));
+      // 纵向弧度：整片花瓣顺长度方向弯成弧（arch>0 抱向花心）；外圈瓣尖往后翻（flip）
+      const z = curl + arch * (0.35 * v + 0.65 * v * v) - flip * smooth(0.6, 1, v) * smooth(0.6, 1, v);
       out.set(x, v, z);
     },
     nu,
     nv,
     {
-      thickness: 0,
+      thickness: thick,
       color: (u, v) => {
         const e = Math.abs(2 * u - 1);
         // 瓣基暖黄橙 → 瓣尖偏粉、略浅；中肋略亮
@@ -86,21 +89,23 @@ function bandTints(color) {
 }
 
 function addHead(B, mat, H, random, tier, color) {
-  const N = tier === 'high' ? 170 : tier === 'medium' ? 130 : 92;
+  const N = tier === 'high' ? 144 : tier === 'medium' ? 120 : 90;
+  // v4：纵向细分加密（边缘和瓣尖更圆滑），花瓣数略减控制面数
   const nu = tier === 'high' ? 7 : tier === 'medium' ? 6 : 5;
-  const nv = tier === 'high' ? 7 : tier === 'medium' ? 6 : 4;
+  const nv = tier === 'high' ? 9 : tier === 'medium' ? 8 : 6;
   // 几种瓣形：花心直立内抱 → 中层杯状 → 外层平展 → 最外反卷下垂
+  // [cup 内卷, arch 纵弧, tipPt, flip 瓣尖后翻, thick 厚度]：外圈两层瓣尖往后翻，最外层带厚度（双面）
   const shapes = [
-    [0.7, 0.3, 0.1],
-    [0.6, 0.12, 0.2],
-    [0.5, -0.05, 0.3],
-    [0.4, -0.18, 0.4],
+    [0.75, 0.32, 0.1, 0, 0],
+    [0.7, 0.16, 0.2, 0, 0],
+    [0.62, 0.05, 0.3, 0.1, 0],
+    [0.55, -0.04, 0.35, 0.22, tier === 'low' ? 0 : 0.035],
   ];
   const { out: tints, deep } = bandTints(color);
   const geoCache = new Map();
   const geoFor = (si, bi) => {
     const key = si * BANDS + bi;
-    if (!geoCache.has(key)) geoCache.set(key, petalGeo(nu, nv, ...shapes[si], tints[bi]));
+    if (!geoCache.has(key)) geoCache.set(key, petalGeo(nu, nv, ...shapes[si].slice(0, 3), tints[bi], shapes[si][3], shapes[si][4]));
     return geoCache.get(key);
   };
   const up = V3(0, 1, 0);
@@ -122,7 +127,7 @@ function addHead(B, mat, H, random, tier, color) {
     const twist = (random() - 0.5) * 0.5;
     inner.addScaledVector(tang, twist).normalize();
     const L = (0.9 + 3.7 * Math.pow(f, 0.75)) * (0.9 + random() * 0.2);
-    const W = (0.75 + 1.75 * Math.pow(f, 0.7)) * (0.9 + random() * 0.2);
+    const W = (0.8 + 1.9 * Math.pow(f, 0.7)) * (0.9 + random() * 0.2); // v4：内卷后视宽变窄，略加宽补回
     const g = geoFor(Math.min(3, Math.floor(f * 4.2)), Math.min(BANDS - 1, Math.floor(f * BANDS)));
     const base = V3(radial.x * rb, yb, radial.z * rb);
     const M = basis(base, dir, inner, 1);
@@ -317,7 +322,7 @@ function buildDahlia(length, random, color, detail) {
   knot.setAttribute('color', new THREE.BufferAttribute(kc, 3));
   const yaw0 = random() * TAU;
   const nPairs = tier === 'low' ? 1 : 2;
-  const nv = tier === 'high' ? 10 : tier === 'medium' ? 8 : 6;
+  const nv = tier === 'high' ? 9 : tier === 'medium' ? 8 : 6;
   let leaves = 0;
   let leaflets = 0;
   nodeYs.forEach((y, i) => {
