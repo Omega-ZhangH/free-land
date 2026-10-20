@@ -71,14 +71,15 @@ function addTassel(B, mat, curve, thick, cfg, random) {
   const len = curve.getLength();
   const rings = Math.max(8, Math.round(len / cfg.spacing));
   const bead = cfg.bead;
-  // 芯：细管，填住花簇之间的空隙
+  // 芯：细管，就是节间那段细颈（v7：半径约为当地团块的 0.3–0.4 倍）
   B.add(
-    taperTube(curve, (t) => thick * 0.42 * (1 - 0.65 * smooth(0.55, 1, t)) * smooth(0, 0.04, t + 0.01), Math.max(24, rings), 6, {
+    taperTube(curve, (t) => thick * 0.5 * (0.08 + 0.92 * smooth(0, 0.03, t) * Math.pow(1 - t, 0.75)) * 0.55 + 0.05, Math.max(24, rings), 6, {
       color: () => [0.7, 0.75, 0.65],
     }),
     mat,
   );
   let n = 0;
+  let lastNode = -1;
   const p = new THREE.Vector3();
   for (let i = 0; i < rings; i++) {
     const t = (i + 0.5) / rings;
@@ -88,24 +89,45 @@ function addTassel(B, mat, curve, thick, cfg, random) {
     // v5：粗细从穗基往穗尖逐渐收细，末端收成尖
     const taper = smooth(0, 0.03, t) * Math.pow(1 - t, 0.75);
     const rr = thick * 0.5 * (0.08 + 0.92 * taper);
-    // v6：一节一节鼓起来的疙瘩——按弧长每 cfg.nodeLen 一节（越往穗尖节越短），节处约 1.55 倍、节间约 0.5 倍
-    const nodeLen = cfg.nodeLen * (1 - 0.45 * t);
-    const ph = (((t * len) / nodeLen + cfg.phase) % 1 + 1) % 1;
-    const knot = 0.5 + 1.05 * Math.pow(Math.sin(Math.PI * ph), 2.2) + 0.05 * (random() - 0.5);
+    // v7：一节一节鼓起来的疙瘩——节长随穗粗细缩放，越往穗尖越短，节间明显收细
+    const nodeLen = cfg.nodeLen * (thick / 3.4) * (1 - 0.35 * t);
+    const nodePos = (t * len) / Math.max(0.7, nodeLen) + cfg.phase;
+    const nodeIndex = Math.floor(nodePos);
+    const ph = nodePos - nodeIndex;
+    // v7：节间收细到团块粗细的约 0.38 倍（细穗同样按自己的团块算，所以也能看出分节）。
+    // 每颗团块：大小交替 + 随机，两个横向轴独立缩放、略偏心——不是正圆珠。
+    const hash = (k) => { const x = Math.sin(k * 12.9898 + cfg.phase * 78.233) * 43758.5453; return x - Math.floor(x); };
+    const bump = Math.pow(Math.sin(Math.PI * ph), 1.6);
+    const nodeScale = (nodeIndex % 2 ? 0.82 : 1.12) * (0.9 + 0.2 * hash(nodeIndex));
+    const NODE = 1.9;
+    const knot = NODE * (0.38 + (nodeScale - 0.38) * bump);
+    const ex = 0.8 + 0.4 * hash(nodeIndex + 0.37), ey = 2 - ex; // 团块横截面椭圆
+    const ox = (hash(nodeIndex + 0.71) - 0.5) * 0.3 * bump, oy = (hash(nodeIndex + 0.13) - 0.5) * 0.3 * bump; // 偏心
+    const root = smooth(0, 0.2, t);
+    // v7：每节一个实心的不规则团块（低模椭球，面数从绒粒里匀出来），绒粒再覆盖在它表面
+    if (ph >= 0.5 && nodeIndex !== lastNode) {
+      lastNode = nodeIndex;
+      const R0 = rr * NODE * nodeScale * 0.6 * (0.5 + 0.5 * root); // 比绒粒层小一圈，表面由绒粒覆盖
+      const c = p.clone().addScaledVector(e1, ox * rr).addScaledVector(e2, oy * rr);
+      const M = new THREE.Matrix4().makeBasis(e1, e2, T).scale(V3(R0 * ex, R0 * ey, Math.max(R0, nodeLen * 0.36)));
+      M.setPosition(c);
+      B.add(cfg.blob, mat, M);
+    }
+    const rootFill = 0.38 + 0.62 * root;
     // 绒粒数按该处周长给（鼓包多、节间少），总数从 v5 匀出来
-    const k = Math.max(3, Math.round(cfg.perRing * (0.25 + 0.75 * taper) * knot * 0.85));
+    const k = Math.max(2, Math.round(cfg.perRing * (0.25 + 0.75 * taper) * Math.pow(knot, 1.3) * 0.62 * rootFill));
     const a0 = random() * TAU + i * cfg.twist; // v6：绕穗轴扭转
     for (let j = 0; j < k; j++) {
       const a = a0 + (j / k) * TAU + (random() - 0.5) * 0.6;
       // 绒粒密密堆在穗表层：大多在外层，少数埋在里面填实
-      const rad = rr * knot * (0.62 + 0.38 * Math.sqrt(random()));
+      const rad = rr * knot * rootFill * (0.78 + 0.22 * Math.sqrt(random()));
       const nx = Math.cos(a), ny = Math.sin(a);
       const pos = p
         .clone()
-        .addScaledVector(e1, nx * rad)
-        .addScaledVector(e2, ny * rad)
+        .addScaledVector(e1, (nx * ex + ox) * rad)
+        .addScaledVector(e2, (ny * ey + oy) * rad)
         .addScaledVector(T, (random() - 0.5) * cfg.spacing);
-      const s = cfg.beadR * (0.45 + 0.55 * taper) * (0.7 + 0.6 * random());
+      const s = cfg.beadR * (0.45 + 0.55 * taper) * (0.7 + 0.6 * random()) * (0.62 + 0.38 * root) * (0.45 + 0.45 * bump); // 节间绒粒也变小，收细才看得出来
       let m;
       if (random() < cfg.fuzz) {
         // 细绒：沿外法线方向伸出的细长小粒（表面毛茸茸）
@@ -192,10 +214,29 @@ function buildAmaranthus(length, random, color, detail) {
 
   const cfg =
     tier === 'high'
-      ? { spacing: 0.31, perRing: 13, beadR: 0.3, nodeLen: 2.4, twist: 0.35, fuzz: 0.3 }
+      ? { spacing: 0.31, perRing: 13, beadR: 0.28, nodeLen: 2.4, twist: 0.35, fuzz: 0.3 }
       : tier === 'medium'
-        ? { spacing: 0.38, perRing: 12, beadR: 0.34, nodeLen: 2.4, twist: 0.35, fuzz: 0.25 }
+        ? { spacing: 0.38, perRing: 9, beadR: 0.34, nodeLen: 2.4, twist: 0.35, fuzz: 0.25 }
         : { spacing: 0.5, perRing: 9, beadR: 0.42, nodeLen: 2.5, twist: 0.35, fuzz: 0.15 };
+  // v7：团块芯（低模椭球，球面法线；顶点轻微起伏，不是正圆）
+  cfg.blob = (() => {
+    const g = new THREE.IcosahedronGeometry(1, 0);
+    const pos = g.attributes.position;
+    const c = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) {
+      const k = 1 + 0.12 * Math.sin(pos.getX(i) * 5.1 + pos.getY(i) * 3.7) * Math.cos(pos.getZ(i) * 4.3);
+      pos.setXYZ(i, pos.getX(i) * k, pos.getY(i) * k, pos.getZ(i) * k);
+      const v = 0.68 + 0.06 * Math.sin(i * 1.7); // 团块芯略暗，衬出表面绒粒
+      c.set([v, v, v * 0.95], i * 3);
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+    // 球面法线（平滑着色，不显棱面）
+    const nrm = new Float32Array(pos.count * 3);
+    const q = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) { q.fromBufferAttribute(pos, i).normalize(); nrm.set([q.x, q.y, q.z], i * 3); }
+    g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+    return g;
+  })();
   // 花簇：低多边形小球（球面法线，平滑着色），三种深浅轮换
   cfg.bead = [0, 1, 2].map((k) => {
     const g = new THREE.OctahedronGeometry(1, 0); // v5：细绒粒，8 面小粒（球面法线，平滑着色）
@@ -230,8 +271,9 @@ function buildAmaranthus(length, random, color, detail) {
     const p = stem.getPointAt(tOfY(Math.max(3, stemLen - sd.dy))); // 穗基至少高出瓶口 3 cm，粗穗基部不压到瓶口沿
     const yaw = lean + sd.yaw;
     const dir = V3(Math.cos(yaw), 0, Math.sin(yaw));
-    // 穗最大半径（鼓包处）约 0.8·thick + 1.2·beadR；瓶口处再留 1.6 cm、瓶腹处 2.6 cm 余量（植株倾斜到 8° 也不碰瓶）
-    const rad = 0.8 * sd.thick + 1.2 * cfg.beadR; // v6：鼓包处半径约 1.5 倍
+    // 按新团块的最大横向外半径算：0.5·thick × 1.9 × 最大 1.23（交替大节）× 椭圆 1.2 + 偏心 0.15，
+    // 再加八面体 / 细绒外伸；瓶口、瓶腹各留余量（植株倾斜到 8° 也不碰瓶）。
+    const rad = 1.45 * sd.thick + 2 * cfg.beadR;
     const c = tasselCurve(p, dir, Math.min(dmax, sd.drop * (0.92 + 0.16 * random())), 4.6 + rad + 1.6, 6.5 + rad + 2.6, random);
     cfg.phase = random();
     clusters += addTassel(B, tasselMat, c, sd.thick, cfg, random);
