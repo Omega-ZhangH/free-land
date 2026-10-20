@@ -1,9 +1,9 @@
-// K2 绣球精细模型：能构建、标记、三角形预算、换色、半球留缝、画质分档。
+// K2 绣球精细模型：能构建、标记、三角形预算、换色、扁半球、花头渐变、画质分档。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { PLANTS, buildPlant, setPlantColor } from '../../src/plants.js';
-import { buildHydrangeaPlant } from '../../src/models3d/hydrangea.js';
+import { buildHydrangeaPlant, hydrangeaRimColor } from '../../src/models3d/hydrangea.js';
 import { modelDetail, TRIANGLE_BUDGET } from '../../src/model-detail.js';
 import { prepareDeform, applyDeform, Spine } from '../../src/physics.js';
 import { setHeadScale } from '../../src/flowers-next.js';
@@ -69,7 +69,7 @@ function leafMeshOf(group) {
   return found;
 }
 
-test('能构建：圆头向下包、对生大叶，三角形在预算内', () => {
+test('能构建：扁半球、探边小花、紧贴短叶、粗茎，三角形在预算内', () => {
   const g = buildPlant('hydrangea', 24, 3, COLORS[0]);
   assert.equal(g.userData.modelDetail.tier, 'high');
   assert.equal(g.userData.detailTier, 'high');
@@ -80,24 +80,28 @@ test('能构建：圆头向下包、对生大叶，三角形在预算内', () =>
   assert.equal(g.userData.stats.leaves, 4);
   assert.ok(g.userData.stats.leafGaps.length === 2);
   for (const gap of g.userData.stats.leafGaps) {
-    assert.ok(gap >= 2 && gap <= 5, `叶节离花头 ${gap}`);
+    assert.ok(gap >= 0.5 && gap <= 3.2, `叶节离花头 ${gap}`);
   }
-  assert.ok(g.userData.stats.protrude >= 8, `探出的小花 ${g.userData.stats.protrude}`);
+  for (const t of g.userData.stats.leafAttachT) {
+    assert.ok(t > 0.8, `叶生在茎中段 t=${t}`);
+  }
+  assert.ok(g.userData.stats.protrude >= 12, `探出的小花 ${g.userData.stats.protrude}`);
+  assert.ok(g.userData.stats.outlineSpread > 0.12, `轮廓太齐 ${g.userData.stats.outlineSpread}`);
   assert.ok(g.userData.head && Number.isFinite(g.userData.headR));
   const diam = g.userData.stats.headDiam;
   assert.ok(diam >= 15 && diam <= 20, `花头直径 ${diam}`);
   assert.ok(Math.abs(g.userData.headR * 2 - diam) < 0.2);
-  assert.ok(diam / (g.userData.stemR * 2) >= 7, `花头/茎 ${diam / (g.userData.stemR * 2)}`);
+  assert.ok(diam / (g.userData.stemR * 2) >= 6.5, `花头/茎 ${diam / (g.userData.stemR * 2)}`);
   for (const len of g.userData.stats.leafLens) {
     const ratio = len / diam;
-    assert.ok(ratio >= 0.6 && ratio <= 0.8, `叶/花头 ${ratio}`);
+    assert.ok(ratio >= 0.32 && ratio <= 0.55, `叶/花头 ${ratio}`);
   }
   const pairs = g.userData.stats.leafPairs;
   assert.equal(pairs.length, 2);
   let yawSep = Math.abs(pairs[0].yaw - pairs[1].yaw) % Math.PI;
   if (yawSep > Math.PI / 2) yawSep = Math.PI - yawSep;
   assert.ok(Math.abs(yawSep - Math.PI / 2) < 0.25, `两对叶夹角 ${yawSep}`);
-  assert.ok(g.userData.stemR >= 0.8, String(g.userData.stemR));
+  assert.ok(g.userData.stemR >= 1.05, String(g.userData.stemR));
   const stemCol = g.userData.stemMat.color;
   assert.ok(stemCol.r > stemCol.b && stemCol.g > stemCol.b, '茎要偏褐绿');
   assert.ok(g.userData.stats.pedicelMax < 1.05, String(g.userData.stats.pedicelMax));
@@ -113,9 +117,16 @@ test('能构建：圆头向下包、对生大叶，三角形在预算内', () =>
   florets.geometry.computeBoundingBox();
   const size = florets.geometry.boundingBox.getSize(new THREE.Vector3());
   const span = Math.max(size.x, size.z);
+  assert.ok(size.x > 2.2 && size.z > 2.2, `四瓣展开 ${size.x} ${size.z}`);
   assert.ok(span > 2.2, `小花展开 ${span}`);
-  assert.ok(size.y > 0.12 && size.y < span, `瓣片卷翘 ${size.y}`);
+  assert.ok(size.y > 0.7 && size.y < span, `瓣片要有厚度 ${size.y}`);
   assert.ok(florets.geometry.getAttribute('floretRim'), '缺边缘渐变');
+  const depths = meshes.map((m) => {
+    m.geometry.computeBoundingBox();
+    return m.geometry.boundingBox.min.y;
+  });
+  assert.ok(Math.min(...depths) < -0.4, `没有下垂的小花 ${Math.min(...depths)}`);
+  assert.ok(g.userData.stats.rimMin < 0.28 && g.userData.stats.rimMax > 0.9, `渐变位置 ${g.userData.stats.rimMin} ${g.userData.stats.rimMax}`);
 
   const pts = meshes.flatMap(instancePoints);
   const gap = minPairDistance(pts);
@@ -133,11 +144,11 @@ test('能构建：圆头向下包、对生大叶，三角形在预算内', () =>
     maxH = Math.max(maxH, Math.hypot(p.x - head.x, p.z - head.z));
   }
   const upper = maxDy / (2 * maxH);
-  assert.ok(upper < 0.55, `穹顶太高 ${upper}`);
+  assert.ok(upper > 0.22 && upper < 0.46, `不是扁半球 ${upper}`);
   const full = (maxDy - minDy) / (2 * maxH);
-  assert.ok(full > 0.4 && full < 0.9, `整体高/直径 ${full}`);
-  assert.ok(minDy < -1.2, `底部没有小花包下来 ${minDy}`);
-  assert.ok(minDy > -g.userData.headR * 0.6, `小花掉得太低 ${minDy}`);
+  assert.ok(full > 0.28 && full < 0.55, `整体高/直径 ${full}`);
+  assert.ok(minDy < -0.4, `下缘切得太齐 ${minDy}`);
+  assert.ok(minDy > -g.userData.headR * 0.45, `小花包成了圆球 ${minDy}`);
 
   const leaf = leafMeshOf(g);
   assert.ok(leaf, '没有叶片');
@@ -149,8 +160,11 @@ test('能构建：圆头向下包、对生大叶，三角形在预算内', () =>
     maxLeafR = Math.max(maxLeafR, r);
     if (lp.getY(i) < head.y - 1.5 && r > g.userData.headR * 0.45) bladeBelow++;
   }
-  assert.ok(maxLeafR > g.userData.headR, `叶尖没有伸出花头 ${maxLeafR} vs ${g.userData.headR}`);
+  assert.ok(maxLeafR > g.userData.headR * 0.6 && maxLeafR < g.userData.headR * 1.08, `叶子过长或缩在茎里 ${maxLeafR} vs ${g.userData.headR}`);
   assert.ok(bladeBelow > 40, `花头下方看不见叶片 ${bladeBelow}`);
+  let minLeafY = Infinity;
+  for (let i = 0; i < lp.count; i++) minLeafY = Math.min(minLeafY, lp.getY(i));
+  assert.ok(minLeafY > head.y - 8, `茎中段还有叶子 ${minLeafY} head ${head.y}`);
 
   g.traverse((o) => {
     if (!o.isMesh || o.isInstancedMesh) return;
@@ -164,7 +178,26 @@ test('能构建：圆头向下包、对生大叶，三角形在预算内', () =>
   assert.equal(florets.material.userData.edgeTranslucent, true);
   assert.equal(florets.material.userData.rimGradient, true);
   assert.equal(florets.material.alphaHash, true);
-  assert.match(florets.material.customProgramCacheKey(), /hydrangea-edge-v2/);
+  assert.match(florets.material.customProgramCacheKey(), /hydrangea-edge-v3/);
+  assert.match(florets.material.onBeforeCompile.toString(), /vFloretRim/);
+  assert.equal(florets.material.userData.gradientEdges.pink, '#6e9a5e');
+});
+
+test('五个色款都从花心过渡到另一种边缘色', () => {
+  const expectEdge = {
+    '#8fa6d6': (edge, center) => edge.g > edge.b && edge.g > edge.r && center.b > center.g,
+    '#b7a6d6': (edge, center) => edge.b > edge.r + 0.12 && edge.b > edge.g && center.r > center.g && center.b > center.g,
+    '#e6eef0': (edge, center) => edge.g > edge.r && edge.g > edge.b && Math.min(center.r, center.g, center.b) > 0.7,
+    '#d97fa6': (edge, center) => edge.g > edge.r && edge.g > edge.b && center.r > center.g && center.r > center.b,
+    '#a6c48a': (edge, center) => edge.b / edge.g > center.b / center.g + 0.15 && center.g > center.r && center.g > center.b,
+  };
+  for (const hex of COLORS) {
+    const center = hydrangeaRimColor(hex, 0);
+    const edge = hydrangeaRimColor(hex, 1);
+    assert.equal(center.getHexString(), hex.slice(1), hex);
+    assert.ok(Math.hypot(edge.r - center.r, edge.g - center.g, edge.b - center.b) > 0.2, hex);
+    assert.ok(expectEdge[hex](edge, center), `${hex} ${edge.getHexString()}`);
+  }
 });
 
 test('换色只改花瓣，茎和五色预设都生效', () => {
@@ -222,6 +255,7 @@ test('画质分档：低 < 中 < 高，低档花梗不投阴影', () => {
   const tm = renderedTris(mid);
   const tl = renderedTris(low);
   assert.ok(tl < tm && tm < th, `${tl} < ${tm} < ${th}`);
+  console.log(`hydrangea triangles high ${th} mid ${tm} low ${tl}`);
   assert.equal(hi.userData.stats.leaves, 4);
   assert.equal(mid.userData.stats.leaves, 2);
   assert.equal(low.userData.stats.leaves, 2);
