@@ -12,6 +12,7 @@ import {
 } from '../../src/stage/photo-stages.js';
 
 const read = f => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
+const rectOf = (b) => ({ x0: b.ox - b.w / 2, x1: b.ox + b.w / 2, z0: b.oz - b.d / 2, z1: b.oz + b.d / 2 });
 
 test('现有场景仍是可选项，默认首屏仍是微缩展台', () => {
   assert.equal(DEFAULT_SCENE, 'miniature');
@@ -73,50 +74,57 @@ test('摄影棚取景盖住台脚到花顶，并留出地面', () => {
   assert.ok(b.center[1] - b.radius < -STAGE_A.height - 8, '取景落到台脚以下的地面');
 });
 
-test('场景 A：矮方浅橡木，两个错开的方盒，下方大开口是空的', () => {
-  const ratio = STAGE_A.height / STAGE_A.width;
-  assert.ok(ratio >= 1.2 && ratio <= 1.5, ratio);
-  const stagger = Math.hypot(STAGE_A.lower.ox - STAGE_A.upper.ox, STAGE_A.lower.oz - STAGE_A.upper.oz);
-  assert.ok(stagger > 4, stagger);
-  const openingW = STAGE_A.lower.w - STAGE_A.lower.t * 2;
-  const openingH = STAGE_A.lower.h - STAGE_A.lower.t * 2;
-  assert.ok(Math.abs(openingW - openingH) < 0.5, '开口是方格');
-  assert.ok(openingW / STAGE_A.lower.w > 0.7, '开口占正面大部分，不是小方孔');
+test('场景 A：两个竖盒错开立在地上，左前底部是横槽，顶面约两倍花器宽', () => {
+  const { front, back } = STAGE_A;
+  assert.ok(front.h < back.h, '左前较矮，右后较高');
+  assert.ok(front.h > front.w && back.h > back.w, '都是竖长方盒');
+  assert.ok(front.ox < back.ox && front.oz > back.oz, '左前 / 右后错开');
+  const slotW = front.w - front.t * 2;
+  const slotH = front.slotY1 - front.slotY0;
+  assert.ok(slotW > slotH * 1.6, '开口是横槽，不是方孔');
+  assert.ok(front.slotY1 < front.h * 0.5, '横槽在盒的下半部');
   const parts = woodColumnAabbs();
   const probe = openingProbe();
-  assert.ok(parts.every(p => !aabbHasPoint(p, probe)), '空格中心不被结构块填上');
-  assert.ok(parts.some(p => p.grain === 'end'), '横板用端面');
-  const cap = parts.find(p => p.role === 'upper-cap');
-  assert.equal(cap.grain, 'top');
-  assert.ok(Math.abs(cap.max[1] - STAGE_A.height) < 1e-6);
-  assert.ok(probe[1] > STAGE_A.lower.t && probe[1] < STAGE_A.lower.h - STAGE_A.lower.t);
+  assert.ok(parts.every(p => !aabbHasPoint(p, probe)), '横槽中心不被结构块填上');
+  assert.ok(parts.every(p => Math.abs(p.min[1]) < 1e-6 || p.min[1] > 0), '没有叠在另一只盒子上面的块');
+  assert.ok(parts.some(p => p.role.startsWith('front') && p.min[1] === 0));
+  assert.ok(parts.some(p => p.role.startsWith('back') && p.min[1] === 0));
+  const seat = rectOf(back);
+  assert.ok(seat.x0 < 0 && seat.x1 > 0 && seat.z0 < 0 && seat.z1 > 0, '花器落点在较高盒顶面上');
+  const frontBox = rectOf(front);
+  const overlap = !(frontBox.x1 <= seat.x0 || seat.x1 <= frontBox.x0 || frontBox.z1 <= seat.z0 || seat.z1 <= frontBox.z0);
+  assert.equal(overlap, false, '两只盒子并排，不互相穿插');
+  const vaseW = 19.3;
+  assert.ok(back.w / vaseW > 1.7 && back.w / vaseW < 2.3, back.w / vaseW);
   const built = buildWoodColumn(STAGE_A, 'low');
   built.group.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(built.group);
-  assert.ok(Math.abs(box.max.y - STAGE_A.height) < 0.08, box.max.y);
+  assert.ok(Math.abs(box.max.y - back.h) < 0.08, box.max.y);
   assert.ok(Math.abs(box.min.y) < 1e-4, box.min.y);
-  assert.ok(Math.abs((box.max.x - box.min.x) - STAGE_A.width) < 0.3);
   const point = new THREE.Vector3(...probe);
   let hit = false;
   let capMat = null;
   built.group.traverse(o => {
     if (!o.isMesh || o.name === 'photo-contact') return;
-    if (o.name === 'wood-upper-cap') capMat = o.material;
+    if (o.name === 'wood-back-cap') capMat = o.material;
     const b = new THREE.Box3().setFromObject(o);
     if (b.containsPoint(point)) hit = true;
   });
   assert.equal(hit, false);
-  assert.equal(built.topY, STAGE_A.height);
-  assert.equal(built.halfW, STAGE_A.upper.w / 2);
+  assert.equal(built.topY, back.h);
+  assert.equal(built.halfW, back.w / 2);
   assert.equal(capMat.type, 'MeshStandardMaterial');
-  assert.ok(capMat.roughness >= 0.7, '哑光，不是清漆');
-  assert.equal(capMat.color.getHex(), 0xd2b896);
+  assert.ok(capMat.roughness >= 0.7);
+  assert.equal(capMat.color.getHex(), 0x7a4e32, '中深暖棕，不是浅黄橡木');
 });
 
 test('场景 B：矮宽小几，直腿，牙板壸门中间拱起', () => {
   const ratio = STAGE_B.height / STAGE_B.topW;
   assert.ok(ratio >= 0.8 && ratio <= 1, ratio);
   assert.ok(STAGE_B.topW > 40);
+  assert.ok(STAGE_B.archRise / STAGE_B.apronH > 0.7, '壸门拱起占牙板大部分');
+  assert.ok(STAGE_B.inset > 4, '腿内收，不像方凳');
+  assert.ok(STAGE_B.hoof > 1.3, '脚端外撇成马蹄');
   assert.equal(humenY(0, STAGE_B.archRise), 0);
   assert.equal(humenY(1, STAGE_B.archRise), 0);
   assert.ok(humenY(0.5, STAGE_B.archRise) > humenY(0.15, STAGE_B.archRise));

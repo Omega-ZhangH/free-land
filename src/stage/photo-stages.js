@@ -4,15 +4,15 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
-// 两个错开的方盒：下方大开口方格（板厚可见），上方实心盒居中给花器。总高 / 总宽约 1.36。
+// 两个竖长方盒并排立在地上：左前较矮，底部一条横槽；右后较高，花器放在两盒交界的顶面上。
+// 较高盒顶面宽 38 cm，约是梅瓶腹径（19.3 cm）的 2 倍。
 export const STAGE_A = Object.freeze({
   id: 'wood_plinth',
-  width: 50,
-  depth: 46,
-  height: 68,
-  // 下方方盒偏左、偏前；上方实心盒落在它后右，前面露出一圈端面。总高 / 总宽 = 1.36。
-  lower: Object.freeze({ w: 50, d: 46, h: 50, t: 4.2, ox: -6, oz: 7 }),
-  upper: Object.freeze({ w: 38, d: 34, h: 18, ox: -1, oz: 2 }),
+  width: 38,
+  depth: 30,
+  height: 58,
+  front: Object.freeze({ w: 30, d: 24, h: 42, t: 3.4, ox: -14, oz: 24.6, slotY0: 4.5, slotY1: 14.5 }),
+  back: Object.freeze({ w: 38, d: 30, h: 58, ox: 6, oz: -3 }),
 });
 
 // 矮宽小几：高 / 台面宽 = 42 / 48 = 0.875。
@@ -22,12 +22,13 @@ export const STAGE_B = Object.freeze({
   topD: 40,
   topT: 2.3,
   height: 42,
-  leg: 3.6,
-  legTop: 3.05,
-  inset: 2.1,
-  apronH: 8.2,
+  leg: 2.9,
+  legTop: 2.5,
+  inset: 5.4,
+  apronH: 10.4,
   apronT: 1.7,
-  archRise: 5.4,
+  archRise: 8.4,
+  hoof: 1.58,
 });
 
 /** 左前侧光的暖灰白棚 / 上侧光的深灰偏青棚。下午是验收用的基准，晨光与夜灯只做轻微偏移。 */
@@ -35,10 +36,10 @@ export const PHOTO_LIGHTS = Object.freeze({
   wood_plinth: Object.freeze({
     bg: 0xe6e8ea,
     hemiSky: 0xf3f4f6, hemiGround: 0xd4d6d8, hemi: 0.62,
-    key: 0xfff7f1, keyI: 1.85, elev: 24, az: -46,
-    fill: 0xeef1f3, fillI: 0.62, fillElev: 10, fillAz: 140,
-    rim: 0xf7f8f8, rimI: 0.08, rimElev: 16, rimAz: 188,
-    env: 0.18, exp: 1.0, shadow: 0.22, shadowRadius: 14,
+    key: 0xfff6ee, keyI: 1.65, elev: 48, az: -36,
+    fill: 0xf3f4f5, fillI: 0.48, fillElev: 12, fillAz: 24,
+    rim: 0xf7f8f8, rimI: 0.04, rimElev: 16, rimAz: 188,
+    env: 0.14, exp: 1.0, shadow: 0.16, shadowRadius: 20,
   }),
   chinese_ming_table: Object.freeze({
     bg: 0x59666a,
@@ -57,45 +58,45 @@ export const PHOTO_TIME = Object.freeze({
 });
 
 const CYC = Object.freeze({
-  wood_plinth: Object.freeze({ wall: 0xe7e8ea, floor: 0xe4e5e7, shade: 0xd8dadc, mood: 'cool' }),
-  chinese_ming_table: Object.freeze({ wall: 0x627074, floor: 0x556266, shade: 0x3e4a4e, mood: 'dusk' }),
+  wood_plinth: Object.freeze({ wall: 0xe7e8ea, floor: 0xe7e8ea, shade: 0xe7e8ea, mood: 'cool', cove: 12 }),
+  chinese_ming_table: Object.freeze({ wall: 0x627074, floor: 0x556266, shade: 0x3e4a4e, mood: 'dusk', cove: 36 }),
 });
 
-/** 壸门下沿：两端落在牙板底，正中拱起 archRise。 */
+/** 壸门下沿：两端落在牙板底，正中是一段明显的圆弧。 */
 export function humenY(t, archRise) {
   const u = Math.min(1, Math.max(0, t));
   if (u <= 0 || u >= 1) return 0;
-  const s = Math.sin(Math.PI * u);
-  return archRise * Math.pow(Math.max(0, s), 0.55);
+  const x = u * 2 - 1;
+  return archRise * Math.sqrt(Math.max(0, 1 - x * x));
 }
 
-/** 下方开口方盒 + 上方实心盒。空格中心不落在任何一块里。 */
+function rect(ox, oz, w, d) {
+  return { x0: ox - w / 2, x1: ox + w / 2, z0: oz - d / 2, z1: oz + d / 2 };
+}
+
+/** 左前矮盒（底部横槽）+ 右后高盒。横槽中心不落在任何一块里。两盒都从地面长起。 */
 export function woodColumnAabbs(spec = STAGE_A) {
-  const L = spec.lower;
-  const U = spec.upper;
-  const x0 = L.ox - L.w / 2, x1 = L.ox + L.w / 2;
-  const z0 = L.oz - L.d / 2, z1 = L.oz + L.d / 2;
-  const t = L.t;
-  const gap = 0.08;
-  const ux0 = U.ox - U.w / 2, ux1 = U.ox + U.w / 2;
-  const uz0 = U.oz - U.d / 2, uz1 = U.oz + U.d / 2;
-  const uy0 = L.h + gap, uy1 = L.h + U.h;
+  const F = spec.front;
+  const B = spec.back;
+  const f = rect(F.ox, F.oz, F.w, F.d);
+  const b = rect(B.ox, B.oz, B.w, B.d);
+  const t = F.t;
   return [
-    { role: 'back', grain: 'side', min: [x0, 0, z0], max: [x1, L.h, z0 + t] },
-    { role: 'left', grain: 'side', min: [x0, 0, z0 + t], max: [x0 + t, L.h, z1] },
-    { role: 'right', grain: 'side', min: [x1 - t, 0, z0 + t], max: [x1, L.h, z1] },
-    { role: 'sill', grain: 'end', min: [x0 + t, 0, z0 + t], max: [x1 - t, t, z1] },
-    { role: 'lintel', grain: 'end', min: [x0 + t, L.h - t, z0 + t], max: [x1 - t, L.h, z1] },
-    { role: 'upper', grain: 'side', min: [ux0, uy0, uz0], max: [ux1, uy1 - 0.45, uz1] },
-    { role: 'upper-cap', grain: 'top', min: [ux0, uy1 - 0.45, uz0], max: [ux1, uy1, uz1] },
+    { role: 'front-left', grain: 'side', min: [f.x0, 0, f.z0], max: [f.x0 + t, F.slotY1 + 0.12, f.z1] },
+    { role: 'front-right', grain: 'side', min: [f.x1 - t, 0, f.z0], max: [f.x1, F.slotY1 + 0.12, f.z1] },
+    { role: 'front-sill', grain: 'end', min: [f.x0 + t, 0, f.z0], max: [f.x1 - t, F.slotY0, f.z1] },
+    { role: 'front-body', grain: 'side', min: [f.x0, F.slotY1, f.z0], max: [f.x1, F.h - 0.4, f.z1] },
+    { role: 'front-cap', grain: 'top', min: [f.x0, F.h - 0.4, f.z0], max: [f.x1, F.h, f.z1] },
+    { role: 'back-body', grain: 'side', min: [b.x0, 0, b.z0], max: [b.x1, B.h - 0.45, b.z1] },
+    { role: 'back-cap', grain: 'top', min: [b.x0, B.h - 0.45, b.z0], max: [b.x1, B.h, b.z1] },
   ];
 }
 
-/** 下方方格开口的中心（应在所有结构块之外）。 */
+/** 左前盒底部横槽的中心（应在所有结构块之外）。 */
 export function openingProbe(spec = STAGE_A) {
-  const L = spec.lower;
-  const z1 = L.oz + L.d / 2;
-  return [L.ox, L.h / 2, z1 - L.t * 0.45];
+  const F = spec.front;
+  const z1 = F.oz + F.d / 2;
+  return [F.ox, (F.slotY0 + F.slotY1) / 2, z1 - F.t * 0.4];
 }
 
 export function aabbHasPoint(box, p, eps = 1e-4) {
@@ -155,9 +156,9 @@ function paintGrain(mode, size, palette) {
         shade = clamp01(0.6 + (line - 0.5) * 0.32 + fine * 0.035);
       } else {
         // 细、直的竖向纹理：主要沿 u 变化，v 只给一点点起伏
-        const band = noise(u * 22, v * 0.35);
-        const fine = Math.sin((u * 86) * Math.PI);
-        shade = clamp01(0.52 + (band - 0.5) * 0.62 + (noise(u * 48, v * 0.2) - 0.5) * 0.22 + fine * 0.04);
+        const band = noise(u * 11, v * 0.18);
+        const fine = Math.sin(u * 96 * Math.PI);
+        shade = clamp01(0.28 + (band - 0.42) * 0.95 + fine * 0.07);
       }
       const i = (y * size + x) * 4;
       data[i] = lerp(lo[0], hi[0], shade) * 255;
@@ -196,9 +197,9 @@ function paintGrain(mode, size, palette) {
 }
 
 const OAK_PALETTE = {
-  side: [[0.74, 0.61, 0.44], [0.93, 0.82, 0.64]],
-  top: [[0.76, 0.63, 0.46], [0.94, 0.84, 0.66]],
-  end: [[0.64, 0.49, 0.33], [0.82, 0.66, 0.46]],
+  side: [[0.20, 0.11, 0.06], [0.55, 0.33, 0.17]],
+  top: [[0.24, 0.14, 0.08], [0.62, 0.38, 0.20]],
+  end: [[0.16, 0.09, 0.05], [0.46, 0.26, 0.13]],
 };
 const DARK_PALETTE = {
   side: [[0.16, 0.11, 0.09], [0.46, 0.33, 0.24]],
@@ -206,7 +207,7 @@ const DARK_PALETTE = {
 };
 
 function oakMaterial(mode, quality, tint) {
-  const fallback = mode === 'end' ? 0xb69674 : mode === 'top' ? 0xd2b896 : 0xc6aa84;
+  const fallback = mode === 'end' ? 0x5c3a24 : mode === 'top' ? 0x7a4e32 : 0x6b432c;
   const mat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     roughness: mode === 'top' ? 0.8 : mode === 'end' ? 0.88 : 0.84,
@@ -309,33 +310,28 @@ export function buildWoodColumn(spec = STAGE_A, quality = 'high') {
     fitGrainRepeat(mat, part);
     group.add(boxBetween(part.min, part.max, mat, `wood-${part.role}`));
   }
-  const L = spec.lower;
-  const x0 = L.ox - L.w / 2, x1 = L.ox + L.w / 2;
-  const z0 = L.oz - L.d / 2;
-  const t = L.t;
-  const lip = 0.7;
-  const interior = oakMaterial('side', quality, 0x9a7d62);
-  group.add(boxBetween(
-    [x0 + t + lip, t + lip, z0 + t + 0.05],
-    [x1 - t - lip, L.h - t - lip, z0 + t + 0.38],
-    interior,
-    'wood-hole-back',
-  ));
-  const decal = softDecal(10, 0.1, spec.height + 0.03);
+  const decal = softDecal(8, 0.16, spec.back.h + 0.03);
   if (decal) group.add(decal);
-  const U = spec.upper;
-  return { group, topY: spec.height, halfW: U.w / 2, halfD: U.d / 2 };
+  const B = spec.back;
+  return { group, topY: B.h, halfW: B.w / 2, halfD: B.d / 2 };
 }
 
-function taperedLeg(bottom, top, h) {
-  const geo = new THREE.BoxGeometry(bottom, h, bottom);
+function taperedLeg(bottom, top, h, hoof = 1) {
+  const geo = new THREE.BoxGeometry(bottom, h, bottom, 1, 8, 1);
   const pos = geo.attributes.position;
-  const s = top / bottom;
+  const hoofH = Math.min(3.4, h * 0.14);
   for (let i = 0; i < pos.count; i++) {
-    if (pos.getY(i) > 0) {
-      pos.setX(i, pos.getX(i) * s);
-      pos.setZ(i, pos.getZ(i) * s);
+    const y = pos.getY(i) + h / 2;
+    let s;
+    if (y <= hoofH) {
+      const u = hoofH > 0 ? y / hoofH : 1;
+      s = hoof + (1 - hoof) * u;
+    } else {
+      const u = (y - hoofH) / Math.max(0.001, h - hoofH);
+      s = 1 + (top / bottom - 1) * u;
     }
+    pos.setX(i, pos.getX(i) * s);
+    pos.setZ(i, pos.getZ(i) * s);
   }
   geo.translate(0, h / 2, 0);
   geo.computeVertexNormals();
@@ -371,7 +367,7 @@ export function buildMingTable(spec = STAGE_B) {
   group.name = 'plinth-chinese_ming_table';
   const legMat = darkWoodMaterial('side');
   const topMat = darkWoodMaterial('top');
-  const { topW, topD, topT, height, leg, legTop, inset, apronH, apronT, archRise } = spec;
+  const { topW, topD, topT, height, leg, legTop, inset, apronH, apronT, archRise, hoof } = spec;
   const topGeo = new RoundedBoxGeometry(topW, topT, topD, 3, 0.18);
   topGeo.translate(0, height - topT / 2, 0);
   const top = shadow(new THREE.Mesh(topGeo, topMat));
@@ -381,7 +377,7 @@ export function buildMingTable(spec = STAGE_B) {
   const hx = topW / 2 - inset - leg / 2;
   const hz = topD / 2 - inset - leg / 2;
   const legH = height - topT;
-  const legGeo = taperedLeg(leg, legTop, legH);
+  const legGeo = taperedLeg(leg, legTop, legH, hoof || 1);
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
       const mesh = shadow(new THREE.Mesh(legGeo, legMat));
@@ -415,7 +411,7 @@ export function buildMingTable(spec = STAGE_B) {
 export function buildCyclorama(id) {
   const look = CYC[id] || CYC.wood_plinth;
   const W = 540, cols = 60, rows = 44;
-  const coveR = 56, floorLen = 210, wallH = 250, zFront = 180;
+  const coveR = look.cove || 28, floorLen = 210, wallH = 250, zFront = 180;
   const zCove0 = zFront - floorLen;
   const arc = coveR * Math.PI / 2;
   const total = floorLen + arc + wallH;
@@ -447,21 +443,20 @@ export function buildCyclorama(id) {
       positions[p++] = y;
       positions[p++] = z;
       const edge = Math.abs(u - 0.5) * 2;
-      const up = Math.min(1, Math.max(0, (y + 0.15) / 48));
+      const up = Math.min(1, Math.max(0, (y + 0.15) / 80));
       const col = floorC.clone().lerp(wallC, up);
-      let light;
+      let light = 1;
       if (look.mood === 'dusk') {
         const lx = u - 0.34;
         const ly = (y - 96) / 210;
         const wash = Math.exp(-(lx * lx * 1.35 + ly * ly));
-        light = 0.88 + wash * 0.14 - edge * edge * 0.05;
+        light = 0.9 + wash * 0.12 - edge * edge * 0.04;
+        col.lerp(shadeC, Math.max(0, 0.94 - light) * 0.22);
       } else {
-        // 冷灰白：只有左前略亮，不在右侧画弯曲的暗块
-        const left = Math.max(0, 0.4 - u);
-        light = 1 + left * 0.045 - edge * edge * 0.025;
+        const left = Math.max(0, 0.38 - u);
+        light = 1 + left * 0.03;
       }
-      if (look.mood === 'dusk') col.lerp(shadeC, Math.max(0, 0.94 - light) * 0.28);
-      col.multiplyScalar(Math.max(0.72, Math.min(1.06, light)));
+      col.multiplyScalar(Math.max(0.86, Math.min(1.05, light)));
       colors[c++] = col.r;
       colors[c++] = col.g;
       colors[c++] = col.b;
