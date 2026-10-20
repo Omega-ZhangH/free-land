@@ -74,7 +74,7 @@ test('侧面是一条连续的拱，花径仍是一朵切花的大小', () => {
     const ratio = size.y / d;
     assert.ok(d >= 12 && d <= 18.5, `seed ${seed} 花径 ${d.toFixed(2)}`);
     // 外轮和中间轮倾角贴在一起之后，拱是浅的，不再用中间轮竖起来凑 0.55。
-    assert.ok(ratio >= 0.20 && ratio <= 0.48, `seed ${seed} 高/径 ${ratio.toFixed(3)}，应是一条浅拱`);
+    assert.ok(ratio >= 0.22 && ratio <= 0.58, `seed ${seed} 高/径 ${ratio.toFixed(3)}，应是一条连续的拱`);
   }
 });
 

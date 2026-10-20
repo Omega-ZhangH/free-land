@@ -272,10 +272,11 @@ function segCount(base, petalScale) {
  */
 export function shapeAt(f) {
   const q = Math.min(1, Math.max(0, f));
-  const len = lerp(2.90, 7.48, smooth(0.12, 0.90, q));
-  const a0 = q < 0.42
-    ? lerp(0.96, 1.56, smooth(0, 0.42, q))
-    : lerp(1.56, 1.62, smooth(0.42, 1, q));
+  const len = lerp(2.90, 7.55, smooth(0.12, 1, q));
+  // 外半圈一起下垂约 30°，中间轮贴在 10° 以内。花径才能落进俯视镜头。
+  const a0 = q < 0.45
+    ? lerp(0.96, 1.78, smooth(0, 0.45, q))
+    : lerp(1.78, 1.98, (q - 0.45) / 0.55);
   // 外半圈用同一点弯曲，倾角差才不会被管身的弯吃掉。
   const bend = q < 0.30 ? lerp(0.014, -0.006, q / 0.30) : -0.006;
   const curl = q < 0.22
@@ -300,16 +301,17 @@ export function rayRecipe(f, random, tier, petalScale = 1, reach = 1) {
   const mound = q < 0.62;
   const bridge = !mound && q < 0.80;
   const frac = q < 0.16 ? 0.06 : 0.13;
-  const len = Math.max(1.2, vary(s.len, frac) * reach);
+  const len = Math.max(1.2, vary(s.len, q > 0.84 ? 0.10 : frac) * reach);
   const kind = mound ? 'mound' : bridge ? 'bridge' : 'flat';
   const widthDiv = mound ? lerp(15.2, 18.4, q / 0.62) : lerp(20.4, 23.2, (q - 0.62) / 0.38);
+  const a0 = Math.min(2.35, Math.max(0.4, vary(s.a0, q > 0.84 ? 0.04 : frac)));
   return {
     phi: 0,
     r0: s.r0,
     y0: s.y0,
-    a0: Math.min(2.05, Math.max(0.4, vary(s.a0, frac))),
+    a0,
     len,
-    bend: s.bend + (random() - 0.5) * 0.044,
+    bend: s.bend + (random() - 0.5) * 0.030,
     curl: s.curl,
     rad: s.rad,
     tube: Math.max(0.04, len * 0.012),
