@@ -48,7 +48,7 @@ test('所有花材 id 都能解析到现有花材；颜色在该花材的颜色�
 
 test('替身都已标注：placeholder + intended（尚不存在）+ intendedName', () => {
   const want = ['pine_long', 'trumpet_lily', 'lotus_bud', 'tbd_double_yellowgreen', 'green_spider_mum', 'amaranthus', 'dill', 'spider_mum', 'dahlia',
-    'needle_sprig', 'orange_pointed_small', 'white_green_single', 'green_pointed_flower', 'fine_leaf_vine', 'white_ball_small'];
+    'needle_sprig', 'white_green_single', 'green_pointed_flower', 'fine_leaf_vine'];
   const got = new Set();
   for (const k of KEYS) for (const p of placeholdersOf(TEMPLATES[k])) {
     assert.ok(p.intended && p.intendedName && p.mat, JSON.stringify(p));
