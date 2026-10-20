@@ -381,10 +381,20 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     renderer.toneMappingExposure = L.exp * mul.exp;
     key.shadow.intensity = L.shadow;
     key.shadow.radius = q === 'low' ? Math.max(L.shadowRadius, 3) : L.shadowRadius;
-    keyTarget.set(0, topY + 18, 0);
     const az = L.az + lightAngle;
-    placeDirectional(key, L.elev, az, 190, keyTarget);
-    placeDirectional(fill, L.fillElev, L.fillAz + lightAngle * 0.25, 210, keyTarget);
+    if (id === 'chinese_ming_table') {
+      // placeDirectional 把灯放在原点附近的球上。纸窗主光的仰角不高，那样会落到目标下方，几面和地板受光朝上的一面是黑的。
+      // 灯改到左侧纸窗内侧、高于几面，照向花和几面。仰角、方位仍由 PHOTO_LIGHTS 表达光从左窗来。
+      key.position.set(-96, 214, -18);
+      keyTarget.set(0, Math.max(80, topY * 0.55), 4);
+      fill.position.set(88, 146, 64);
+      fill.target.position.set(0, 90, 0);
+    } else {
+      keyTarget.set(0, topY + 18, 0);
+      placeDirectional(key, L.elev, az, 190, keyTarget);
+      placeDirectional(fill, L.fillElev, L.fillAz + lightAngle * 0.25, 210, keyTarget);
+    }
+    key.target.position.copy(keyTarget);
     placeDirectional(rim, L.rimElev, L.rimAz + lightAngle * 0.25, 180, keyTarget);
     shadowCam.updateProjectionMatrix();
     syncMingFloor(id);

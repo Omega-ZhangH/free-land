@@ -46,13 +46,13 @@ export const PHOTO_LIGHTS = Object.freeze({
     env: 0.12, exp: 1.02, shadow: 0.09, shadowRadius: 7,
   }),
   chinese_ming_table: Object.freeze({
-    // 上午九点：主光仍几乎垂直，瓶花影子留在几面上。左侧补光是纸窗的冷白，环境光压得很低。
-    bg: 0x9a958c,
-    hemiSky: 0xe3ebe6, hemiGround: 0xc2b5a2, hemi: 0.4,
-    key: 0xf7f8f4, keyI: 2.45, elev: 85, az: -30,
-    fill: 0xe6eef6, fillI: 0.78, fillElev: 20, fillAz: -48,
-    rim: 0xf7f0e6, rimI: 0.2, rimElev: 10, rimAz: 142,
-    env: 0.24, exp: 1.12, shadow: 0.5, shadowRadius: 8,
+    // 只有左侧纸窗是主光。约 6500K 冷白。主光:补光:环境光 = 1:0.18:0.08。
+    bg: 0x6a645b,
+    hemiSky: 0xf3f6fb, hemiGround: 0xb7ad9e, hemi: 0.192,
+    key: 0xf3f6fb, keyI: 2.4, elev: 26, az: -56,
+    fill: 0xf6f1e8, fillI: 0.432, fillElev: 8, fillAz: 24,
+    rim: 0xf3f6fb, rimI: 0, rimElev: 0, rimAz: 0,
+    env: 0.05, exp: 1.02, shadow: 0.45, shadowRadius: 5,
   }),
 });
 
@@ -67,6 +67,32 @@ export function directionalViewDepth(light, target, point) {
 
 /** 主光阴影 far 比桌面最远角多出的余量（cm）。沿同一条光线，地面还要再远大约一截几高。 */
 export const MING_KEY_SHADOW_PAD = 6;
+
+/**
+ * 方案坐标 (x 向右, y 为深度且相机在负 y, z 向上) → 仓库坐标。
+ * 仓库 Y 轴向上，正面相机在 +Z，所以 (x, y, z)方案 = (x, z, −y)仓库。
+ */
+export function schemeToWorld(x, yDepth, zUp) {
+  return [x, zUp, -yDepth];
+}
+
+/** 全画幅 36×24 mm 的竖向视场（度）。Three.js 的 camera.fov 用竖向。 */
+export function fullFrameFov(mm) {
+  return 2 * Math.atan((24 / 2) / mm) * (180 / Math.PI);
+}
+
+/** 场景 A 交付机位。世界坐标已换算，看向花几中心 (0, 0, 0)。 */
+export const MING_SHOTS = Object.freeze([
+  { name: 'front', scheme: [0, -330, 155], mm: 50 },
+  { name: 'a45', scheme: [-250, -245, 165], mm: 55 },
+  { name: 'a60', scheme: [-310, -180, 175], mm: 70 },
+].map((shot) => Object.freeze({
+  name: shot.name,
+  scheme: Object.freeze(shot.scheme),
+  mm: shot.mm,
+  world: Object.freeze(schemeToWorld(...shot.scheme)),
+  fov: fullFrameFov(shot.mm),
+})));
 
 export const PHOTO_TIME = Object.freeze({
   morning: Object.freeze({ key: 0.94, fill: 1.18, exp: 0.98, bg: 1.03 }),
@@ -237,8 +263,9 @@ const OAK_PALETTE = {
   end: [[0.50, 0.34, 0.18], [0.84, 0.64, 0.40]],
 };
 const HUANG_PALETTE = {
-  side: [[0.40, 0.22, 0.07], [0.80, 0.56, 0.26]],
-  top: [[0.46, 0.26, 0.09], [0.86, 0.64, 0.32]],
+  // 中间色落在 #B58A5A，边角磨浅会再往高处走。
+  side: [[0.46, 0.30, 0.14], [0.90, 0.74, 0.52]],
+  top: [[0.52, 0.36, 0.18], [0.90, 0.72, 0.52]],
 };
 
 function oakMaterial(mode, quality, tint) {
@@ -279,7 +306,7 @@ function huanghualiMaterial(mode) {
     const rep = mode === 'top' ? [1, 1] : [1.15, 2.4];
     for (const t of [tex.map, tex.normal]) t.repeat.set(rep[0], rep[1]);
   } else {
-    mat.color.set(mode === 'top' ? 0xc4924a : 0xa67c38);
+    mat.color.set(mode === 'top' ? 0xb58a5a : 0xa47b4c);
   }
   return mat;
 }
@@ -483,8 +510,8 @@ function paintFloorBoards() {
   for (let i = 0; i < boards; i++) {
     const y0 = Math.round(i * size / boards);
     const h = Math.round(size / boards) - 2;
-    const tone = 18 + (i % 4) * 5;
-    ctx.fillStyle = `rgb(${tone + 16}, ${tone + 7}, ${Math.max(0, tone - 2)})`;
+    const tone = i % 4;
+    ctx.fillStyle = `rgb(${132 + tone * 4}, ${104 + tone * 3}, ${76 + tone * 2})`;
     ctx.fillRect(0, y0, size, h);
     ctx.strokeStyle = 'rgba(90,58,28,0.28)';
     ctx.lineWidth = 1;
@@ -518,7 +545,18 @@ function floorMat() {
   if (tex) {
     mat.map = tex;
     mat.userData.ownedTextures = [tex];
-  } else mat.color.set(0x5c4030);
+  } else mat.color.set(0x6f5840);
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vRoomPos;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvRoomPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vRoomPos;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float far = smoothstep(180.0, 560.0, length(vRoomPos.xz));
+        diffuseColor.rgb *= clamp(1.0 - far * 0.32, 0.68, 1.0);`);
+  };
+  mat.customProgramCacheKey = () => 'ming-floor-v3';
   return mat;
 }
 
@@ -636,11 +674,11 @@ function paintPlaster() {
       const n = noise(u * 5.5, v * 5.5);
       const fine = noise(u * 16 + 2.2, v * 16);
       const trowel = Math.sin((u * 2.4 + n) * Math.PI * 2) * 0.5 + 0.5;
-      const shade = clamp01(0.9 + (n - 0.5) * 0.07 + (fine - 0.5) * 0.045 + (trowel - 0.5) * 0.035);
+      const shade = clamp01(1 + (n - 0.5) * 0.045 + (fine - 0.5) * 0.03 + (trowel - 0.5) * 0.028);
       const i = (y * size + x) * 4;
-      data[i] = 214 * shade;
-      data[i + 1] = 211 * shade;
-      data[i + 2] = 204 * shade;
+      data[i] = 232 * shade;
+      data[i + 1] = 225 * shade;
+      data[i + 2] = 213 * shade;
       data[i + 3] = 255;
     }
   }
@@ -665,7 +703,7 @@ function plasterMaterial() {
   if (tex) {
     mat.map = tex;
     mat.userData.ownedTextures = [tex];
-  } else mat.color.set(0xd0ccc4);
+  } else mat.color.set(0xe8e1d5);
   mat.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vRoomPos;')
@@ -673,13 +711,14 @@ function plasterMaterial() {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vRoomPos;')
       .replace('#include <color_fragment>', `#include <color_fragment>
-        vec2 win = vec2(-72.0, 70.0);
-        float wash = smoothstep(210.0, 36.0, length(vRoomPos.xy - win));
-        float corner = smoothstep(24.0, 240.0, length(vRoomPos.xy - vec2(0.0, 36.0)));
-        float roomShade = clamp(0.7 + wash * 0.3 - corner * 0.2, 0.52, 1.0);
+        float side = smoothstep(55.0, 190.0, abs(vRoomPos.x));
+        float high = smoothstep(100.0, 220.0, vRoomPos.y);
+        float low = smoothstep(0.0, -110.0, vRoomPos.y);
+        float depth = smoothstep(-90.0, -280.0, vRoomPos.z);
+        float roomShade = clamp(1.0 - side * 0.55 - high * 0.18 - low * 0.2 - depth * 0.08, 0.26, 1.0);
         diffuseColor.rgb *= roomShade;`);
   };
-  mat.customProgramCacheKey = () => 'ming-plaster-v2';
+  mat.customProgramCacheKey = () => 'ming-plaster-v5';
   return mat;
 }
 
@@ -698,21 +737,21 @@ function paintLatticeShadow() {
   canvas.height = 640;
   const g = canvas.getContext('2d');
   g.clearRect(0, 0, 512, 640);
-  g.strokeStyle = 'rgba(62, 70, 74, 0.72)';
-  g.lineWidth = 14;
+  g.strokeStyle = 'rgba(22, 20, 18, 0.92)';
+  g.lineWidth = 18;
   g.lineCap = 'square';
   for (let i = 0; i <= 4; i++) {
-    const x = 36 + i * 108;
+    const x = 28 + i * 114;
     g.beginPath();
-    g.moveTo(x + 36, 16);
-    g.lineTo(x - 8, 624);
+    g.moveTo(x + 48, 8);
+    g.lineTo(x - 18, 632);
     g.stroke();
   }
   for (let i = 0; i <= 5; i++) {
-    const y = 28 + i * 112;
+    const y = 18 + i * 118;
     g.beginPath();
-    g.moveTo(12, y);
-    g.lineTo(500, y + 16);
+    g.moveTo(8, y);
+    g.lineTo(504, y + 22);
     g.stroke();
   }
   const tex = new THREE.CanvasTexture(canvas);
@@ -871,9 +910,9 @@ export function buildMingRoom() {
 
   const shadowTex = paintLatticeShadow();
   const shadowMat = new THREE.MeshBasicMaterial({
-    color: 0x3e464a,
+    color: 0x2a2622,
     transparent: true,
-    opacity: shadowTex ? 0.28 : 0.14,
+    opacity: 0.78,
     depthWrite: false,
     toneMapped: false,
   });
@@ -882,8 +921,8 @@ export function buildMingRoom() {
     shadowMat.color.set(0xffffff);
     shadowMat.userData.ownedTextures = [shadowTex];
   }
-  const lattice = quietMesh(new THREE.PlaneGeometry(120, 150), shadowMat, 'ming-window-shadow');
-  lattice.position.set(winX + 46, winY - 8, backZ + 1.15);
+  const lattice = quietMesh(new THREE.PlaneGeometry(188, 168), shadowMat, 'ming-window-shadow');
+  lattice.position.set(74, 158, backZ + 1.15);
   lattice.renderOrder = 2;
   room.add(lattice);
 
@@ -896,13 +935,13 @@ export function buildMingRoom() {
     scrollMat.userData.ownedTextures = [scrollTex];
   }
   const sheet = quietMesh(new THREE.PlaneGeometry(28, 64), scrollMat, 'ming-scroll-sheet');
-  sheet.position.set(40, 158, backZ + 1.3);
+  sheet.position.set(58, 108, backZ + 1.3);
   scroll.add(sheet);
   const rodGeo = new THREE.CylinderGeometry(0.65, 0.65, 34, 8);
   rodGeo.rotateZ(Math.PI / 2);
   for (const dy of [33, -33]) {
     const rod = quietMesh(rodGeo, wood, 'ming-scroll-rod');
-    rod.position.set(40, 158 + dy, backZ + 1.6);
+    rod.position.set(58, 108 + dy, backZ + 1.6);
     scroll.add(rod);
   }
   room.add(scroll);
@@ -911,18 +950,18 @@ export function buildMingRoom() {
   desk.name = 'ming-desk';
   const deskMat = huanghualiMaterial('top');
   const top = quietMesh(new THREE.BoxGeometry(140, 3.6, 62), deskMat, 'ming-desk-top');
-  top.position.set(156, 74, -272);
+  top.position.set(132, 74, -228);
   desk.add(top);
   const legGeo = new THREE.BoxGeometry(3.2, 72, 3.2);
   const leg = quietMesh(legGeo, wood, 'ming-desk-leg');
-  leg.position.set(96, 36, -248);
+  leg.position.set(78, 36, -206);
   desk.add(leg);
   const cup = quietMesh(
     new THREE.CylinderGeometry(3.1, 2.7, 4.6, 12),
-    new THREE.MeshStandardMaterial({ color: 0x7d948c, roughness: 0.38, metalness: 0.02, envMapIntensity: 0.35 }),
+    new THREE.MeshStandardMaterial({ color: 0xa9c5be, roughness: 0.38, metalness: 0.02, envMapIntensity: 0.35 }),
     'ming-celadon',
   );
-  cup.position.set(108, 78.2, -250);
+  cup.position.set(96, 78.2, -210);
   desk.add(cup);
   room.add(desk);
 

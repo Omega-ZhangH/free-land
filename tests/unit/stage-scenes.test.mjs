@@ -9,7 +9,7 @@ import { TEMPLATES } from '../../src/templates.js';
 import {
   STAGE_A, STAGE_B, humenY, woodColumnAabbs, openingProbe, aabbHasPoint,
   buildWoodColumn, buildMingTable, buildCyclorama, buildMingRoom, PHOTO_LIGHTS,
-  directionalViewDepth, MING_KEY_SHADOW_PAD,
+  directionalViewDepth, MING_KEY_SHADOW_PAD, schemeToWorld, fullFrameFov, MING_SHOTS,
 } from '../../src/stage/photo-stages.js';
 
 const read = f => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
@@ -177,7 +177,7 @@ test('场景 B：明式高香几，见方几面、细腿牙板、黄花梨', () 
   let topMat = null;
   built.group.traverse(o => { if (o.name === 'ming-top') topMat = o.material; });
   assert.equal(topMat.type, 'MeshStandardMaterial');
-  assert.equal(topMat.color.getHex(), 0xc4924a, '黄花梨色，不是黑漆');
+  assert.equal(topMat.color.getHex(), 0xb58a5a, '浅黄木 #B58A5A');
   assert.ok(topMat.roughness >= 0.45 && topMat.roughness < 0.7);
   const flags = {};
   built.group.traverse(o => {
@@ -214,7 +214,18 @@ test('场景 B：明式高香几，见方几面、细腿牙板、黄花梨', () 
   assert.ok(floor.material.roughness > 0.45 && floor.material.roughness < 0.75, floor.material.roughness);
   assert.ok(floor.material.envMapIntensity > 0.05 && floor.material.envMapIntensity < 0.45);
   assert.equal(lattice.material.transparent, true);
-  assert.ok(lattice.material.opacity <= 0.35, lattice.material.opacity);
+  assert.ok(lattice.material.opacity >= 0.7, lattice.material.opacity);
+  assert.ok(lattice.geometry.parameters.width >= 180, lattice.geometry.parameters.width);
+  assert.ok(lattice.geometry.parameters.height >= 140, lattice.geometry.parameters.height);
+  let cup = null;
+  let wall = null;
+  room.traverse(o => {
+    if (o.name === 'ming-celadon') cup = o;
+    if (o.name === 'ming-wall') wall = o;
+  });
+  assert.equal(cup.material.color.getHex(), 0xa9c5be);
+  assert.equal(floor.material.color.getHex(), 0x6f5840);
+  assert.equal(wall.material.color.getHex(), 0xe8e1d5);
   const wallBox = new THREE.Box3().setFromObject(room);
   assert.ok(wallBox.max.x > 1400, wallBox.max.x);
   const woodCyc = buildCyclorama('wood_plinth');
@@ -244,27 +255,27 @@ test('木展台光线保持已通过的参数', () => {
   assert.equal(L.bg, 0xe6e8ea);
 });
 
-test('中式几架主光阴影停在桌面外，瓶影落点还在地面更远处', () => {
+test('中式几架主光来自左侧纸窗，光比 1:0.18:0.08，阴影仍停在地面之前', () => {
   const L = PHOTO_LIGHTS.chinese_ming_table;
-  assert.equal(L.elev, 85);
-  assert.equal(L.az, -30);
-  // 瓶口以上约 70 cm 的花，影子要落在台面里，而不是越过后沿落到地上。
+  assert.ok(L.az <= -40 && L.az >= -90, L.az);
+  assert.ok(L.elev >= 10 && L.elev <= 40, L.elev);
+  assert.ok(Math.abs(L.fillI / L.keyI - 0.18) < 0.015, L.fillI / L.keyI);
+  assert.ok(Math.abs(L.hemi / L.keyI - 0.08) < 0.015, L.hemi / L.keyI);
+  assert.equal(L.rimI, 0);
+  const sr = (L.key >> 16) & 255, sg = (L.key >> 8) & 255, sb = L.key & 255;
+  assert.ok(sr > 230 && sg > 230 && sb > 240, `冷白 ${sr},${sg},${sb}`);
+  assert.ok(sb >= sr, '偏冷，蓝不少于红');
   const elev = L.elev * Math.PI / 180;
   const az = L.az * Math.PI / 180;
   const dist = 190;
   const h = Math.cos(elev) * dist;
   const light = { x: Math.sin(az) * h, y: Math.sin(elev) * dist, z: Math.cos(az) * h };
+  assert.ok(light.x < -40, '主光在花几左侧');
   const target = { x: 0, y: STAGE_B.height + 18, z: 0 };
   const dx = target.x - light.x;
   const dy = target.y - light.y;
   const dz = target.z - light.z;
   const len = Math.hypot(dx, dy, dz);
-  const flowerH = 70;
-  const t = (STAGE_B.height - (STAGE_B.height + flowerH)) / (dy / len);
-  const hitX = (dx / len) * t;
-  const hitZ = (dz / len) * t;
-  assert.ok(Math.abs(hitX) < STAGE_B.topW / 2 - 2, hitX);
-  assert.ok(Math.abs(hitZ) < STAGE_B.topD / 2 - 2, hitZ);
   const depth = (p) => directionalViewDepth(light, target, p);
   const hw = STAGE_B.topW / 2;
   const hd = STAGE_B.topD / 2;
@@ -290,4 +301,19 @@ test('中式几架主光阴影停在桌面外，瓶影落点还在地面更远�
   assert.ok(far > table);
   assert.ok(far < floorD - 20, `far ${far.toFixed(1)} 应停在地面瓶影 ${floorD.toFixed(1)} 之前`);
   assert.ok(Math.hypot(dx, dy, dz) > 0 && len > 0);
+});
+
+test('方案机位换到仓库坐标，焦距对应全画幅竖向视场', () => {
+  assert.deepEqual(schemeToWorld(0, -330, 155), [0, 155, 330]);
+  assert.deepEqual(schemeToWorld(-250, -245, 165), [-250, 165, 245]);
+  assert.deepEqual(schemeToWorld(-310, -180, 175), [-310, 175, 180]);
+  assert.equal(MING_SHOTS.length, 3);
+  assert.deepEqual(MING_SHOTS[0].world, [0, 155, 330]);
+  assert.equal(MING_SHOTS[0].mm, 50);
+  assert.equal(MING_SHOTS[1].mm, 55);
+  assert.equal(MING_SHOTS[2].mm, 70);
+  for (const shot of MING_SHOTS) {
+    assert.ok(Math.abs(shot.fov - fullFrameFov(shot.mm)) < 1e-9);
+    assert.ok(Math.abs(shot.fov - 2 * Math.atan(12 / shot.mm) * 180 / Math.PI) < 1e-6);
+  }
 });

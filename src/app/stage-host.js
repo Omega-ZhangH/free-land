@@ -164,6 +164,43 @@ function mingKeyShadowFar() {
   }
   return maxD + MING_KEY_SHADOW_PAD;
 }
+const CELADON = new THREE.Color(0xa9c5be);
+/** 中式几架里花器改成青瓷 #A9C5BE。只改这一场景，离开时把原釉色和贴图还回去。足部露胎不动。 */
+function applyMingCeladon() {
+  const g = app.vessel?.group;
+  if (!g) return;
+  const on = prefs.scene === 'chinese_ming_table';
+  if (g.userData.mingCeladon === on) return;
+  g.traverse((o) => {
+    if (!o.isMesh || !o.material?.vertexColors || !o.geometry?.attributes?.color) return;
+    const attr = o.geometry.attributes.color;
+    if (!o.userData.glazeSrc) o.userData.glazeSrc = new Float32Array(attr.array);
+    const mat = o.material;
+    if (on) {
+      if (mat.map && o.userData.mingMap === undefined) {
+        o.userData.mingMap = mat.map;
+        mat.map = null;
+        mat.needsUpdate = true;
+      }
+      const src = o.userData.glazeSrc;
+      const arr = attr.array;
+      for (let i = 0; i < arr.length; i += 3) {
+        arr[i] = src[i] * 0.08 + CELADON.r * 0.92;
+        arr[i + 1] = src[i + 1] * 0.08 + CELADON.g * 0.92;
+        arr[i + 2] = src[i + 2] * 0.08 + CELADON.b * 0.92;
+      }
+    } else {
+      attr.array.set(o.userData.glazeSrc);
+      if (o.userData.mingMap) {
+        mat.map = o.userData.mingMap;
+        delete o.userData.mingMap;
+        mat.needsUpdate = true;
+      }
+    }
+    attr.needsUpdate = true;
+  });
+  g.userData.mingCeladon = on;
+}
 /** 瓶和花不写入地面那张阴影贴图。只在地面光的阴影相机上跳过，主光仍让它们落在几面上。 */
 function armMeshFloorSkip(mesh) {
   if (!mesh?.isMesh || mesh.userData.mingFloorSkip) return;
@@ -247,6 +284,7 @@ export function setScene(name, { reframe = true, save = true } = {}) {
   $('#plinth-field')?.classList.toggle('hidden', name !== 'miniature');
   paintPlinthButtons();
   if (reframe) setView(view.current, true);
+  applyMingCeladon();
   invalidate(2);
   return name;
 }
@@ -271,6 +309,7 @@ frameHooks.push((t, dt) => {
   if (!stage) return false;
   if (!!settings.wind !== windOn) { windOn = !!settings.wind; stage.setWind(windOn ? 0.18 : 0); }
   armMingBouquet();
+  applyMingCeladon();
   return stage.update(dt, null);
 });
 
