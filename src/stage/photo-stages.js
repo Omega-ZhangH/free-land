@@ -94,13 +94,14 @@ export const MING_SHOTS = Object.freeze([
 })));
 
 /**
- * 交付机位。焦距仍是 50 / 55 / 70，眼高和目标改到花、花器、几面约占画面高度的一半。
+ * 交付机位。焦距仍是 50 / 55 / 70。相机拉近，花冠离上沿约 15%，几脚离下沿约 10%，
+ * 花、花器、香几约占画面高度的四分之三，地板留在下沿约两成。
  * eye / look 是世界坐标（厘米，Y 向上）。
  */
 export const MING_DELIVERY = Object.freeze([
-  { name: 'front', mm: 50, eye: [0, 42, 800], look: [0, -6, 0] },
-  { name: 'a45', mm: 55, eye: [-610, 55, 610], look: [0, -6, 4] },
-  { name: 'a60', mm: 70, eye: [-950, 76, 555], look: [0, -4, 2] },
+  { name: 'front', mm: 50, eye: [0, 18, 540], look: [0, 4, 0] },
+  { name: 'a45', mm: 55, eye: [-424, 22, 424], look: [0, 6, 0] },
+  { name: 'a60', mm: 70, eye: [-641, 22, 370], look: [0, 6, 0] },
 ].map((shot) => Object.freeze({
   name: shot.name,
   mm: shot.mm,
@@ -510,8 +511,6 @@ export function buildMingTable(spec = STAGE_B) {
   const baseD = (hz + leg * 0.72) * 2;
   addFrame(group, baseW, baseD, 0, baseH, baseT, legMat, 'ming-base', true);
 
-  const decal = softDecal(10, 0.2, height + 0.03);
-  if (decal) group.add(decal);
   const foot = new THREE.Mesh(
     new THREE.CircleGeometry(15.5, 40),
     new THREE.MeshBasicMaterial({ color: 0x140e0a, transparent: true, opacity: 0.42, depthWrite: false, toneMapped: false }),
@@ -536,22 +535,22 @@ function paintFloorBoards() {
     const y0 = Math.round(i * size / boards);
     const h = Math.round(size / boards) - 2;
     const tone = i % 4;
-    // 贴图只做深浅变化，底色由材质 #6F5840 乘出来。
-    const g = 232 + tone * 4;
-    ctx.fillStyle = `rgb(${g}, ${g - 2}, ${g - 6})`;
+    // 贴图只做深浅变化，底色由材质 #6F5840 乘出来。缝和木纹要够深，近处才看得出来。
+    const g = 214 + tone * 14;
+    ctx.fillStyle = `rgb(${g}, ${g - 3}, ${g - 6})`;
     ctx.fillRect(0, y0, size, h);
-    ctx.strokeStyle = 'rgba(90,58,28,0.28)';
-    ctx.lineWidth = 1;
-    for (let k = 0; k < 6; k++) {
-      const y = y0 + 4 + k * (h / 6);
-      const wobble = (noise(i * 1.7, k * 0.6) - 0.5) * 6;
+    ctx.strokeStyle = 'rgba(42,24,12,0.72)';
+    ctx.lineWidth = 2;
+    for (let k = 0; k < 5; k++) {
+      const y = y0 + 6 + k * (h / 5);
+      const wobble = (noise(i * 1.7, k * 0.6) - 0.5) * 8;
       ctx.beginPath();
       ctx.moveTo(0, y);
       ctx.bezierCurveTo(size * 0.28, y + 2 + wobble, size * 0.68, y - 2, size, y + 1);
       ctx.stroke();
     }
-    ctx.fillStyle = 'rgba(0,0,0,0.18)';
-    ctx.fillRect(0, y0 + h, size, 2);
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(0, y0 + h, size, 3);
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -568,11 +567,12 @@ function floorMat() {
     metalness: 0.02,
     envMapIntensity: 0.12,
     emissive: 0x6f5840,
-    emissiveIntensity: 0.78,
+    emissiveIntensity: 1.35,
   });
   const tex = paintFloorBoards();
   if (tex) {
     mat.map = tex;
+    mat.emissiveMap = tex;
     mat.userData.ownedTextures = [tex];
   }
   mat.onBeforeCompile = (shader) => {

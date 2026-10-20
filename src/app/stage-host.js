@@ -187,9 +187,11 @@ function applyMingCeladon() {
         o.userData.mingCoat = {
           clearcoatRoughness: mat.clearcoatRoughness,
           specularIntensity: mat.specularIntensity,
+          clearcoat: mat.clearcoat,
         };
-        if (mat.clearcoatRoughness !== undefined) mat.clearcoatRoughness = Math.max(mat.clearcoatRoughness, 0.36);
-        if (mat.specularIntensity !== undefined) mat.specularIntensity = Math.min(mat.specularIntensity, 0.32);
+        if (mat.clearcoatRoughness !== undefined) mat.clearcoatRoughness = Math.max(mat.clearcoatRoughness, 0.82);
+        if (mat.specularIntensity !== undefined) mat.specularIntensity = Math.min(mat.specularIntensity, 0.08);
+        if (mat.clearcoat !== undefined) mat.clearcoat = Math.min(mat.clearcoat, 0.22);
       }
       const src = o.userData.glazeSrc;
       const arr = attr.array;
@@ -208,6 +210,7 @@ function applyMingCeladon() {
       if (o.userData.mingCoat) {
         mat.clearcoatRoughness = o.userData.mingCoat.clearcoatRoughness;
         if (o.userData.mingCoat.specularIntensity !== undefined) mat.specularIntensity = o.userData.mingCoat.specularIntensity;
+        if (o.userData.mingCoat.clearcoat !== undefined) mat.clearcoat = o.userData.mingCoat.clearcoat;
         delete o.userData.mingCoat;
       }
     }
@@ -242,8 +245,25 @@ function armMeshFloorSkip(mesh) {
   };
 }
 function armMingBouquet() {
-  if (prefs.scene !== 'chinese_ming_table') return;
-  const visit = (root) => { if (root) root.traverse((o) => armMeshFloorSkip(o)); };
+  const ming = prefs.scene === 'chinese_ming_table';
+  const visit = (root) => {
+    if (!root) return;
+    root.traverse((o) => {
+      if (ming) armMeshFloorSkip(o);
+      const mats = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+      for (const mat of mats) {
+        if (!mat || mat.emissiveIntensity === undefined) continue;
+        if (ming) {
+          if (mat.userData.mingEmSaved === undefined) mat.userData.mingEmSaved = mat.emissiveIntensity;
+          // 只灭花头上很弱的自发光。叶片那档是用来托住叶背的，灭掉会变成一块黑。
+          if (mat.userData.mingEmSaved < 0.2) mat.emissiveIntensity = 0;
+        } else if (mat.userData.mingEmSaved !== undefined) {
+          mat.emissiveIntensity = mat.userData.mingEmSaved;
+          delete mat.userData.mingEmSaved;
+        }
+      }
+    });
+  };
   visit(app.vessel?.group);
   for (const o of objects.values()) visit(o.root);
 }
