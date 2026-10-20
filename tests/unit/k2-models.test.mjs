@@ -75,7 +75,7 @@ test('能构建：四分之三圆球、十字圆萼片、一对卵形叶、细�
   assert.equal(g.userData.detailTier, 'high');
   assert.equal(g.userData.stats.hollow, true);
   const n = g.userData.stats.florets;
-  assert.ok(n >= 180 && n <= 250, String(n));
+  assert.ok(n >= 220 && n <= 340, String(n));
   assert.equal(g.userData.stats.petals, n * 4);
   assert.equal(g.userData.stats.leaves, 2);
   assert.equal(g.userData.stats.leafGaps.length, 1);
@@ -86,7 +86,7 @@ test('能构建：四分之三圆球、十字圆萼片、一对卵形叶、细�
     assert.ok(t > 0.62 && t < 0.88, `叶贴在花头底面或落到茎中段 t=${t}`);
   }
   assert.ok(g.userData.stats.protrude >= 6 && g.userData.stats.protrude <= 40, `探出的小花 ${g.userData.stats.protrude}`);
-  assert.ok(g.userData.stats.outlineSpread > 0.04 && g.userData.stats.outlineSpread < 0.22, `轮廓 ${g.userData.stats.outlineSpread}`);
+  assert.ok(g.userData.stats.outlineSpread > 0.08 && g.userData.stats.outlineSpread < 0.38, `轮廓 ${g.userData.stats.outlineSpread}`);
   assert.ok(g.userData.stats.tipOffset > 1.4, `茎太平 ${g.userData.stats.tipOffset}`);
   assert.ok(g.userData.stats.aspect > 0.68 && g.userData.stats.aspect < 0.82, `花头高宽比 ${g.userData.stats.aspect}`);
   assert.ok(g.userData.head && Number.isFinite(g.userData.headR));
@@ -114,8 +114,8 @@ test('能构建：四分之三圆球、十字圆萼片、一对卵形叶、细�
   florets.geometry.computeBoundingBox();
   const size = florets.geometry.boundingBox.getSize(new THREE.Vector3());
   const span = Math.max(size.x, size.z);
-  assert.ok(size.x > 2.5 && size.x < 3 && size.z > 2.5 && size.z < 3, `四瓣直径 ${size.x} ${size.z}`);
-  assert.ok(span >= 2.5 && span <= 3, `小花直径 ${span}`);
+  assert.ok(size.x > 1.7 && size.x < 2.5 && size.z > 1.7 && size.z < 2.5, `四瓣直径 ${size.x} ${size.z}`);
+  assert.ok(span >= 1.7 && span <= 2.5, `小花直径 ${span}`);
   assert.ok(size.y > 0.2 && size.y < span * 0.38, `萼片要微拱 ${size.y}`);
   assert.ok(florets.geometry.getAttribute('floretRim'), '缺边缘渐变');
   const depths = meshes.map((m) => {
@@ -128,12 +128,12 @@ test('能构建：四分之三圆球、十字圆萼片、一对卵形叶、细�
   const pts = meshes.flatMap(instancePoints);
   const gap = g.userData.stats.minOuterGap;
   // 外层相邻花心有下限：缺刻可以露出来，花心不能叠到一起。里层另算，用来挡住空隙。
-  assert.ok(gap > span * 0.62, `相邻小花中心间距低于下限 ${gap} vs ${span}`);
+  assert.ok(gap > span * 0.42, `相邻小花中心间距低于下限 ${gap} vs ${span}`);
   assert.ok(gap < span * 1.05, `小花之间裂开 ${gap} vs ${span}`);
 
   const head = g.userData.head;
   const facing = pts.filter((p) => p.y > head.y).length;
-  assert.ok(facing >= 100 && facing <= 170, `可见半球小花 ${facing}`);
+  assert.ok(facing >= 100 && facing <= 220, `可见半球小花 ${facing}`);
   let minDy = Infinity;
   let maxDy = -Infinity;
   let maxH = 0;
