@@ -63,7 +63,7 @@ test('针叶小枝注册为叶材，松枝和文竹保持原样', () => {
   assert.equal(p.cat, 'foliage');
   assert.equal(p.defLen, 36);
   assert.ok(p.defLen >= 30 && p.defLen <= 40);
-  assert.deepEqual(p.colorNames, ['翠绿', '深绿', '黄绿']);
+  assert.deepEqual(p.colorNames, ['草绿', '深绿', '黄绿']);
   assert.equal(p.colors.length, 3);
   assert.ok(MODEL3D_TYPES.includes('needlesprig'));
   assert.equal(MODEL3D_TYPES.filter((id) => id === 'needlesprig').length, 1);
@@ -88,11 +88,12 @@ test('一枝 36 cm：侧枝错落，针叶收成小绿球，三档面数下降',
   assert.ok(st.primaries >= 8, `primaries ${st.primaries}`);
   assert.ok(st.secondaries >= 4, `secondaries ${st.secondaries}`);
   assert.equal(st.orders, 2);
-  assert.ok(st.clusters >= 16, `clusters ${st.clusters}`);
-  assert.ok(st.clusterGap > 0.8, `gap ${st.clusterGap}`);
+  assert.ok(st.clusters >= 40, `clusters ${st.clusters}`);
+  assert.ok(st.clusterGap < 0.4, `gap ${st.clusterGap}`);
   assert.ok(st.asym > 0.62, `asym ${st.asym}`);
   assert.ok(st.needles > 2000, `needles ${st.needles}`);
-  assert.ok(st.needleLenMin >= 0.5 && st.needleLenMax <= 1.05, `${st.needleLenMin} ${st.needleLenMax}`);
+  assert.ok(st.needleLenMin >= 0.26 && st.needleLenMax <= 0.7, `${st.needleLenMin} ${st.needleLenMax}`);
+  assert.ok(st.needleLenMax - st.needleLenMin > 0.15, `len spread ${st.needleLenMin} ${st.needleLenMax}`);
   assert.ok(st.tipLean > 2, `lean ${st.tipLean}`);
   assert.equal(high.userData.modelDetail.tier, 'high');
   assert.equal(high.userData.detailTier, 'high');
@@ -113,7 +114,7 @@ test('一枝 36 cm：侧枝错落，针叶收成小绿球，三档面数下降',
     if (g > maxG) maxG = g;
   }
   assert.ok(maxG - minG > 0.15, `green ${minG}..${maxG}`);
-  assert.equal(mesh.material.color.getHexString(), '5ed44c');
+  assert.equal(mesh.material.color.getHexString(), 'a4c45c');
   let deep = 0;
   let lowBand = 0;
   let topBand = 0;
