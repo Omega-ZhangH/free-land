@@ -16,6 +16,7 @@
 // - 花背一圈绿色反卷总苞片。
 // - 茎粗（约 1.3 cm）、中空，花下一段长花梗；中下部两节对生一回羽状复叶，3–5 片卵形小叶，钝锯齿，深绿。
 // - 高 / 中档在上节叶腋带一个绿色球形花苞。
+// - v16：花头 2.5° 偏斜改绕植株水平 X 轴；低档 68 片、外圈更小；赤道附近几圈再加宽 8%；花心几圈缩小 10% 拉开间距；口底按渲染实测调到 V≈0.45–0.5；Rs/SQ 每档重新网格搜索
 import * as THREE from 'three';
 import { Builder, paramSurface, taperTube, matAlong, V3, rng, smooth } from '../geom.js';
 import { applyOrganMaps, addPaleMix } from './petal-material.js';
@@ -128,12 +129,19 @@ function bandTints(color) {
 
 function addHead(B, mat, H, random, tier, color) {
   // 花头有轻微真实偏斜，茎和花面朝向仍由调用方决定。
-  H = H.clone().multiply(new THREE.Matrix4().makeRotationX(2.5 * Math.PI / 180));
+  // v16：偏斜 2.5° 改为绕植株坐标的水平 X 轴（花头微微点头），不随花头自转方向变化，三个种子的宽度更稳定
+  {
+    const C = V3(0, 1.7, 0).applyMatrix4(H);
+    H = new THREE.Matrix4().makeTranslation(C.x, C.y, C.z)
+      .multiply(new THREE.Matrix4().makeRotationX(2.5 * Math.PI / 180))
+      .multiply(new THREE.Matrix4().makeTranslation(-C.x, -C.y, -C.z))
+      .multiply(H);
+  }
   // 按黄金角 Vogel 螺旋排布，保持 140–160 枚短胖胶囊互相挤压。
-  const N = tier === 'high' ? 140 : tier === 'medium' ? 112 : 56;
+  const N = tier === 'high' ? 140 : tier === 'medium' ? 112 : 68; // v16：低档 68 片、外圈更小（瓣径 0.8→2.1 cm），面数 < 14k
   const nu = 16; // 三档都保留 16 段以上的圆滚横截面
   // 两个纵向环已经足够形成连续圆滑的背部与勺口；横截面仍保持 16 段。
-  const nv = tier === 'high' ? 4 : 3; // v14：瓣背沿长度方向多一环（高档）
+  const nv = tier === 'high' ? 4 : tier === 'medium' ? 3 : 2; // v16：低档瓣背 2 环、换成更多片（轮廓更匀，宽度更稳） // v14：瓣背沿长度方向多一环（高档）
   const { out: tints, deep } = bandTints(color);
   // 花瓣自身的大小与角度抖动固定，植株 seed 只影响茎叶等其他器官。
   const shapeRng = rng(12345);
@@ -143,17 +151,17 @@ function addHead(B, mat, H, random, tier, color) {
     const k = 0.55 + 0.45 * Math.pow(b / (BANDS - 1), 0.8);
     tints[b] = tints[b].map((x) => x * k);
   }
-  const mouthKs = tints.map((_, b) => 0.26 + 0.16 * (b / (BANDS - 1))); // v15：口底花心 0.26（渲染 V≈0.5）→ 外圈 0.42
+  const mouthKs = tints.map((_, b) => (b === 0 ? 0.39 : 0.33 + 0.09 * (b / (BANDS - 1)))); // v16：口底最内一档 0.39、其余 0.33 → 外圈 0.42（花心几圈渲染实测 V 0.45–0.5）
   const geos = tints.map((t, b) => petalGeo(nu, nv, t, mouthKs[b]));
-  const Rs = tier === 'high' ? 4.06 : tier === 'medium' ? 4.04 : 4.04; // v15：按 seed 3 / 7 / 11 网格搜索，只卡宽度 9.6–10 // v15：按 seed 3 / 7 / 11 网格搜索，只卡宽度 // v14：按 seed 3 / 7 / 11 网格搜索校准直径与厚宽比
-  const SQ = tier === 'high' ? 1.09 : tier === 'medium' ? 1.1 : 1.21; // 轻微沿花轴拉长，补偿勺瓣的扁平截面
+  const Rs = tier === 'high' ? 4.04 : tier === 'medium' ? 4.04 : 4.24; // v16：花头偏斜改绕水平 X 轴后重新网格搜索 // v15：按 seed 3 / 7 / 11 网格搜索，只卡宽度 9.6–10 // v15：按 seed 3 / 7 / 11 网格搜索，只卡宽度 // v14：按 seed 3 / 7 / 11 网格搜索校准直径与厚宽比
+  const SQ = tier === 'high' ? 1.09 : tier === 'medium' ? 1.11 : 1.07; // 轻微沿花轴拉长，补偿勺瓣的扁平截面
   const cy = 1.7;
   const center = V3(0, cy, 0);
   const TH = 2.78; // 外圈瓣基极角约 150°，底部收拢包住花托
   // v11：瓣径按序号平滑 0.8 → 2.4 cm；瓣基按「累计瓣面积」分配球冠面积（√i 的面积加权推广），
   // 小瓣在花心排得密、大瓣在外圈排得疏，相邻瓣始终互压约 30%
   const Ws = [];
-  for (let i = 0; i < N; i++) Ws.push((0.8 + 1.6 * smooth(0, 1, (i + 0.5) / N)) * (0.92 + shapeRng() * 0.16));
+  for (let i = 0; i < N; i++) Ws.push((0.8 + (tier === 'low' ? 1.3 : 1.6) * smooth(0, 1, (i + 0.5) / N)) * (0.92 + shapeRng() * 0.16));
   const cum = [];
   let acc = 0;
   for (let i = 0; i < N; i++) { cum.push(acc + 0.5 * Ws[i] * Ws[i]); acc += Ws[i] * Ws[i]; }
@@ -190,8 +198,9 @@ function addHead(B, mat, H, random, tier, color) {
     const bi = Math.min(BANDS - 1, Math.floor((th / 1.65) * (BANDS - 1) + 0.5));
     const M = basis(base, dir, inner, 1);
     // 勺瓣横向略宽、背厚略收，三档外包络保持 10 cm 内的近球比例。
-    const wide = 1 + 0.13 * smooth(0.4, 0.7, g); // v15：外圈瓣加宽 13%，盖住接缝和花托
-    M.multiply(new THREE.Matrix4().makeScale(W * 1.02 * wide * (1 + 0.06 * outer), L, W * 0.98 * (1 + 0.06 * outer)));
+    const wide = (1 + 0.13 * smooth(0.4, 0.7, g)) * (1 + 0.08 * smooth(0.28, 0.42, g) * (1 - smooth(0.7, 0.84, g))); // v15：外圈加宽 13%；v16：赤道两三圈再加宽 8%（覆盖范围放宽）
+    const coreK = 1 - 0.1 * (1 - smooth(0.1, 0.3, g)); // v16：花心几圈略缩小，相邻瓣不再穿插（去亮线）
+    M.multiply(new THREE.Matrix4().makeScale(W * 1.02 * coreK * wide * (1 + 0.06 * outer), L * coreK, W * 0.98 * coreK * (1 + 0.06 * outer)));
     B.add(geos[bi], mat, H.clone().multiply(M));
     petals++;
   }
