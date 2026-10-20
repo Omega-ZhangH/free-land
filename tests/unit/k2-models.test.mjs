@@ -75,7 +75,7 @@ test('能构建：四分之三圆球、十字圆萼片、一对卵形叶、细�
   assert.equal(g.userData.detailTier, 'high');
   assert.equal(g.userData.stats.hollow, true);
   const n = g.userData.stats.florets;
-  assert.ok(n >= 40 && n <= 80, String(n));
+  assert.ok(n >= 180 && n <= 250, String(n));
   assert.equal(g.userData.stats.petals, n * 4);
   assert.equal(g.userData.stats.leaves, 2);
   assert.equal(g.userData.stats.leafGaps.length, 1);
@@ -91,7 +91,7 @@ test('能构建：四分之三圆球、十字圆萼片、一对卵形叶、细�
   assert.ok(g.userData.stats.aspect > 0.68 && g.userData.stats.aspect < 0.82, `花头高宽比 ${g.userData.stats.aspect}`);
   assert.ok(g.userData.head && Number.isFinite(g.userData.headR));
   const diam = g.userData.stats.headDiam;
-  assert.ok(diam >= 15 && diam <= 20, `花头直径 ${diam}`);
+  assert.ok(diam >= 18 && diam <= 20, `花头直径 ${diam}`);
   assert.ok(Math.abs(g.userData.headR * 2 - diam) < 0.2);
   assert.ok(diam / (g.userData.stemR * 2) >= 6.5, `花头/茎 ${diam / (g.userData.stemR * 2)}`);
   for (const len of g.userData.stats.leafLens) {
@@ -104,7 +104,7 @@ test('能构建：四分之三圆球、十字圆萼片、一对卵形叶、细�
   assert.ok(g.userData.stats.pedicelMax < 1.05, String(g.userData.stats.pedicelMax));
 
   const tris = renderedTris(g);
-  assert.ok(tris > 20000 && tris <= 150000 && tris < TRIANGLE_BUDGET, String(tris));
+  assert.ok(tris > 20000 && tris <= 60000 && tris < TRIANGLE_BUDGET, String(tris));
 
   const meshes = floretMeshes(g);
   assert.ok(meshes.length >= 2);
@@ -114,8 +114,8 @@ test('能构建：四分之三圆球、十字圆萼片、一对卵形叶、细�
   florets.geometry.computeBoundingBox();
   const size = florets.geometry.boundingBox.getSize(new THREE.Vector3());
   const span = Math.max(size.x, size.z);
-  assert.ok(size.x > 3.5 && size.x < 5 && size.z > 3.5 && size.z < 5, `四瓣直径 ${size.x} ${size.z}`);
-  assert.ok(span >= 3.5 && span <= 5, `小花直径 ${span}`);
+  assert.ok(size.x > 2.5 && size.x < 3 && size.z > 2.5 && size.z < 3, `四瓣直径 ${size.x} ${size.z}`);
+  assert.ok(span >= 2.5 && span <= 3, `小花直径 ${span}`);
   assert.ok(size.y > 0.2 && size.y < span * 0.38, `萼片要微拱 ${size.y}`);
   assert.ok(florets.geometry.getAttribute('floretRim'), '缺边缘渐变');
   const depths = meshes.map((m) => {
@@ -133,7 +133,7 @@ test('能构建：四分之三圆球、十字圆萼片、一对卵形叶、细�
 
   const head = g.userData.head;
   const facing = pts.filter((p) => p.y > head.y).length;
-  assert.ok(facing >= 24 && facing <= 58, `可见半球小花 ${facing}`);
+  assert.ok(facing >= 100 && facing <= 170, `可见半球小花 ${facing}`);
   let minDy = Infinity;
   let maxDy = -Infinity;
   let maxH = 0;
@@ -289,7 +289,7 @@ test('画质分档：低 < 中 < 高，低档花梗不投阴影', () => {
   assert.equal(hi.userData.stats.leaves, 2);
   assert.equal(mid.userData.stats.leaves, 2);
   assert.equal(low.userData.stats.leaves, 2);
-  assert.ok(mid.userData.stats.florets >= 32 && mid.userData.stats.florets <= 46, `中档小花 ${mid.userData.stats.florets}`);
+  assert.ok(mid.userData.stats.florets >= 100 && mid.userData.stats.florets <= 150, `中档小花 ${mid.userData.stats.florets}`);
   assert.ok(low.userData.stats.florets < mid.userData.stats.florets && mid.userData.stats.florets < hi.userData.stats.florets);
   assert.equal(named(low, 'hydrangea-pedicels').castShadow, false);
   assert.equal(named(hi, 'hydrangea-pedicels').castShadow, true);
