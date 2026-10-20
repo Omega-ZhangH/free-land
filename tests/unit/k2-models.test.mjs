@@ -1,4 +1,4 @@
-// K2 绣球精细模型：能构建、标记、三角形预算、换色、扁半球、花头渐变、画质分档。
+// K2 绣球精细模型：能构建、标记、三角形预算、换色、圆球花头、同色相渐变、画质分档。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -69,7 +69,7 @@ function leafMeshOf(group) {
   return found;
 }
 
-test('能构建：扁半球、探边小花、紧贴短叶、粗茎，三角形在预算内', () => {
+test('能构建：四分之三圆球、底部包茎、短叶错开、褐绿弯茎，三角形在预算内', () => {
   const g = buildPlant('hydrangea', 24, 3, COLORS[0]);
   assert.equal(g.userData.modelDetail.tier, 'high');
   assert.equal(g.userData.detailTier, 'high');
@@ -80,13 +80,17 @@ test('能构建：扁半球、探边小花、紧贴短叶、粗茎，三角形�
   assert.equal(g.userData.stats.leaves, 4);
   assert.ok(g.userData.stats.leafGaps.length === 2);
   for (const gap of g.userData.stats.leafGaps) {
-    assert.ok(gap >= 0.5 && gap <= 3.2, `叶节离花头 ${gap}`);
+    assert.ok(gap >= 3.6 && gap <= 8.2, `叶节离花头 ${gap}`);
   }
-  for (const t of g.userData.stats.leafAttachT) {
-    assert.ok(t > 0.8, `叶生在茎中段 t=${t}`);
+  const attach = g.userData.stats.leafAttachT;
+  assert.ok(Math.abs(attach[0] - attach[1]) > 0.06, `两对叶没有错开 ${attach}`);
+  for (const t of attach) {
+    assert.ok(t > 0.55 && t < 0.82, `叶贴在花头底面或落到茎中段 t=${t}`);
   }
-  assert.ok(g.userData.stats.protrude >= 12, `探出的小花 ${g.userData.stats.protrude}`);
-  assert.ok(g.userData.stats.outlineSpread > 0.12, `轮廓太齐 ${g.userData.stats.outlineSpread}`);
+  assert.ok(g.userData.stats.protrude >= 8 && g.userData.stats.protrude <= 55, `探出的小花 ${g.userData.stats.protrude}`);
+  assert.ok(g.userData.stats.outlineSpread > 0.04 && g.userData.stats.outlineSpread < 0.16, `轮廓 ${g.userData.stats.outlineSpread}`);
+  assert.ok(g.userData.stats.tipOffset > 1.4, `茎太平 ${g.userData.stats.tipOffset}`);
+  assert.ok(g.userData.stats.aspect > 0.68 && g.userData.stats.aspect < 0.82, `花头高宽比 ${g.userData.stats.aspect}`);
   assert.ok(g.userData.head && Number.isFinite(g.userData.headR));
   const diam = g.userData.stats.headDiam;
   assert.ok(diam >= 15 && diam <= 20, `花头直径 ${diam}`);
@@ -94,7 +98,7 @@ test('能构建：扁半球、探边小花、紧贴短叶、粗茎，三角形�
   assert.ok(diam / (g.userData.stemR * 2) >= 6.5, `花头/茎 ${diam / (g.userData.stemR * 2)}`);
   for (const len of g.userData.stats.leafLens) {
     const ratio = len / diam;
-    assert.ok(ratio >= 0.32 && ratio <= 0.55, `叶/花头 ${ratio}`);
+    assert.ok(ratio >= 0.08 && ratio <= 0.24, `叶/花头 ${ratio}`);
   }
   const pairs = g.userData.stats.leafPairs;
   assert.equal(pairs.length, 2);
@@ -126,7 +130,7 @@ test('能构建：扁半球、探边小花、紧贴短叶、粗茎，三角形�
     return m.geometry.boundingBox.min.y;
   });
   assert.ok(Math.min(...depths) < -0.4, `没有下垂的小花 ${Math.min(...depths)}`);
-  assert.ok(g.userData.stats.rimMin < 0.28 && g.userData.stats.rimMax > 0.9, `渐变位置 ${g.userData.stats.rimMin} ${g.userData.stats.rimMax}`);
+  assert.ok(g.userData.stats.rimMin < 0.15 && g.userData.stats.rimMax > 0.85, `渐变位置 ${g.userData.stats.rimMin} ${g.userData.stats.rimMax}`);
 
   const pts = meshes.flatMap(instancePoints);
   const gap = minPairDistance(pts);
@@ -144,11 +148,11 @@ test('能构建：扁半球、探边小花、紧贴短叶、粗茎，三角形�
     maxH = Math.max(maxH, Math.hypot(p.x - head.x, p.z - head.z));
   }
   const upper = maxDy / (2 * maxH);
-  assert.ok(upper > 0.22 && upper < 0.46, `不是扁半球 ${upper}`);
+  assert.ok(upper > 0.38 && upper < 0.58, `上半不够圆 ${upper}`);
   const full = (maxDy - minDy) / (2 * maxH);
-  assert.ok(full > 0.28 && full < 0.55, `整体高/直径 ${full}`);
-  assert.ok(minDy < -0.4, `下缘切得太齐 ${minDy}`);
-  assert.ok(minDy > -g.userData.headR * 0.45, `小花包成了圆球 ${minDy}`);
+  assert.ok(full > 0.62 && full < 0.88, `不是四分之三球 ${full}`);
+  assert.ok(minDy < -2.5, `底部没有包下来 ${minDy}`);
+  assert.ok(minDy > -g.userData.headR * 0.9, `小花掉成整球 ${minDy}`);
 
   const leaf = leafMeshOf(g);
   assert.ok(leaf, '没有叶片');
@@ -158,13 +162,13 @@ test('能构建：扁半球、探边小花、紧贴短叶、粗茎，三角形�
   for (let i = 0; i < lp.count; i++) {
     const r = Math.hypot(lp.getX(i) - head.x, lp.getZ(i) - head.z);
     maxLeafR = Math.max(maxLeafR, r);
-    if (lp.getY(i) < head.y - 1.5 && r > g.userData.headR * 0.45) bladeBelow++;
+    if (lp.getY(i) < head.y - 1.2 && r > g.userData.headR * 0.1) bladeBelow++;
   }
-  assert.ok(maxLeafR > g.userData.headR * 0.6 && maxLeafR < g.userData.headR * 1.08, `叶子过长或缩在茎里 ${maxLeafR} vs ${g.userData.headR}`);
+  assert.ok(maxLeafR > g.userData.headR * 0.18 && maxLeafR < g.userData.headR * 0.68, `叶子过长或缩在茎里 ${maxLeafR} vs ${g.userData.headR}`);
   assert.ok(bladeBelow > 40, `花头下方看不见叶片 ${bladeBelow}`);
   let minLeafY = Infinity;
   for (let i = 0; i < lp.count; i++) minLeafY = Math.min(minLeafY, lp.getY(i));
-  assert.ok(minLeafY > head.y - 8, `茎中段还有叶子 ${minLeafY} head ${head.y}`);
+  assert.ok(minLeafY > head.y - 16, `茎中段还有叶子 ${minLeafY} head ${head.y}`);
 
   g.traverse((o) => {
     if (!o.isMesh || o.isInstancedMesh) return;
@@ -178,26 +182,44 @@ test('能构建：扁半球、探边小花、紧贴短叶、粗茎，三角形�
   assert.equal(florets.material.userData.edgeTranslucent, true);
   assert.equal(florets.material.userData.rimGradient, true);
   assert.equal(florets.material.alphaHash, true);
-  assert.match(florets.material.customProgramCacheKey(), /hydrangea-edge-v3/);
+  assert.match(florets.material.customProgramCacheKey(), /hydrangea-edge-v4/);
   assert.match(florets.material.onBeforeCompile.toString(), /vFloretRim/);
-  assert.equal(florets.material.userData.gradientEdges.pink, '#6e9a5e');
+  assert.equal(florets.material.userData.gradientEdges.mode, 'same-hue');
+  assert.equal(florets.material.sheen, 0);
 });
 
-test('五个色款都从花心过渡到另一种边缘色', () => {
-  const expectEdge = {
-    '#8fa6d6': (edge, center) => edge.g > edge.b && edge.g > edge.r && center.b > center.g,
-    '#b7a6d6': (edge, center) => edge.b > edge.r + 0.12 && edge.b > edge.g && center.r > center.g && center.b > center.g,
-    '#e6eef0': (edge, center) => edge.g > edge.r && edge.g > edge.b && Math.min(center.r, center.g, center.b) > 0.7,
-    '#d97fa6': (edge, center) => edge.g > edge.r && edge.g > edge.b && center.r > center.g && center.r > center.b,
-    '#a6c48a': (edge, center) => edge.b / edge.g > center.b / center.g + 0.15 && center.g > center.r && center.g > center.b,
+function colorFamilyOf(c) {
+  const { r, g, b } = c;
+  const sat = Math.max(r, g, b) - Math.min(r, g, b);
+  if (Math.min(r, g, b) > 0.7 && sat < 0.14) return 'white';
+  if (r > Math.max(g, b) + 0.02) return 'pink';
+  if (g > Math.max(r, b) + 0.02) return 'green';
+  if (b > g && r >= g) return 'purple';
+  return 'blue';
+}
+
+test('五个色款都保持本色，只在外缘略变浅', () => {
+  const expectFamily = {
+    '#8fa6d6': 'blue',
+    '#b7a6d6': 'purple',
+    '#e6eef0': 'white',
+    '#d97fa6': 'pink',
+    '#a6c48a': 'green',
   };
   for (const hex of COLORS) {
     const center = hydrangeaRimColor(hex, 0);
     const edge = hydrangeaRimColor(hex, 1);
-    assert.equal(center.getHexString(), hex.slice(1), hex);
-    assert.ok(Math.hypot(edge.r - center.r, edge.g - center.g, edge.b - center.b) > 0.2, hex);
-    assert.ok(expectEdge[hex](edge, center), `${hex} ${edge.getHexString()}`);
+    const family = expectFamily[hex];
+    assert.equal(colorFamilyOf(center), family, `${hex} center ${center.r.toFixed(3)} ${center.g.toFixed(3)} ${center.b.toFixed(3)}`);
+    assert.equal(colorFamilyOf(edge), family, `${hex} edge ${edge.r.toFixed(3)} ${edge.g.toFixed(3)} ${edge.b.toFixed(3)}`);
+    const dist = Math.hypot(edge.r - center.r, edge.g - center.g, edge.b - center.b);
+    if (family === 'white') assert.ok(dist < 0.12, `${hex} ${dist}`);
+    else assert.ok(dist > 0.04 && dist < 0.55, `${hex} ${dist}`);
   }
+  const blue = hydrangeaRimColor('#8fa6d6', 0);
+  assert.ok(blue.b > blue.g + 0.55 && blue.b > blue.r + 0.7, `蓝不够 ${blue.r} ${blue.g} ${blue.b}`);
+  const blueEdge = hydrangeaRimColor('#8fa6d6', 1);
+  assert.ok(blueEdge.b > blueEdge.g + 0.45 && blueEdge.g > blueEdge.r, `蓝边发灰绿 ${blueEdge.r} ${blueEdge.g} ${blueEdge.b}`);
 });
 
 test('换色只改花瓣，茎和五色预设都生效', () => {
