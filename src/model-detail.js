@@ -24,6 +24,7 @@ export const MODEL3D_TYPES = Object.freeze([
   'aspidistra',
   'orchidleaf',
   'needlesprig',
+  'spider_chrysanthemum',
 ]);
 
 

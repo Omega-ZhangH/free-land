@@ -38,8 +38,9 @@ with sync_playwright() as p:
             if f["value"]!="待确认" and not (f.get("source","").startswith("http") and f.get("accessed")): bad.append((t,k))
     ok("data_fields_sourced_or_pending", not bad, bad)
     # v3.0-D：合并补充数据后，只有绣球 / 莲花 / 莲蓬 的季节有（新闻）来源，其余仍待确认
-    # v3.1：马蹄莲 4 个颜色条目（ikebana-codex 补充，花卉网来源）也有季节；通用 calla / lily 的季节仍待确认
-    ok("data_seasons_sourced_only_known", {t for t,fl in F.items() if fl["season"]["value"]!="待确认"} <= {"hydrangea","lotusflower","lotuspod","calla_yellow","calla_pink","calla_purple","calla_winered"}, [t for t,fl in F.items() if fl["season"]["value"]!="待确认"])
+    # v3.1：马蹄莲 4 个颜色条目（ikebana-codex 补充，花卉网来源）也有季节
+    # PR-B：百合三条（lily / lily_yellow / lily_white）补了低质量来源的两季供货说明
+    ok("data_seasons_sourced_only_known", {t for t,fl in F.items() if fl["season"]["value"]!="待确认"} <= {"hydrangea","lotusflower","lotuspod","calla_yellow","calla_pink","calla_purple","calla_winered","lily","lily_yellow","lily_white"}, [t for t,fl in F.items() if fl["season"]["value"]!="待确认"])
     # v3.1：app 花材 id 经 meta.appAliases（mrose→rose、bird→strelitzia）对应到数据条目
     AL=data["meta"].get("appAliases",{}); APP={AL.get(k,k) for k in (E("Object.keys(__ikebana.PLANTS||{})") or [])}
     ok("data_new_flowers_hidden", all(fl.get("inApp") is False for t,fl in F.items() if t not in APP) and all(F[t].get("inApp") is True for t in APP) and any(fl.get("inApp") is False for fl in F.values()))
@@ -49,13 +50,15 @@ with sync_playwright() as p:
     ok("flag_prices_off", E("__ikebana.features && __ikebana.features.showPrices")==False)
     noprice=lambda s: ('¥' not in s) and ('参考价' not in s) and ('单价' not in s) and ('合计' not in s) and ('小计' not in s)
     # ---- 2. 花材卡片 ⓘ → 信息卡
-    n=E("document.querySelectorAll('#cards .info-btn').length"); ok("info_btn_on_cards", n>0 and n==E("document.querySelectorAll('#cards .card').length"), n)
+    # 主花里玫瑰 / 百合是分组卡（.card-family），本身没有 ⓘ；品种卡收在分组里，默认不在 DOM 中
+    n=E("document.querySelectorAll('#cards .card:not(.card-family) .info-btn').length"); ok("info_btn_on_cards", n>0 and n==E("document.querySelectorAll('#cards .card:not(.card-family)').length"), n)
     ok("info_btn_title_no_price", '参考价' not in E("document.querySelector('#cards .info-btn').title"))
     before=E("__ikebana.state.stems.length")
     pg.click('#cards .card .info-btn')
     ok("info_btn_no_add_stem", E("__ikebana.state.stems.length")==before)
     ok("info_modal_open", vis(pg,'#info-modal'))
-    txt=E("document.querySelector('#info-body').innerText")
+    # 待确认字段收在折叠的 details 里，innerText 读不到；textContent 仍包含季节 / 瓶插 / 处理要点
+    txt=E("document.querySelector('#info-body').textContent")
     ok("info_has_fields", all(k in txt for k in ("上市季节","瓶插","处理要点")), txt[:120])
     ok("info_no_price_row", noprice(txt) and '参考价格区间' not in txt, txt[:200])
     ok("info_marks_pending", E("document.querySelectorAll('#info-body .pending').length")>=1)
