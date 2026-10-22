@@ -49,7 +49,7 @@ export const PHOTO_LIGHTS = Object.freeze({
     // 方向光只负责窗的方向和几面阴影。半球光的天地色很近，用来托住暗部。
     bg: 0xc9c2b6,
     hemiSky: 0xf4f0e8, hemiGround: 0xeee6da, hemi: 0.46,
-    key: 0xfff0e4, keyI: 0.72, elev: 24, az: -62,
+    key: 0xfff0e4, keyI: 0.36, elev: 24, az: -62,
     fill: 0xf4eee6, fillI: 0.2, fillElev: 10, fillAz: 28,
     rim: 0xfff0e4, rimI: 0, rimElev: 0, rimAz: 0,
     env: 0.07, exp: 1.06, shadow: 0.42, shadowRadius: 6,
@@ -600,10 +600,14 @@ function floorMat() {
     roughness: 0.82,
     metalness: 0,
     envMapIntensity: 0.06,
+    // 近处地面不在窗光里。用同一张砖纹做自发光，把青灰托到能看见，缝仍比砖心暗。
+    emissive: 0xb4bec2,
+    emissiveIntensity: 0.26,
   });
   const tex = paintFloorBricks();
   if (tex) {
     mat.map = tex.map;
+    mat.emissiveMap = tex.map;
     mat.roughnessMap = tex.roughMap;
     mat.normalMap = tex.normalMap;
     mat.normalScale = new THREE.Vector2(0.35, 0.35);
@@ -820,13 +824,13 @@ export function mingWindowCookie() {
   g.fillRect(0, 0, w, h);
   const cols = 3;
   const rows = 4;
-  const gapX = 28;
-  const gapY = 26;
+  const gapX = 36;
+  const gapY = 34;
   const pad = 16;
   const cw = (w - pad * 2 - gapX * (cols - 1)) / cols;
   const ch = (h - pad * 2 - gapY * (rows - 1)) / rows;
-  g.shadowColor = 'rgba(255, 246, 236, 0.95)';
-  g.shadowBlur = 18;
+  g.shadowColor = 'rgba(255, 246, 236, 0.9)';
+  g.shadowBlur = 8;
   g.fillStyle = '#fff6ec';
   for (let j = 0; j < rows; j++) {
     for (let i = 0; i < cols; i++) {
@@ -1059,7 +1063,7 @@ function addCasement(room, wood) {
   win.position.set(-halfW + 1.4, windowY, windowZ);
   win.rotation.y = Math.PI / 2;
   const paperMat = new THREE.MeshStandardMaterial({
-    color: 0xf6f1e6, roughness: 0.78, metalness: 0, emissive: 0xfff3e4, emissiveIntensity: 0.22,
+    color: 0xf3eadc, roughness: 0.92, metalness: 0, emissive: 0xfff1e2, emissiveIntensity: 0.03,
   });
   const paper = quietMesh(new THREE.PlaneGeometry(windowW, windowH), paperMat, 'ming-casement-paper');
   paper.position.z = -0.8;
@@ -1130,7 +1134,12 @@ export function buildMingRoom() {
   right.rotation.y = -Math.PI / 2;
   room.add(right);
 
-  const ceiling = quietMesh(new THREE.PlaneGeometry(halfW * 2, sideD), plaster, 'ming-ceiling');
+  // 天花和墙同一套灰泥，但别跟着窗光一起爆白。花必须是画面里最亮的。
+  const ceilingMat = plasterMaterial();
+  ceilingMat.color.multiplyScalar(0.62);
+  ceilingMat.emissiveIntensity = 0.02;
+  ceilingMat.roughness = 1;
+  const ceiling = quietMesh(new THREE.PlaneGeometry(halfW * 2, sideD), ceilingMat, 'ming-ceiling');
   ceiling.rotation.x = Math.PI / 2;
   ceiling.position.set(0, height, (sideZ + backZ) / 2);
   room.add(ceiling);

@@ -419,22 +419,28 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
       fill.position.set(210, 150, 140);
       fill.target.position.set(-20, 40, 0);
       windowLight.color.set(0xfff0e4);
-      windowLight.intensity = 8.5;
+      windowLight.intensity = 2.6;
       windowLight.width = MING_ROOM.windowW;
       windowLight.height = MING_ROOM.windowH;
       windowLight.position.set(winX, MING_ROOM.windowY, MING_ROOM.windowZ);
       // lookAt 用世界坐标。根节点平移之后，目标要跟着地面一起降。
       const lift = root.position.y;
       windowLight.lookAt(40, 128 + lift, -170);
-      latticeSpot.intensity = 62000;
-      latticeSpot.position.set(winX + 8, MING_ROOM.windowY + 6, MING_ROOM.windowZ + 6);
-      latticeTarget.position.set(30, 168, MING_ROOM.backZ + 6);
-      // 花团中心大约在台面以上 48 cm（世界 y）。锥角收窄，只提亮花。
-      flowerSpot.intensity = 1600;
+      // 聚光不要放在窗框上：厘米距离下，够得到后墙的强度会把近处照穿。
+      // 灯身退进房间，窗框落在锥的背后，只在后墙留下软窗格。
+      latticeSpot.intensity = 46000;
+      latticeSpot.angle = 0.36;
+      latticeSpot.penumbra = 0.48;
+      latticeSpot.distance = 420;
+      latticeSpot.position.set(-170, 236, -40);
+      latticeTarget.position.set(-160, 220, MING_ROOM.backZ + 6);
+      // 花团中心大约在台面以上 52 cm（局部 y 150）。灯在花的正前方、几乎与花平，
+      // 0.2 rad 的锥刚好罩住花，瓶肩在锥外。距离约 1 m，强度按平方衰减补 0.3–0.5 EV。
+      flowerSpot.intensity = 42000;
       flowerSpot.angle = 0.2;
       flowerSpot.penumbra = 0.72;
-      flowerSpot.position.set(14, 214, 132);
-      flowerSpotTarget.position.set(2, 146, 8);
+      flowerSpot.position.set(12, 156, 108);
+      flowerSpotTarget.position.set(1, 152, 4);
     } else {
       windowLight.intensity = 0;
       latticeSpot.intensity = 0;
@@ -646,7 +652,7 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
 
   function update(dt, pointer) {
     if (gtao) gtao.blendIntensity = look === 'chinese_ming_table' ? 0.16 : 0.55;
-    if (gradePass?.uniforms?.uCorner) gradePass.uniforms.uCorner.value = look === 'chinese_ming_table' ? 1 : 0;
+    if (gradePass?.uniforms?.uCorner) gradePass.uniforms.uCorner.value = look === 'chinese_ming_table' ? 0.42 : 0;
     const step = Math.min(0.05, Math.max(0, Number(dt) || 0));
     elapsed += reduced ? 0 : step;
     const wobble = tiltEnabled && !reduced;
