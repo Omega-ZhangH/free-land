@@ -273,8 +273,8 @@ function isPalePetal(mat) {
 }
 function armMingBouquet() {
   const ming = prefs.scene === 'chinese_ming_table';
-  // 几片暗灰绿叶跟着花向外，不要沿瓶身堆成一丛。
-  let leafBudget = 4;
+  // 每朵花下留一簇暗绿叶。不要把茎上的叶子画出来，否则会沿瓶颈排成一列。
+  let leafBudget = 6;
   const visit = (root) => {
     if (!root) return;
     let leafN = 0;
@@ -297,16 +297,16 @@ function armMingBouquet() {
               if (mat.clearcoat !== undefined) mat.userData.mingCoatSaved = mat.clearcoat;
               if (mat.roughness !== undefined) mat.userData.mingRoughSaved = mat.roughness;
             }
-            mat.color.setHex(0x3a4638);
-            if (mat.emissive) mat.emissive.setHex(0x121612);
-            mat.emissiveIntensity = 0.04;
+            mat.color.setHex(0x3c5340);
+            if (mat.emissive) mat.emissive.setHex(0x1a2a1c);
+            mat.emissiveIntensity = 0.08;
             if (mat.clearcoat !== undefined) mat.clearcoat = 0.08;
             if (mat.roughness !== undefined) mat.roughness = 0.8;
           } else if (mat.userData.mingEmSaved < 0.2) {
             // 只灭花头上很弱的自发光。叶片那档是用来托住叶背的，灭掉会变成一块黑。
             // 花瓣的光泽和背光会在花周围留一圈红边，看起来像在发光。花头这档关掉，亮度交给聚光。
-            // 近白的主花再留一点自发光，否则花瓣是暗的，看起来比瓶口小一圈。
-            mat.emissiveIntensity = isWhitePetal(mat) ? 0.24 : (isPalePetal(mat) ? 0.2 : 0);
+            // 白花只留很少自发光。再高，花瓣层次会被抹平，看起来像两个发光的白球。
+            mat.emissiveIntensity = isWhitePetal(mat) ? 0.06 : (isPalePetal(mat) ? 0.035 : 0);
             if (mat.sheen !== undefined) {
               if (mat.userData.mingSheenSaved === undefined) mat.userData.mingSheenSaved = mat.sheen;
               mat.sheen = 0;
@@ -352,11 +352,11 @@ function armMingBouquet() {
         if (o.userData.mingDrawFull === undefined) o.userData.mingDrawFull = total;
         if (ming) {
           const per = Math.floor(total / leafN);
-          // 最后几片是花下的叶簇。前两片朝两侧展开，后两片朝后，会贴着瓶颈垂成一列。
+          // 花下四片叶都留着。茎上的叶子在这段索引前面，不画，避免沿瓶颈排成一列。
           const ruff = Math.min(4, leafN);
-          const side = leafBudget > 0 ? Math.min(2, ruff) : 0;
+          const keep = leafBudget > 0 ? ruff : 0;
           const start = Math.max(0, total - per * ruff);
-          o.geometry.setDrawRange(start, side ? per * side : 0);
+          o.geometry.setDrawRange(start, keep ? per * keep : 0);
         }
       } else if (!ming && o.isMesh && o.userData.mingDrawFull !== undefined) {
         o.geometry.setDrawRange(0, o.userData.mingDrawFull);

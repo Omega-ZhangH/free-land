@@ -730,73 +730,6 @@ export function buildCyclorama(id) {
   return mesh;
 }
 
-function paintPlaster() {
-  if (!canPaint()) return null;
-  const size = 512;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  const img = ctx.createImageData(size, size);
-  const data = img.data;
-  const height = new Float32Array(size * size);
-  const rough = ctx.createImageData(size, size);
-  for (let y = 0; y < size; y++) {
-    const v = y / size;
-    for (let x = 0; x < size; x++) {
-      const u = x / size;
-      const n = noise(u * 6.5, v * 6.5);
-      const fine = noise(u * 22 + 2.2, v * 22);
-      const trowel = Math.sin((u * 3.1 + n) * Math.PI * 2) * 0.5 + 0.5;
-      const h = (n - 0.5) * 0.55 + (fine - 0.5) * 0.28 + (trowel - 0.5) * 0.22;
-      height[y * size + x] = h;
-      const blot = noise(u * 2.1 + 5.5, v * 1.6 + 1.2);
-      const shade = clamp01(0.88 + h * 0.32 + (blot - 0.5) * 0.26);
-      const i = (y * size + x) * 4;
-      data[i] = data[i + 1] = data[i + 2] = Math.round(255 * shade);
-      data[i + 3] = 255;
-      const rv = Math.round(clamp01(0.86 + (fine - 0.5) * 0.22 + (trowel - 0.5) * 0.1) * 255);
-      rough.data[i] = rough.data[i + 1] = rough.data[i + 2] = rv;
-      rough.data[i + 3] = 255;
-    }
-  }
-  ctx.putImageData(img, 0, 0);
-  const nCanvas = document.createElement('canvas');
-  nCanvas.width = nCanvas.height = size;
-  const nctx = nCanvas.getContext('2d');
-  const nimg = nctx.createImageData(size, size);
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const i = y * size + x;
-      const hl = height[y * size + ((x + size - 1) % size)];
-      const hr = height[y * size + ((x + 1) % size)];
-      const hd = height[((y + size - 1) % size) * size + x];
-      const hu = height[((y + 1) % size) * size + x];
-      const nx = (hl - hr) * 1.6;
-      const ny = (hd - hu) * 1.6;
-      const nz = 1;
-      const len = Math.hypot(nx, ny, nz);
-      const o = i * 4;
-      nimg.data[o] = Math.round((nx / len * 0.5 + 0.5) * 255);
-      nimg.data[o + 1] = Math.round((ny / len * 0.5 + 0.5) * 255);
-      nimg.data[o + 2] = Math.round((nz / len * 0.5 + 0.5) * 255);
-      nimg.data[o + 3] = 255;
-    }
-  }
-  nctx.putImageData(nimg, 0, 0);
-  const map = new THREE.CanvasTexture(canvas);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.wrapS = map.wrapT = THREE.RepeatWrapping;
-  map.anisotropy = 4;
-  const roughMap = new THREE.CanvasTexture(rough);
-  roughMap.colorSpace = THREE.NoColorSpace;
-  roughMap.wrapS = roughMap.wrapT = THREE.RepeatWrapping;
-  const normalMap = new THREE.CanvasTexture(nCanvas);
-  normalMap.colorSpace = THREE.NoColorSpace;
-  normalMap.wrapS = normalMap.wrapT = THREE.RepeatWrapping;
-  for (const tex of [map, roughMap, normalMap]) tex.needsUpdate = true;
-  return { map, roughMap, normalMap };
-}
-
 function plasterMaterial() {
   const mat = new THREE.MeshStandardMaterial({
     color: 0xdde3ea,
@@ -807,16 +740,50 @@ function plasterMaterial() {
     emissive: 0xd2d8e0,
     emissiveIntensity: 0.3,
   });
-  const tex = paintPlaster();
-  if (tex) {
-    mat.map = tex.map;
-    mat.emissiveMap = tex.map;
-    mat.roughnessMap = tex.roughMap;
-    mat.normalMap = tex.normalMap;
-    mat.normalScale = new THREE.Vector2(0.9, 0.9);
-    mat.userData.ownedTextures = [tex.map, tex.roughMap, tex.normalMap];
-    for (const t of [tex.map, tex.roughMap, tex.normalMap]) t.repeat.set(5.5, 3.4);
-  }
+  // 细颗粒用世界坐标，不贴重复贴图。明暗只在 ±4%（峰峰值 8%）里，没有云朵状大块。
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vPlasterWorld;')
+      .replace(
+        '#include <worldpos_vertex>',
+        '#include <worldpos_vertex>\n\tvPlasterWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;',
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+varying vec3 vPlasterWorld;
+float plasterHash(vec3 p) {
+  p = fract(p * 0.1031);
+  p += dot(p, p.yzx + 33.33);
+  return fract((p.x + p.y) * p.z);
+}
+float plasterValue(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float n000 = plasterHash(i);
+  float n100 = plasterHash(i + vec3(1.0, 0.0, 0.0));
+  float n010 = plasterHash(i + vec3(0.0, 1.0, 0.0));
+  float n110 = plasterHash(i + vec3(1.0, 1.0, 0.0));
+  float n001 = plasterHash(i + vec3(0.0, 0.0, 1.0));
+  float n101 = plasterHash(i + vec3(1.0, 0.0, 1.0));
+  float n011 = plasterHash(i + vec3(0.0, 1.0, 1.0));
+  float n111 = plasterHash(i + vec3(1.0, 1.0, 1.0));
+  return mix(
+    mix(mix(n000, n100, f.x), mix(n010, n110, f.x), f.y),
+    mix(mix(n001, n101, f.x), mix(n011, n111, f.x), f.y),
+    f.z);
+}
+`)
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+	float plasterN = plasterValue(vPlasterWorld * 0.18) * 0.5 + plasterValue(vPlasterWorld * 0.46 + 11.7) * 0.5;
+	float plasterGain = 1.0 + (plasterN - 0.5) * 0.22;
+	diffuseColor.rgb *= plasterGain;
+	totalEmissiveRadiance *= plasterGain;`,
+      );
+  };
+  mat.customProgramCacheKey = () => 'ming-plaster-world-v2';
   return mat;
 }
 
@@ -908,6 +875,45 @@ function paintBookPage() {
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** 座面藤编。暗暖棕色，一格就是几股篾，本身无缝，铺在座面上不会出现墙那种大方块。 */
+function paintCaneWeave() {
+  if (!canPaint()) return null;
+  const size = 64;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const img = ctx.createImageData(size, size);
+  const data = img.data;
+  const pitch = 16;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const u = (x % pitch) / pitch;
+      const v = (y % pitch) / pitch;
+      const band = (t) => (Math.abs(t - 0.5) < 0.34 ? 1 : 0);
+      const horiz = band(v);
+      const vert = band(u);
+      const topH = ((Math.floor(x / pitch) + Math.floor(y / pitch)) & 1) === 0;
+      let shade = 0.32;
+      if (horiz && vert) shade = topH ? 0.78 : 0.48;
+      else if (horiz) shade = 0.7;
+      else if (vert) shade = 0.6;
+      shade = clamp01(shade + (noise(x * 0.37, y * 0.37) - 0.5) * 0.08);
+      const i = (y * size + x) * 4;
+      data[i] = Math.round(76 + shade * 74);
+      data[i + 1] = Math.round(48 + shade * 50);
+      data[i + 2] = Math.round(30 + shade * 28);
+      data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.anisotropy = 4;
   tex.needsUpdate = true;
   return tex;
@@ -1121,7 +1127,20 @@ function addQuanYi(room, wood) {
   // 面朝书案（−X）。扶手和椅背是同一条弧。
   chair.rotation.y = -Math.PI / 2;
 
-  const cane = new THREE.MeshStandardMaterial({ color: 0xc6a36e, roughness: 0.9, metalness: 0 });
+  const cane = new THREE.MeshStandardMaterial({
+    color: 0x6a4530,
+    roughness: 0.9,
+    metalness: 0,
+    emissive: 0x3a2818,
+    emissiveIntensity: 0.14,
+  });
+  const caneMap = paintCaneWeave();
+  if (caneMap) {
+    cane.color.set(0xffffff);
+    cane.map = caneMap;
+    caneMap.repeat.set(11, 9);
+    cane.userData.ownedTextures = [caneMap];
+  }
   const seat = quietMesh(new THREE.BoxGeometry(52, 3.4, 42), cane, 'ming-chair-seat');
   seat.position.set(0, 48.3, 2);
   chair.add(seat);
@@ -1165,15 +1184,13 @@ function addQuanYi(room, wood) {
   ]);
   const hoop = quietMesh(new THREE.TubeGeometry(curve, 72, 1.55, 8, false), wood, 'ming-chair-back');
   chair.add(hoop);
-  // 靠背板是一条细长、稍弯的 S 形曲板。板面在椅背的侧立面里，正对侧面的视线。
+  // 靠背板是一条连续的 S 形曲板。宽面在 YZ 里，正面看到的是平滑轮廓，不是一截截方盒。
   const splatCurve = new THREE.CatmullRomCurve3([
     new THREE.Vector3(0, 50, -2),
     new THREE.Vector3(0, 66, -16),
     new THREE.Vector3(0, 82, -6),
     new THREE.Vector3(0, 98, -18),
   ]);
-  const splatPts = splatCurve.getPoints(10);
-  const side = new THREE.Vector3(1, 0, 0);
   const splatMat = wood.clone();
   splatMat.map = null;
   splatMat.normalMap = null;
@@ -1181,20 +1198,59 @@ function addQuanYi(room, wood) {
   splatMat.emissive = new THREE.Color(0x5a3a24);
   splatMat.emissiveIntensity = 0.55;
   splatMat.roughness = 0.62;
-  for (let i = 0; i < splatPts.length - 1; i++) {
-    const a = splatPts[i];
-    const b = splatPts[i + 1];
-    const dir = b.clone().sub(a);
-    const len = dir.length();
-    dir.multiplyScalar(1 / len);
-    const normal = new THREE.Vector3().crossVectors(dir, side).normalize();
-    const xAxis = new THREE.Vector3().crossVectors(normal, dir).normalize();
-    const piece = quietMesh(new THREE.BoxGeometry(1.25, len, 5.8), splatMat, 'ming-chair-splat');
-    piece.position.copy(a).add(b).multiplyScalar(0.5);
-    piece.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xAxis, dir, normal));
-    chair.add(piece);
-  }
+  splatMat.side = THREE.DoubleSide;
+  const splat = quietMesh(mingSplatRibbon(splatCurve, 2.9, 0.62, 56), splatMat, 'ming-chair-splat');
+  chair.add(splat);
   room.add(chair);
+}
+
+/** 沿曲线挤一条扁板。宽方向锁在曲线所在的立面里，避免 Tube 在拐点把板拧转。 */
+function mingSplatRibbon(curve, halfWide, halfThick, segments) {
+  const pts = curve.getSpacedPoints(segments);
+  const side = new THREE.Vector3(1, 0, 0);
+  const positions = [];
+  const indices = [];
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[Math.max(0, i - 1)];
+    const b = pts[Math.min(pts.length - 1, i + 1)];
+    const tangent = b.clone().sub(a);
+    if (tangent.lengthSq() < 1e-8) tangent.set(0, 1, 0);
+    tangent.normalize();
+    const wide = new THREE.Vector3().crossVectors(side, tangent);
+    if (wide.lengthSq() < 1e-8) wide.set(0, 0, 1);
+    wide.normalize();
+    const p = pts[i];
+    const corner = (wSign, sSign) => {
+      positions.push(
+        p.x + wide.x * halfWide * wSign + side.x * halfThick * sSign,
+        p.y + wide.y * halfWide * wSign,
+        p.z + wide.z * halfWide * wSign,
+      );
+    };
+    corner(1, 1);
+    corner(-1, 1);
+    corner(-1, -1);
+    corner(1, -1);
+  }
+  const quad = (a, b, c, d) => {
+    indices.push(a, b, c, a, c, d);
+  };
+  for (let i = 0; i < pts.length - 1; i++) {
+    const o = i * 4;
+    const n = o + 4;
+    quad(o, o + 1, n + 1, n);
+    quad(o + 1, o + 2, n + 2, n + 1);
+    quad(o + 2, o + 3, n + 3, n + 2);
+    quad(o + 3, o, n, n + 3);
+  }
+  const last = (pts.length - 1) * 4;
+  indices.push(0, 3, 2, 0, 2, 1);
+  indices.push(last, last + 1, last + 2, last, last + 2, last + 3);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
 }
 
 function addCasement(room, wood) {
@@ -1353,7 +1409,7 @@ function scrollMaterial() {
   ctx.strokeRect(18, 28, w - 36, h - 56);
 
   const ridge = (y0, lift, alpha, x0, x1) => {
-    ctx.fillStyle = `rgba(86, 70, 52, ${alpha})`;
+    ctx.fillStyle = `rgba(18, 12, 8, ${alpha})`;
     ctx.beginPath();
     ctx.moveTo(x0, y0 + 8);
     const span = x1 - x0;
@@ -1364,20 +1420,46 @@ function scrollMaterial() {
     ctx.closePath();
     ctx.fill();
   };
-  // 远山最淡，近山稍重，中间留绢色当云气。不要涂成实心黑块。
-  ridge(150, 46, 0.28, 36, 280);
-  ridge(188, 38, 0.32, 70, 292);
-  ridge(250, 62, 0.36, 28, 250);
-  ridge(310, 54, 0.4, 90, 300);
-  ridge(430, 78, 0.46, 24, 230);
-  ridge(500, 64, 0.44, 120, 300);
-  ridge(610, 70, 0.5, 32, 268);
+  // 远山留一点绢，近山墨更重。填色是山体，上面再压一道轮廓，避免只剩一块淡影。
+  ridge(150, 46, 0.66, 36, 280);
+  ridge(188, 38, 0.7, 70, 292);
+  ridge(250, 62, 0.74, 28, 250);
+  ridge(310, 54, 0.78, 90, 300);
+  ridge(430, 78, 0.84, 24, 230);
+  ridge(500, 64, 0.8, 120, 300);
+  ridge(610, 70, 0.88, 32, 268);
+  const crest = (y0, lift, x0, x1) => {
+    ctx.strokeStyle = 'rgba(12, 8, 6, 0.95)';
+    ctx.lineWidth = 11;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    const span = x1 - x0;
+    ctx.moveTo(x0, y0 + 4);
+    ctx.bezierCurveTo(x0 + span * 0.18, y0 - lift * 0.35, x0 + span * 0.32, y0 - lift, x0 + span * 0.46, y0 - lift * 0.72);
+    ctx.bezierCurveTo(x0 + span * 0.62, y0 - lift * 0.28, x0 + span * 0.78, y0 - lift * 0.95, x1, y0 - lift * 0.15);
+    ctx.stroke();
+  };
+  crest(150, 46, 36, 280);
+  crest(250, 62, 28, 250);
+  crest(310, 54, 90, 300);
+  crest(430, 78, 24, 230);
+  crest(610, 70, 32, 268);
+  ctx.strokeStyle = 'rgba(16, 10, 8, 0.9)';
+  ctx.lineWidth = 7;
+  for (let i = 0; i < 36; i++) {
+    const x = 48 + (i * 53) % 220;
+    const y = 470 + (i * 37) % 210;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + 14, y - 16, x + 6, y - 34);
+    ctx.stroke();
+  }
 
   const pine = (x, y, hgt, ink) => {
     ctx.strokeStyle = ink;
     ctx.fillStyle = ink;
     ctx.lineCap = 'round';
-    ctx.lineWidth = 2.2;
+    ctx.lineWidth = 5;
     ctx.beginPath();
     ctx.moveTo(x, y);
     ctx.quadraticCurveTo(x + 4, y - hgt * 0.45, x - 2, y - hgt);
@@ -1385,7 +1467,7 @@ function scrollMaterial() {
     for (let i = 0; i < 5; i++) {
       const ty = y - hgt * (0.28 + i * 0.14);
       const tw = (5 - i) * 7;
-      ctx.globalAlpha = 0.55;
+      ctx.globalAlpha = 1;
       ctx.beginPath();
       ctx.moveTo(x - 2, ty - 16);
       ctx.lineTo(x - tw, ty + 6);
@@ -1395,12 +1477,24 @@ function scrollMaterial() {
       ctx.globalAlpha = 1;
     }
   };
-  pine(78, 690, 150, 'rgba(42, 32, 22, 0.88)');
-  pine(118, 660, 110, 'rgba(52, 40, 28, 0.74)');
-  pine(196, 710, 130, 'rgba(38, 28, 20, 0.82)');
+  pine(78, 700, 168, 'rgba(16, 10, 8, 0.96)');
+  pine(118, 670, 120, 'rgba(20, 14, 10, 0.92)');
+  pine(196, 720, 146, 'rgba(14, 10, 8, 0.96)');
+  pine(154, 650, 90, 'rgba(18, 12, 8, 0.9)');
+  ctx.fillStyle = 'rgba(20, 14, 10, 0.82)';
+  ctx.beginPath();
+  ctx.moveTo(48, 760);
+  ctx.quadraticCurveTo(90, 700, 150, 748);
+  ctx.quadraticCurveTo(120, 790, 48, 800);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(180, 790);
+  ctx.quadraticCurveTo(230, 720, 280, 770);
+  ctx.quadraticCurveTo(250, 820, 170, 810);
+  ctx.fill();
 
-  ctx.strokeStyle = 'rgba(48, 36, 26, 0.68)';
-  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = 'rgba(26, 18, 12, 0.9)';
+  ctx.lineWidth = 5;
   ctx.beginPath();
   ctx.moveTo(150, 640);
   ctx.quadraticCurveTo(168, 560, 154, 500);
