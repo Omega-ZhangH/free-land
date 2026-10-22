@@ -8,7 +8,7 @@ import { loadPost, postModule } from './post-loader.js'; // v3.4：后处理懒�
 import { createTextureSet } from './textures.js';
 import { createCausticPatch } from './jelly.js';
 import { buildPlinth, disposePlinth } from './plinths.js';
-import { PHOTO_LIGHTS, PHOTO_TIME, MING_ROOM, buildPhotoStage, buildEnvScene, disposePhotoStage } from './photo-stages.js';
+import { PHOTO_LIGHTS, PHOTO_TIME, MING_ROOM, mingWindowCookie, buildPhotoStage, buildEnvScene, disposePhotoStage } from './photo-stages.js';
 
 export { makeJellyWaterMaterial } from './jelly.js';
 export { PLINTH_IDS, PLINTH_LABELS } from './plinths.js';
@@ -232,17 +232,21 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
   const windowLight = new THREE.RectAreaLight(0xfff0e4, 0, MING_ROOM.windowW, MING_ROOM.windowH);
   windowLight.name = 'ming-window-light';
   root.add(windowLight);
-  // 窗光是一大块柔斑，不带窗格贴图。贴图会在墙上收成一小块方格贴纸。
-  const latticeSpot = new THREE.SpotLight(0xffe4c2, 0, 1100, 0.62, 1, 2);
+  // 同一张淡窗格，斜着投到后墙和地面。格要大、边要虚，别收成花旁边的一块贴纸。
+  const latticeMap = mingWindowCookie();
+  const latticeFloorMap = mingWindowCookie({ cols: 10, rows: 8, barX: 22, barY: 26 });
+  const latticeSpot = new THREE.SpotLight(0xffe4c2, 0, 980, 0.48, 0.55, 2);
   latticeSpot.name = 'ming-lattice-spot';
   latticeSpot.castShadow = false;
+  latticeSpot.map = latticeMap;
   const latticeTarget = new THREE.Object3D();
   latticeTarget.name = 'ming-lattice-target';
   latticeSpot.target = latticeTarget;
   root.add(latticeSpot, latticeTarget);
-  const latticeFloor = new THREE.SpotLight(0xffe4c2, 0, 900, 0.7, 1, 2);
+  const latticeFloor = new THREE.SpotLight(0xffe4c2, 0, 860, 0.55, 0.5, 2);
   latticeFloor.name = 'ming-lattice-floor';
   latticeFloor.castShadow = false;
+  latticeFloor.map = latticeFloorMap;
   const latticeFloorTarget = new THREE.Object3D();
   latticeFloorTarget.name = 'ming-lattice-floor-target';
   latticeFloor.target = latticeFloorTarget;
@@ -432,21 +436,19 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
       // lookAt 用世界坐标。根节点平移之后，目标要跟着地面一起降。
       const lift = root.position.y;
       windowLight.lookAt(30, 46 + lift, -170);
-      // 从左窗斜着铺到后墙和地面。锥要宽、边要化开，中心别压在花上，花仍是最亮的。
-      latticeSpot.intensity = 70000;
-      latticeSpot.angle = 0.62;
-      latticeSpot.penumbra = 1;
-      latticeSpot.distance = 1100;
-      latticeSpot.map = null;
-      latticeSpot.position.set(winX + 40, MING_ROOM.windowY - 26, MING_ROOM.windowZ + 20);
-      latticeTarget.position.set(-200, 100, MING_ROOM.backZ + 2);
-      latticeFloor.intensity = 150000;
-      latticeFloor.angle = 0.7;
-      latticeFloor.penumbra = 1;
-      latticeFloor.distance = 900;
-      latticeFloor.map = null;
-      latticeFloor.position.set(winX + 28, MING_ROOM.windowY - 21, MING_ROOM.windowZ + 30);
-      latticeFloorTarget.position.set(-180, 0, 260);
+      // 从左窗斜打到后墙左侧和近处地面。格子要看得见，整块仍暗于花。
+      latticeSpot.intensity = 190000;
+      latticeSpot.angle = 0.46;
+      latticeSpot.penumbra = 0.55;
+      latticeSpot.distance = 980;
+      latticeSpot.position.set(winX + 36, MING_ROOM.windowY - 18, MING_ROOM.windowZ + 16);
+      latticeTarget.position.set(-230, 140, MING_ROOM.backZ + 18);
+      latticeFloor.intensity = 580000;
+      latticeFloor.angle = 0.5;
+      latticeFloor.penumbra = 0.14;
+      latticeFloor.distance = 860;
+      latticeFloor.position.set(winX + 48, MING_ROOM.windowY - 36, MING_ROOM.windowZ + 48);
+      latticeFloorTarget.position.set(-150, 2, 30);
       // 白花大约在台面以上 40 cm（局部 y 138）。灯在花的正前方。
       // 0.2 rad 的锥罩住瓶口那朵，瓶肩在锥外。强度压低，花瓣才不会糊成白球。
       flowerSpot.intensity = 26000;
@@ -785,6 +787,8 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     shadowCatcher.material.dispose();
     mingFloor.geometry.dispose();
     mingFloor.material.dispose();
+    latticeMap?.dispose();
+    latticeFloorMap?.dispose();
     contact.geometry.dispose();
     contact.material.dispose();
     blobMap.dispose();

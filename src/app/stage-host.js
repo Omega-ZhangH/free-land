@@ -274,7 +274,7 @@ function isPalePetal(mat) {
 function armMingBouquet() {
   const ming = prefs.scene === 'chinese_ming_table';
   // 每朵花下留一簇暗绿叶。不要把茎上的叶子画出来，否则会沿瓶颈排成一列。
-  let leafBudget = 6;
+  let leafBudget = 12;
   const visit = (root) => {
     if (!root) return;
     let leafN = 0;

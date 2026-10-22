@@ -795,30 +795,30 @@ function quietMesh(geo, mat, name) {
   return mesh;
 }
 
-/** 窗格光斑。细格、低对比，边缘抹开，投到墙上是淡的软影，不是硬白方块。 */
-export function mingWindowCookie() {
+/** 窗格光斑。格大、边虚、明暗差收着，斜投到墙和地上还能认出格子，不是硬白贴纸。 */
+export function mingWindowCookie(opts = {}) {
   if (!canPaint()) return null;
-  const w = 256;
-  const h = 320;
+  const w = 512;
+  const h = 640;
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
   const g = canvas.getContext('2d');
-  g.fillStyle = '#3c352e';
+  g.fillStyle = '#5c534a';
   g.fillRect(0, 0, w, h);
-  const cols = 8;
-  const rows = 10;
-  const gapX = 12;
-  const gapY = 12;
-  const pad = 14;
-  const cw = (w - pad * 2 - gapX * (cols - 1)) / cols;
-  const ch = (h - pad * 2 - gapY * (rows - 1)) / rows;
-  g.shadowColor = 'rgba(232, 214, 190, 0.22)';
-  g.shadowBlur = 8;
-  g.fillStyle = '#d9cbb6';
+  const cols = opts.cols ?? 4;
+  const rows = opts.rows ?? 5;
+  const barX = opts.barX ?? 36;
+  const barY = opts.barY ?? 42;
+  const pad = 18;
+  const cw = (w - pad * 2 - barX * (cols - 1)) / cols;
+  const ch = (h - pad * 2 - barY * (rows - 1)) / rows;
+  g.shadowColor = 'rgba(236, 220, 196, 0.65)';
+  g.shadowBlur = 18;
+  g.fillStyle = '#e7d6c0';
   for (let j = 0; j < rows; j++) {
     for (let i = 0; i < cols; i++) {
-      g.fillRect(pad + i * (cw + gapX), pad + j * (ch + gapY), cw, ch);
+      g.fillRect(pad + i * (cw + barX), pad + j * (ch + barY), cw, ch);
     }
   }
   const tex = new THREE.CanvasTexture(canvas);
@@ -1408,105 +1408,138 @@ function scrollMaterial() {
   ctx.lineWidth = 2;
   ctx.strokeRect(18, 28, w - 36, h - 56);
 
-  const ridge = (y0, lift, alpha, x0, x1) => {
-    ctx.fillStyle = `rgba(18, 12, 8, ${alpha})`;
-    ctx.beginPath();
-    ctx.moveTo(x0, y0 + 8);
-    const span = x1 - x0;
-    ctx.bezierCurveTo(x0 + span * 0.18, y0 - lift * 0.35, x0 + span * 0.32, y0 - lift, x0 + span * 0.46, y0 - lift * 0.72);
-    ctx.bezierCurveTo(x0 + span * 0.62, y0 - lift * 0.28, x0 + span * 0.78, y0 - lift * 0.95, x1, y0 - lift * 0.15);
-    ctx.lineTo(x1, y0 + lift * 0.22);
-    ctx.bezierCurveTo(x0 + span * 0.7, y0 + 6, x0 + span * 0.3, y0 + lift * 0.18, x0, y0 + 10);
-    ctx.closePath();
-    ctx.fill();
+  // 竖轴：远山淡墨、留白是云、中景只勾峰线、近处石和松（树干 + 点叶）。
+  // 线要够粗，缩到墙上之后还剩得下轮廓，不能再铺成横墨。
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  const peakPath = (cx, baseY, height, halfW, jag, phase) => {
+    const steps = 8;
+    const left = [];
+    const right = [];
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const kick = Math.sin(i * 2.5 + phase) * jag * (0.4 + 0.6 * (1 - t));
+      const bump = jag * (i === 2 || i === 5 ? 0.7 : (i === 3 || i === 6 ? -0.45 : 0));
+      left.push([
+        cx - halfW * Math.pow(1 - t, 1.15) + kick + bump,
+        baseY - height * Math.pow(t, 0.7),
+      ]);
+      const kick2 = Math.cos(i * 2.1 + phase) * jag * (0.35 + 0.65 * (1 - t));
+      const bump2 = jag * (i === 4 || i === 7 ? 0.55 : 0);
+      right.push([
+        cx + halfW * 0.78 * Math.pow(1 - t, 0.92) + kick2 + bump2,
+        baseY - height * Math.pow(t, 0.82),
+      ]);
+    }
+    return { left, right };
   };
-  // 远山留一点绢，近山墨更重。填色是山体，上面再压一道轮廓，避免只剩一块淡影。
-  ridge(150, 46, 0.66, 36, 280);
-  ridge(188, 38, 0.7, 70, 292);
-  ridge(250, 62, 0.74, 28, 250);
-  ridge(310, 54, 0.78, 90, 300);
-  ridge(430, 78, 0.84, 24, 230);
-  ridge(500, 64, 0.8, 120, 300);
-  ridge(610, 70, 0.88, 32, 268);
-  const crest = (y0, lift, x0, x1) => {
-    ctx.strokeStyle = 'rgba(12, 8, 6, 0.95)';
-    ctx.lineWidth = 11;
-    ctx.lineCap = 'round';
+  const washPeak = (cx, baseY, height, halfW, jag, phase, rgb, alpha) => {
+    const { left, right } = peakPath(cx, baseY, height, halfW, jag, phase);
+    const poly = left.concat(right.slice(0, -1).reverse());
+    ctx.save();
     ctx.beginPath();
-    const span = x1 - x0;
-    ctx.moveTo(x0, y0 + 4);
-    ctx.bezierCurveTo(x0 + span * 0.18, y0 - lift * 0.35, x0 + span * 0.32, y0 - lift, x0 + span * 0.46, y0 - lift * 0.72);
-    ctx.bezierCurveTo(x0 + span * 0.62, y0 - lift * 0.28, x0 + span * 0.78, y0 - lift * 0.95, x1, y0 - lift * 0.15);
+    ctx.moveTo(poly[0][0], poly[0][1]);
+    for (let i = 1; i < poly.length; i++) ctx.lineTo(poly[i][0], poly[i][1]);
+    ctx.closePath();
+    ctx.clip();
+    const top = baseY - height;
+    const g = ctx.createLinearGradient(0, top, 0, baseY);
+    g.addColorStop(0, `rgba(${rgb}, ${alpha})`);
+    g.addColorStop(1, `rgba(${rgb}, 0)`);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, top - 4, w, height + 8);
+    ctx.restore();
+  };
+  const strokePeak = (cx, baseY, height, halfW, jag, phase, width, ink) => {
+    const { left, right } = peakPath(cx, baseY, height, halfW, jag, phase);
+    // 不封底，峰脚伸进云气，避免一条横墨。
+    const open = left.slice(1).concat(right.slice(0, -1).reverse());
+    ctx.beginPath();
+    ctx.moveTo(open[0][0], open[0][1]);
+    for (let i = 1; i < open.length; i++) ctx.lineTo(open[i][0], open[i][1]);
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = width;
     ctx.stroke();
   };
-  crest(150, 46, 36, 280);
-  crest(250, 62, 28, 250);
-  crest(310, 54, 90, 300);
-  crest(430, 78, 24, 230);
-  crest(610, 70, 32, 268);
-  ctx.strokeStyle = 'rgba(16, 10, 8, 0.9)';
-  ctx.lineWidth = 7;
-  for (let i = 0; i < 36; i++) {
-    const x = 48 + (i * 53) % 220;
-    const y = 470 + (i * 37) % 210;
+  washPeak(80, 215, 140, 50, 11, 0.2, '112, 86, 62', 0.72);
+  washPeak(175, 235, 165, 62, 13, 1.3, '100, 76, 54', 0.76);
+  washPeak(255, 200, 115, 42, 9, 2.2, '124, 98, 74', 0.62);
+  strokePeak(80, 205, 125, 44, 10, 0.2, 8, 'rgba(86, 64, 46, 0.9)');
+  strokePeak(175, 225, 150, 54, 12, 1.3, 9, 'rgba(74, 54, 38, 0.92)');
+  strokePeak(255, 192, 105, 36, 8, 2.2, 7, 'rgba(96, 74, 52, 0.82)');
+
+  strokePeak(118, 545, 280, 58, 15, 0.4, 15, 'rgba(14, 8, 6, 0.98)');
+  strokePeak(210, 520, 210, 46, 13, 1.7, 13, 'rgba(18, 10, 8, 0.96)');
+  strokePeak(64, 490, 155, 30, 9, 0.9, 11, 'rgba(26, 16, 10, 0.9)');
+  ctx.strokeStyle = 'rgba(20, 12, 8, 0.86)';
+  ctx.lineWidth = 6;
+  for (const [x, y, dx, dy] of [[96, 400, -16, -40], [124, 450, 14, -36], [150, 380, -12, -32], [196, 410, 16, -34], [228, 455, -14, -30], [78, 440, 12, -28]]) {
     ctx.beginPath();
     ctx.moveTo(x, y);
-    ctx.quadraticCurveTo(x + 14, y - 16, x + 6, y - 34);
+    ctx.lineTo(x + dx, y + dy);
     ctx.stroke();
   }
 
-  const pine = (x, y, hgt, ink) => {
-    ctx.strokeStyle = ink;
-    ctx.fillStyle = ink;
-    ctx.lineCap = 'round';
-    ctx.lineWidth = 5;
+  const rock = (pts) => {
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(22, 12, 8, 0.92)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(6, 3, 2, 1)';
+    ctx.lineWidth = 7;
+    ctx.stroke();
+  };
+  rock([[34, 748], [58, 704], [96, 722], [88, 778], [38, 790]]);
+  rock([[148, 768], [176, 722], [208, 740], [196, 798], [152, 802]]);
+  rock([[240, 752], [268, 714], [300, 756], [264, 796]]);
+
+  const pine = (x, y, hgt, lean) => {
+    ctx.strokeStyle = 'rgba(12, 6, 4, 1)';
+    ctx.lineWidth = 16;
     ctx.beginPath();
     ctx.moveTo(x, y);
-    ctx.quadraticCurveTo(x + 4, y - hgt * 0.45, x - 2, y - hgt);
+    ctx.quadraticCurveTo(x + lean * 0.3, y - hgt * 0.5, x + lean, y - hgt * 0.92);
     ctx.stroke();
-    for (let i = 0; i < 5; i++) {
-      const ty = y - hgt * (0.28 + i * 0.14);
-      const tw = (5 - i) * 7;
-      ctx.globalAlpha = 1;
+    const limbs = 4;
+    for (let i = 0; i < limbs; i++) {
+      const t = 0.72 + (0.24 * i) / (limbs - 1);
+      const ty = y - hgt * t;
+      const side = i % 2 ? 1 : -1;
+      const len = 34 - i * 5;
+      const bx = x + lean * t;
+      ctx.strokeStyle = 'rgba(14, 8, 6, 0.94)';
+      ctx.lineWidth = 5;
       ctx.beginPath();
-      ctx.moveTo(x - 2, ty - 16);
-      ctx.lineTo(x - tw, ty + 6);
-      ctx.lineTo(x + tw * 0.72, ty + 2);
-      ctx.closePath();
-      ctx.fill();
-      ctx.globalAlpha = 1;
+      ctx.moveTo(bx, ty);
+      ctx.quadraticCurveTo(bx + side * len * 0.45, ty - 14, bx + side * len, ty + 6);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(10, 6, 4, 0.96)';
+      for (let k = 0; k < 3; k++) {
+        const u = 0.55 + k * 0.32;
+        const dx = side * len * u;
+        const dy = -14 * u * (1 - Math.min(u, 1)) * 2.2 + 6 * u;
+        const rad = k === 0 ? 10 : 8;
+        ctx.beginPath();
+        ctx.arc(bx + dx, ty + dy, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
   };
-  pine(78, 700, 168, 'rgba(16, 10, 8, 0.96)');
-  pine(118, 670, 120, 'rgba(20, 14, 10, 0.92)');
-  pine(196, 720, 146, 'rgba(14, 10, 8, 0.96)');
-  pine(154, 650, 90, 'rgba(18, 12, 8, 0.9)');
-  ctx.fillStyle = 'rgba(20, 14, 10, 0.82)';
-  ctx.beginPath();
-  ctx.moveTo(48, 760);
-  ctx.quadraticCurveTo(90, 700, 150, 748);
-  ctx.quadraticCurveTo(120, 790, 48, 800);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(180, 790);
-  ctx.quadraticCurveTo(230, 720, 280, 770);
-  ctx.quadraticCurveTo(250, 820, 170, 810);
-  ctx.fill();
+  pine(50, 805, 230, -14);
+  pine(160, 815, 200, 6);
+  pine(270, 800, 215, 16);
 
-  ctx.strokeStyle = 'rgba(26, 18, 12, 0.9)';
-  ctx.lineWidth = 5;
+  ctx.fillStyle = 'rgba(150, 42, 32, 0.9)';
   ctx.beginPath();
-  ctx.moveTo(150, 640);
-  ctx.quadraticCurveTo(168, 560, 154, 500);
-  ctx.moveTo(210, 620);
-  ctx.quadraticCurveTo(188, 540, 200, 470);
-  ctx.stroke();
-
-  ctx.fillStyle = 'rgba(150, 42, 32, 0.88)';
-  ctx.beginPath();
-  ctx.arc(246, 210, 11, 0, Math.PI * 2);
+  ctx.arc(286, 58, 11, 0, Math.PI * 2);
   ctx.fill();
   const tex = new THREE.CanvasTexture(canvas);
+  tex.generateMipmaps = false;
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = 4;
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
   mat.map = tex;

@@ -70,8 +70,8 @@ export function buildPlumTwig(length, random, color, detail) {
   };
 
   let blossoms = 0;
-  // 主枝大约每 6–7 cm 一朵，中间留出能看见枝的空档。
-  const mainT = [0.06, 0.12, 0.19, 0.25, 0.32, 0.39, 0.45, 0.52, 0.58, 0.65, 0.71, 0.78, 0.84, 0.9, 0.96];
+  // 主枝再密一档，仍留得出枝干的空档。
+  const mainT = [0.05, 0.09, 0.13, 0.17, 0.22, 0.26, 0.31, 0.35, 0.4, 0.44, 0.49, 0.53, 0.58, 0.62, 0.67, 0.71, 0.76, 0.8, 0.85, 0.89, 0.94];
   mainT.forEach((t, i) => {
     const { p, dir } = at(t);
     const spin = i * 2.513 + 0.4;
@@ -113,19 +113,19 @@ export function buildPlumTwig(length, random, color, detail) {
   const forkDir = fork.dir.clone().add(V3(1.15, 0.22, 0.4)).normalize();
   const forkTwig = forkAt(fork.p, forkDir, L * 0.26, 5);
   B.add(polyTube(forkTwig, (t) => 0.28 * (1 - 0.45 * t), 4, { groove: 0.08, ridges: 3, color: woodColor }), wood);
-  placeOn(forkTwig, 5, 1.1, 1);
+  placeOn(forkTwig, 7, 1.1, 1);
 
   const spur = at(0.26);
   const spurDir = spur.dir.clone().add(V3(-0.95, 0.18, -0.35)).normalize();
   const spurTwig = forkAt(spur.p, spurDir, L * 0.18, 4);
   B.add(polyTube(spurTwig, (t) => 0.2 * (1 - 0.45 * t), 4, { groove: 0.08, ridges: 3, color: woodColor }), wood);
-  placeOn(spurTwig, 4, 2.4, 0);
+  placeOn(spurTwig, 6, 2.4, 0);
 
   const tipFork = at(0.74);
   const tipDir = tipFork.dir.clone().add(V3(0.35, 0.2, -1.05)).normalize();
   const tipTwig = forkAt(tipFork.p, tipDir, L * 0.2, 4);
   B.add(polyTube(tipTwig, (t) => 0.18 * (1 - 0.4 * t), 4, { groove: 0.08, ridges: 3, color: woodColor }), wood);
-  placeOn(tipTwig, 5, 0.6, 2);
+  placeOn(tipTwig, 7, 0.6, 2);
 
   const tip = knots[knots.length - 1].clone();
   return {
