@@ -665,6 +665,6 @@ body.no-prices .shop-table th:nth-child(3), body.no-prices .shop-table td:nth-ch
   #swatches button, #c-pick { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
   .head-style-root input[type=color] { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
   #shop-close, #intent-close, #info-close { min-width: 44px; min-height: 44px; }
-  .link.info-link { min-height: 44px; display: inline-flex; align-items: center; }
+  .link.info-link { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; }
   .fi-src a { display: inline-block; padding: 10px 2px; min-height: 44px; box-sizing: border-box; }
 }
