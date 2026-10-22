@@ -124,7 +124,7 @@ export function shoppingText(L, { vessel = '', date = new Date() } = {}) {
       lines.push(`${i + 1}. ${r.name} × ${r.count} 枝`);
       lines.push(`   上市季节：${short(fieldOf(r.type, 'season'))}；瓶插：${short(fieldOf(r.type, 'vaseLife'))}；处理要点：${short(fieldOf(r.type, 'care'))}`);
     });
-    lines.push('', '「待确认」表示暂无可靠公开来源，请向工作室确认。');
+    lines.push('', '「—」表示待确认，暂无可靠公开来源，请向工作室确认。');
     return lines.join('\n');
   }
   L.rows.forEach((r, i) => lines.push(`${i + 1}. ${r.name} × ${r.count} 枝  单价 ${unitText(r)}${r.from === 'override' ? '（自填）' : ''}  小计 ${subText(r)}`));
@@ -177,7 +177,7 @@ export function shoppingPNG(L, { photo = null, vessel = '', date = new Date() } 
   y += 62; g.fillStyle = '#3b352c'; g.font = `600 32px ${sans}`;
   if (!P) {
     g.font = `400 22px ${sans}`; g.fillStyle = '#8a8173';
-    g.fillText('处理要点见 app 内花材信息卡。「待确认」表示暂无可靠公开来源，请向工作室确认。', PAD, y);
+    g.fillText('处理要点见 app 内花材信息卡。「—」表示待确认，暂无可靠公开来源，请向工作室确认。', PAD, y);
   } else {
   g.fillText(`估算合计：${totalText(L)}`, PAD, y);
   g.font = `400 22px ${sans}`; g.fillStyle = L.pendingCount ? '#b0703c' : '#8a8173';
@@ -185,7 +185,7 @@ export function shoppingPNG(L, { photo = null, vessel = '', date = new Date() } 
   g.fillStyle = '#8a8173'; g.font = `400 19px ${sans}`;
   g.fillText('参考价：昆明斗南批发参考价（多德花卉网 2026-10-10 报价，C–A 级），', PAD, y + 78);
   g.fillText('每日变动，不含包装/运费。* 为本机自填单价。', PAD, y + 106);
-  g.fillText('「待确认」表示暂无可靠公开来源，请向工作室询价。', PAD, y + 134);
+  g.fillText('「—」表示待确认，暂无可靠公开来源，请向工作室询价。', PAD, y + 134);
   }
   g.fillStyle = '#a33a2a'; g.fillRect(W - PAD - 116, H - PAD - 76, 116, 76);
   g.fillStyle = '#f6efe2'; g.textAlign = 'center';
@@ -205,12 +205,12 @@ export function cardNoteOf(type, PLANTS) {
 /** Codex 别名定稿里「待确认」的对应（如 尤加利 ↔ 尤加利（银元）），只提示，不合并 */
 export function aliasPendingHTML(type) {
   const list = data?.flowers?.[dataKeyOf(type)]?.aliasPending || [];
-  return list.map(x => `<div class="fi-row is-pending" data-field="alias-${esc(x.with)}"><div class="fi-lab">同一商品？</div><div class="fi-val">与「${esc(x.name)}」是否同一商品：<span class="pending">待确认</span><div class="fi-src"><span>Codex 别名定稿 ${esc(x.key)}：缺斗南商品名 ↔ 学名的可靠对应，暂不合并。</span></div></div></div>`).join('');
+  return list.map(x => `<div class="fi-row is-pending" data-field="alias-${esc(x.with)}"><div class="fi-lab">同一商品？</div><div class="fi-val">与「${esc(x.name)}」是否同一商品：<span class="pending">—</span><div class="fi-src"><span>Codex 别名定稿 ${esc(x.key)}：缺斗南商品名 ↔ 学名的可靠对应，暂不合并。</span></div></div></div>`).join('');
 }
 /** 养护文案块：原文 + flag 提醒 + 来源（不含任何价格） */
 export function careHTML(type) {
   const c = careCopyOf(type);
-  if (!c) return `<div class="fi-care is-pending" data-care="none"><div class="fi-lab">养护要点</div><div class="fi-val"><span class="pending">待确认</span><div class="fi-src"><span>暂无经核对的养护文案。</span></div></div></div>`;
+  if (!c) return `<div class="fi-care is-pending" data-care="none"><div class="fi-lab">养护要点</div><div class="fi-val"><span class="pending">—</span><div class="fi-src"><span>暂无经核对的养护文案。</span></div></div></div>`;
   const src = c.sources.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" title="${esc(s.title || s.url)}">${esc(s.title || hostOf(s.url))}</a>`).join('、');
   return `<div class="fi-care" data-care="${esc(c.copyId)}"><div class="fi-lab">养护要点</div><div class="fi-val"><p class="care-text">${esc(c.text)}</p>`
     + (c.flag ? `<p class="care-flag" data-flag="1">⚠ 资料说明：${esc(c.flag)}</p>` : '')
@@ -231,7 +231,7 @@ export function infoHTML(type, PLANTS, { compact = false } = {}) {
   // 只改显示：有值的字段在前；值为「待确认」的字段收进「另有 N 项待确认」，默认折叠。
   const fieldRows = visibleFields().map(([k, lab]) => {
     const f = fieldOf(type, k);
-    const v = f.pending ? `<span class="pending">待确认</span>` : Array.isArray(f.value) ? `<ul>${f.value.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : esc(f.value);
+    const v = f.pending ? `<span class="pending">—</span>` : Array.isArray(f.value) ? `<ul>${f.value.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : esc(f.value);
     return { pending: !!f.pending, html: `<div class="fi-row${f.pending ? ' is-pending' : ''}" data-field="${k}"><div class="fi-lab">${lab}</div><div class="fi-val">${v}${compact ? '' : srcLink(f)}</div></div>` };
   });
   const known = fieldRows.filter(r => !r.pending).map(r => r.html).join('');
@@ -249,5 +249,5 @@ export function infoHTML(type, PLANTS, { compact = false } = {}) {
   const tag = p.tag ? `<span class="fi-tag">${esc(p.tag)}</span>` : '';
   const badge = nFold ? `<span class="fi-badge">${nFold} 项待确认</span>` : '';
   return `<div class="fi" data-type="${type}"><div class="fi-head"><b>${esc(p.name)}${tag}</b><small>${esc(p.en)}</small>${badge}</div>${cardNoteOf(type, PLANTS) ? `<p class="fi-note">${esc(cardNoteOf(type, PLANTS))}</p>` : ''}${carePending ? '' : care}${known}${fold}`
-    + (compact ? '' : `<p class="fi-foot">${showPrices() ? '价格为斗南批发参考价，每日变动；' : ''}「待确认」= 暂未找到可靠公开来源，请工作室补充（编辑 flower-data.json）。${loadErr ? '<br><b class="warn-text">数据文件读取失败，全部按待确认显示。</b>' : ''}</p>`) + '</div>';
+    + (compact ? '' : `<p class="fi-foot">${showPrices() ? '价格为斗南批发参考价，每日变动；' : ''}「—」= 暂未找到可靠公开来源，资料整理中。${loadErr ? '<br><b class="warn-text">数据文件读取失败，全部按「—」显示。</b>' : ''}</p>`) + '</div>';
 }

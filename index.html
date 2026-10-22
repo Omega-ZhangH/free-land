@@ -152,8 +152,8 @@
         </div>
         <div class="field"><label class="toggle plain"><input type="checkbox" id="t-wind" /> <span>微风（花枝轻轻摇曳）</span></label></div>
         <div class="field"><label class="toggle plain"><input type="checkbox" id="t-shadow" checked /> <span>柔和阴影</span></label></div>
-        <p class="tip" id="perf-info"></p>
-        <p class="tip" id="build-info"></p>
+        <p class="tip" id="perf-info" hidden></p>
+        <p class="tip" id="build-info" hidden></p>
       </section>
 
       <section class="sec" data-tab="works">
@@ -236,6 +236,7 @@
     <div class="modal-card wide">
       <div class="modal-head"><b>采购清单</b><button class="x" id="shop-close" aria-label="关闭">×</button></div>
       <p class="tip" id="shop-sub"></p>
+      <p class="tip shop-pending-note">— 表示待确认</p>
       <div class="shop-table-wrap"><table class="shop-table" id="shop-table">
         <thead><tr><th>花材</th><th>枝数</th><th>单价（元/枝）</th><th>小计</th></tr></thead>
         <tbody id="shop-rows"></tbody>
