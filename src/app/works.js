@@ -34,7 +34,7 @@ export function loadWork(d) {
 }
 export function renderWorks() {
   const list = loadWorks(), el = $('#works-list');
-  el.innerHTML = list.length ? '' : '<li class="empty">还没有保存的作品</li>';
+  el.innerHTML = list.length ? '' : '<li class="empty"><span class="empty-icon" aria-hidden="true">✿</span><span>还没有作品。搭好一瓶后点「保存作品」，就会出现在这里。</span></li>';
   for (const w of list) {
     const li = document.createElement('li');
     const d = new Date(w.savedAt);
