@@ -37,6 +37,7 @@ export const PHYS = {
   ruiyundian_white: { w: 0.5, rho: 0.35, head: 20 },
   ruiyundian_pink: { w: 0.5, rho: 0.35, head: 20 },
   spider_chrysanthemum: { w: 0.38, rho: 0.32, head: 14, est: true }, // 估计值，非实测（单头管瓣菊，轻于瑞云殿实心球）
+  pomponDahlia: { w: 0.36, rho: 0.3, head: 12, est: true }, // 估计值，非实测（绒球大丽花灰模，仅花头）
   daisy: { w: 0.14, rho: 0.2, head: 5 },
   sprayrose: { w: 0.36, rho: 0.32, head: 14 },
   bird: { w: 0.22, rho: 0.7, head: 30 },
