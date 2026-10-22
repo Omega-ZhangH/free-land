@@ -226,7 +226,7 @@ test('场景 B：明式高香几，见方几面、细腿束腰、深色木', () 
     if (o.name === 'ming-wall') wall = o;
   });
   assert.equal(floor.material.color.getHex(), 0x6a747a);
-  assert.equal(wall.material.color.getHex(), 0xe8e1d5);
+  assert.equal(wall.material.color.getHex(), 0xdde3ea);
   const wallBox = new THREE.Box3().setFromObject(room);
   assert.ok(wallBox.max.x > 400, wallBox.max.x);
   assert.ok(wallBox.max.y > 300, wallBox.max.y);

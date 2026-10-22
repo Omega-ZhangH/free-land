@@ -749,7 +749,8 @@ function paintPlaster() {
       const trowel = Math.sin((u * 3.1 + n) * Math.PI * 2) * 0.5 + 0.5;
       const h = (n - 0.5) * 0.55 + (fine - 0.5) * 0.28 + (trowel - 0.5) * 0.22;
       height[y * size + x] = h;
-      const shade = clamp01(0.94 + h * 0.08);
+      const blot = noise(u * 2.1 + 5.5, v * 1.6 + 1.2);
+      const shade = clamp01(0.88 + h * 0.32 + (blot - 0.5) * 0.26);
       const i = (y * size + x) * 4;
       data[i] = data[i + 1] = data[i + 2] = Math.round(255 * shade);
       data[i + 3] = 255;
@@ -798,20 +799,21 @@ function paintPlaster() {
 
 function plasterMaterial() {
   const mat = new THREE.MeshStandardMaterial({
-    color: 0xe8e1d5,
-    roughness: 0.9,
+    color: 0xdde3ea,
+    roughness: 0.93,
     metalness: 0,
     envMapIntensity: 0.04,
-    // 只托住窗光照不到的墙，不把直射压掉。窗格明暗靠灯，不靠自发光。
-    emissive: 0xe8e1d5,
-    emissiveIntensity: 0.045,
+    // 冷灰白托住照不到的墙。偏一点青，暖光打上去才不会发黄。
+    emissive: 0xd2d8e0,
+    emissiveIntensity: 0.3,
   });
   const tex = paintPlaster();
   if (tex) {
     mat.map = tex.map;
+    mat.emissiveMap = tex.map;
     mat.roughnessMap = tex.roughMap;
     mat.normalMap = tex.normalMap;
-    mat.normalScale = new THREE.Vector2(0.55, 0.55);
+    mat.normalScale = new THREE.Vector2(0.9, 0.9);
     mat.userData.ownedTextures = [tex.map, tex.roughMap, tex.normalMap];
     for (const t of [tex.map, tex.roughMap, tex.normalMap]) t.repeat.set(5.5, 3.4);
   }
@@ -873,6 +875,42 @@ function splayedLeg(topSize, footSize, h, splayX, splayZ) {
   geo.translate(0, h / 2, 0);
   geo.computeVertexNormals();
   return geo;
+}
+
+function paintBookPage() {
+  if (!canPaint()) return null;
+  const w = 256;
+  const h = 384;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const g = canvas.getContext('2d');
+  g.fillStyle = '#f3eee4';
+  g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(90, 70, 48, 0.35)';
+  g.lineWidth = 1;
+  for (let y = 18; y < h; y += 28) {
+    g.beginPath();
+    g.moveTo(12, y);
+    g.lineTo(w - 12, y);
+    g.stroke();
+  }
+  g.fillStyle = '#241c16';
+  const cols = 7;
+  for (let c = 0; c < cols; c++) {
+    const x = 26 + c * 32;
+    let y = 26;
+    while (y < h - 20) {
+      const len = 7 + ((c * 3 + y) % 9);
+      g.fillRect(x, y, 2, len);
+      y += len + 3 + ((c + y) % 4);
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
 }
 
 function brushRestGeometry() {
@@ -960,58 +998,116 @@ function addPingTouAn(room, wood, topMat) {
 
   const yTop = deskH;
   const potMat = new THREE.MeshPhysicalMaterial({
-    color: 0x3a2c24, roughness: 0.42, metalness: 0, clearcoat: 0.14, clearcoatRoughness: 0.4,
+    color: 0x4a3428, roughness: 0.38, metalness: 0, clearcoat: 0.22, clearcoatRoughness: 0.35,
   });
-  const potX = deskX - 24;
-  const potZ = deskZ + 6;
-  const pot = quietMesh(new THREE.CylinderGeometry(4.5, 4.2, 13.5, 20), potMat, 'ming-desk-brushpot');
-  pot.position.set(potX, yTop + 6.75, potZ);
+  const rimMat = new THREE.MeshPhysicalMaterial({
+    color: 0x6b4c38, roughness: 0.32, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.3,
+  });
+  const potX = deskX - 8;
+  const potZ = deskZ + 2;
+  const pot = quietMesh(new THREE.CylinderGeometry(4.6, 4.3, 14.2, 24), potMat, 'ming-desk-brushpot');
+  pot.position.set(potX, yTop + 7.1, potZ);
   desk.add(pot);
-  const handleMat = new THREE.MeshStandardMaterial({ color: 0x2a211c, roughness: 0.55, metalness: 0 });
-  const hairMat = new THREE.MeshStandardMaterial({ color: 0xd9d0c2, roughness: 0.72, metalness: 0 });
-  const sticks = [[0.22, 0.08, -0.9], [-0.16, -0.2, 0.55], [0.05, 0.18, 0.15]];
-  for (const [rz, rx, ox] of sticks) {
-    const handle = quietMesh(new THREE.CylinderGeometry(0.26, 0.3, 15, 6), handleMat, 'ming-desk-brushpot');
-    handle.position.set(potX + ox * 1.4, yTop + 12.5, potZ + ox * 0.45);
+  const rim = quietMesh(new THREE.TorusGeometry(4.55, 0.38, 8, 24), rimMat, 'ming-desk-brushpot');
+  rim.rotation.x = Math.PI / 2;
+  rim.position.set(potX, yTop + 14.1, potZ);
+  desk.add(rim);
+  const handleMat = new THREE.MeshStandardMaterial({
+    color: 0xc4a06a, roughness: 0.48, metalness: 0, emissive: 0x6a4a28, emissiveIntensity: 0.18,
+  });
+  const hairMat = new THREE.MeshStandardMaterial({ color: 0x1a1614, roughness: 0.8, metalness: 0 });
+  const sticks = [
+    [0.16, 0.05, -0.7, 0.2],
+    [-0.2, -0.08, 0.55, -0.15],
+    [0.05, 0.18, 0.2, 0.45],
+    [-0.08, 0.12, -0.15, -0.55],
+    [0.28, -0.04, 0.85, 0.05],
+  ];
+  sticks.forEach(([rz, rx, ox, oz]) => {
+    const handle = quietMesh(new THREE.CylinderGeometry(0.22, 0.32, 16.5, 7), handleMat, 'ming-desk-brushpot');
+    handle.position.set(potX + ox * 1.6, yTop + 16.2, potZ + oz * 1.6);
     handle.rotation.set(rx, 0, rz);
-    const hair = quietMesh(new THREE.CylinderGeometry(0.42, 0.2, 3.2, 6), hairMat, 'ming-desk-brushpot');
-    hair.position.set(0, 8.9, 0);
+    const hair = quietMesh(new THREE.CylinderGeometry(0.55, 0.16, 4.6, 7), hairMat, 'ming-desk-brushpot');
+    hair.position.set(0, 10.2, 0);
     handle.add(hair);
     desk.add(handle);
-  }
+  });
 
-  const restMat = new THREE.MeshStandardMaterial({ color: 0x4a4038, roughness: 0.46, metalness: 0.02 });
+  const restMat = new THREE.MeshStandardMaterial({
+    color: 0x8d8478, roughness: 0.42, metalness: 0.02, emissive: 0x4a453e, emissiveIntensity: 0.12,
+  });
   const rest = quietMesh(brushRestGeometry(), restMat, 'ming-desk-rest');
-  rest.position.set(deskX - 20, yTop, deskZ + 2);
-  rest.rotation.y = 0.35;
+  rest.position.set(deskX + 16, yTop, deskZ - 8);
+  rest.rotation.y = 0.5;
   desk.add(rest);
+  const laid = quietMesh(new THREE.CylinderGeometry(0.22, 0.28, 13.5, 7), handleMat, 'ming-desk-rest');
+  laid.position.set(deskX + 16, yTop + 2.4, deskZ - 8);
+  laid.rotation.set(0.15, 0.6, Math.PI / 2);
+  const laidHair = quietMesh(new THREE.CylinderGeometry(0.42, 0.14, 3.4, 6), hairMat, 'ming-desk-rest');
+  laidHair.position.set(0, 8.2, 0);
+  laid.add(laidHair);
+  desk.add(laid);
 
-  const stoneMat = new THREE.MeshStandardMaterial({ color: 0x5c6168, roughness: 0.78, metalness: 0 });
-  const wellMat = new THREE.MeshStandardMaterial({ color: 0x3a3e44, roughness: 0.62, metalness: 0 });
-  const stone = quietMesh(new THREE.BoxGeometry(16.5, 2.3, 11), stoneMat, 'ming-desk-inkstone');
-  stone.position.set(deskX + 14, yTop + 1.15, deskZ - 1);
+  const stoneMat = new THREE.MeshStandardMaterial({
+    color: 0x7a7e84, roughness: 0.72, metalness: 0.04, emissive: 0x3a3e44, emissiveIntensity: 0.08,
+  });
+  const wellMat = new THREE.MeshStandardMaterial({ color: 0x24282e, roughness: 0.45, metalness: 0.08 });
+  const stone = quietMesh(new THREE.BoxGeometry(18.5, 1.7, 12.4), stoneMat, 'ming-desk-inkstone');
+  stone.position.set(deskX + 28, yTop + 0.85, deskZ + 4);
   desk.add(stone);
-  const well = quietMesh(new THREE.CylinderGeometry(3.6, 3.6, 0.45, 18), wellMat, 'ming-desk-inkstone');
-  well.position.set(deskX + 16.2, yTop + 2.15, deskZ - 1);
+  const lip = quietMesh(new THREE.TorusGeometry(3.15, 0.42, 8, 20), stoneMat, 'ming-desk-inkstone');
+  lip.rotation.x = Math.PI / 2;
+  lip.position.set(deskX + 31, yTop + 1.85, deskZ + 2.2);
+  desk.add(lip);
+  const well = quietMesh(new THREE.CylinderGeometry(2.7, 2.7, 0.35, 20), wellMat, 'ming-desk-inkstone');
+  well.position.set(deskX + 31, yTop + 1.72, deskZ + 2.2);
   desk.add(well);
 
-  const paper = new THREE.MeshStandardMaterial({ color: 0xe7dcc6, roughness: 0.93, metalness: 0 });
+  const pageMap = paintBookPage();
+  const paper = new THREE.MeshStandardMaterial({ color: 0xf4efe4, roughness: 0.9, metalness: 0 });
+  if (pageMap) {
+    paper.map = pageMap;
+    paper.emissive = new THREE.Color(0xffffff);
+    paper.emissiveMap = pageMap;
+    paper.emissiveIntensity = 0.28;
+    paper.userData.ownedTextures = [pageMap];
+  }
+  const coverMat = new THREE.MeshStandardMaterial({ color: 0x3c4a58, roughness: 0.78, metalness: 0 });
   const threadMat = new THREE.MeshStandardMaterial({ color: 0x6a5344, roughness: 0.7, metalness: 0 });
-  const pageW = 15.5;
+  const edgeMat = new THREE.MeshStandardMaterial({ color: 0xe7e0d2, roughness: 0.92, metalness: 0 });
+  const pageW = 16.5;
   const pageD = 22;
-  const bookX = deskX + 48;
-  const bookZ = deskZ + 3;
-  const left = quietMesh(new THREE.BoxGeometry(pageW, 0.42, pageD), paper, 'ming-desk-book');
-  left.position.set(bookX - pageW / 2 + 0.2, yTop + 0.55, bookZ);
-  left.rotation.z = 0.09;
-  desk.add(left);
-  const right = quietMesh(new THREE.BoxGeometry(pageW, 0.42, pageD), paper, 'ming-desk-book');
-  right.position.set(bookX + pageW / 2 - 0.15, yTop + 0.48, bookZ);
-  right.rotation.z = -0.06;
-  desk.add(right);
+  const bookX = deskX + 56;
+  const bookZ = deskZ + 1;
+  const cover = quietMesh(new THREE.BoxGeometry(pageW * 2 + 1.2, 0.7, pageD + 1.4), coverMat, 'ming-desk-book');
+  cover.position.set(bookX, yTop + 0.4, bookZ);
+  desk.add(cover);
+  for (const sign of [-1, 1]) {
+    const geo = new THREE.PlaneGeometry(pageW, pageD);
+    geo.translate(sign * (pageW / 2 - 0.2), 0, 0);
+    const page = quietMesh(geo, paper, 'ming-desk-book');
+    page.position.set(bookX, yTop + 1.15, bookZ);
+    page.rotation.x = -Math.PI / 2 + 0.62;
+    page.rotation.z = sign * 0.14;
+    desk.add(page);
+    const ink = new THREE.MeshStandardMaterial({ color: 0x241c16, roughness: 0.85, metalness: 0 });
+    for (let c = 0; c < 5; c++) {
+      const x = sign * (2.2 + c * 2.6);
+      for (let k = 0; k < 5; k++) {
+        const len = 2.1 + ((c + k) % 3) * 0.45;
+        const stroke = quietMesh(new THREE.BoxGeometry(0.9, len, 0.16), ink, 'ming-desk-book');
+        stroke.position.set(x, -7.4 + k * 3.6, 0.16);
+        page.add(stroke);
+      }
+    }
+    const edge = quietMesh(new THREE.BoxGeometry(pageW - 0.4, 0.55, pageD - 0.6), edgeMat, 'ming-desk-book');
+    edge.position.set(bookX + sign * (pageW / 2 - 0.4), yTop + 0.85, bookZ);
+    edge.rotation.z = sign * 0.08;
+    desk.add(edge);
+  }
   for (let i = 0; i < 4; i++) {
-    const stitch = quietMesh(new THREE.BoxGeometry(0.28, 0.55, 0.55), threadMat, 'ming-desk-book');
-    stitch.position.set(bookX, yTop + 0.7, bookZ - 7.5 + i * 5);
+    const stitch = quietMesh(new THREE.BoxGeometry(0.35, 0.7, 0.7), threadMat, 'ming-desk-book');
+    stitch.position.set(bookX, yTop + 1.35, bookZ - 7.2 + i * 4.8);
     desk.add(stitch);
   }
   room.add(desk);
@@ -1346,9 +1442,9 @@ export function buildEnvScene(id) {
     env.add(m);
   };
   if (study) {
-    room.material.color.set(0xe6e0d6);
+    room.material.color.set(0xd8dce0);
     panel(0xfff0e4, -11, 12, 2, 0.5, 6, 3.2);
-    panel(0xe8e1d5, 6, 8, 12, 6, 3, 0.2);
+    panel(0xdde3ea, 6, 8, 12, 6, 3, 0.2);
   } else {
     panel(0xf4f6f7, -12, 8, 3, 0.3, 8, 6);
     panel(0xe8eaec, 6, 10, 12, 8, 3, 0.25);
