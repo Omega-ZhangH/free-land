@@ -225,7 +225,7 @@ test('场景 B：明式高香几，见方几面、细腿束腰、深色木', () 
   room.traverse(o => {
     if (o.name === 'ming-wall') wall = o;
   });
-  assert.equal(floor.material.color.getHex(), 0x7d878c);
+  assert.equal(floor.material.color.getHex(), 0x6a747a);
   assert.equal(wall.material.color.getHex(), 0xe8e1d5);
   const wallBox = new THREE.Box3().setFromObject(room);
   assert.ok(wallBox.max.x > 400, wallBox.max.x);
@@ -261,14 +261,16 @@ test('场景 B：明式高香几，见方几面、细腿束腰、深色木', () 
   assert.ok(deskTop.position.z > 80, '书案在香几前方');
   assert.ok(chair.position.x > deskTop.position.x + 70, '圈椅在案右');
   assert.equal(chair.name, 'ming-chair');
-  assert.ok(Math.abs(hanging.position.z - MING_ROOM.backZ) < 6, '立轴在后墙');
-  assert.ok(hanging.position.x < -120 && hanging.position.x > -400, hanging.position.x);
-  assert.ok(Math.abs(hanging.rotation.y) < 0.2, '立轴朝向房间');
+  assert.ok(hanging.position.x < -MING_ROOM.halfW + 8, '立轴在左墙');
+  assert.ok(Math.abs(hanging.rotation.y - Math.PI / 2) < 0.2, '立轴朝向房间');
+  assert.ok(hanging.position.z < -100 && hanging.position.z > MING_ROOM.backZ + 8, hanging.position.z);
   assert.ok(casement.position.x < -MING_ROOM.halfW + 8, '格子窗在左墙');
   assert.ok(casement.position.z < 20 && casement.position.z > MING_ROOM.backZ + 80, '窗子在左墙靠后，正面收得进画');
   const silk = hanging.children.find(o => o.name === 'ming-hanging-silk');
-  assert.ok(Math.abs(silk.geometry.parameters.width - 60) < 0.2);
-  assert.ok(Math.abs(silk.geometry.parameters.height - 140) < 0.2);
+  assert.ok(Math.abs(silk.geometry.parameters.width - 70) < 0.2);
+  assert.ok(Math.abs(silk.geometry.parameters.height - 200) < 0.2);
+  const roller = hanging.children.find(o => o.name === 'ming-hanging-roller');
+  assert.ok(roller.material.color.getHex() < 0x3a2418, '轴头是深色');
   const leak = new THREE.Raycaster(
     new THREE.Vector3(220, 120, 80),
     new THREE.Vector3(0, -0.05, -1).normalize(),
@@ -333,15 +335,17 @@ test('方案机位换到仓库坐标，焦距对应全画幅竖向视场', () =>
     assert.ok(Math.abs(shot.fov - 2 * Math.atan(12 / shot.mm) * 180 / Math.PI) < 1e-6);
   }
   assert.deepEqual(MING_DELIVERY.map(s => s.name), ['front', 'a45', 'a60']);
-  assert.deepEqual(MING_DELIVERY.map(s => s.mm), [35, 36, 35]);
+  assert.deepEqual(MING_DELIVERY.map(s => s.mm), [35, 40, 42]);
   const azOf = (shot) => Math.atan2(shot.eye[0], shot.eye[2]) * 180 / Math.PI;
   assert.ok(Math.abs(azOf(MING_DELIVERY[0])) < 12, azOf(MING_DELIVERY[0]));
   assert.ok(Math.abs(azOf(MING_DELIVERY[1]) - 45) < 4, azOf(MING_DELIVERY[1]));
   assert.ok(Math.abs(azOf(MING_DELIVERY[2]) - 60) < 4, azOf(MING_DELIVERY[2]));
   for (const shot of MING_DELIVERY) {
-    assert.ok(shot.mm >= 35 && shot.mm <= 40, shot.mm);
+    assert.ok(shot.mm >= 35 && shot.mm <= 45, shot.mm);
     assert.ok(Math.abs(shot.fov - fullFrameFov(shot.mm)) < 1e-9);
-    assert.ok(Math.abs(shot.eye[1] - 32) < 0.5, '视平线约 1.3 m');
+    assert.ok(Math.abs(shot.eye[1] - 48) < 0.5, '眼高约 1.46 m');
+    assert.ok(Math.abs(shot.eye[0]) < MING_ROOM.halfW - 20, '相机在房间里');
+    assert.ok(shot.eye[2] > MING_ROOM.backZ + 80 && shot.eye[2] < MING_ROOM.sideZ - 20, shot.eye[2]);
   }
   const front = MING_DELIVERY[0];
   const eye = front.eye;
@@ -354,16 +358,26 @@ test('方案机位换到仓库坐标，焦距对应全画幅竖向视场', () =>
   let x = cross(up, z);
   const xl = Math.hypot(...x);
   x = x.map(v => v / xl);
-  const point = [0, 48, 0];
-  const v = [point[0] - eye[0], point[1] - eye[1], point[2] - eye[2]];
-  const depth = -(v[0] * z[0] + v[1] * z[1] + v[2] * z[2]);
-  const tanH = Math.tan(front.fov * Math.PI / 360) * (1280 / 800);
-  const ndcX = (v[0] * x[0] + v[1] * x[1] + v[2] * x[2]) / depth / tanH;
-  assert.ok(ndcX > 0.22 && ndcX < 0.46, `香几在右三分线附近 ${ndcX}`);
-  // 房间局部 y 减 98 才是世界高度（台面贴齐 y=0）。窗子中心要落在画面左侧。
-  const win = [-MING_ROOM.halfW, MING_ROOM.windowY - 98, MING_ROOM.windowZ];
-  const wv = [win[0] - eye[0], win[1] - eye[1], win[2] - eye[2]];
-  const wDepth = -(wv[0] * z[0] + wv[1] * z[1] + wv[2] * z[2]);
-  const winNdc = (wv[0] * x[0] + wv[1] * x[1] + wv[2] * x[2]) / wDepth / tanH;
-  assert.ok(winNdc < -0.45 && winNdc > -0.95, `左窗在画面左侧 ${winNdc}`);
+  const yAxis = cross(z, x);
+  const project = (point) => {
+    const v = [point[0] - eye[0], point[1] - eye[1], point[2] - eye[2]];
+    const depth = -(v[0] * z[0] + v[1] * z[1] + v[2] * z[2]);
+    const tanV = Math.tan(front.fov * Math.PI / 360);
+    const tanH = tanV * (1280 / 800);
+    const ndcX = (v[0] * x[0] + v[1] * x[1] + v[2] * x[2]) / depth / tanH;
+    const ndcY = (v[0] * yAxis[0] + v[1] * yAxis[1] + v[2] * yAxis[2]) / depth / tanV;
+    return [ndcX, ndcY];
+  };
+  const vase = project([0, 31, 0]);
+  assert.ok(vase[0] > 0.2 && vase[0] < 0.6, `香几在画面右半 ${vase[0]}`);
+  const floorLine = project([50, -98, MING_ROOM.backZ]);
+  assert.ok(floorLine[1] < -0.35 && floorLine[1] > -0.7, `地平线在下四分之一 ${floorLine[1]}`);
+  const tip = project([68, 114, 12]);
+  assert.ok(tip[1] > 0.55, `梅枝伸到画面上半 ${tip[1]}`);
+  const desk = project([MING_ROOM.deskX, MING_ROOM.deskH - 98, MING_ROOM.deskZ]);
+  assert.ok(desk[0] < -0.4 && desk[1] < -0.15, `书案在左下 ${desk}`);
+  const win = project([-MING_ROOM.halfW, MING_ROOM.windowY - 98, MING_ROOM.windowZ - 50]);
+  assert.ok(win[0] < -0.55, `左窗在画面左侧 ${win[0]}`);
+  const scroll = project([-MING_ROOM.halfW, MING_ROOM.scrollY - 98, MING_ROOM.scrollZ]);
+  assert.ok(scroll[0] < -0.4 && scroll[1] > 0, `立轴在左上 ${scroll}`);
 });

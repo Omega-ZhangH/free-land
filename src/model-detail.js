@@ -13,6 +13,7 @@ export const MODEL3D_TYPES = Object.freeze([
   'rattan',
   'bamboo',
   'branch',
+  'plumtwig',
   'lotus',
   'driedreed',
   'bunnytail',

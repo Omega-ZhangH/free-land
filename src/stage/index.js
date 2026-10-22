@@ -427,8 +427,8 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
       keyTarget.set(6, 108, 0);
       fill.position.set(210, 150, 140);
       fill.target.position.set(-20, 40, 0);
-      windowLight.color.set(0xfff0e4);
-      windowLight.intensity = 0.95;
+      windowLight.color.set(0xffe0b4);
+      windowLight.intensity = 1.45;
       windowLight.width = MING_ROOM.windowW;
       windowLight.height = MING_ROOM.windowH;
       windowLight.position.set(winX, MING_ROOM.windowY, MING_ROOM.windowZ);
@@ -438,26 +438,26 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
       // 聚光不要放在窗框上：厘米距离下，够得到后墙的强度会把近处照穿。
       // 灯身退进房间，窗框落在锥的背后，软窗格落在后墙空处。
       // 图案中心落在后墙空处（立轴右侧、香几左侧），不要投到花后面被挡住。
-      latticeSpot.intensity = 60000;
-      latticeSpot.angle = 0.42;
-      latticeSpot.penumbra = 0.34;
-      latticeSpot.distance = 640;
-      latticeSpot.position.set(-300, 184, 16);
-      latticeTarget.position.set(-165, 152, MING_ROOM.backZ + 6);
-      // 从上往下投到书案前方的空地。锥角收着，不扫到案面。
-      latticeFloor.intensity = 80000;
-      latticeFloor.angle = 0.38;
-      latticeFloor.penumbra = 0.4;
-      latticeFloor.distance = 480;
-      latticeFloor.position.set(-90, 230, 20);
-      latticeFloorTarget.position.set(-50, 1, 36);
-      // 疏朗的花大约在台面以上 55 cm（局部 y 153）。灯在花的正前方、几乎与花平，
-      // 0.2 rad 的锥罩住花，瓶肩在锥外。
-      flowerSpot.intensity = 34000;
+      latticeSpot.intensity = 12000;
+      latticeSpot.angle = 0.48;
+      latticeSpot.penumbra = 0.86;
+      latticeSpot.distance = 720;
+      latticeSpot.position.set(-240, 170, -20);
+      latticeTarget.position.set(-40, 150, MING_ROOM.backZ + 8);
+      // 从上往下投到香几前方的地面。锥角收着，不扫到案面。
+      latticeFloor.intensity = 14000;
+      latticeFloor.angle = 0.32;
+      latticeFloor.penumbra = 0.9;
+      latticeFloor.distance = 420;
+      latticeFloor.position.set(30, 188, 70);
+      latticeFloorTarget.position.set(36, 2, 24);
+      // 白花大约在台面以上 40 cm（局部 y 138）。灯在花的正前方。
+      // 0.2 rad 的锥罩住瓶口那朵，瓶肩在锥外。高处梅枝靠窗光。
+      flowerSpot.intensity = 48000;
       flowerSpot.angle = 0.2;
-      flowerSpot.penumbra = 0.72;
-      flowerSpot.position.set(14, 162, 112);
-      flowerSpotTarget.position.set(2, 156, 2);
+      flowerSpot.penumbra = 0.62;
+      flowerSpot.position.set(12, 145, 90);
+      flowerSpotTarget.position.set(8, 138, 12);
     } else {
       windowLight.intensity = 0;
       latticeSpot.intensity = 0;
@@ -715,7 +715,7 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     if (bokeh && bokeh.enabled) {
       if (look === 'chinese_ming_table') {
         // 焦点在花上（世界坐标）。前景书案只轻轻虚一点，砖缝和案上物件还要认得出来。
-        focusTarget.set(0, 54, 4);
+        focusTarget.set(8, 52, 8);
         bokeh.uniforms.aperture.value = 0.000008 + dofAmount * 0.000045;
         bokeh.uniforms.maxblur.value = 0.003 + dofAmount * 0.01;
       } else {
