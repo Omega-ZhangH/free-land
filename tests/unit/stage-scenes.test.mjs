@@ -228,7 +228,7 @@ test('场景 B：明式高香几，见方几面、细腿束腰、深色木', () 
   assert.equal(floor.material.color.getHex(), 0x6a747a);
   assert.equal(wall.material.color.getHex(), 0xdde3ea);
   const wallBox = new THREE.Box3().setFromObject(room);
-  assert.ok(wallBox.max.x > 400, wallBox.max.x);
+  assert.ok(wallBox.max.x > 300, wallBox.max.x);
   assert.ok(wallBox.max.y > 300, wallBox.max.y);
   const woodCyc = buildCyclorama('wood_plinth');
   const woodBox = new THREE.Box3().setFromObject(woodCyc);
@@ -237,7 +237,7 @@ test('场景 B：明式高香几，见方几面、细腿束腰、深色木', () 
   assert.ok(Math.abs(woodBox.max.x - 270) < 1, woodBox.max.x);
   assert.ok(mingBox.max.x > 2400, mingBox.max.x);
   assert.equal(woodCyc.receiveShadow, true);
-  const origin = new THREE.Vector3(416, 175 + STAGE_B.height, 240);
+  const origin = new THREE.Vector3(300, 10 + STAGE_B.height, 175);
   const aim = new THREE.Vector3(-420, 80 + STAGE_B.height, -180);
   const dir = aim.clone().sub(origin).normalize();
   const sideHit = new THREE.Raycaster(origin, dir).intersectObject(room, true)[0];
@@ -261,18 +261,20 @@ test('场景 B：明式高香几，见方几面、细腿束腰、深色木', () 
   assert.ok(deskTop.position.z > 80, '书案在香几前方');
   assert.ok(chair.position.x > deskTop.position.x + 70, '圈椅在案右');
   assert.equal(chair.name, 'ming-chair');
-  assert.ok(hanging.position.x < -MING_ROOM.halfW + 8, '立轴在左墙');
-  assert.ok(Math.abs(hanging.rotation.y - Math.PI / 2) < 0.2, '立轴朝向房间');
-  assert.ok(hanging.position.z < -100 && hanging.position.z > MING_ROOM.backZ + 8, hanging.position.z);
+  // 概念图：立轴挂在后墙左侧，书案和圈椅之上。
+  assert.ok(hanging.position.x < -100 && hanging.position.x > -MING_ROOM.halfW + 40, '立轴在后墙左侧');
+  assert.ok(Math.abs(hanging.rotation.y) < 0.05, '立轴朝向房间');
+  assert.ok(Math.abs(hanging.position.z - MING_ROOM.backZ) < 4, hanging.position.z);
   assert.ok(casement.position.x < -MING_ROOM.halfW + 8, '格子窗在左墙');
   assert.ok(casement.position.z < 20 && casement.position.z > MING_ROOM.backZ + 80, '窗子在左墙靠后，正面收得进画');
   const silk = hanging.children.find(o => o.name === 'ming-hanging-silk');
-  assert.ok(Math.abs(silk.geometry.parameters.width - 70) < 0.2);
-  assert.ok(Math.abs(silk.geometry.parameters.height - 200) < 0.2);
+  assert.ok(Math.abs(silk.geometry.parameters.width - MING_ROOM.scrollW) < 0.2);
+  assert.ok(Math.abs(silk.geometry.parameters.height - MING_ROOM.scrollH) < 0.2);
+  assert.ok(silk.material.map || silk.material.color.getHex() !== 0xffffff, '立轴有画面');
   const roller = hanging.children.find(o => o.name === 'ming-hanging-roller');
   assert.ok(roller.material.color.getHex() < 0x3a2418, '轴头是深色');
   const leak = new THREE.Raycaster(
-    new THREE.Vector3(220, 120, 80),
+    new THREE.Vector3(160, 120, 80),
     new THREE.Vector3(0, -0.05, -1).normalize(),
   ).intersectObject(room, true)[0];
   assert.ok(leak, '墙外那一侧也要先碰到房间');
@@ -343,7 +345,7 @@ test('方案机位换到仓库坐标，焦距对应全画幅竖向视场', () =>
   for (const shot of MING_DELIVERY) {
     assert.ok(shot.mm >= 35 && shot.mm <= 45, shot.mm);
     assert.ok(Math.abs(shot.fov - fullFrameFov(shot.mm)) < 1e-9);
-    assert.ok(Math.abs(shot.eye[1] - 48) < 0.5, '眼高约 1.46 m');
+    assert.ok(shot.eye[1] >= 0 && shot.eye[1] <= 12, '眼高约 1.0–1.1 m，和概念图一样近乎平视');
     assert.ok(Math.abs(shot.eye[0]) < MING_ROOM.halfW - 20, '相机在房间里');
     assert.ok(shot.eye[2] > MING_ROOM.backZ + 80 && shot.eye[2] < MING_ROOM.sideZ - 20, shot.eye[2]);
   }
@@ -378,6 +380,8 @@ test('方案机位换到仓库坐标，焦距对应全画幅竖向视场', () =>
   assert.ok(desk[0] < -0.4 && desk[1] < -0.15, `书案在左下 ${desk}`);
   const win = project([-MING_ROOM.halfW, MING_ROOM.windowY - 98, MING_ROOM.windowZ - 50]);
   assert.ok(win[0] < -0.55, `左窗在画面左侧 ${win[0]}`);
-  const scroll = project([-MING_ROOM.halfW, MING_ROOM.scrollY - 98, MING_ROOM.scrollZ]);
-  assert.ok(scroll[0] < -0.4 && scroll[1] > 0, `立轴在左上 ${scroll}`);
+  const scroll = project([MING_ROOM.scrollX, MING_ROOM.scrollY - 98, MING_ROOM.scrollZ]);
+  assert.ok(scroll[0] < -0.15 && scroll[0] > -0.6 && scroll[1] > 0.3, `立轴在左上 ${scroll}`);
+  const chairP = project([MING_ROOM.chairX, 50 - 98, MING_ROOM.chairZ]);
+  assert.ok(chairP[0] > -0.4 && chairP[0] < 0.05, `圈椅在画面中间偏左 ${chairP}`);
 });

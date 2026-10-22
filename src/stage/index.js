@@ -437,13 +437,13 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
       const lift = root.position.y;
       windowLight.lookAt(30, 46 + lift, -170);
       // 从左窗斜打到后墙左侧和近处地面。格子要看得见，整块仍暗于花。
-      latticeSpot.intensity = 190000;
+      latticeSpot.intensity = 90000;
       latticeSpot.angle = 0.46;
-      latticeSpot.penumbra = 0.55;
+      latticeSpot.penumbra = 0.8;
       latticeSpot.distance = 980;
       latticeSpot.position.set(winX + 36, MING_ROOM.windowY - 18, MING_ROOM.windowZ + 16);
-      latticeTarget.position.set(-230, 140, MING_ROOM.backZ + 18);
-      latticeFloor.intensity = 580000;
+      latticeTarget.position.set(-262, 150, MING_ROOM.backZ + 4);
+      latticeFloor.intensity = 260000;
       latticeFloor.angle = 0.5;
       latticeFloor.penumbra = 0.14;
       latticeFloor.distance = 860;
@@ -488,6 +488,9 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     footCam.near = 8;
     footCam.far = 520;
     footCam.updateProjectionMatrix();
+    // 这张图只留香几的影子（瓶和花本来就不写进来），几不动它就不用每帧重画。
+    floorKey.shadow.autoUpdate = false;
+    floorKey.shadow.needsUpdate = true;
     // 地面阴影对准几脚，不跟主光的目标（在几面上方）。
     floorKey.position.set(-90, 240, 70);
     floorKey.target.position.set(0, 2, 0);

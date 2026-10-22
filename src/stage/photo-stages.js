@@ -2,6 +2,7 @@
 // 贴图运行时程序化生成（值噪声木纹），不使用参考照片。
 
 import * as THREE from 'three';
+import { buildQuanYi, buildHangingScroll, buildLatticeDoors } from './ming-study.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 // 两个竖长方盒并排立在地上：左前较矮，底部一条横槽；右后较高，花器放在两盒交界的顶面上。
@@ -95,15 +96,15 @@ export const MING_SHOTS = Object.freeze([
 })));
 
 /**
- * 交付机位。近景，眼高约 1.46 m（地面世界 y = −98，眼高世界 y = 48）。
+ * 交付机位。眼高约 1.0–1.1 m（地面世界 y = −98，眼高世界 y = 2–10），按概念图近乎平视。
  * 正面 38 mm，视线略俯，顶边落在墙面上，不切天花。地平线仍在下四分之一。
  * 书案在左下并被画框裁切，圈椅在中前。45° 与 60° 在房间里看向左墙，同样不切天花。
  * eye / look 是世界坐标（厘米，Y 向上）。
  */
 export const MING_DELIVERY = Object.freeze([
-  { name: 'front', mm: 38, eye: [40, 48, 400], look: [-100, 12, -10] },
-  { name: 'a45', mm: 40, eye: [255, 48, 255], look: [-140, 12, -30] },
-  { name: 'a60', mm: 42, eye: [416, 48, 240], look: [-120, -14, -40] },
+  { name: 'front', mm: 38, eye: [-66, 2, 380], look: [-66, -4, -170] },
+  { name: 'a45', mm: 40, eye: [260, 10, 260], look: [-150, -6, -10] },
+  { name: 'a60', mm: 42, eye: [300, 10, 175], look: [-175, -10, 10] },
 ].map((shot) => Object.freeze({
   name: shot.name,
   mm: shot.mm,
@@ -282,8 +283,9 @@ const OAK_PALETTE = {
 };
 const HUANG_PALETTE = {
   // 从 #B58A5A 压到红木/胡桃。中间色近 #5C3A28，边角磨亮仍比旧黄花梨深。
-  side: [[0.16, 0.08, 0.05], [0.48, 0.28, 0.16]],
-  top: [[0.20, 0.10, 0.06], [0.52, 0.30, 0.17]],
+  // 再压一档到紫檀 / 老红木：近黑的红褐，纹理只在受光面露出来。
+  side: [[0.10, 0.048, 0.030], [0.42, 0.21, 0.12]],
+  top: [[0.12, 0.056, 0.034], [0.46, 0.23, 0.13]],
 };
 
 function oakMaterial(mode, quality, tint) {
@@ -323,6 +325,10 @@ function huanghualiMaterial(mode) {
     mat.normalMap = tex.normal;
     mat.normalScale = new THREE.Vector2(0.38, 0.38);
     mat.userData.ownedTextures = [tex.map, tex.normal];
+    // 暗处也要看得出红木纹，不要压成一块黑。
+    mat.emissive = new THREE.Color(0xffffff);
+    mat.emissiveMap = tex.map;
+    mat.emissiveIntensity = 0.16;
     // 几面贴图铺满一整面，磨旧落在真实边角上，不在台面中间重复一圈。
     const rep = mode === 'top' ? [1, 1] : [1.15, 2.4];
     for (const t of [tex.map, tex.normal]) t.repeat.set(rep[0], rep[1]);
@@ -565,15 +571,16 @@ function paintFloorBricks() {
         const cx = fx / cell - 0.5;
         const cy = fy / cell - 0.5;
         const edge = Math.min(1, Math.hypot(cx, cy) * 2.1);
-        g = 182 + (brickN - 0.5) * 26 + (wear - 0.5) * 20 + (pit - 0.5) * 12 + (speck - 0.5) * 8;
+        g = 178 + (brickN - 0.5) * 46 + (wear - 0.5) * 26 + (pit - 0.5) * 16 + (speck - 0.5) * 10;
         g += (1 - edge) * 10 * (wear - 0.35);
       }
-      g = Math.max(142, Math.min(208, g));
+      g = Math.max(128, Math.min(214, g));
       const i = (y * size + x) * 4;
       // 乘上暗青灰之后，砖心偏冷灰，缝只暗一档，不画成黑网格。
-      data[i] = g * 0.9;
-      data[i + 1] = g * 0.96;
-      data[i + 2] = g;
+      const cool = seam ? 0 : (noise(bx * 3.1 + 9, by * 2.7) - 0.5) * 0.06;
+      data[i] = g * (0.93 - cool);
+      data[i + 1] = g * 0.965;
+      data[i + 2] = g * (0.985 + cool * 0.5);
       data[i + 3] = 255;
       const rv = seam ? 250 : 232 + Math.round((pit - 0.5) * 18);
       rough.data[i] = rough.data[i + 1] = rough.data[i + 2] = rv;
@@ -617,7 +624,7 @@ function floorMat() {
     envMapIntensity: 0.05,
     // 近处地面落在窗光外面。用砖纹本身做暗青灰自发光，缝和砖心仍然接近。
     emissive: 0xd5dbde,
-    emissiveIntensity: 0.42,
+    emissiveIntensity: 0.3,
   });
   const tex = paintFloorBricks();
   if (tex) {
@@ -737,8 +744,8 @@ function plasterMaterial() {
     metalness: 0,
     envMapIntensity: 0.04,
     // 冷灰白托住照不到的墙。偏一点青，暖光打上去才不会发黄。
-    emissive: 0xd2d8e0,
-    emissiveIntensity: 0.3,
+    emissive: 0xd8d8d6,
+    emissiveIntensity: 0.21,
   });
   // 细颗粒用世界坐标，不贴重复贴图。明暗只在 ±4%（峰峰值 8%）里，没有云朵状大块。
   mat.onBeforeCompile = (shader) => {
@@ -778,12 +785,16 @@ float plasterValue(vec3 p) {
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
 	float plasterN = plasterValue(vPlasterWorld * 0.18) * 0.5 + plasterValue(vPlasterWorld * 0.46 + 11.7) * 0.5;
-	float plasterGain = 1.0 + (plasterN - 0.5) * 0.22;
+	// 大块的抹灰起伏和竖向抹痕，只在 ±7% 里；墙顶略暗，像屋檐下的阴面。
+	float plasterBig = plasterValue(vPlasterWorld * vec3(0.022, 0.03, 0.022) + 3.1);
+	float plasterStreak = plasterValue(vPlasterWorld * vec3(0.09, 0.012, 0.09) + 7.3);
+	float plasterGain = 1.0 + (plasterN - 0.5) * 0.2 + (plasterBig - 0.5) * 0.14 + (plasterStreak - 0.5) * 0.06;
+	plasterGain *= mix(1.0, 0.86, smoothstep(90.0, 240.0, vPlasterWorld.y));
 	diffuseColor.rgb *= plasterGain;
 	totalEmissiveRadiance *= plasterGain;`,
       );
   };
-  mat.customProgramCacheKey = () => 'ming-plaster-world-v2';
+  mat.customProgramCacheKey = () => 'ming-plaster-world-v3';
   return mat;
 }
 
@@ -813,14 +824,15 @@ export function mingWindowCookie(opts = {}) {
   const pad = 18;
   const cw = (w - pad * 2 - barX * (cols - 1)) / cols;
   const ch = (h - pad * 2 - barY * (rows - 1)) / rows;
-  g.shadowColor = 'rgba(236, 220, 196, 0.65)';
-  g.shadowBlur = 18;
+  // 窗纸透进来的光边很虚：整张格子先糊开一层，墙上看是一条条柔光，不是硬格。
+  g.filter = `blur(${opts.blur ?? 16}px)`;
   g.fillStyle = '#e7d6c0';
   for (let j = 0; j < rows; j++) {
     for (let i = 0; i < cols; i++) {
       g.fillRect(pad + i * (cw + barX), pad + j * (ch + barY), cw, ch);
     }
   }
+  g.filter = 'none';
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
@@ -842,6 +854,28 @@ function splayedLeg(topSize, footSize, h, splayX, splayZ) {
   geo.translate(0, h / 2, 0);
   geo.computeVertexNormals();
   return geo;
+}
+
+function paintBlueWhite() {
+  if (!canPaint()) return null;
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#eef0ee';
+  g.fillRect(0, 0, 256, 128);
+  g.strokeStyle = 'rgba(40, 70, 130, 0.8)';
+  g.lineWidth = 2;
+  for (const y of [10, 118]) { g.beginPath(); g.moveTo(0, y); g.lineTo(256, y); g.stroke(); }
+  g.fillStyle = 'rgba(50, 80, 140, 0.55)';
+  for (let k = 0; k < 7; k++) {
+    const x = 18 + k * 36, y = 64 + Math.sin(k * 1.7) * 18;
+    g.beginPath(); g.ellipse(x, y, 9, 6, k, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 10, y - 26, x + 22, y - 12); g.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
 }
 
 function paintBookPage() {
@@ -938,27 +972,31 @@ function brushRestGeometry() {
 /**
  * 闭合书房。后墙满宽，没有门洞。
  * 左墙是一扇细木格窗，靠近镜头的一边被正面画框裁掉。
- * 立轴挂在左墙、窗子靠房间内侧。左前景平头案，案右圈椅。
+ * 立轴挂在后墙左侧（书案与圈椅上方）；后墙右端一根深色木柱，墙脚一圈青石。左前景平头案，案右圈椅。
  */
 export const MING_ROOM = Object.freeze({
-  halfW: 460,
+  halfW: 330,
   height: 340,
-  backZ: -230,
+  backZ: -170,
   sideZ: 680,
-  deskX: -160,
-  deskZ: 158,
+  deskX: -186,
+  deskZ: 235,
   deskL: 180,
   deskD: 56,
   deskH: 82,
-  chairX: -36,
-  chairZ: 112,
-  scrollX: -310,
-  scrollZ: -192,
-  scrollY: 198,
-  windowZ: -70,
-  windowY: 196,
-  windowW: 156,
-  windowH: 236,
+  chairX: -84,
+  chairZ: 100,
+  chairRot: -0.32,
+  scrollX: -155,
+  scrollZ: -168.5,
+  scrollY: 216,
+  scrollW: 82,
+  scrollH: 232,
+  postX: 215,
+  windowZ: -82,
+  windowY: 150,
+  windowW: 150,
+  windowH: 290,
 });
 
 function mingBackWallGeometry(halfW, height) {
@@ -1003,14 +1041,17 @@ function addPingTouAn(room, wood, topMat) {
   }
 
   const yTop = deskH;
+  // 青花笔筒：白釉上一圈淡青花纹。
   const potMat = new THREE.MeshPhysicalMaterial({
-    color: 0x4a3428, roughness: 0.38, metalness: 0, clearcoat: 0.22, clearcoatRoughness: 0.35,
+    color: 0xffffff, roughness: 0.3, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.2,
   });
+  const potMap = paintBlueWhite();
+  if (potMap) { potMat.map = potMap; potMat.userData.ownedTextures = [potMap]; } else potMat.color.set(0xe8ecef);
   const rimMat = new THREE.MeshPhysicalMaterial({
-    color: 0x6b4c38, roughness: 0.32, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.3,
+    color: 0xe4e8ea, roughness: 0.3, metalness: 0, clearcoat: 0.4, clearcoatRoughness: 0.25,
   });
-  const potX = deskX - 8;
-  const potZ = deskZ + 2;
+  const potX = deskX + 44;
+  const potZ = deskZ - 17;
   const pot = quietMesh(new THREE.CylinderGeometry(4.6, 4.3, 14.2, 24), potMat, 'ming-desk-brushpot');
   pot.position.set(potX, yTop + 7.1, potZ);
   desk.add(pot);
@@ -1043,11 +1084,11 @@ function addPingTouAn(room, wood, topMat) {
     color: 0x8d8478, roughness: 0.42, metalness: 0.02, emissive: 0x4a453e, emissiveIntensity: 0.12,
   });
   const rest = quietMesh(brushRestGeometry(), restMat, 'ming-desk-rest');
-  rest.position.set(deskX + 16, yTop, deskZ - 8);
+  rest.position.set(deskX + 56, yTop, deskZ - 18);
   rest.rotation.y = 0.5;
   desk.add(rest);
   const laid = quietMesh(new THREE.CylinderGeometry(0.22, 0.28, 13.5, 7), handleMat, 'ming-desk-rest');
-  laid.position.set(deskX + 16, yTop + 2.4, deskZ - 8);
+  laid.position.set(deskX + 56, yTop + 2.4, deskZ - 18);
   laid.rotation.set(0.15, 0.6, Math.PI / 2);
   const laidHair = quietMesh(new THREE.CylinderGeometry(0.42, 0.14, 3.4, 6), hairMat, 'ming-desk-rest');
   laidHair.position.set(0, 8.2, 0);
@@ -1059,14 +1100,14 @@ function addPingTouAn(room, wood, topMat) {
   });
   const wellMat = new THREE.MeshStandardMaterial({ color: 0x24282e, roughness: 0.45, metalness: 0.08 });
   const stone = quietMesh(new THREE.BoxGeometry(18.5, 1.7, 12.4), stoneMat, 'ming-desk-inkstone');
-  stone.position.set(deskX + 28, yTop + 0.85, deskZ + 4);
+  stone.position.set(deskX + 60, yTop + 0.85, deskZ - 4);
   desk.add(stone);
   const lip = quietMesh(new THREE.TorusGeometry(3.15, 0.42, 8, 20), stoneMat, 'ming-desk-inkstone');
   lip.rotation.x = Math.PI / 2;
-  lip.position.set(deskX + 31, yTop + 1.85, deskZ + 2.2);
+  lip.position.set(deskX + 63, yTop + 1.85, deskZ - 5.8);
   desk.add(lip);
   const well = quietMesh(new THREE.CylinderGeometry(2.7, 2.7, 0.35, 20), wellMat, 'ming-desk-inkstone');
-  well.position.set(deskX + 31, yTop + 1.72, deskZ + 2.2);
+  well.position.set(deskX + 63, yTop + 1.72, deskZ - 5.8);
   desk.add(well);
 
   const pageMap = paintBookPage();
@@ -1075,16 +1116,16 @@ function addPingTouAn(room, wood, topMat) {
     paper.map = pageMap;
     paper.emissive = new THREE.Color(0xffffff);
     paper.emissiveMap = pageMap;
-    paper.emissiveIntensity = 0.28;
+    paper.emissiveIntensity = 0.12;
     paper.userData.ownedTextures = [pageMap];
   }
   const coverMat = new THREE.MeshStandardMaterial({ color: 0x3c4a58, roughness: 0.78, metalness: 0 });
   const threadMat = new THREE.MeshStandardMaterial({ color: 0x6a5344, roughness: 0.7, metalness: 0 });
   const edgeMat = new THREE.MeshStandardMaterial({ color: 0xe7e0d2, roughness: 0.92, metalness: 0 });
-  const pageW = 16.5;
-  const pageD = 22;
-  const bookX = deskX + 56;
-  const bookZ = deskZ + 1;
+  const pageW = 13;
+  const pageD = 19;
+  const bookX = deskX + 30;
+  const bookZ = deskZ + 9;
   const cover = quietMesh(new THREE.BoxGeometry(pageW * 2 + 1.2, 0.7, pageD + 1.4), coverMat, 'ming-desk-book');
   cover.position.set(bookX, yTop + 0.4, bookZ);
   desk.add(cover);
@@ -1093,19 +1134,9 @@ function addPingTouAn(room, wood, topMat) {
     geo.translate(sign * (pageW / 2 - 0.2), 0, 0);
     const page = quietMesh(geo, paper, 'ming-desk-book');
     page.position.set(bookX, yTop + 1.15, bookZ);
-    page.rotation.x = -Math.PI / 2 + 0.62;
+    page.rotation.x = -Math.PI / 2 + 0.1;
     page.rotation.z = sign * 0.14;
     desk.add(page);
-    const ink = new THREE.MeshStandardMaterial({ color: 0x241c16, roughness: 0.85, metalness: 0 });
-    for (let c = 0; c < 5; c++) {
-      const x = sign * (2.2 + c * 2.6);
-      for (let k = 0; k < 5; k++) {
-        const len = 2.1 + ((c + k) % 3) * 0.45;
-        const stroke = quietMesh(new THREE.BoxGeometry(0.9, len, 0.16), ink, 'ming-desk-book');
-        stroke.position.set(x, -7.4 + k * 3.6, 0.16);
-        page.add(stroke);
-      }
-    }
     const edge = quietMesh(new THREE.BoxGeometry(pageW - 0.4, 0.55, pageD - 0.6), edgeMat, 'ming-desk-book');
     edge.position.set(bookX + sign * (pageW / 2 - 0.4), yTop + 0.85, bookZ);
     edge.rotation.z = sign * 0.08;
@@ -1120,202 +1151,55 @@ function addPingTouAn(room, wood, topMat) {
 }
 
 function addQuanYi(room, wood) {
-  const { chairX, chairZ } = MING_ROOM;
-  const chair = new THREE.Group();
-  chair.name = 'ming-chair';
+  const { chairX, chairZ, chairRot } = MING_ROOM;
+  const chair = buildQuanYi(wood);
   chair.position.set(chairX, 0, chairZ);
-  // 面朝书案（−X）。扶手和椅背是同一条弧。
-  chair.rotation.y = -Math.PI / 2;
-
-  const cane = new THREE.MeshStandardMaterial({
-    color: 0x6a4530,
-    roughness: 0.9,
-    metalness: 0,
-    emissive: 0x3a2818,
-    emissiveIntensity: 0.14,
-  });
-  const caneMap = paintCaneWeave();
-  if (caneMap) {
-    cane.color.set(0xffffff);
-    cane.map = caneMap;
-    caneMap.repeat.set(11, 9);
-    cane.userData.ownedTextures = [caneMap];
-  }
-  const seat = quietMesh(new THREE.BoxGeometry(52, 3.4, 42), cane, 'ming-chair-seat');
-  seat.position.set(0, 48.3, 2);
-  chair.add(seat);
-  const legs = [[-22, 16], [22, 16], [-22, -14], [22, -14]];
-  const legGeo = new THREE.CylinderGeometry(1.55, 1.7, 46.6, 10);
-  for (const [x, z] of legs) {
-    const leg = quietMesh(legGeo, wood, 'ming-chair-leg');
-    leg.position.set(x, 23.3, z);
-    chair.add(leg);
-  }
-  const railY = 12;
-  const railR = 1.05;
-  const addRail = (a, b) => {
-    const geo = new THREE.CylinderGeometry(railR, railR, a.distanceTo(b), 8);
-    const mid = a.clone().add(b).multiplyScalar(0.5);
-    const rail = quietMesh(geo, wood, 'ming-chair-rail');
-    rail.position.copy(mid);
-    rail.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
-    chair.add(rail);
-  };
-  addRail(new THREE.Vector3(-22, railY, 16), new THREE.Vector3(22, railY, 16));
-  addRail(new THREE.Vector3(-22, railY, -14), new THREE.Vector3(22, railY, -14));
-  addRail(new THREE.Vector3(-22, railY, 16), new THREE.Vector3(-22, railY, -14));
-  addRail(new THREE.Vector3(22, railY, 16), new THREE.Vector3(22, railY, -14));
-
-  for (const sx of [-1, 1]) {
-    const post = quietMesh(new THREE.CylinderGeometry(1.45, 1.45, 18, 10), wood, 'ming-chair-post');
-    post.position.set(sx * 24, 59, 18);
-    chair.add(post);
-  }
-  const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-24, 68, 18),
-    new THREE.Vector3(-26.5, 72, 6),
-    new THREE.Vector3(-25, 84, -8),
-    new THREE.Vector3(-16, 96, -18),
-    new THREE.Vector3(0, 102, -21),
-    new THREE.Vector3(16, 96, -18),
-    new THREE.Vector3(25, 84, -8),
-    new THREE.Vector3(26.5, 72, 6),
-    new THREE.Vector3(24, 68, 18),
-  ]);
-  const hoop = quietMesh(new THREE.TubeGeometry(curve, 72, 1.55, 8, false), wood, 'ming-chair-back');
-  chair.add(hoop);
-  // 靠背板是一条连续的 S 形曲板。宽面在 YZ 里，正面看到的是平滑轮廓，不是一截截方盒。
-  const splatCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 50, -2),
-    new THREE.Vector3(0, 66, -16),
-    new THREE.Vector3(0, 82, -6),
-    new THREE.Vector3(0, 98, -18),
-  ]);
-  const splatMat = wood.clone();
-  splatMat.map = null;
-  splatMat.normalMap = null;
-  splatMat.color.set(0x6b4428);
-  splatMat.emissive = new THREE.Color(0x5a3a24);
-  splatMat.emissiveIntensity = 0.55;
-  splatMat.roughness = 0.62;
-  splatMat.side = THREE.DoubleSide;
-  const splat = quietMesh(mingSplatRibbon(splatCurve, 2.9, 0.62, 56), splatMat, 'ming-chair-splat');
-  chair.add(splat);
+  // 面朝镜头、略转向书案。扶手和椅背是同一条弧。
+  chair.rotation.y = chairRot;
   room.add(chair);
-}
-
-/** 沿曲线挤一条扁板。宽方向锁在曲线所在的立面里，避免 Tube 在拐点把板拧转。 */
-function mingSplatRibbon(curve, halfWide, halfThick, segments) {
-  const pts = curve.getSpacedPoints(segments);
-  const side = new THREE.Vector3(1, 0, 0);
-  const positions = [];
-  const indices = [];
-  for (let i = 0; i < pts.length; i++) {
-    const a = pts[Math.max(0, i - 1)];
-    const b = pts[Math.min(pts.length - 1, i + 1)];
-    const tangent = b.clone().sub(a);
-    if (tangent.lengthSq() < 1e-8) tangent.set(0, 1, 0);
-    tangent.normalize();
-    const wide = new THREE.Vector3().crossVectors(side, tangent);
-    if (wide.lengthSq() < 1e-8) wide.set(0, 0, 1);
-    wide.normalize();
-    const p = pts[i];
-    const corner = (wSign, sSign) => {
-      positions.push(
-        p.x + wide.x * halfWide * wSign + side.x * halfThick * sSign,
-        p.y + wide.y * halfWide * wSign,
-        p.z + wide.z * halfWide * wSign,
-      );
-    };
-    corner(1, 1);
-    corner(-1, 1);
-    corner(-1, -1);
-    corner(1, -1);
-  }
-  const quad = (a, b, c, d) => {
-    indices.push(a, b, c, a, c, d);
-  };
-  for (let i = 0; i < pts.length - 1; i++) {
-    const o = i * 4;
-    const n = o + 4;
-    quad(o, o + 1, n + 1, n);
-    quad(o + 1, o + 2, n + 2, n + 1);
-    quad(o + 2, o + 3, n + 3, n + 2);
-    quad(o + 3, o, n, n + 3);
-  }
-  const last = (pts.length - 1) * 4;
-  indices.push(0, 3, 2, 0, 2, 1);
-  indices.push(last, last + 1, last + 2, last, last + 2, last + 3);
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geo.setIndex(indices);
-  geo.computeVertexNormals();
-  return geo;
 }
 
 function addCasement(room, wood) {
   const { halfW, windowZ, windowY, windowW, windowH } = MING_ROOM;
-  const win = new THREE.Group();
-  win.name = 'ming-casement';
+  const win = buildLatticeDoors(windowW, windowH, wood);
   win.position.set(-halfW + 1.4, windowY, windowZ);
   win.rotation.y = Math.PI / 2;
-  const paperMat = new THREE.MeshStandardMaterial({
-    color: 0xf7e7cc, roughness: 0.92, metalness: 0, emissive: 0xf3d7ae, emissiveIntensity: 0.3,
-  });
-  const paper = quietMesh(new THREE.PlaneGeometry(windowW, windowH), paperMat, 'ming-casement-paper');
-  paper.position.z = -0.8;
-  win.add(paper);
-  // 外框和棂都要在斜视下还能认出。不和家具共用材质，避免把案面一起压暗。
-  const barMat = wood.clone();
-  barMat.color.set(0x2a1810);
-  barMat.roughness = 0.78;
-  const frameT = 5.2;
-  const muntin = 2.7;
-  const cols = 7;
-  const rows = 9;
-  const frame = [
-    [windowW, frameT, 0, windowH / 2 - frameT / 2, frameT],
-    [windowW, frameT, 0, -windowH / 2 + frameT / 2, frameT],
-    [frameT, windowH, -windowW / 2 + frameT / 2, 0, frameT],
-    [frameT, windowH, windowW / 2 - frameT / 2, 0, frameT],
-  ];
-  for (let i = 1; i < cols; i++) {
-    const x = -windowW / 2 + (windowW * i) / cols;
-    frame.push([muntin, windowH - frameT * 2, x, 0, muntin]);
-  }
-  for (let j = 1; j < rows; j++) {
-    const y = -windowH / 2 + (windowH * j) / rows;
-    frame.push([windowW - frameT * 2, muntin, 0, y, muntin]);
-  }
-  for (const [w, h, x, y, depth] of frame) {
-    const bar = quietMesh(new THREE.BoxGeometry(w, h, depth), barMat, 'ming-casement-bar');
-    bar.position.set(x, y, 0);
-    win.add(bar);
-  }
   room.add(win);
+  // 窗两侧的深色立柱，落在墙脚石上
+  const postMat = new THREE.MeshStandardMaterial({ color: 0x24160f, roughness: 0.6, metalness: 0 });
+  for (const dz of [-windowW / 2 - 7, windowW / 2 + 7]) {
+    const post = quietMesh(new THREE.BoxGeometry(10, MING_ROOM.height, 14), postMat, 'ming-post');
+    post.position.set(-halfW + 5, MING_ROOM.height / 2, windowZ + dz);
+    room.add(post);
+  }
 }
 
 function addLandscape(room) {
-  const { halfW, scrollZ, scrollY } = MING_ROOM;
-  const silkW = 70;
-  const silkH = 200;
-  const hanging = new THREE.Group();
-  hanging.name = 'ming-hanging';
-  // 左墙，绢本朝房间。不挡后墙 x=110 / x=220 那两条射线。
-  hanging.position.set(-halfW + 1.8, scrollY, scrollZ);
-  hanging.rotation.y = Math.PI / 2;
-  const silk = quietMesh(new THREE.PlaneGeometry(silkW, silkH), scrollMaterial(), 'ming-hanging-silk');
-  hanging.add(silk);
-  const rollerMat = new THREE.MeshStandardMaterial({ color: 0x24160f, roughness: 0.42, metalness: 0.04 });
-  const rollerGeo = new THREE.CylinderGeometry(2.5, 2.5, silkW + 10, 16);
-  rollerGeo.rotateZ(Math.PI / 2);
-  const topR = quietMesh(rollerGeo, rollerMat, 'ming-hanging-roller');
-  topR.position.y = silkH / 2 + 1.6;
-  hanging.add(topR);
-  const botR = quietMesh(rollerGeo.clone(), rollerMat, 'ming-hanging-roller');
-  botR.position.y = -silkH / 2 - 1.6;
-  hanging.add(botR);
+  const { scrollX, scrollZ, scrollY } = MING_ROOM;
+  const hanging = buildHangingScroll(MING_ROOM.scrollW, MING_ROOM.scrollH);
+  // 后墙左侧，绢本朝房间。
+  hanging.position.set(scrollX, scrollY, scrollZ);
   room.add(hanging);
+}
+
+/** 后墙右端的深色木柱与墙脚一圈青石。 */
+function addPostAndPlinth(room) {
+  const { halfW, backZ, sideZ, height, postX } = MING_ROOM;
+  const postMat = new THREE.MeshStandardMaterial({ color: 0x22150e, roughness: 0.58, metalness: 0 });
+  const post = quietMesh(new THREE.BoxGeometry(22, height, 22), postMat, 'ming-post');
+  post.position.set(postX, height / 2, backZ + 11);
+  room.add(post);
+  const stoneMat = new THREE.MeshStandardMaterial({ color: 0x7c8286, roughness: 0.86, metalness: 0, emissive: 0x9aa2a8, emissiveIntensity: 0.16 });
+  const base = quietMesh(new THREE.BoxGeometry(30, 24, 30), stoneMat, 'ming-post-base');
+  base.position.set(postX, 12, backZ + 11);
+  room.add(base);
+  const skirtH = 16;
+  const back = quietMesh(new THREE.BoxGeometry(halfW * 2, skirtH, 3), stoneMat, 'ming-skirting');
+  back.position.set(0, skirtH / 2, backZ + 1.5);
+  room.add(back);
+  const side = quietMesh(new THREE.BoxGeometry(3, skirtH, sideZ - backZ), stoneMat, 'ming-skirting');
+  side.position.set(-halfW + 1.5, skirtH / 2, (sideZ + backZ) / 2);
+  room.add(side);
 }
 
 /** 明式书房：米白灰泥、青灰方砖、左前景平头案、案右圈椅、后墙立轴、左墙格子窗。 */
@@ -1368,184 +1252,10 @@ export function buildMingRoom() {
   addQuanYi(room, wood);
   addCasement(room, wood);
   addLandscape(room);
+  addPostAndPlinth(room);
   return room;
 }
 
-function scrollMaterial() {
-  const mat = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    roughness: 0.88,
-    metalness: 0,
-    // 只抬一层暖绢色，不把墨也做成自发光，避免山头变成黑团。
-    emissive: 0xf6e2b8,
-    emissiveIntensity: 0.16,
-  });
-  if (!canPaint()) {
-    mat.color.set(0xf0d7a4);
-    return mat;
-  }
-  const w = 320;
-  const h = 860;
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  const img = ctx.createImageData(w, h);
-  const data = img.data;
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const n = noise(x * 0.05, y * 0.02);
-      const fiber = noise(x * 0.35, y * 0.012);
-      const i = (y * w + x) * 4;
-      data[i] = 236 + (n - 0.5) * 14 + (fiber - 0.5) * 8;
-      data[i + 1] = 208 + (n - 0.5) * 12 + (fiber - 0.5) * 5;
-      data[i + 2] = 150 + (n - 0.5) * 12;
-      data[i + 3] = 255;
-    }
-  }
-  ctx.putImageData(img, 0, 0);
-  ctx.strokeStyle = 'rgba(92, 64, 40, 0.35)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(18, 28, w - 36, h - 56);
-
-  // 竖轴：远山淡墨、留白是云、中景只勾峰线、近处石和松（树干 + 点叶）。
-  // 线要够粗，缩到墙上之后还剩得下轮廓，不能再铺成横墨。
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-  const peakPath = (cx, baseY, height, halfW, jag, phase) => {
-    const steps = 8;
-    const left = [];
-    const right = [];
-    for (let i = 0; i <= steps; i++) {
-      const t = i / steps;
-      const kick = Math.sin(i * 2.5 + phase) * jag * (0.4 + 0.6 * (1 - t));
-      const bump = jag * (i === 2 || i === 5 ? 0.7 : (i === 3 || i === 6 ? -0.45 : 0));
-      left.push([
-        cx - halfW * Math.pow(1 - t, 1.15) + kick + bump,
-        baseY - height * Math.pow(t, 0.7),
-      ]);
-      const kick2 = Math.cos(i * 2.1 + phase) * jag * (0.35 + 0.65 * (1 - t));
-      const bump2 = jag * (i === 4 || i === 7 ? 0.55 : 0);
-      right.push([
-        cx + halfW * 0.78 * Math.pow(1 - t, 0.92) + kick2 + bump2,
-        baseY - height * Math.pow(t, 0.82),
-      ]);
-    }
-    return { left, right };
-  };
-  const washPeak = (cx, baseY, height, halfW, jag, phase, rgb, alpha) => {
-    const { left, right } = peakPath(cx, baseY, height, halfW, jag, phase);
-    const poly = left.concat(right.slice(0, -1).reverse());
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(poly[0][0], poly[0][1]);
-    for (let i = 1; i < poly.length; i++) ctx.lineTo(poly[i][0], poly[i][1]);
-    ctx.closePath();
-    ctx.clip();
-    const top = baseY - height;
-    const g = ctx.createLinearGradient(0, top, 0, baseY);
-    g.addColorStop(0, `rgba(${rgb}, ${alpha})`);
-    g.addColorStop(1, `rgba(${rgb}, 0)`);
-    ctx.fillStyle = g;
-    ctx.fillRect(0, top - 4, w, height + 8);
-    ctx.restore();
-  };
-  const strokePeak = (cx, baseY, height, halfW, jag, phase, width, ink) => {
-    const { left, right } = peakPath(cx, baseY, height, halfW, jag, phase);
-    // 不封底，峰脚伸进云气，避免一条横墨。
-    const open = left.slice(1).concat(right.slice(0, -1).reverse());
-    ctx.beginPath();
-    ctx.moveTo(open[0][0], open[0][1]);
-    for (let i = 1; i < open.length; i++) ctx.lineTo(open[i][0], open[i][1]);
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = width;
-    ctx.stroke();
-  };
-  washPeak(80, 215, 140, 50, 11, 0.2, '112, 86, 62', 0.72);
-  washPeak(175, 235, 165, 62, 13, 1.3, '100, 76, 54', 0.76);
-  washPeak(255, 200, 115, 42, 9, 2.2, '124, 98, 74', 0.62);
-  strokePeak(80, 205, 125, 44, 10, 0.2, 8, 'rgba(86, 64, 46, 0.9)');
-  strokePeak(175, 225, 150, 54, 12, 1.3, 9, 'rgba(74, 54, 38, 0.92)');
-  strokePeak(255, 192, 105, 36, 8, 2.2, 7, 'rgba(96, 74, 52, 0.82)');
-
-  strokePeak(118, 545, 280, 58, 15, 0.4, 15, 'rgba(14, 8, 6, 0.98)');
-  strokePeak(210, 520, 210, 46, 13, 1.7, 13, 'rgba(18, 10, 8, 0.96)');
-  strokePeak(64, 490, 155, 30, 9, 0.9, 11, 'rgba(26, 16, 10, 0.9)');
-  ctx.strokeStyle = 'rgba(20, 12, 8, 0.86)';
-  ctx.lineWidth = 6;
-  for (const [x, y, dx, dy] of [[96, 400, -16, -40], [124, 450, 14, -36], [150, 380, -12, -32], [196, 410, 16, -34], [228, 455, -14, -30], [78, 440, 12, -28]]) {
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + dx, y + dy);
-    ctx.stroke();
-  }
-
-  const rock = (pts) => {
-    ctx.beginPath();
-    ctx.moveTo(pts[0][0], pts[0][1]);
-    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(22, 12, 8, 0.92)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(6, 3, 2, 1)';
-    ctx.lineWidth = 7;
-    ctx.stroke();
-  };
-  rock([[34, 748], [58, 704], [96, 722], [88, 778], [38, 790]]);
-  rock([[148, 768], [176, 722], [208, 740], [196, 798], [152, 802]]);
-  rock([[240, 752], [268, 714], [300, 756], [264, 796]]);
-
-  const pine = (x, y, hgt, lean) => {
-    ctx.strokeStyle = 'rgba(12, 6, 4, 1)';
-    ctx.lineWidth = 16;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.quadraticCurveTo(x + lean * 0.3, y - hgt * 0.5, x + lean, y - hgt * 0.92);
-    ctx.stroke();
-    const limbs = 4;
-    for (let i = 0; i < limbs; i++) {
-      const t = 0.72 + (0.24 * i) / (limbs - 1);
-      const ty = y - hgt * t;
-      const side = i % 2 ? 1 : -1;
-      const len = 34 - i * 5;
-      const bx = x + lean * t;
-      ctx.strokeStyle = 'rgba(14, 8, 6, 0.94)';
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.moveTo(bx, ty);
-      ctx.quadraticCurveTo(bx + side * len * 0.45, ty - 14, bx + side * len, ty + 6);
-      ctx.stroke();
-      ctx.fillStyle = 'rgba(10, 6, 4, 0.96)';
-      for (let k = 0; k < 3; k++) {
-        const u = 0.55 + k * 0.32;
-        const dx = side * len * u;
-        const dy = -14 * u * (1 - Math.min(u, 1)) * 2.2 + 6 * u;
-        const rad = k === 0 ? 10 : 8;
-        ctx.beginPath();
-        ctx.arc(bx + dx, ty + dy, rad, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-  };
-  pine(50, 805, 230, -14);
-  pine(160, 815, 200, 6);
-  pine(270, 800, 215, 16);
-
-  ctx.fillStyle = 'rgba(150, 42, 32, 0.9)';
-  ctx.beginPath();
-  ctx.arc(286, 58, 11, 0, Math.PI * 2);
-  ctx.fill();
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.generateMipmaps = false;
-  tex.minFilter = THREE.LinearFilter;
-  tex.magFilter = THREE.LinearFilter;
-  tex.anisotropy = 4;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.needsUpdate = true;
-  mat.map = tex;
-  mat.userData.ownedTextures = [tex];
-  return mat;
-}
 
 
 /** 环境贴图用的房间（调用方负责 PMREM 和释放）。 */

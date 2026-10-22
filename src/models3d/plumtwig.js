@@ -11,25 +11,48 @@ function woodColor(t, a) {
 }
 
 let petalGeo = null;
+let budGeo = null;
+let stamenGeo = null;
 function petal() {
   if (!petalGeo) {
-    // 局部 +Y 指向花外。五瓣张开后整朵直径大约 3–4 cm。
-    petalGeo = new THREE.SphereGeometry(0.55, 7, 5);
-    petalGeo.scale(1.7, 1.45, 0.85);
-    petalGeo.translate(0, 0.72, 0);
+    // 一片扁圆花瓣，局部 +Y 指向花外，略向上兜。五瓣张开后整朵直径约 2.6 cm。
+    const g = new THREE.CircleGeometry(0.62, 9);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i);
+      p.setZ(i, (x * x + y * y) * 0.32);
+    }
+    g.translate(0, 0.66, 0);
+    g.computeVertexNormals();
+    petalGeo = g;
   }
   return petalGeo;
 }
+function bud() {
+  if (!budGeo) { budGeo = new THREE.SphereGeometry(0.34, 6, 5); budGeo.scale(1, 1.25, 1); }
+  return budGeo;
+}
+function stamen() {
+  if (!stamenGeo) stamenGeo = new THREE.SphereGeometry(0.22, 5, 4);
+  return stamenGeo;
+}
 
-function addBlossom(B, p, dir, spin, sc, mat, pink, white) {
-  const pos = p.clone().addScaledVector(dir, 0.15);
+/** 五瓣梅：花面朝外（dir 的侧向），瓣是白里透一点粉，花心一点胭脂和黄蕊。 */
+function addBlossom(B, p, dir, spin, sc, mat, heart, stamenMat) {
+  const face = V3(Math.cos(spin), 0.45, Math.sin(spin)).addScaledVector(dir, 0.35).normalize();
+  const pos = p.clone().addScaledVector(face, 0.2 * sc);
+  const q = new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), face);
   for (let k = 0; k < 5; k++) {
-    const yaw = spin + (k / 5) * Math.PI * 2;
-    const petalDir = V3(Math.cos(yaw), 0.35, Math.sin(yaw)).addScaledVector(dir, 0.45).normalize();
-    B.add(petal(), mat, matAlong(pos, petalDir, yaw * 0.15, sc));
+    const roll = new THREE.Quaternion().setFromAxisAngle(V3(0, 0, 1), spin + (k / 5) * Math.PI * 2);
+    const m = new THREE.Matrix4().compose(pos, q.clone().multiply(roll), new THREE.Vector3(sc, sc, sc));
+    B.add(petal(), mat, m);
   }
-  const eye = new THREE.SphereGeometry(0.1 * sc, 5, 4);
-  B.add(eye, (spin * 3 | 0) % 2 ? white : pink, matAlong(pos, dir, 0, 1));
+  B.add(stamen(), heart, matAlong(pos.clone().addScaledVector(face, 0.05), face, 0, sc));
+  B.add(stamen(), stamenMat, matAlong(pos.clone().addScaledVector(face, 0.22 * sc), face, 0, sc * 0.6));
+}
+function addBud(B, p, dir, spin, mat) {
+  const out = V3(Math.cos(spin), 0.6, Math.sin(spin)).addScaledVector(dir, 0.5).normalize();
+  B.add(bud(), mat, matAlong(p.clone().addScaledVector(out, 0.3), out, 0, 1));
 }
 
 export function buildPlumTwig(length, random, color, detail) {
@@ -39,11 +62,14 @@ export function buildPlumTwig(length, random, color, detail) {
   const B = new Builder();
   const wood = toneMat(color || '#4a3428', { roughness: 0.9, sheen: 0.03, emissiveIntensity: 0.24 });
   const pink = new THREE.MeshStandardMaterial({
-    color: 0xf0b0be, roughness: 0.62, metalness: 0, emissive: 0xf0b0be, emissiveIntensity: 0.26,
+    color: 0xf7dfe2, roughness: 0.6, metalness: 0, emissive: 0xf7dfe2, emissiveIntensity: 0.22, side: THREE.DoubleSide,
   });
   const white = new THREE.MeshStandardMaterial({
-    color: 0xfff6f2, roughness: 0.58, metalness: 0, emissive: 0xfff6f2, emissiveIntensity: 0.26,
+    color: 0xfffaf6, roughness: 0.58, metalness: 0, emissive: 0xfffaf6, emissiveIntensity: 0.22, side: THREE.DoubleSide,
   });
+  const heart = new THREE.MeshStandardMaterial({ color: 0xb0404e, roughness: 0.7, metalness: 0 });
+  const pollen = new THREE.MeshStandardMaterial({ color: 0xe8c860, roughness: 0.7, metalness: 0, emissive: 0x806020, emissiveIntensity: 0.2 });
+  const budMat = new THREE.MeshStandardMaterial({ color: 0x9a3040, roughness: 0.65, metalness: 0 });
   // 折线，不走平滑弧。折角留在结点上，花与花之间能看见枝。
   const knots = [
     V3(0, 0, 0),
@@ -76,9 +102,10 @@ export function buildPlumTwig(length, random, color, detail) {
     const { p, dir } = at(t);
     const spin = i * 2.513 + 0.4;
     const out = V3(Math.cos(spin), 0.1, Math.sin(spin)).addScaledVector(dir, 0.2).normalize();
-    const sc = 1.02 + ((i * 5) % 4) * 0.08;
-    const mat = i % 3 === 0 ? white : pink;
-    addBlossom(B, p.clone().addScaledVector(out, 0.36), dir, spin, sc, mat, pink, white);
+    if (i % 3 === 1) { addBud(B, p, dir, spin, budMat); return; }
+    const sc = 1.7 + ((i * 5) % 4) * 0.12;
+    const mat = i % 2 === 0 ? white : pink;
+    addBlossom(B, p.clone().addScaledVector(out, 0.36), dir, spin, sc, mat, heart, pollen);
     blossoms++;
   });
 
@@ -101,9 +128,10 @@ export function buildPlumTwig(length, random, color, detail) {
       const ia = Math.min(nSeg - 1, Math.floor(f));
       const p = twig[ia].clone().lerp(twig[ia + 1], f - ia);
       const dir = twig[ia + 1].clone().sub(twig[ia]).normalize();
-      const sc = 1.0 + (i % 3) * 0.08;
-      const mat = (i + whiteFirst) % 3 === 0 ? white : pink;
-      addBlossom(B, p, dir, spin0 + i * 1.7, sc, mat, pink, white);
+      if ((i + whiteFirst) % 3 === 2) { addBud(B, p, dir, spin0 + i * 1.7, budMat); continue; }
+      const sc = 1.55 + (i % 3) * 0.12;
+      const mat = (i + whiteFirst) % 2 === 0 ? white : pink;
+      addBlossom(B, p, dir, spin0 + i * 1.7, sc, mat, heart, pollen);
       blossoms++;
     }
   };
@@ -135,7 +163,7 @@ export function buildPlumTwig(length, random, color, detail) {
     stemR: 0.42,
     stemMat: wood,
     accent: [wood],
-    smallMats: [pink, white],
+    smallMats: [pink, white, heart, pollen, budMat],
     stats: { blossoms },
   };
 }

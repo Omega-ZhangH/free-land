@@ -132,6 +132,7 @@ export function fit() {
           fc.near = 10;
           fc.far = Math.max(480, c.far + 160);
           fc.updateProjectionMatrix();
+          floorLight.shadow.needsUpdate = true;
         }
       }
     }
