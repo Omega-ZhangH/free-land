@@ -12,6 +12,7 @@ const FIELDS = [['season', '昆明斗南常见上市季节'], ['price', '参考�
 export const visibleFields = () => FIELDS.filter(([k]) => k !== 'price' || showPrices());
 const short = f => (f.pending ? PENDING : Array.isArray(f.value) ? f.value[0] : f.value);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const displayEn = s => String(s ?? '').replace(/\s*·\s*(?:true\s+)?3D\b/ig, '').trim();
 const money = v => '¥' + (Math.round(v * 100) / 100).toFixed(2);
 const range = (a, b) => (Math.abs(a - b) < 1e-9 ? money(a) : `${money(a)}–${money(b).slice(1)}`);
 
@@ -205,12 +206,12 @@ export function cardNoteOf(type, PLANTS) {
 /** Codex 别名定稿里「待确认」的对应（如 尤加利 ↔ 尤加利（银元）），只提示，不合并 */
 export function aliasPendingHTML(type) {
   const list = data?.flowers?.[dataKeyOf(type)]?.aliasPending || [];
-  return list.map(x => `<div class="fi-row is-pending" data-field="alias-${esc(x.with)}"><div class="fi-lab">同一商品？</div><div class="fi-val">与「${esc(x.name)}」是否同一商品：<span class="pending">—</span><div class="fi-src"><span>Codex 别名定稿 ${esc(x.key)}：缺斗南商品名 ↔ 学名的可靠对应，暂不合并。</span></div></div></div>`).join('');
+  return list.map(x => `<div class="fi-row is-pending" data-field="alias-${esc(x.with)}"><div class="fi-lab">同一商品？</div><div class="fi-val">与「${esc(x.name)}」是否同一商品：<span class="pending" title="待确认" aria-label="待确认">—</span><div class="fi-src"><span>Codex 别名定稿 ${esc(x.key)}：缺斗南商品名 ↔ 学名的可靠对应，暂不合并。</span></div></div></div>`).join('');
 }
 /** 养护文案块：原文 + flag 提醒 + 来源（不含任何价格） */
 export function careHTML(type) {
   const c = careCopyOf(type);
-  if (!c) return `<div class="fi-care is-pending" data-care="none"><div class="fi-lab">养护要点</div><div class="fi-val"><span class="pending">—</span><div class="fi-src"><span>暂无经核对的养护文案。</span></div></div></div>`;
+  if (!c) return `<div class="fi-care is-pending" data-care="none"><div class="fi-lab">养护要点</div><div class="fi-val"><span class="pending" title="待确认" aria-label="待确认">—</span><div class="fi-src"><span>暂无经核对的养护文案。</span></div></div></div>`;
   const src = c.sources.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" title="${esc(s.title || s.url)}">${esc(s.title || hostOf(s.url))}</a>`).join('、');
   return `<div class="fi-care" data-care="${esc(c.copyId)}"><div class="fi-lab">养护要点</div><div class="fi-val"><p class="care-text">${esc(c.text)}</p>`
     + (c.flag ? `<p class="care-flag" data-flag="1">⚠ 资料说明：${esc(c.flag)}</p>` : '')
@@ -231,7 +232,7 @@ export function infoHTML(type, PLANTS, { compact = false } = {}) {
   // 只改显示：有值的字段在前；值为「待确认」的字段收进「另有 N 项待确认」，默认折叠。
   const fieldRows = visibleFields().map(([k, lab]) => {
     const f = fieldOf(type, k);
-    const v = f.pending ? `<span class="pending">—</span>` : Array.isArray(f.value) ? `<ul>${f.value.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : esc(f.value);
+    const v = f.pending ? `<span class="pending" title="待确认" aria-label="待确认">—</span>` : Array.isArray(f.value) ? `<ul>${f.value.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : esc(f.value);
     return { pending: !!f.pending, html: `<div class="fi-row${f.pending ? ' is-pending' : ''}" data-field="${k}"><div class="fi-lab">${lab}</div><div class="fi-val">${v}${compact ? '' : srcLink(f)}</div></div>` };
   });
   const known = fieldRows.filter(r => !r.pending).map(r => r.html).join('');
@@ -248,6 +249,6 @@ export function infoHTML(type, PLANTS, { compact = false } = {}) {
   const fold = nFold ? `<details class="fi-pending"><summary>另有 ${nFold} 项待确认</summary><div class="fi-pending-body">${folded.join('')}</div></details>` : '';
   const tag = p.tag ? `<span class="fi-tag">${esc(p.tag)}</span>` : '';
   const badge = nFold ? `<span class="fi-badge">${nFold} 项待确认</span>` : '';
-  return `<div class="fi" data-type="${type}"><div class="fi-head"><b>${esc(p.name)}${tag}</b><small>${esc(p.en)}</small>${badge}</div>${cardNoteOf(type, PLANTS) ? `<p class="fi-note">${esc(cardNoteOf(type, PLANTS))}</p>` : ''}${carePending ? '' : care}${known}${fold}`
+  return `<div class="fi" data-type="${type}"><div class="fi-head"><b>${esc(p.name)}${tag}</b><small><i>${esc(displayEn(p.en))}</i></small>${badge}</div>${cardNoteOf(type, PLANTS) ? `<p class="fi-note">${esc(cardNoteOf(type, PLANTS))}</p>` : ''}${carePending ? '' : care}${known}${fold}`
     + (compact ? '' : `<p class="fi-foot">${showPrices() ? '价格为斗南批发参考价，每日变动；' : ''}「—」= 暂未找到可靠公开来源，资料整理中。${loadErr ? '<br><b class="warn-text">数据文件读取失败，全部按「—」显示。</b>' : ''}</p>`) + '</div>';
 }

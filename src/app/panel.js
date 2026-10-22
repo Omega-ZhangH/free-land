@@ -4,7 +4,7 @@ import { GLAZES } from '../porcelain.js';
 import { PHYS, maxTiltFor, TILT_MAX } from '../physics.js';
 import { FEATURES } from '../features.js';
 import { PLANTS, CATS } from '../plants.js';
-import { $, $$, clamp, escapeHtml, isMobile, toast, rand } from './util.js';
+import { $, $$, clamp, escapeHtml, displayEn, isMobile, toast, rand } from './util.js';
 import { libraryItems } from './library-groups.js';
 import { settings, saveSettings } from './settings.js';
 import { app, objects, selected, stemById, nameOf } from './store.js';
@@ -249,7 +249,7 @@ function plantCard(k, dealt) {
   if (p.tag) b.classList.add(p.scan ? 'is-scan' : p.photo ? 'is-photo' : 'is-proc');
   const tag = p.tag ? `<span class="tag">${escapeHtml(p.tag)}</span>` : '';
   const infoTitle = `花材信息：季节 / ${FEATURES.showPrices ? '参考价 / ' : ''}瓶插天数 / 处理要点`;
-  b.innerHTML = `<span class="plus">+</span><span class="info-btn" role="button" tabindex="0" data-info="${k}" title="${infoTitle}" aria-label="${escapeHtml(p.name)} 花材信息">ⓘ</span><span class="thumb"><img alt="${escapeHtml(p.name)}" src="${thumbCache[k] || p.thumb || ''}"/></span>${tag}<div class="nm">${escapeHtml(p.name)}</div><div class="en">${escapeHtml(p.en || '')}</div>`;
+  b.innerHTML = `<span class="plus">+</span><span class="info-btn" role="button" tabindex="0" data-info="${k}" title="${infoTitle}" aria-label="${escapeHtml(p.name)} 花材信息">ⓘ</span><span class="thumb"><img alt="${escapeHtml(p.name)}" src="${thumbCache[k] || p.thumb || ''}"/></span>${tag}<div class="nm">${escapeHtml(p.name)}</div><div class="en"><i>${escapeHtml(displayEn(p.en))}</i></div>`;
   b.onclick = e => { if (e.target.closest('.info-btn')) { e.stopPropagation(); openInfo(k); return; } addStem(k); };
   return b;
 }
