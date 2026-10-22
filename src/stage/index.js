@@ -3,11 +3,12 @@
 // 花和器皿由宿主放进 stage.anchor，不要在这里做。
 
 import * as THREE from 'three';
+import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import { loadPost, postModule } from './post-loader.js'; // v3.4：后处理懒加载（见 post.js）
 import { createTextureSet } from './textures.js';
 import { createCausticPatch } from './jelly.js';
 import { buildPlinth, disposePlinth } from './plinths.js';
-import { PHOTO_LIGHTS, PHOTO_TIME, buildPhotoStage, buildEnvScene, disposePhotoStage } from './photo-stages.js';
+import { PHOTO_LIGHTS, PHOTO_TIME, MING_ROOM, mingWindowCookie, buildPhotoStage, buildEnvScene, disposePhotoStage } from './photo-stages.js';
 
 export { makeJellyWaterMaterial } from './jelly.js';
 export { PLINTH_IDS, PLINTH_LABELS } from './plinths.js';
@@ -217,14 +218,29 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
   floorKey.shadow.camera.far = 480;
   root.add(floorKey, floorKey.target);
 
-  // 只打在花上的聚光。不投影，避免打乱地面阴影贴图的序号。
-  // 距离按厘米衰减。灯靠近花，decay 2 让光在到后墙之前落下去。
-  const flowerSpot = new THREE.SpotLight(0xfff6ee, 0, 420, 0.72, 0.6, 2);
+  // 只打在花上的窄角聚光。不投影，避免打乱地面阴影贴图的序号。
+  // 距离按厘米衰减。锥心对着花团，比房间亮大约 0.3–0.5 EV，不打到瓶肩。
+  const flowerSpot = new THREE.SpotLight(0xfff6ee, 0, 280, 0.2, 0.72, 2);
   flowerSpot.name = 'ming-flower-spot';
   flowerSpot.castShadow = false;
   const flowerSpotTarget = new THREE.Object3D();
   flowerSpot.target = flowerSpotTarget;
   root.add(flowerSpot, flowerSpotTarget);
+
+  // 左侧格子窗是主光。面光约 5500K；另一盏聚光只负责把窗格软软地投在墙上。
+  RectAreaLightUniformsLib.init();
+  const windowLight = new THREE.RectAreaLight(0xfff0e4, 0, MING_ROOM.windowW, MING_ROOM.windowH);
+  windowLight.name = 'ming-window-light';
+  root.add(windowLight);
+  const latticeMap = mingWindowCookie();
+  const latticeSpot = new THREE.SpotLight(0xfff3e6, 0, 980, 0.66, 0.78, 2);
+  latticeSpot.name = 'ming-lattice-spot';
+  latticeSpot.castShadow = false;
+  latticeSpot.map = latticeMap;
+  const latticeTarget = new THREE.Object3D();
+  latticeTarget.name = 'ming-lattice-target';
+  latticeSpot.target = latticeTarget;
+  root.add(latticeSpot, latticeTarget);
 
   const mingFloor = new THREE.Mesh(
     new THREE.PlaneGeometry(260, 260),
@@ -396,22 +412,32 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     key.shadow.radius = q === 'low' ? Math.max(L.shadowRadius, 3) : L.shadowRadius;
     const az = L.az + lightAngle;
     if (id === 'chinese_ming_table') {
-      // placeDirectional 把灯放在原点附近的球上。纸窗主光的仰角不高，那样会落到目标下方，几面和地板受光朝上的一面是黑的。
-      // 灯改到左侧纸窗内侧、高于几面，照向花和几面。仰角、方位仍由 PHOTO_LIGHTS 表达光从左窗来。
-      // 灯在左前方、高于几面，同时朝后墙（法线 +Z）和几面（法线 +Y）。只往下打会把后墙留在背光里，墙就变成深灰。
-      // 仍在左侧、高于几面，同时带一点朝相机的分量，花朝镜头的一面才受光。
-      // 灯到几面的距离留在阴影 far（240）里面。
-      key.position.set(-120, 220, 70);
-      keyTarget.set(0, 100, -40);
-      fill.position.set(110, 188, 86);
-      fill.target.position.set(0, 30, 0);
-      // 半球花冠从顶到瓶口都在光里。锥心对着花冠中部，淡粉受光面停在中灰。
-      flowerSpot.intensity = 5400;
-      flowerSpot.angle = 0.56;
-      flowerSpot.penumbra = 0.32;
-      flowerSpot.position.set(0, 200, 92);
-      flowerSpotTarget.position.set(0, 172, 18);
+      // 方向光跟窗走，只留下几面上的影子。照亮靠面光和半球光。
+      const winX = -MING_ROOM.halfW + 22;
+      key.position.set(winX - 30, 236, MING_ROOM.windowZ - 8);
+      keyTarget.set(8, 102, -24);
+      fill.position.set(210, 150, 140);
+      fill.target.position.set(-20, 40, 0);
+      windowLight.color.set(0xfff0e4);
+      windowLight.intensity = 8.5;
+      windowLight.width = MING_ROOM.windowW;
+      windowLight.height = MING_ROOM.windowH;
+      windowLight.position.set(winX, MING_ROOM.windowY, MING_ROOM.windowZ);
+      // lookAt 用世界坐标。根节点平移之后，目标要跟着地面一起降。
+      const lift = root.position.y;
+      windowLight.lookAt(40, 128 + lift, -170);
+      latticeSpot.intensity = 62000;
+      latticeSpot.position.set(winX + 8, MING_ROOM.windowY + 6, MING_ROOM.windowZ + 6);
+      latticeTarget.position.set(30, 168, MING_ROOM.backZ + 6);
+      // 花团中心大约在台面以上 48 cm（世界 y）。锥角收窄，只提亮花。
+      flowerSpot.intensity = 1600;
+      flowerSpot.angle = 0.2;
+      flowerSpot.penumbra = 0.72;
+      flowerSpot.position.set(14, 214, 132);
+      flowerSpotTarget.position.set(2, 146, 8);
     } else {
+      windowLight.intensity = 0;
+      latticeSpot.intensity = 0;
       flowerSpot.intensity = 0;
       keyTarget.set(0, topY + 18, 0);
       placeDirectional(key, L.elev, az, 190, keyTarget);
@@ -664,10 +690,10 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
 
     if (bokeh && bokeh.enabled) {
       if (look === 'chinese_ming_table') {
-        // 焦点放在花冠下缘和瓶身之间，花瓣和瓶都清楚。书案更远，仍然更虚。
-        focusTarget.set(0, 38, 14);
-        bokeh.uniforms.aperture.value = 0.000015 + dofAmount * 0.00028;
-        bokeh.uniforms.maxblur.value = 0.006 + dofAmount * 0.14;
+        // 焦点在花上（世界坐标）。前景书案只轻轻虚一点，砖缝和案上物件还要认得出来。
+        focusTarget.set(0, 46, 8);
+        bokeh.uniforms.aperture.value = 0.000008 + dofAmount * 0.000045;
+        bokeh.uniforms.maxblur.value = 0.003 + dofAmount * 0.01;
       } else {
         focusTarget.set(0, topY + 1.2, 0);
         bokeh.uniforms.aperture.value = 0.000012 + dofAmount * 0.000045;
@@ -737,6 +763,7 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     shadowCatcher.material.dispose();
     mingFloor.geometry.dispose();
     mingFloor.material.dispose();
+    latticeMap?.dispose();
     contact.geometry.dispose();
     contact.material.dispose();
     blobMap.dispose();

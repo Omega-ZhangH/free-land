@@ -9,7 +9,7 @@ import { TEMPLATES } from '../../src/templates.js';
 import {
   STAGE_A, STAGE_B, humenY, woodColumnAabbs, openingProbe, aabbHasPoint,
   buildWoodColumn, buildMingTable, buildCyclorama, buildMingRoom, PHOTO_LIGHTS,
-  directionalViewDepth, MING_KEY_SHADOW_PAD, schemeToWorld, fullFrameFov, MING_SHOTS, MING_DELIVERY,
+  MING_KEY_SHADOW_PAD, schemeToWorld, fullFrameFov, MING_SHOTS, MING_DELIVERY,
   MING_ROOM,
 } from '../../src/stage/photo-stages.js';
 
@@ -177,13 +177,14 @@ test('场景 B：明式高香几，见方几面、细腿束腰、深色木', () 
   assert.equal(built.halfW, STAGE_B.topW / 2);
   let topMat = null;
   built.group.traverse(o => { if (o.name === 'ming-top') topMat = o.material; });
-  assert.equal(topMat.type, 'MeshStandardMaterial');
+  assert.equal(topMat.type, 'MeshPhysicalMaterial');
   assert.equal(topMat.color.getHex(), 0x5c3a28, '深色红木/胡桃，比 #B58A5A 深');
   const lightWood = 0xb58a5a;
   const dark = topMat.color;
   const light = new THREE.Color(lightWood);
   assert.ok(dark.r < light.r - 0.15 && dark.g < light.g - 0.1, '明显深于黄花梨');
-  assert.ok(topMat.roughness >= 0.45 && topMat.roughness < 0.7);
+  assert.ok(Math.abs(topMat.roughness - 0.4) < 0.06, topMat.roughness);
+  assert.ok(topMat.clearcoat > 0.08 && topMat.clearcoat < 0.45, topMat.clearcoat);
   const flags = {};
   built.group.traverse(o => {
     if (o.isMesh) flags[o.name] = { cast: o.castShadow, receive: o.receiveShadow };
@@ -204,28 +205,31 @@ test('场景 B：明式高香几，见方几面、细腿束腰、深色木', () 
   room.updateMatrixWorld(true);
   const found = new Set();
   room.traverse(o => { if (o.name) found.add(o.name); });
-  for (const name of ['ming-floor', 'ming-wall', 'ming-desk', 'ming-desk-top']) {
+  for (const name of ['ming-floor', 'ming-wall', 'ming-desk', 'ming-desk-top', 'ming-chair', 'ming-hanging', 'ming-casement']) {
     assert.ok(found.has(name), name);
   }
-  for (const name of ['ming-shelf', 'ming-seat', 'ming-window', 'ming-window-shadow', 'ming-door-jamb', 'ming-scroll']) {
+  for (const name of ['ming-shelf', 'ming-seat', 'ming-window', 'ming-window-shadow', 'ming-door-jamb', 'ming-scroll', 'ming-desk-pot']) {
     assert.equal(found.has(name), false, name);
+  }
+  for (const name of ['ming-desk-brushpot', 'ming-desk-rest', 'ming-desk-inkstone', 'ming-desk-book']) {
+    assert.ok(found.has(name), name);
   }
   let floor = null;
   room.traverse(o => {
     if (o.name === 'ming-floor') floor = o;
     if (o.isMesh) assert.equal(o.castShadow, false, `${o.name} 不把瓶子的影子投到地上`);
   });
-  assert.ok(floor.material.roughness > 0.45 && floor.material.roughness < 0.75, floor.material.roughness);
-  assert.ok(floor.material.envMapIntensity > 0.05 && floor.material.envMapIntensity < 0.45);
+  assert.ok(floor.material.roughness > 0.75 && floor.material.roughness < 0.9, floor.material.roughness);
+  assert.ok(floor.material.envMapIntensity < 0.2);
   let wall = null;
   room.traverse(o => {
     if (o.name === 'ming-wall') wall = o;
   });
-  assert.equal(floor.material.color.getHex(), 0x6f5840);
+  assert.equal(floor.material.color.getHex(), 0x7d878c);
   assert.equal(wall.material.color.getHex(), 0xe8e1d5);
   const wallBox = new THREE.Box3().setFromObject(room);
-  assert.ok(wallBox.max.x > 700, wallBox.max.x);
-  assert.ok(wallBox.max.y > 400, wallBox.max.y);
+  assert.ok(wallBox.max.x > 400, wallBox.max.x);
+  assert.ok(wallBox.max.y > 300, wallBox.max.y);
   const woodCyc = buildCyclorama('wood_plinth');
   const woodBox = new THREE.Box3().setFromObject(woodCyc);
   const mingCyc = buildCyclorama('chinese_ming_table');
@@ -241,9 +245,27 @@ test('场景 B：明式高香几，见方几面、细腿束腰、深色木', () 
   assert.ok(sideHit.point.z < -40, sideHit.point.z);
 
   let deskTop = null;
-  room.traverse(o => { if (o.name === 'ming-desk-top') deskTop = o; });
-  assert.ok(Math.abs(deskTop.position.x) > 140, '书案偏到一侧');
-  assert.ok(deskTop.position.z > MING_ROOM.backZ && deskTop.position.z < MING_ROOM.backZ + 80, '书案贴在后墙侧后方');
+  let chair = null;
+  let hanging = null;
+  let casement = null;
+  room.traverse(o => {
+    if (o.name === 'ming-desk-top') deskTop = o;
+    if (o.name === 'ming-chair') chair = o;
+    if (o.name === 'ming-hanging') hanging = o;
+    if (o.name === 'ming-casement') casement = o;
+  });
+  const topT = deskTop.geometry.parameters.height;
+  assert.ok(Math.abs(deskTop.geometry.parameters.width - 180) < 0.2, deskTop.geometry.parameters.width);
+  assert.ok(Math.abs(deskTop.position.y + topT / 2 - 82) < 0.2, deskTop.position.y);
+  assert.ok(deskTop.position.x < -100, '平头案在左前景');
+  assert.ok(deskTop.position.z > 80, '书案在香几前方');
+  assert.ok(chair.position.x > deskTop.position.x + 70, '圈椅在案右');
+  assert.equal(chair.name, 'ming-chair');
+  assert.ok(hanging.position.x < -MING_ROOM.halfW + 8, '立轴在左墙');
+  assert.ok(casement.position.x < -MING_ROOM.halfW + 8, '格子窗在左墙');
+  const silk = hanging.children.find(o => o.name === 'ming-hanging-silk');
+  assert.ok(Math.abs(silk.geometry.parameters.width - 60) < 0.2);
+  assert.ok(Math.abs(silk.geometry.parameters.height - 140) < 0.2);
   const leak = new THREE.Raycaster(
     new THREE.Vector3(220, 120, 80),
     new THREE.Vector3(0, -0.05, -1).normalize(),
@@ -274,52 +296,23 @@ test('木展台光线保持已通过的参数', () => {
   assert.equal(L.bg, 0xe6e8ea);
 });
 
-test('中式几架主光来自左侧纸窗，光比 1:0.18:0.08，阴影仍停在地面之前', () => {
+test('中式书房主光是左侧窗，约 5500K，环境光对比低', () => {
   const L = PHOTO_LIGHTS.chinese_ming_table;
   assert.ok(L.az <= -40 && L.az >= -90, L.az);
-  assert.ok(L.elev >= 10 && L.elev <= 40, L.elev);
-  assert.ok(Math.abs(L.fillI / L.keyI - 0.18) < 0.015, L.fillI / L.keyI);
-  assert.ok(Math.abs(L.hemi / L.keyI - 0.08) < 0.015, L.hemi / L.keyI);
   assert.equal(L.rimI, 0);
   const sr = (L.key >> 16) & 255, sg = (L.key >> 8) & 255, sb = L.key & 255;
-  assert.ok(sr > 230 && sg > 230 && sb > 240, `冷白 ${sr},${sg},${sb}`);
-  assert.ok(sb >= sr, '偏冷，蓝不少于红');
-  const elev = L.elev * Math.PI / 180;
-  const az = L.az * Math.PI / 180;
-  const dist = 190;
-  const h = Math.cos(elev) * dist;
-  const light = { x: Math.sin(az) * h, y: Math.sin(elev) * dist, z: Math.cos(az) * h };
-  assert.ok(light.x < -40, '主光在花几左侧');
-  const target = { x: 0, y: STAGE_B.height + 18, z: 0 };
-  const dx = target.x - light.x;
-  const dy = target.y - light.y;
-  const dz = target.z - light.z;
-  const len = Math.hypot(dx, dy, dz);
-  const depth = (p) => directionalViewDepth(light, target, p);
-  const hw = STAGE_B.topW / 2;
-  const hd = STAGE_B.topD / 2;
-  const y = STAGE_B.height;
-  let table = 0;
-  let farCorner = null;
-  for (const sx of [-1, 1]) {
-    for (const sz of [-1, 1]) {
-      const p = { x: sx * hw, y, z: sz * hd };
-      const d = depth(p);
-      if (d > table) { table = d; farCorner = p; }
-    }
-  }
-  const far = table + MING_KEY_SHADOW_PAD;
-  const ray = {
-    x: (farCorner.x - light.x) / Math.hypot(farCorner.x - light.x, farCorner.y - light.y, farCorner.z - light.z),
-    y: (farCorner.y - light.y) / Math.hypot(farCorner.x - light.x, farCorner.y - light.y, farCorner.z - light.z),
-    z: (farCorner.z - light.z) / Math.hypot(farCorner.x - light.x, farCorner.y - light.y, farCorner.z - light.z),
-  };
-  const drop = (farCorner.y - 0) / Math.max(0.2, -ray.y);
-  const floorPoint = { x: farCorner.x + ray.x * drop, y: 0, z: farCorner.z + ray.z * drop };
-  const floorD = depth(floorPoint);
-  assert.ok(far > table);
-  assert.ok(far < floorD - 20, `far ${far.toFixed(1)} 应停在地面瓶影 ${floorD.toFixed(1)} 之前`);
-  assert.ok(Math.hypot(dx, dy, dz) > 0 && len > 0);
+  assert.ok(sr > sg && sg > sb, `5500K 暖白 ${sr},${sg},${sb}`);
+  assert.ok(sr > 245 && sb > 180 && sb < sr, `5500K ${sr},${sg},${sb}`);
+  const sky = new THREE.Color(L.hemiSky);
+  const ground = new THREE.Color(L.hemiGround);
+  assert.ok(Math.abs(sky.r - ground.r) < 0.12 && Math.abs(sky.g - ground.g) < 0.12, '半球光天地色接近');
+  assert.ok(L.hemi > 0.3, '暗部有环境光托住');
+  const src = read('src/stage/index.js');
+  assert.match(src, /RectAreaLight/);
+  assert.match(src, /ming-window-light/);
+  assert.match(src, /ming-lattice-spot/);
+  assert.match(src, /flowerSpot\.angle = 0\.2/);
+  assert.equal(MING_KEY_SHADOW_PAD, 6);
 });
 
 test('方案机位换到仓库坐标，焦距对应全画幅竖向视场', () => {
@@ -335,10 +328,32 @@ test('方案机位换到仓库坐标，焦距对应全画幅竖向视场', () =>
     assert.ok(Math.abs(shot.fov - fullFrameFov(shot.mm)) < 1e-9);
     assert.ok(Math.abs(shot.fov - 2 * Math.atan(12 / shot.mm) * 180 / Math.PI) < 1e-6);
   }
-  assert.deepEqual(MING_DELIVERY.map(s => s.mm), [50, 55, 70]);
+  assert.deepEqual(MING_DELIVERY.map(s => s.name), ['front', 'left45', 'right30']);
+  assert.deepEqual(MING_DELIVERY.map(s => s.mm), [38, 36, 40]);
+  const azOf = (shot) => Math.atan2(shot.eye[0], shot.eye[2]) * 180 / Math.PI;
+  assert.ok(Math.abs(azOf(MING_DELIVERY[0])) < 12, azOf(MING_DELIVERY[0]));
+  assert.ok(Math.abs(azOf(MING_DELIVERY[1]) + 45) < 4, azOf(MING_DELIVERY[1]));
+  assert.ok(Math.abs(azOf(MING_DELIVERY[2]) - 30) < 4, azOf(MING_DELIVERY[2]));
   for (const shot of MING_DELIVERY) {
+    assert.ok(shot.mm >= 35 && shot.mm <= 40, shot.mm);
     assert.ok(Math.abs(shot.fov - fullFrameFov(shot.mm)) < 1e-9);
-    assert.ok(shot.eye[1] < 120 && shot.eye[1] > 10, '机位看得到几脚');
-    assert.ok(shot.look[1] > -30 && shot.look[1] < 70);
+    assert.ok(Math.abs(shot.eye[1] - 32) < 0.5, '视平线约 1.3 m');
   }
+  const front = MING_DELIVERY[0];
+  const eye = front.eye;
+  const look = front.look;
+  const fwd = [look[0] - eye[0], look[1] - eye[1], look[2] - eye[2]];
+  const fl = Math.hypot(...fwd);
+  const z = [-fwd[0] / fl, -fwd[1] / fl, -fwd[2] / fl];
+  const up = [0, 1, 0];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  let x = cross(up, z);
+  const xl = Math.hypot(...x);
+  x = x.map(v => v / xl);
+  const point = [0, 48, 0];
+  const v = [point[0] - eye[0], point[1] - eye[1], point[2] - eye[2]];
+  const depth = -(v[0] * z[0] + v[1] * z[1] + v[2] * z[2]);
+  const tanH = Math.tan(front.fov * Math.PI / 360) * (1280 / 800);
+  const ndcX = (v[0] * x[0] + v[1] * x[1] + v[2] * x[2]) / depth / tanH;
+  assert.ok(ndcX > 0.22 && ndcX < 0.46, `香几在右三分线附近 ${ndcX}`);
 });
