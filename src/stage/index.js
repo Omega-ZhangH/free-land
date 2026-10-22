@@ -241,6 +241,15 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
   latticeTarget.name = 'ming-lattice-target';
   latticeSpot.target = latticeTarget;
   root.add(latticeSpot, latticeTarget);
+  // 同一张窗格，再投到地面。贴图只在 dispose 里释放一次。
+  const latticeFloor = new THREE.SpotLight(0xfff3e6, 0, 680, 0.5, 0.6, 2);
+  latticeFloor.name = 'ming-lattice-floor';
+  latticeFloor.castShadow = false;
+  latticeFloor.map = latticeMap;
+  const latticeFloorTarget = new THREE.Object3D();
+  latticeFloorTarget.name = 'ming-lattice-floor-target';
+  latticeFloor.target = latticeFloorTarget;
+  root.add(latticeFloor, latticeFloorTarget);
 
   const mingFloor = new THREE.Mesh(
     new THREE.PlaneGeometry(260, 260),
@@ -414,36 +423,45 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     if (id === 'chinese_ming_table') {
       // 方向光跟窗走，只留下几面上的影子。照亮靠面光和半球光。
       const winX = -MING_ROOM.halfW + 22;
-      key.position.set(winX - 30, 236, MING_ROOM.windowZ - 8);
-      keyTarget.set(8, 102, -24);
+      key.position.set(winX - 30, MING_ROOM.windowY + 20, MING_ROOM.windowZ - 8);
+      keyTarget.set(6, 108, 0);
       fill.position.set(210, 150, 140);
       fill.target.position.set(-20, 40, 0);
       windowLight.color.set(0xfff0e4);
-      windowLight.intensity = 2.6;
+      windowLight.intensity = 0.95;
       windowLight.width = MING_ROOM.windowW;
       windowLight.height = MING_ROOM.windowH;
       windowLight.position.set(winX, MING_ROOM.windowY, MING_ROOM.windowZ);
       // lookAt 用世界坐标。根节点平移之后，目标要跟着地面一起降。
       const lift = root.position.y;
-      windowLight.lookAt(40, 128 + lift, -170);
+      windowLight.lookAt(30, 46 + lift, -170);
       // 聚光不要放在窗框上：厘米距离下，够得到后墙的强度会把近处照穿。
-      // 灯身退进房间，窗框落在锥的背后，只在后墙留下软窗格。
-      latticeSpot.intensity = 46000;
-      latticeSpot.angle = 0.36;
-      latticeSpot.penumbra = 0.48;
-      latticeSpot.distance = 420;
-      latticeSpot.position.set(-170, 236, -40);
-      latticeTarget.position.set(-160, 220, MING_ROOM.backZ + 6);
-      // 花团中心大约在台面以上 52 cm（局部 y 150）。灯在花的正前方、几乎与花平，
-      // 0.2 rad 的锥刚好罩住花，瓶肩在锥外。距离约 1 m，强度按平方衰减补 0.3–0.5 EV。
-      flowerSpot.intensity = 42000;
+      // 灯身退进房间，窗框落在锥的背后，软窗格落在后墙空处。
+      // 图案中心落在后墙空处（立轴右侧、香几左侧），不要投到花后面被挡住。
+      latticeSpot.intensity = 60000;
+      latticeSpot.angle = 0.42;
+      latticeSpot.penumbra = 0.34;
+      latticeSpot.distance = 640;
+      latticeSpot.position.set(-300, 184, 16);
+      latticeTarget.position.set(-165, 152, MING_ROOM.backZ + 6);
+      // 从上往下投到书案前方的空地。锥角收着，不扫到案面。
+      latticeFloor.intensity = 80000;
+      latticeFloor.angle = 0.38;
+      latticeFloor.penumbra = 0.4;
+      latticeFloor.distance = 480;
+      latticeFloor.position.set(-90, 230, 20);
+      latticeFloorTarget.position.set(-50, 1, 36);
+      // 疏朗的花大约在台面以上 55 cm（局部 y 153）。灯在花的正前方、几乎与花平，
+      // 0.2 rad 的锥罩住花，瓶肩在锥外。
+      flowerSpot.intensity = 34000;
       flowerSpot.angle = 0.2;
       flowerSpot.penumbra = 0.72;
-      flowerSpot.position.set(12, 156, 108);
-      flowerSpotTarget.position.set(1, 152, 4);
+      flowerSpot.position.set(14, 162, 112);
+      flowerSpotTarget.position.set(2, 156, 2);
     } else {
       windowLight.intensity = 0;
       latticeSpot.intensity = 0;
+      latticeFloor.intensity = 0;
       flowerSpot.intensity = 0;
       keyTarget.set(0, topY + 18, 0);
       placeDirectional(key, L.elev, az, 190, keyTarget);
@@ -697,7 +715,7 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     if (bokeh && bokeh.enabled) {
       if (look === 'chinese_ming_table') {
         // 焦点在花上（世界坐标）。前景书案只轻轻虚一点，砖缝和案上物件还要认得出来。
-        focusTarget.set(0, 46, 8);
+        focusTarget.set(0, 54, 4);
         bokeh.uniforms.aperture.value = 0.000008 + dofAmount * 0.000045;
         bokeh.uniforms.maxblur.value = 0.003 + dofAmount * 0.01;
       } else {

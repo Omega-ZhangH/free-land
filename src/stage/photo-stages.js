@@ -49,7 +49,7 @@ export const PHOTO_LIGHTS = Object.freeze({
     // 方向光只负责窗的方向和几面阴影。半球光的天地色很近，用来托住暗部。
     bg: 0xc9c2b6,
     hemiSky: 0xf4f0e8, hemiGround: 0xeee6da, hemi: 0.46,
-    key: 0xfff0e4, keyI: 0.36, elev: 24, az: -62,
+    key: 0xfff0e4, keyI: 0.26, elev: 24, az: -62,
     fill: 0xf4eee6, fillI: 0.2, fillElev: 10, fillAz: 28,
     rim: 0xfff0e4, rimI: 0, rimElev: 0, rimAz: 0,
     env: 0.07, exp: 1.06, shadow: 0.42, shadowRadius: 6,
@@ -96,13 +96,14 @@ export const MING_SHOTS = Object.freeze([
 
 /**
  * 交付机位。视平线在地面以上 1.3 m（地面世界 y = −98，眼高世界 y = 32）。
- * 焦距 35–40 mm。正面把香几放在右三分线，焦点在花上。
+ * 焦距 35–40 mm。正面：左窗入画，香几在右三分线，焦点在花上。
+ * 45° 与 60° 从房间右侧看向左墙，同一套陈设还在画面里。
  * eye / look 是世界坐标（厘米，Y 向上）。
  */
 export const MING_DELIVERY = Object.freeze([
-  { name: 'front', mm: 38, eye: [40, 32, 480], look: [-90, 34, -10] },
-  { name: 'left45', mm: 36, eye: [-360, 32, 360], look: [-10, 32, 16] },
-  { name: 'right30', mm: 40, eye: [250, 32, 433], look: [-20, 32, 8] },
+  { name: 'front', mm: 35, eye: [80, 32, 540], look: [-120, 34, 0] },
+  { name: 'a45', mm: 36, eye: [420, 32, 420], look: [-150, 36, -40] },
+  { name: 'a60', mm: 35, eye: [430, 32, 248], look: [-200, 40, -40] },
 ].map((shot) => Object.freeze({
   name: shot.name,
   mm: shot.mm,
@@ -309,11 +310,12 @@ function oakMaterial(mode, quality, tint) {
 function huanghualiMaterial(mode) {
   const mat = new THREE.MeshPhysicalMaterial({
     color: 0xffffff,
-    roughness: 0.4,
+    roughness: 0.45,
     metalness: 0,
-    envMapIntensity: 0.22,
-    clearcoat: 0.22,
-    clearcoatRoughness: 0.38,
+    specularIntensity: 0.05,
+    envMapIntensity: 0.1,
+    clearcoat: 0.1,
+    clearcoatRoughness: 0.85,
   });
   if (canPaint()) {
     const tex = paintGrain(mode === 'top' ? 'top' : 'side', 512, HUANG_PALETTE[mode] || HUANG_PALETTE.side, true);
@@ -789,7 +791,7 @@ function plasterMaterial() {
     envMapIntensity: 0.04,
     // 只托住窗光照不到的墙，不把直射压掉。窗格明暗靠灯，不靠自发光。
     emissive: 0xe8e1d5,
-    emissiveIntensity: 0.16,
+    emissiveIntensity: 0.08,
   });
   const tex = paintPlaster();
   if (tex) {
@@ -829,8 +831,8 @@ export function mingWindowCookie() {
   const pad = 16;
   const cw = (w - pad * 2 - gapX * (cols - 1)) / cols;
   const ch = (h - pad * 2 - gapY * (rows - 1)) / rows;
-  g.shadowColor = 'rgba(255, 246, 236, 0.9)';
-  g.shadowBlur = 8;
+  g.shadowColor = 'rgba(255, 246, 236, 0.85)';
+  g.shadowBlur = 2;
   g.fillStyle = '#fff6ec';
   for (let j = 0; j < rows; j++) {
     for (let i = 0; i < cols; i++) {
@@ -878,7 +880,8 @@ function brushRestGeometry() {
 
 /**
  * 闭合书房。后墙满宽，没有门洞。
- * 左前景平头案，案右圈椅，左墙绢本立轴。其余留白。
+ * 左墙格子窗靠后，正面 35 mm 能把整扇窗收进左上。
+ * 后墙偏左挂绢本立轴。左前景平头案，案右圈椅。其余留白。
  */
 export const MING_ROOM = Object.freeze({
   halfW: 460,
@@ -892,11 +895,11 @@ export const MING_ROOM = Object.freeze({
   deskH: 82,
   chairX: -36,
   chairZ: 112,
-  scrollZ: -78,
-  windowZ: 72,
-  windowY: 198,
-  windowW: 108,
-  windowH: 146,
+  scrollX: -310,
+  windowZ: -48,
+  windowY: 206,
+  windowW: 128,
+  windowH: 188,
 });
 
 function mingBackWallGeometry(halfW, height) {
@@ -968,8 +971,8 @@ function addPingTouAn(room, wood, topMat) {
   rest.rotation.y = 0.35;
   desk.add(rest);
 
-  const stoneMat = new THREE.MeshStandardMaterial({ color: 0x2c2e32, roughness: 0.32, metalness: 0.04 });
-  const wellMat = new THREE.MeshStandardMaterial({ color: 0x1a1c20, roughness: 0.22, metalness: 0.06 });
+  const stoneMat = new THREE.MeshStandardMaterial({ color: 0x2c2e32, roughness: 0.78, metalness: 0 });
+  const wellMat = new THREE.MeshStandardMaterial({ color: 0x1a1c20, roughness: 0.62, metalness: 0 });
   const stone = quietMesh(new THREE.BoxGeometry(16.5, 2.3, 11), stoneMat, 'ming-desk-inkstone');
   stone.position.set(deskX + 14, yTop + 1.15, deskZ - 1);
   desk.add(stone);
@@ -1092,11 +1095,11 @@ function addCasement(room, wood) {
 }
 
 function addLandscape(room, wood) {
-  const { halfW, scrollZ } = MING_ROOM;
+  const { backZ, scrollX } = MING_ROOM;
   const hanging = new THREE.Group();
   hanging.name = 'ming-hanging';
-  hanging.position.set(-halfW + 1.6, 176, scrollZ);
-  hanging.rotation.y = Math.PI / 2;
+  // 后墙偏左，绢本朝房间。离开 x=110 和 x=220，那两条射线要先碰到后墙。
+  hanging.position.set(scrollX, 176, backZ + 2.2);
   const silk = quietMesh(new THREE.PlaneGeometry(60, 140), scrollMaterial(), 'ming-hanging-silk');
   hanging.add(silk);
   const rollerGeo = new THREE.CylinderGeometry(1.35, 1.35, 66, 12);
@@ -1110,7 +1113,7 @@ function addLandscape(room, wood) {
   room.add(hanging);
 }
 
-/** 明式书房：米白灰泥、青灰方砖、左前景平头案、案右圈椅、左墙立轴。 */
+/** 明式书房：米白灰泥、青灰方砖、左前景平头案、案右圈椅、后墙立轴、左墙格子窗。 */
 export function buildMingRoom() {
   const room = new THREE.Group();
   room.name = 'ming-room';
@@ -1169,7 +1172,7 @@ function scrollMaterial() {
     roughness: 0.84,
     metalness: 0,
     emissive: 0xf3e6cf,
-    emissiveIntensity: 0.06,
+    emissiveIntensity: 0.03,
   });
   if (!canPaint()) {
     mat.color.set(0xf3e6cf);

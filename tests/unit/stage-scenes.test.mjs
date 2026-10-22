@@ -261,8 +261,11 @@ test('场景 B：明式高香几，见方几面、细腿束腰、深色木', () 
   assert.ok(deskTop.position.z > 80, '书案在香几前方');
   assert.ok(chair.position.x > deskTop.position.x + 70, '圈椅在案右');
   assert.equal(chair.name, 'ming-chair');
-  assert.ok(hanging.position.x < -MING_ROOM.halfW + 8, '立轴在左墙');
+  assert.ok(Math.abs(hanging.position.z - MING_ROOM.backZ) < 6, '立轴在后墙');
+  assert.ok(hanging.position.x < -120 && hanging.position.x > -400, hanging.position.x);
+  assert.ok(Math.abs(hanging.rotation.y) < 0.2, '立轴朝向房间');
   assert.ok(casement.position.x < -MING_ROOM.halfW + 8, '格子窗在左墙');
+  assert.ok(casement.position.z < 20 && casement.position.z > MING_ROOM.backZ + 80, '窗子在左墙靠后，正面收得进画');
   const silk = hanging.children.find(o => o.name === 'ming-hanging-silk');
   assert.ok(Math.abs(silk.geometry.parameters.width - 60) < 0.2);
   assert.ok(Math.abs(silk.geometry.parameters.height - 140) < 0.2);
@@ -311,6 +314,7 @@ test('中式书房主光是左侧窗，约 5500K，环境光对比低', () => {
   assert.match(src, /RectAreaLight/);
   assert.match(src, /ming-window-light/);
   assert.match(src, /ming-lattice-spot/);
+  assert.match(src, /ming-lattice-floor/);
   assert.match(src, /flowerSpot\.angle = 0\.2/);
   assert.equal(MING_KEY_SHADOW_PAD, 6);
 });
@@ -328,12 +332,12 @@ test('方案机位换到仓库坐标，焦距对应全画幅竖向视场', () =>
     assert.ok(Math.abs(shot.fov - fullFrameFov(shot.mm)) < 1e-9);
     assert.ok(Math.abs(shot.fov - 2 * Math.atan(12 / shot.mm) * 180 / Math.PI) < 1e-6);
   }
-  assert.deepEqual(MING_DELIVERY.map(s => s.name), ['front', 'left45', 'right30']);
-  assert.deepEqual(MING_DELIVERY.map(s => s.mm), [38, 36, 40]);
+  assert.deepEqual(MING_DELIVERY.map(s => s.name), ['front', 'a45', 'a60']);
+  assert.deepEqual(MING_DELIVERY.map(s => s.mm), [35, 36, 35]);
   const azOf = (shot) => Math.atan2(shot.eye[0], shot.eye[2]) * 180 / Math.PI;
   assert.ok(Math.abs(azOf(MING_DELIVERY[0])) < 12, azOf(MING_DELIVERY[0]));
-  assert.ok(Math.abs(azOf(MING_DELIVERY[1]) + 45) < 4, azOf(MING_DELIVERY[1]));
-  assert.ok(Math.abs(azOf(MING_DELIVERY[2]) - 30) < 4, azOf(MING_DELIVERY[2]));
+  assert.ok(Math.abs(azOf(MING_DELIVERY[1]) - 45) < 4, azOf(MING_DELIVERY[1]));
+  assert.ok(Math.abs(azOf(MING_DELIVERY[2]) - 60) < 4, azOf(MING_DELIVERY[2]));
   for (const shot of MING_DELIVERY) {
     assert.ok(shot.mm >= 35 && shot.mm <= 40, shot.mm);
     assert.ok(Math.abs(shot.fov - fullFrameFov(shot.mm)) < 1e-9);
@@ -356,4 +360,10 @@ test('方案机位换到仓库坐标，焦距对应全画幅竖向视场', () =>
   const tanH = Math.tan(front.fov * Math.PI / 360) * (1280 / 800);
   const ndcX = (v[0] * x[0] + v[1] * x[1] + v[2] * x[2]) / depth / tanH;
   assert.ok(ndcX > 0.22 && ndcX < 0.46, `香几在右三分线附近 ${ndcX}`);
+  // 房间局部 y 减 98 才是世界高度（台面贴齐 y=0）。窗子中心要落在画面左侧。
+  const win = [-MING_ROOM.halfW, MING_ROOM.windowY - 98, MING_ROOM.windowZ];
+  const wv = [win[0] - eye[0], win[1] - eye[1], win[2] - eye[2]];
+  const wDepth = -(wv[0] * z[0] + wv[1] * z[1] + wv[2] * z[2]);
+  const winNdc = (wv[0] * x[0] + wv[1] * x[1] + wv[2] * x[2]) / wDepth / tanH;
+  assert.ok(winNdc < -0.45 && winNdc > -0.95, `左窗在画面左侧 ${winNdc}`);
 });
