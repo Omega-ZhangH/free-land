@@ -145,12 +145,12 @@ input[type=color] { width: 30px; height: 28px; border: 1px solid var(--line); bo
 @media (max-width: 760px) {
   /* 触控目标：可点击控件的实际盒子至少 44×44px */
   .btn, .seg button, .vgrid button, .tabs button, .toggle, .sheet-handle,
-  .panel-nav button, summary, label.btn, .input, .select, input[type="checkbox"], input[type="range"] {
+  .panel-nav button, summary, label.btn, .input, .select, input[type="range"] {
     min-width: 44px; min-height: 44px;
   }
   .info-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
-  input[type="checkbox"] { appearance: none; width: 44px; height: 44px; margin: 0; border: 1px solid var(--line); border-radius: 5px; background: linear-gradient(var(--accent), var(--accent)) center / 20px 20px no-repeat, #fff; }
-  input[type="checkbox"]:checked { background-color: var(--accent); box-shadow: inset 0 0 0 11px #fff; }
+  .toggle, .toggle.plain { min-height: 44px; display: flex; align-items: center; }
+  input[type="checkbox"] { appearance: auto; accent-color: var(--accent); width: 20px; height: 20px; min-width: 20px; min-height: 20px; margin: 0; flex-shrink: 0; }
   .seg.small button { min-height: 44px; padding: 8px 10px; }
   .card .info-btn { min-width: 44px; min-height: 44px; width: 44px; height: 44px; top: 0; left: 0; }
   .topbar { height: 50px; padding: 0 12px; }
@@ -212,7 +212,11 @@ input[type=color] { width: 30px; height: 28px; border: 1px solid var(--line); bo
   .hud .nm { display: none; }
   .toggle { font-size: 12px; padding: 5px 7px; }
   .btn.ghost { padding: 7px 9px; font-size: 12px; white-space: nowrap; }
-  .empty-hint { top: 56px; max-width: calc(100% - 24px); }
+  /* stage-top geometry: measured stage origin 50px; toggles bottom is 118px below it,
+     so 126px places the hint 8px below that bottom edge. */
+  .empty-hint { top: 126px; max-width: calc(100% - 24px); }
+  .stage-top .toggles { margin-bottom: 8px; }
+  .stage-top { flex-wrap: wrap; }
   .toast { top: 50px; }
 }
 
@@ -308,6 +312,8 @@ input[type=color] { width: 30px; height: 28px; border: 1px solid var(--line); bo
   .shop-table { font-size: 12px; }
 }
 .shop-table td small.pending { display: inline-block; width: auto; margin-top: 3px; }
+.shop-table td.season-mobile, .shop-table td.vase-mobile { display: none; }
+body.no-prices .shop-table td.season-mobile, body.no-prices .shop-table td.vase-mobile { display: table-cell; }
 .shop-pending-note { margin-top: 0; }
 .shop-table th:last-child, .shop-table th:nth-child(2) { text-align: right; }
 @media (max-width: 760px) {
@@ -317,12 +323,24 @@ input[type=color] { width: 30px; height: 28px; border: 1px solid var(--line); bo
   .shop-table { display: block; }
   .shop-table thead { display: none; }
   .shop-table tbody { display: grid; gap: 8px; }
-  .shop-table tbody tr { display: grid; grid-template-columns: minmax(4.5em, 1fr) auto; gap: 4px 10px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px; background: #fff; }
+  .shop-table tbody tr { display: grid; grid-template-columns: minmax(4.5em, 1fr) auto; gap: 4px 10px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px; background: #fff; align-items: center; }
   .shop-table tbody td { border: 0; padding: 0; }
-  .shop-table tbody td:first-child { grid-row: 1 / span 2; white-space: nowrap; min-width: 4.5em; align-self: center; }
-  .shop-table tbody td:nth-child(2), .shop-table tbody td:nth-child(4) { text-align: right; }
-  .shop-table tbody td:nth-child(3) { grid-column: 2; text-align: right; }
-  .shop-table tbody td:nth-child(3) small { display: inline-block; margin-left: 4px; }
+  .shop-table tbody tr { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; }
+  .shop-table tbody td { display: block; text-align: left !important; white-space: normal; margin: 3px 0; }
+  .shop-table tbody td:first-child { font-weight: 600; grid-column: 1; }
+  .shop-table tbody td.count-cell { grid-column: 2; grid-row: 1; text-align: right !important; }
+  .shop-table tbody td:first-child, .shop-table tbody td.count-cell { align-self: center; margin: 0; }
+  .shop-table tbody td.count-cell::before { content: '× '; }
+  .shop-table tbody td.count-cell::after { content: ' 枝'; }
+  .shop-table tbody td:nth-child(3), .shop-table tbody td:nth-child(4) { grid-column: 1 / -1; text-align: left !important; }
+  .shop-table tbody td.season-mobile, .shop-table tbody td.vase-mobile, body.no-prices .shop-table tbody td.season-mobile, body.no-prices .shop-table tbody td.vase-mobile { display: block; color: var(--muted); grid-column: 1 / -1; padding: 0; margin: 0; }
+  .shop-table tbody td.season-mobile, .shop-table tbody td.vase-mobile { align-self: start; }
+  .shop-table tbody td[data-label]::before { content: attr(data-label) '：'; color: var(--muted); }
+  .shop-table tbody td.is-pending .pending { display: none; }
+  .shop-table tbody td.is-pending::after { content: '待确认'; color: var(--muted); }
+  .shop-table tbody td:nth-child(3) .price-in, .shop-table tbody td:nth-child(4) { width: 100%; box-sizing: border-box; }
+  .shop-table tbody td:nth-child(3) { grid-column: 1 / -1; }
+  body.no-prices .shop-pending-note { display: none; }
 }
 /* v3.0-C′：品牌「自由兰 Free Land」 */
 .brand-en { font-weight: 500; letter-spacing: .04em; }
