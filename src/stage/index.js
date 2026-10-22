@@ -435,23 +435,19 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
       // lookAt 用世界坐标。根节点平移之后，目标要跟着地面一起降。
       const lift = root.position.y;
       windowLight.lookAt(30, 46 + lift, -170);
-      // 聚光不要放在窗框上：厘米距离下，够得到后墙的强度会把近处照穿。
-      // 灯身退进房间，窗框落在锥的背后，软窗格落在后墙空处。
-      // 图案中心落在后墙空处（立轴右侧、香几左侧），不要投到花后面被挡住。
-      // 窗纸已经亮着，墙上的格影要再亮一档才看得出，边缘仍靠半影和 cookie 虚化，不是硬白块。
-      latticeSpot.intensity = 160000;
-      latticeSpot.angle = 0.42;
-      latticeSpot.penumbra = 0.62;
-      latticeSpot.distance = 720;
-      latticeSpot.position.set(-180, 210, -40);
-      latticeTarget.position.set(70, 168, MING_ROOM.backZ + 6);
-      // 投到画面里露出来的地面（香几和书案之间偏后），不要落在镜头下面。
-      latticeFloor.intensity = 180000;
-      latticeFloor.angle = 0.36;
-      latticeFloor.penumbra = 0.65;
-      latticeFloor.distance = 520;
-      latticeFloor.position.set(-60, 220, 30);
-      latticeFloorTarget.position.set(-24, 2, -16);
+      // 窗格光只落在花的左侧和地面。不要打到右墙，也不要压在花后面，否则光斑会比花亮。
+      latticeSpot.intensity = 80000;
+      latticeSpot.angle = 0.2;
+      latticeSpot.penumbra = 0.9;
+      latticeSpot.distance = 640;
+      latticeSpot.position.set(-260, 188, -60);
+      latticeTarget.position.set(-168, 142, MING_ROOM.backZ + 10);
+      latticeFloor.intensity = 160000;
+      latticeFloor.angle = 0.2;
+      latticeFloor.penumbra = 0.8;
+      latticeFloor.distance = 480;
+      latticeFloor.position.set(-120, 210, 90);
+      latticeFloorTarget.position.set(-96, 2, 36);
       // 白花大约在台面以上 40 cm（局部 y 138）。灯在花的正前方。
       // 0.2 rad 的锥罩住瓶口那朵，瓶肩在锥外。高处梅枝靠窗光。
       flowerSpot.intensity = 48000;

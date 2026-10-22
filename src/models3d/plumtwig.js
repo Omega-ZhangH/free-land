@@ -13,10 +13,10 @@ function woodColor(t, a) {
 let petalGeo = null;
 function petal() {
   if (!petalGeo) {
-    // 局部 +Y 指向花外。五瓣张开后整朵直径大约 2–3 cm。
-    petalGeo = new THREE.SphereGeometry(0.42, 7, 5);
-    petalGeo.scale(1.55, 1.28, 0.75);
-    petalGeo.translate(0, 0.58, 0);
+    // 局部 +Y 指向花外。五瓣张开后整朵直径大约 3–4 cm。
+    petalGeo = new THREE.SphereGeometry(0.55, 7, 5);
+    petalGeo.scale(1.7, 1.45, 0.85);
+    petalGeo.translate(0, 0.72, 0);
   }
   return petalGeo;
 }
@@ -70,14 +70,15 @@ export function buildPlumTwig(length, random, color, detail) {
   };
 
   let blossoms = 0;
-  const mainT = [0.1, 0.22, 0.34, 0.46, 0.57, 0.68, 0.79, 0.9];
+  // 主枝大约每 6–7 cm 一朵，中间留出能看见枝的空档。
+  const mainT = [0.06, 0.12, 0.19, 0.25, 0.32, 0.39, 0.45, 0.52, 0.58, 0.65, 0.71, 0.78, 0.84, 0.9, 0.96];
   mainT.forEach((t, i) => {
     const { p, dir } = at(t);
     const spin = i * 2.513 + 0.4;
     const out = V3(Math.cos(spin), 0.1, Math.sin(spin)).addScaledVector(dir, 0.2).normalize();
-    const sc = 1.05 + ((i * 5) % 4) * 0.1;
+    const sc = 1.02 + ((i * 5) % 4) * 0.08;
     const mat = i % 3 === 0 ? white : pink;
-    addBlossom(B, p.clone().addScaledVector(out, 0.28), dir, spin, sc, mat, pink, white);
+    addBlossom(B, p.clone().addScaledVector(out, 0.36), dir, spin, sc, mat, pink, white);
     blossoms++;
   });
 
@@ -100,25 +101,31 @@ export function buildPlumTwig(length, random, color, detail) {
       const ia = Math.min(nSeg - 1, Math.floor(f));
       const p = twig[ia].clone().lerp(twig[ia + 1], f - ia);
       const dir = twig[ia + 1].clone().sub(twig[ia]).normalize();
-      const sc = 1.0 + (i % 3) * 0.1;
+      const sc = 1.0 + (i % 3) * 0.08;
       const mat = (i + whiteFirst) % 3 === 0 ? white : pink;
       addBlossom(B, p, dir, spin0 + i * 1.7, sc, mat, pink, white);
       blossoms++;
     }
   };
 
-  // 中段向一侧折出的分枝，和下段一条短刺。花仍是一朵一朵分开的。
-  const fork = at(0.5);
+  // 三段分枝：中段、下段、上段各向外折一下。花仍分开，不挤成一条。
+  const fork = at(0.48);
   const forkDir = fork.dir.clone().add(V3(1.15, 0.22, 0.4)).normalize();
-  const forkTwig = forkAt(fork.p, forkDir, L * 0.16, 4);
-  B.add(polyTube(forkTwig, (t) => 0.3 * (1 - 0.45 * t), 4, { groove: 0.08, ridges: 3, color: woodColor }), wood);
-  placeOn(forkTwig, 3, 1.1, 1);
+  const forkTwig = forkAt(fork.p, forkDir, L * 0.26, 5);
+  B.add(polyTube(forkTwig, (t) => 0.28 * (1 - 0.45 * t), 4, { groove: 0.08, ridges: 3, color: woodColor }), wood);
+  placeOn(forkTwig, 5, 1.1, 1);
 
-  const spur = at(0.28);
+  const spur = at(0.26);
   const spurDir = spur.dir.clone().add(V3(-0.95, 0.18, -0.35)).normalize();
-  const spurTwig = forkAt(spur.p, spurDir, L * 0.09, 3);
-  B.add(polyTube(spurTwig, (t) => 0.12 * (1 - 0.5 * t), 4, { groove: 0.08, ridges: 3, color: woodColor }), wood);
-  placeOn(spurTwig, 2, 2.4, 0);
+  const spurTwig = forkAt(spur.p, spurDir, L * 0.18, 4);
+  B.add(polyTube(spurTwig, (t) => 0.2 * (1 - 0.45 * t), 4, { groove: 0.08, ridges: 3, color: woodColor }), wood);
+  placeOn(spurTwig, 4, 2.4, 0);
+
+  const tipFork = at(0.74);
+  const tipDir = tipFork.dir.clone().add(V3(0.35, 0.2, -1.05)).normalize();
+  const tipTwig = forkAt(tipFork.p, tipDir, L * 0.2, 4);
+  B.add(polyTube(tipTwig, (t) => 0.18 * (1 - 0.4 * t), 4, { groove: 0.08, ridges: 3, color: woodColor }), wood);
+  placeOn(tipTwig, 5, 0.6, 2);
 
   const tip = knots[knots.length - 1].clone();
   return {

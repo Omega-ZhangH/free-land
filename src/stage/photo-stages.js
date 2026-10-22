@@ -844,9 +844,9 @@ export function mingWindowCookie() {
   const pad = 14;
   const cw = (w - pad * 2 - gapX * (cols - 1)) / cols;
   const ch = (h - pad * 2 - gapY * (rows - 1)) / rows;
-  g.shadowColor = 'rgba(255, 236, 210, 0.4)';
+  g.shadowColor = 'rgba(232, 214, 190, 0.22)';
   g.shadowBlur = 8;
-  g.fillStyle = '#f3e6cf';
+  g.fillStyle = '#d9cbb6';
   for (let j = 0; j < rows; j++) {
     for (let i = 0; i < cols; i++) {
       g.fillRect(pad + i * (cw + gapX), pad + j * (ch + gapY), cw, ch);
@@ -1025,7 +1025,8 @@ function addQuanYi(room, wood) {
   // 面朝书案（−X）。扶手和椅背是同一条弧。
   chair.rotation.y = -Math.PI / 2;
 
-  const seat = quietMesh(new THREE.BoxGeometry(52, 3.4, 42), wood, 'ming-chair-seat');
+  const cane = new THREE.MeshStandardMaterial({ color: 0xc6a36e, roughness: 0.9, metalness: 0 });
+  const seat = quietMesh(new THREE.BoxGeometry(52, 3.4, 42), cane, 'ming-chair-seat');
   seat.position.set(0, 48.3, 2);
   chair.add(seat);
   const legs = [[-22, 16], [22, 16], [-22, -14], [22, -14]];
@@ -1068,9 +1069,35 @@ function addQuanYi(room, wood) {
   ]);
   const hoop = quietMesh(new THREE.TubeGeometry(curve, 72, 1.55, 8, false), wood, 'ming-chair-back');
   chair.add(hoop);
-  const splat = quietMesh(new THREE.BoxGeometry(12, 40, 1.3), wood, 'ming-chair-splat');
-  splat.position.set(0, 72, -16.5);
-  chair.add(splat);
+  // 靠背板是一条细长、稍弯的 S 形曲板。板面在椅背的侧立面里，正对侧面的视线。
+  const splatCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 50, -2),
+    new THREE.Vector3(0, 66, -16),
+    new THREE.Vector3(0, 82, -6),
+    new THREE.Vector3(0, 98, -18),
+  ]);
+  const splatPts = splatCurve.getPoints(10);
+  const side = new THREE.Vector3(1, 0, 0);
+  const splatMat = wood.clone();
+  splatMat.map = null;
+  splatMat.normalMap = null;
+  splatMat.color.set(0x6b4428);
+  splatMat.emissive = new THREE.Color(0x5a3a24);
+  splatMat.emissiveIntensity = 0.55;
+  splatMat.roughness = 0.62;
+  for (let i = 0; i < splatPts.length - 1; i++) {
+    const a = splatPts[i];
+    const b = splatPts[i + 1];
+    const dir = b.clone().sub(a);
+    const len = dir.length();
+    dir.multiplyScalar(1 / len);
+    const normal = new THREE.Vector3().crossVectors(dir, side).normalize();
+    const xAxis = new THREE.Vector3().crossVectors(normal, dir).normalize();
+    const piece = quietMesh(new THREE.BoxGeometry(1.25, len, 5.8), splatMat, 'ming-chair-splat');
+    piece.position.copy(a).add(b).multiplyScalar(0.5);
+    piece.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xAxis, dir, normal));
+    chair.add(piece);
+  }
   room.add(chair);
 }
 
@@ -1242,13 +1269,13 @@ function scrollMaterial() {
     ctx.fill();
   };
   // 远山最淡，近山稍重，中间留绢色当云气。不要涂成实心黑块。
-  ridge(150, 46, 0.13, 36, 280);
-  ridge(188, 38, 0.16, 70, 292);
-  ridge(250, 62, 0.2, 28, 250);
-  ridge(310, 54, 0.24, 90, 300);
-  ridge(430, 78, 0.3, 24, 230);
-  ridge(500, 64, 0.28, 120, 300);
-  ridge(610, 70, 0.34, 32, 268);
+  ridge(150, 46, 0.28, 36, 280);
+  ridge(188, 38, 0.32, 70, 292);
+  ridge(250, 62, 0.36, 28, 250);
+  ridge(310, 54, 0.4, 90, 300);
+  ridge(430, 78, 0.46, 24, 230);
+  ridge(500, 64, 0.44, 120, 300);
+  ridge(610, 70, 0.5, 32, 268);
 
   const pine = (x, y, hgt, ink) => {
     ctx.strokeStyle = ink;
@@ -1272,11 +1299,11 @@ function scrollMaterial() {
       ctx.globalAlpha = 1;
     }
   };
-  pine(78, 690, 150, 'rgba(62, 48, 34, 0.72)');
-  pine(118, 660, 110, 'rgba(74, 58, 42, 0.55)');
-  pine(196, 710, 130, 'rgba(58, 44, 32, 0.62)');
+  pine(78, 690, 150, 'rgba(42, 32, 22, 0.88)');
+  pine(118, 660, 110, 'rgba(52, 40, 28, 0.74)');
+  pine(196, 710, 130, 'rgba(38, 28, 20, 0.82)');
 
-  ctx.strokeStyle = 'rgba(70, 54, 40, 0.45)';
+  ctx.strokeStyle = 'rgba(48, 36, 26, 0.68)';
   ctx.lineWidth = 1.4;
   ctx.beginPath();
   ctx.moveTo(150, 640);

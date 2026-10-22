@@ -264,10 +264,17 @@ function isWhitePetal(mat) {
   const min = Math.min(c.r, c.g, c.b);
   return max > 0.9 && max - min < 0.08;
 }
+function isPalePetal(mat) {
+  if (!mat?.color || mat.sheen === undefined) return false;
+  if (mingSavedEm(mat) >= 0.2) return false;
+  const c = mat.color;
+  const max = Math.max(c.r, c.g, c.b);
+  return max > 0.72;
+}
 function armMingBouquet() {
   const ming = prefs.scene === 'chinese_ming_table';
-  // 四枝山茶叠在瓶口，每枝留一片也会堆成一丛。只给主花留一片。
-  let leafBudget = 1;
+  // 几片暗灰绿叶跟着花向外，不要沿瓶身堆成一丛。
+  let leafBudget = 4;
   const visit = (root) => {
     if (!root) return;
     let leafN = 0;
@@ -299,7 +306,7 @@ function armMingBouquet() {
             // 只灭花头上很弱的自发光。叶片那档是用来托住叶背的，灭掉会变成一块黑。
             // 花瓣的光泽和背光会在花周围留一圈红边，看起来像在发光。花头这档关掉，亮度交给聚光。
             // 近白的主花再留一点自发光，否则花瓣是暗的，看起来比瓶口小一圈。
-            mat.emissiveIntensity = isWhitePetal(mat) ? 0.2 : 0;
+            mat.emissiveIntensity = isWhitePetal(mat) ? 0.24 : (isPalePetal(mat) ? 0.2 : 0);
             if (mat.sheen !== undefined) {
               if (mat.userData.mingSheenSaved === undefined) mat.userData.mingSheenSaved = mat.sheen;
               mat.sheen = 0;
@@ -345,8 +352,11 @@ function armMingBouquet() {
         if (o.userData.mingDrawFull === undefined) o.userData.mingDrawFull = total;
         if (ming) {
           const per = Math.floor(total / leafN);
-          const keep = leafBudget > 0 ? 1 : 0;
-          o.geometry.setDrawRange(keep ? Math.max(0, total - per) : 0, keep ? per : 0);
+          // 最后几片是花下的叶簇。前两片朝两侧展开，后两片朝后，会贴着瓶颈垂成一列。
+          const ruff = Math.min(4, leafN);
+          const side = leafBudget > 0 ? Math.min(2, ruff) : 0;
+          const start = Math.max(0, total - per * ruff);
+          o.geometry.setDrawRange(start, side ? per * side : 0);
         }
       } else if (!ming && o.isMesh && o.userData.mingDrawFull !== undefined) {
         o.geometry.setDrawRange(0, o.userData.mingDrawFull);
