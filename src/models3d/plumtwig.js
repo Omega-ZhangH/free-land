@@ -14,9 +14,9 @@ function woodColor(t, a) {
 let petalGeo = null;
 function petal() {
   if (!petalGeo) {
-    petalGeo = new THREE.SphereGeometry(0.55, 6, 5);
-    petalGeo.scale(1.45, 0.55, 0.85);
-    petalGeo.translate(0.72, 0.04, 0);
+    petalGeo = new THREE.SphereGeometry(0.78, 7, 5);
+    petalGeo.scale(1.85, 0.7, 1.15);
+    petalGeo.translate(1.05, 0.05, 0);
   }
   return petalGeo;
 }
@@ -28,10 +28,10 @@ export function buildPlumTwig(length, random, color, detail) {
   const B = new Builder();
   const wood = toneMat(color, { roughness: 0.9, sheen: 0.04, emissiveIntensity: 0.02 });
   const pink = new THREE.MeshStandardMaterial({
-    color: 0xf7d0d6, roughness: 0.55, metalness: 0, emissive: 0xf7d0d6, emissiveIntensity: 0.32,
+    color: 0xf0a0b4, roughness: 0.52, metalness: 0, emissive: 0xf0a0b4, emissiveIntensity: 0.4,
   });
   const white = new THREE.MeshStandardMaterial({
-    color: 0xfff8f4, roughness: 0.5, metalness: 0, emissive: 0xfff8f4, emissiveIntensity: 0.34,
+    color: 0xfff6f3, roughness: 0.48, metalness: 0, emissive: 0xfff6f3, emissiveIntensity: 0.38,
   });
   const leafMat = new THREE.MeshStandardMaterial({
     color: 0x3d6a34, roughness: 0.62, metalness: 0, emissive: 0x14300f, emissiveIntensity: 0.22,
@@ -60,15 +60,15 @@ export function buildPlumTwig(length, random, color, detail) {
   };
 
   let blossoms = 0;
-  const nBloom = Math.max(8, Math.round((ls < 0.7 ? 16 : 26) * Math.min(1, L / 80)));
+  const nBloom = Math.max(14, Math.round((ls < 0.7 ? 28 : 52) * Math.min(1, L / 80)));
   for (let i = 0; i < nBloom; i++) {
     const t = 0.16 + (0.8 * i) / Math.max(1, nBloom - 1);
     const { p, dir } = at(t);
     const spin = i * 2.399 + random() * 0.4;
     const out = V3(Math.cos(spin), 0.15, Math.sin(spin)).addScaledVector(dir, 0.35).normalize();
     const sc = (0.85 + random() * 0.55) * (0.75 + 0.4 * t);
-    const mat = (i % 3 === 0) ? white : pink;
-    const pos = p.clone().addScaledVector(out, 0.35 + 0.4 * sc);
+    const mat = (i % 4 === 0) ? white : pink;
+    const pos = p.clone().addScaledVector(out, 0.55 + 0.55 * sc);
     for (let k = 0; k < 5; k++) {
       const yaw = spin + (k / 5) * Math.PI * 2;
       const petalDir = V3(Math.cos(yaw), 0.25, Math.sin(yaw)).addScaledVector(dir, 0.2).normalize();
@@ -93,7 +93,7 @@ export function buildPlumTwig(length, random, color, detail) {
     twig.push(q);
   }
   B.add(polyTube(twig, (t) => 0.16 * (1 - 0.65 * t), 5, { groove: 0.1, ridges: 4, color: woodColor }), wood);
-  const sideN = ls < 0.7 ? 3 : 5;
+  const sideN = ls < 0.7 ? 4 : 8;
   for (let i = 0; i < sideN; i++) {
     const t = 0.3 + (0.6 * i) / sideN;
     const f = t * 6;
@@ -110,7 +110,7 @@ export function buildPlumTwig(length, random, color, detail) {
   }
 
   const leaf = lanceLeaf({ len: 4.2, wid: 1.5, nu: seg(3, ps, 2), nv: seg(5, ps, 3), fold: 0.25, curl: 0.08 });
-  const nLeaf = Math.max(2, Math.round(4 * ls));
+  const nLeaf = ls < 0.7 ? 1 : 2;
   for (let i = 0; i < nLeaf; i++) {
     const { p, dir } = at(0.22 + (0.4 * i) / nLeaf);
     const yaw = i * 1.7;

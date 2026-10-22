@@ -96,14 +96,14 @@ export const MING_SHOTS = Object.freeze([
 
 /**
  * 交付机位。近景，眼高约 1.46 m（地面世界 y = −98，眼高世界 y = 48）。
- * 正面把香几连花收到大约四分之三的画面高度，地平线压在下四分之一，天花在画外。
- * 书案在左下并被画框裁切，圈椅在中前。45° 与 60° 在房间里看向左墙。
+ * 正面 38 mm，视线略俯，顶边落在墙面上，不切天花。地平线仍在下四分之一。
+ * 书案在左下并被画框裁切，圈椅在中前。45° 与 60° 在房间里看向左墙，同样不切天花。
  * eye / look 是世界坐标（厘米，Y 向上）。
  */
 export const MING_DELIVERY = Object.freeze([
-  { name: 'front', mm: 35, eye: [40, 48, 400], look: [-100, 20, -10] },
-  { name: 'a45', mm: 40, eye: [255, 48, 255], look: [-140, 16, -30] },
-  { name: 'a60', mm: 42, eye: [416, 48, 240], look: [-120, 0, -40] },
+  { name: 'front', mm: 38, eye: [40, 48, 400], look: [-100, 12, -10] },
+  { name: 'a45', mm: 40, eye: [255, 48, 255], look: [-140, 12, -30] },
+  { name: 'a60', mm: 42, eye: [416, 48, 240], look: [-120, -14, -40] },
 ].map((shot) => Object.freeze({
   name: shot.name,
   mm: shot.mm,
@@ -1081,18 +1081,19 @@ function addCasement(room, wood) {
   win.position.set(-halfW + 1.4, windowY, windowZ);
   win.rotation.y = Math.PI / 2;
   const paperMat = new THREE.MeshStandardMaterial({
-    color: 0xfff3e2, roughness: 0.9, metalness: 0, emissive: 0xffe2c0, emissiveIntensity: 0.42,
+    color: 0xf7e7cc, roughness: 0.92, metalness: 0, emissive: 0xf3d7ae, emissiveIntensity: 0.3,
   });
   const paper = quietMesh(new THREE.PlaneGeometry(windowW, windowH), paperMat, 'ming-casement-paper');
   paper.position.z = -0.8;
   win.add(paper);
-  // 外框用深色木，内棂更细。不和家具共用材质，避免把案面一起压暗。
+  // 外框和棂都要在斜视下还能认出。不和家具共用材质，避免把案面一起压暗。
   const barMat = wood.clone();
-  barMat.color.set(0x3a2418);
-  const frameT = 2.5;
-  const muntin = 0.85;
-  const cols = 8;
-  const rows = 10;
+  barMat.color.set(0x2a1810);
+  barMat.roughness = 0.78;
+  const frameT = 5.2;
+  const muntin = 2.7;
+  const cols = 7;
+  const rows = 9;
   const frame = [
     [windowW, frameT, 0, windowH / 2 - frameT / 2, frameT],
     [windowW, frameT, 0, -windowH / 2 + frameT / 2, frameT],
@@ -1194,17 +1195,18 @@ export function buildMingRoom() {
 function scrollMaterial() {
   const mat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
-    roughness: 0.84,
+    roughness: 0.88,
     metalness: 0,
-    emissive: 0xf3e6cf,
-    emissiveIntensity: 0.22,
+    // 只抬一层暖绢色，不把墨也做成自发光，避免山头变成黑团。
+    emissive: 0xf6e2b8,
+    emissiveIntensity: 0.16,
   });
   if (!canPaint()) {
-    mat.color.set(0xf3e6cf);
+    mat.color.set(0xf0d7a4);
     return mat;
   }
-  const w = 256;
-  const h = 620;
+  const w = 320;
+  const h = 860;
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
@@ -1213,69 +1215,84 @@ function scrollMaterial() {
   const data = img.data;
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
-      const n = noise(x * 0.08, y * 0.035);
-      const fiber = noise(x * 0.4, y * 0.02);
+      const n = noise(x * 0.05, y * 0.02);
+      const fiber = noise(x * 0.35, y * 0.012);
       const i = (y * w + x) * 4;
-      data[i] = 243 + (n - 0.5) * 10 + (fiber - 0.5) * 6;
-      data[i + 1] = 230 + (n - 0.5) * 8;
-      data[i + 2] = 206 + (n - 0.5) * 8;
+      data[i] = 236 + (n - 0.5) * 14 + (fiber - 0.5) * 8;
+      data[i + 1] = 208 + (n - 0.5) * 12 + (fiber - 0.5) * 5;
+      data[i + 2] = 150 + (n - 0.5) * 12;
       data[i + 3] = 255;
     }
   }
   ctx.putImageData(img, 0, 0);
-  ctx.strokeStyle = 'rgba(42, 32, 24, 0.55)';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(16, 22, w - 32, h - 44);
-  const wash = (alpha, y0, lift) => {
-    ctx.fillStyle = `rgba(36, 32, 28, ${alpha})`;
+  ctx.strokeStyle = 'rgba(92, 64, 40, 0.35)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(18, 28, w - 36, h - 56);
+
+  const ridge = (y0, lift, alpha, x0, x1) => {
+    ctx.fillStyle = `rgba(86, 70, 52, ${alpha})`;
     ctx.beginPath();
-    ctx.moveTo(30, y0);
-    ctx.bezierCurveTo(68, y0 - lift, 108, y0 - lift * 0.35, 148, y0 - lift * 1.15);
-    ctx.bezierCurveTo(188, y0 - lift * 0.45, 214, y0 - lift * 0.7, 226, y0 - 6);
-    ctx.lineTo(226, y0 + 18);
-    ctx.bezierCurveTo(180, y0 + 8, 90, y0 + 22, 30, y0 + 8);
+    ctx.moveTo(x0, y0 + 8);
+    const span = x1 - x0;
+    ctx.bezierCurveTo(x0 + span * 0.18, y0 - lift * 0.35, x0 + span * 0.32, y0 - lift, x0 + span * 0.46, y0 - lift * 0.72);
+    ctx.bezierCurveTo(x0 + span * 0.62, y0 - lift * 0.28, x0 + span * 0.78, y0 - lift * 0.95, x1, y0 - lift * 0.15);
+    ctx.lineTo(x1, y0 + lift * 0.22);
+    ctx.bezierCurveTo(x0 + span * 0.7, y0 + 6, x0 + span * 0.3, y0 + lift * 0.18, x0, y0 + 10);
     ctx.closePath();
     ctx.fill();
   };
-  wash(0.55, 210, 70);
-  wash(0.72, 300, 84);
-  wash(0.48, 390, 60);
-  wash(0.34, 470, 40);
-  ctx.strokeStyle = 'rgba(28, 24, 20, 0.9)';
-  ctx.lineWidth = 2.4;
-  ctx.lineCap = 'round';
+  // 远山最淡，近山稍重，中间留绢色当云气。不要涂成实心黑块。
+  ridge(150, 46, 0.13, 36, 280);
+  ridge(188, 38, 0.16, 70, 292);
+  ridge(250, 62, 0.2, 28, 250);
+  ridge(310, 54, 0.24, 90, 300);
+  ridge(430, 78, 0.3, 24, 230);
+  ridge(500, 64, 0.28, 120, 300);
+  ridge(610, 70, 0.34, 32, 268);
+
+  const pine = (x, y, hgt, ink) => {
+    ctx.strokeStyle = ink;
+    ctx.fillStyle = ink;
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + 4, y - hgt * 0.45, x - 2, y - hgt);
+    ctx.stroke();
+    for (let i = 0; i < 5; i++) {
+      const ty = y - hgt * (0.28 + i * 0.14);
+      const tw = (5 - i) * 7;
+      ctx.globalAlpha = 0.55;
+      ctx.beginPath();
+      ctx.moveTo(x - 2, ty - 16);
+      ctx.lineTo(x - tw, ty + 6);
+      ctx.lineTo(x + tw * 0.72, ty + 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+  };
+  pine(78, 690, 150, 'rgba(62, 48, 34, 0.72)');
+  pine(118, 660, 110, 'rgba(74, 58, 42, 0.55)');
+  pine(196, 710, 130, 'rgba(58, 44, 32, 0.62)');
+
+  ctx.strokeStyle = 'rgba(70, 54, 40, 0.45)';
+  ctx.lineWidth = 1.4;
   ctx.beginPath();
-  ctx.moveTo(74, 500);
-  ctx.quadraticCurveTo(96, 390, 82, 280);
-  ctx.quadraticCurveTo(76, 230, 98, 190);
+  ctx.moveTo(150, 640);
+  ctx.quadraticCurveTo(168, 560, 154, 500);
+  ctx.moveTo(210, 620);
+  ctx.quadraticCurveTo(188, 540, 200, 470);
   ctx.stroke();
-  ctx.lineWidth = 1.3;
+
+  ctx.fillStyle = 'rgba(150, 42, 32, 0.88)';
   ctx.beginPath();
-  ctx.moveTo(82, 300);
-  ctx.quadraticCurveTo(120, 270, 108, 230);
-  ctx.moveTo(86, 340);
-  ctx.quadraticCurveTo(60, 310, 78, 270);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(168, 520);
-  ctx.quadraticCurveTo(186, 430, 160, 340);
-  ctx.stroke();
-  ctx.fillStyle = 'rgba(28, 24, 20, 0.35)';
-  ctx.beginPath();
-  ctx.moveTo(150, 360);
-  ctx.lineTo(176, 348);
-  ctx.lineTo(168, 390);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = 'rgba(140, 36, 28, 0.92)';
-  ctx.beginPath();
-  ctx.arc(198, 168, 9, 0, Math.PI * 2);
+  ctx.arc(246, 210, 11, 0, Math.PI * 2);
   ctx.fill();
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
   mat.map = tex;
-  mat.emissiveMap = tex;
   mat.userData.ownedTextures = [tex];
   return mat;
 }

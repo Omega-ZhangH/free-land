@@ -335,7 +335,7 @@ test('方案机位换到仓库坐标，焦距对应全画幅竖向视场', () =>
     assert.ok(Math.abs(shot.fov - 2 * Math.atan(12 / shot.mm) * 180 / Math.PI) < 1e-6);
   }
   assert.deepEqual(MING_DELIVERY.map(s => s.name), ['front', 'a45', 'a60']);
-  assert.deepEqual(MING_DELIVERY.map(s => s.mm), [35, 40, 42]);
+  assert.deepEqual(MING_DELIVERY.map(s => s.mm), [38, 40, 42]);
   const azOf = (shot) => Math.atan2(shot.eye[0], shot.eye[2]) * 180 / Math.PI;
   assert.ok(Math.abs(azOf(MING_DELIVERY[0])) < 12, azOf(MING_DELIVERY[0]));
   assert.ok(Math.abs(azOf(MING_DELIVERY[1]) - 45) < 4, azOf(MING_DELIVERY[1]));
