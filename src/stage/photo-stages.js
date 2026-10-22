@@ -835,18 +835,18 @@ export function mingWindowCookie() {
   canvas.width = w;
   canvas.height = h;
   const g = canvas.getContext('2d');
-  g.fillStyle = '#6d655c';
+  g.fillStyle = '#3c352e';
   g.fillRect(0, 0, w, h);
   const cols = 8;
   const rows = 10;
-  const gapX = 10;
-  const gapY = 10;
+  const gapX = 12;
+  const gapY = 12;
   const pad = 14;
   const cw = (w - pad * 2 - gapX * (cols - 1)) / cols;
   const ch = (h - pad * 2 - gapY * (rows - 1)) / rows;
-  g.shadowColor = 'rgba(232, 214, 190, 0.55)';
-  g.shadowBlur = 16;
-  g.fillStyle = '#cbbba6';
+  g.shadowColor = 'rgba(255, 236, 210, 0.4)';
+  g.shadowBlur = 8;
+  g.fillStyle = '#f3e6cf';
   for (let j = 0; j < rows; j++) {
     for (let i = 0; i < cols; i++) {
       g.fillRect(pad + i * (cw + gapX), pad + j * (ch + gapY), cw, ch);

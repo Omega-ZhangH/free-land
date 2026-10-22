@@ -428,7 +428,7 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
       fill.position.set(210, 150, 140);
       fill.target.position.set(-20, 40, 0);
       windowLight.color.set(0xffe0b4);
-      windowLight.intensity = 1.15;
+      windowLight.intensity = 1.45;
       windowLight.width = MING_ROOM.windowW;
       windowLight.height = MING_ROOM.windowH;
       windowLight.position.set(winX, MING_ROOM.windowY, MING_ROOM.windowZ);
@@ -438,19 +438,20 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
       // 聚光不要放在窗框上：厘米距离下，够得到后墙的强度会把近处照穿。
       // 灯身退进房间，窗框落在锥的背后，软窗格落在后墙空处。
       // 图案中心落在后墙空处（立轴右侧、香几左侧），不要投到花后面被挡住。
-      latticeSpot.intensity = 12000;
-      latticeSpot.angle = 0.48;
-      latticeSpot.penumbra = 0.86;
+      // 窗纸已经亮着，墙上的格影要再亮一档才看得出，边缘仍靠半影和 cookie 虚化，不是硬白块。
+      latticeSpot.intensity = 160000;
+      latticeSpot.angle = 0.42;
+      latticeSpot.penumbra = 0.62;
       latticeSpot.distance = 720;
-      latticeSpot.position.set(-240, 170, -20);
-      latticeTarget.position.set(-40, 150, MING_ROOM.backZ + 8);
-      // 从上往下投到香几前方的地面。锥角收着，不扫到案面。
-      latticeFloor.intensity = 14000;
-      latticeFloor.angle = 0.32;
-      latticeFloor.penumbra = 0.9;
-      latticeFloor.distance = 420;
-      latticeFloor.position.set(30, 188, 70);
-      latticeFloorTarget.position.set(36, 2, 24);
+      latticeSpot.position.set(-180, 210, -40);
+      latticeTarget.position.set(70, 168, MING_ROOM.backZ + 6);
+      // 投到画面里露出来的地面（香几和书案之间偏后），不要落在镜头下面。
+      latticeFloor.intensity = 180000;
+      latticeFloor.angle = 0.36;
+      latticeFloor.penumbra = 0.65;
+      latticeFloor.distance = 520;
+      latticeFloor.position.set(-60, 220, 30);
+      latticeFloorTarget.position.set(-24, 2, -16);
       // 白花大约在台面以上 40 cm（局部 y 138）。灯在花的正前方。
       // 0.2 rad 的锥罩住瓶口那朵，瓶肩在锥外。高处梅枝靠窗光。
       flowerSpot.intensity = 48000;
@@ -670,7 +671,7 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
 
   function update(dt, pointer) {
     if (gtao) gtao.blendIntensity = look === 'chinese_ming_table' ? 0.16 : 0.55;
-    if (gradePass?.uniforms?.uCorner) gradePass.uniforms.uCorner.value = look === 'chinese_ming_table' ? 0.26 : 0;
+    if (gradePass?.uniforms?.uCorner) gradePass.uniforms.uCorner.value = look === 'chinese_ming_table' ? 0.42 : 0;
     const step = Math.min(0.05, Math.max(0, Number(dt) || 0));
     elapsed += reduced ? 0 : step;
     const wobble = tiltEnabled && !reduced;
@@ -716,10 +717,10 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
       if (look === 'chinese_ming_table') {
         // 焦点在花上（世界坐标）。前景书案只轻轻虚一点，砖缝和案上物件还要认得出来。
         focusTarget.set(8, 52, 8);
-        // 前景书案比焦点近，孔径加大一点，案面轻轻虚，花和瓶仍是实的。
-        // 书案比焦点近约 70 cm。孔径按这个距离给出一小圈散景，maxblur 封住，花和瓶仍在焦平面上。
-        bokeh.uniforms.aperture.value = 0.00015 + dofAmount * 0.00045;
-        bokeh.uniforms.maxblur.value = 0.014 + dofAmount * 0.02;
+        // 焦点在花上。孔径停在很轻的一档：只有最前景书案边缘会软一点。
+        // 再加大，圈椅、窗格和立轴会一起糊掉，山水变成空白。
+        bokeh.uniforms.aperture.value = 0.000008 + dofAmount * 0.000045;
+        bokeh.uniforms.maxblur.value = 0.003 + dofAmount * 0.01;
       } else {
         focusTarget.set(0, topY + 1.2, 0);
         bokeh.uniforms.aperture.value = 0.000012 + dofAmount * 0.000045;

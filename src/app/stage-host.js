@@ -244,21 +244,62 @@ function armMeshFloorSkip(mesh) {
     prevAfter.call(this, renderer, object, camera, shadowCamera, geometry, depthMaterial, group);
   };
 }
+function mingSavedEm(mat) {
+  return mat.userData.mingEmSaved ?? mat.emissiveIntensity;
+}
+/** 山茶叶是共用材质，自发光 0.6 会在书房里绿得发荧光。只在这一场景改成暗灰绿，离开时还回去。 */
+function isCamelliaLeaf(mat) {
+  if (!mat?.color || mat.clearcoat === undefined) return false;
+  if (mingSavedEm(mat) < 0.5) return false;
+  const c = mat.userData.mingColorSaved || mat.color;
+  // 颜色在线性空间里，0x3c7633 的 g 大约 0.18，不能按 0–1 的 sRGB 去比。
+  return c.g > c.r * 1.35 && c.g > c.b * 1.25 && c.g > c.r + 0.04;
+}
+/** 近白花瓣的自发光低于 0.2，会被关掉，画面里只剩一小块亮芯。光泽和背光仍然关，避免红边。 */
+function isWhitePetal(mat) {
+  if (!mat?.color || mat.sheen === undefined) return false;
+  if (mingSavedEm(mat) >= 0.2) return false;
+  const c = mat.color;
+  const max = Math.max(c.r, c.g, c.b);
+  const min = Math.min(c.r, c.g, c.b);
+  return max > 0.9 && max - min < 0.08;
+}
 function armMingBouquet() {
   const ming = prefs.scene === 'chinese_ming_table';
+  // 四枝山茶叠在瓶口，每枝留一片也会堆成一丛。只给主花留一片。
+  let leafBudget = 1;
   const visit = (root) => {
     if (!root) return;
+    let leafN = 0;
+    let camellia = false;
     root.traverse((o) => {
+      if (o.userData?.stats?.leaves) {
+        leafN = o.userData.stats.leaves;
+        camellia = true;
+      }
       if (ming) armMeshFloorSkip(o);
       const mats = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
       for (const mat of mats) {
         if (!mat || mat.emissiveIntensity === undefined) continue;
         if (ming) {
           if (mat.userData.mingEmSaved === undefined) mat.userData.mingEmSaved = mat.emissiveIntensity;
-          // 只灭花头上很弱的自发光。叶片那档是用来托住叶背的，灭掉会变成一块黑。
-          // 花瓣的光泽和背光会在花周围留一圈红边，看起来像在发光。花头这档关掉，亮度交给聚光。
-          if (mat.userData.mingEmSaved < 0.2) {
-            mat.emissiveIntensity = 0;
+          if (isCamelliaLeaf(mat)) {
+            if (!mat.userData.mingColorSaved) {
+              mat.userData.mingColorSaved = mat.color.clone();
+              if (mat.emissive) mat.userData.mingEmColorSaved = mat.emissive.clone();
+              if (mat.clearcoat !== undefined) mat.userData.mingCoatSaved = mat.clearcoat;
+              if (mat.roughness !== undefined) mat.userData.mingRoughSaved = mat.roughness;
+            }
+            mat.color.setHex(0x3a4638);
+            if (mat.emissive) mat.emissive.setHex(0x121612);
+            mat.emissiveIntensity = 0.04;
+            if (mat.clearcoat !== undefined) mat.clearcoat = 0.08;
+            if (mat.roughness !== undefined) mat.roughness = 0.8;
+          } else if (mat.userData.mingEmSaved < 0.2) {
+            // 只灭花头上很弱的自发光。叶片那档是用来托住叶背的，灭掉会变成一块黑。
+            // 花瓣的光泽和背光会在花周围留一圈红边，看起来像在发光。花头这档关掉，亮度交给聚光。
+            // 近白的主花再留一点自发光，否则花瓣是暗的，看起来比瓶口小一圈。
+            mat.emissiveIntensity = isWhitePetal(mat) ? 0.2 : 0;
             if (mat.sheen !== undefined) {
               if (mat.userData.mingSheenSaved === undefined) mat.userData.mingSheenSaved = mat.sheen;
               mat.sheen = 0;
@@ -272,6 +313,22 @@ function armMingBouquet() {
         } else if (mat.userData.mingEmSaved !== undefined) {
           mat.emissiveIntensity = mat.userData.mingEmSaved;
           delete mat.userData.mingEmSaved;
+          if (mat.userData.mingColorSaved) {
+            mat.color.copy(mat.userData.mingColorSaved);
+            delete mat.userData.mingColorSaved;
+          }
+          if (mat.userData.mingEmColorSaved && mat.emissive) {
+            mat.emissive.copy(mat.userData.mingEmColorSaved);
+            delete mat.userData.mingEmColorSaved;
+          }
+          if (mat.userData.mingCoatSaved !== undefined) {
+            mat.clearcoat = mat.userData.mingCoatSaved;
+            delete mat.userData.mingCoatSaved;
+          }
+          if (mat.userData.mingRoughSaved !== undefined) {
+            mat.roughness = mat.userData.mingRoughSaved;
+            delete mat.userData.mingRoughSaved;
+          }
           if (mat.userData.mingSheenSaved !== undefined) {
             mat.sheen = mat.userData.mingSheenSaved;
             delete mat.userData.mingSheenSaved;
@@ -283,7 +340,20 @@ function armMingBouquet() {
           }
         }
       }
+      if (o.isMesh && o.geometry?.index && isCamelliaLeaf(o.material) && leafN > 1) {
+        const total = o.geometry.index.count;
+        if (o.userData.mingDrawFull === undefined) o.userData.mingDrawFull = total;
+        if (ming) {
+          const per = Math.floor(total / leafN);
+          const keep = leafBudget > 0 ? 1 : 0;
+          o.geometry.setDrawRange(keep ? Math.max(0, total - per) : 0, keep ? per : 0);
+        }
+      } else if (!ming && o.isMesh && o.userData.mingDrawFull !== undefined) {
+        o.geometry.setDrawRange(0, o.userData.mingDrawFull);
+        delete o.userData.mingDrawFull;
+      }
     });
+    if (ming && camellia && leafBudget > 0) leafBudget -= 1;
   };
   visit(app.vessel?.group);
   for (const o of objects.values()) visit(o.root);
