@@ -1,5 +1,5 @@
 :root {
-  --bg: #ece6da; --paper: #f7f3ec; --ink: #3b352c; --muted: #8a8173; --line: #ddd4c4;
+  --bg: #ece6da; --paper: #f7f3ec; --ink: #3b352c; --muted: #6f675a; --line: #ddd4c4;
   --accent: #7a6a4a; --danger: #a5523f; --good: #4f6b3b; --warn: #a5743f; --radius: 10px; --panel-w: 330px;
   font-family: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Hiragino Sans GB", system-ui, sans-serif;
   color: var(--ink);
@@ -137,6 +137,16 @@ input[type=color] { width: 30px; height: 28px; border: 1px solid var(--line); bo
 
 /* ---------- 手机：面板变底部抽屉 + 分页导航 ---------- */
 @media (max-width: 760px) {
+  /* 触控目标：可点击控件的实际盒子至少 44×44px */
+  .btn, .seg button, .vgrid button, .tabs button, .toggle, .sheet-handle,
+  .panel-nav button, summary, label.btn, .input, .select, input[type="checkbox"], input[type="range"] {
+    min-width: 44px; min-height: 44px;
+  }
+  .info-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+  input[type="checkbox"] { appearance: none; width: 44px; height: 44px; margin: 0; border: 1px solid var(--line); border-radius: 5px; background: linear-gradient(var(--accent), var(--accent)) center / 20px 20px no-repeat, #fff; }
+  input[type="checkbox"]:checked { background-color: var(--accent); box-shadow: inset 0 0 0 11px #fff; }
+  .seg.small button { min-height: 44px; padding: 8px 10px; }
+  .card .info-btn { min-width: 44px; min-height: 44px; width: 44px; height: 44px; top: 0; left: 0; }
   .topbar { height: 50px; padding: 0 12px; }
   .brand-sub { display: none; }
   .brand-title { font-size: 14px; }
@@ -144,7 +154,8 @@ input[type=color] { width: 30px; height: 28px; border: 1px solid var(--line); bo
   .layout { height: calc(100% - 50px); position: relative; }
   .stage { position: absolute; top: 0; left: 0; right: 0; bottom: calc(44% - 14px); transition: bottom .25s ease; }
   body.sheet-collapsed .stage { bottom: calc(146px + env(safe-area-inset-bottom)); }
-  .panel { position: absolute; left: 0; right: 0; bottom: 0; width: auto; z-index: 5; height: 44%; border-right: 0; border-top: 1px solid var(--line);
+  body.sheet-mid .stage { bottom: calc(30% - 14px); }
+  .panel { position: absolute; left: 0; right: 0; bottom: 0; width: auto; z-index: 5; height: min(44%, 520px); border-right: 0; border-top: 1px solid var(--line);
     border-radius: 16px 16px 0 0; box-shadow: 0 -8px 24px rgba(60, 45, 20, .12); padding: 0 12px calc(16px + env(safe-area-inset-bottom)); transition: height .25s ease;
     display: flex; flex-direction: column; }
   .panel > .sec { flex: 0 0 auto; min-height: 0; order: 4; }
@@ -155,6 +166,7 @@ input[type=color] { width: 30px; height: 28px; border: 1px solid var(--line); bo
   #vessel-sec { order: 3; }
   /* 收起：把手 24 + 分页 51（按钮 44 高，不压扁）+ 一排紧凑花材卡（缩略图 40 + 名字），卡片仍能直接点 */
   .panel.collapsed { height: calc(160px + env(safe-area-inset-bottom)); overflow: hidden; }
+  .panel.mid { height: 30%; }
   .panel.collapsed #flowers-sec > :not(.cards) { display: none; }
   .panel.collapsed #flowers-sec { padding-top: 8px; }
   .panel.collapsed .cards { scroll-snap-type: none; }
@@ -175,6 +187,7 @@ input[type=color] { width: 30px; height: 28px; border: 1px solid var(--line); bo
   .panel[data-tab="flowers"] .sec[data-tab="flowers"], .panel[data-tab="adjust"] .sec[data-tab="adjust"], .panel[data-tab="practice"] .sec[data-tab="practice"],
   .panel[data-tab="scene"] .sec[data-tab="scene"], .panel[data-tab="works"] .sec[data-tab="works"] { display: block; }
   .sec { padding: 10px 0; }
+  .sec-title .num { display: none; }
   .sec-title { margin-bottom: 8px; }
   .vgrid { grid-template-columns: repeat(4, 1fr); gap: 4px; }
   .vgrid button { font-size: 12px; padding: 6px 1px; }

@@ -74,7 +74,7 @@ export const sceneHook = { active: () => false, light: null, quality: null, base
 export const LIGHTS = {
   morning: { bg: 0xe7e6e0, hemi: [0xe6eeff, 0x8a7a62, 0.55], key: [0xfff3e6, 2.7, [-95, 75, 85]], fill: [0xdfe8ff, 0.45, [90, 40, -30]], lamp: 0, env: 0.5, exp: 1.0 },
   afternoon: { bg: 0xeadcc6, hemi: [0xfff0d8, 0x8a6a4a, 0.5], key: [0xffc98c, 3.3, [115, 85, 55]], fill: [0xc8d4ff, 0.35, [-90, 40, 20]], lamp: 0, env: 0.45, exp: 1.04 },
-  night: { bg: 0x241f1a, hemi: [0x46506a, 0x2a2016, 0.3], key: [0x8899cc, 0.0, [-80, 90, 60]], fill: [0xffc890, 0.35, [-70, 50, 90]], lamp: 7.5, env: 0.22, exp: 1.12 },
+  night: { bg: 0x241f1a, hemi: [0x46506a, 0x2a2016, 0.1], key: [0x8899cc, 0.0, [-80, 90, 60]], fill: [0xffc890, 0.15, [-70, 50, 90]], lamp: 7.5, env: 0.07, exp: 0.85 },
 };
 /** v3.2：当前场景在用的光线（展台有自己的一套，存作品时记这个） */
 export const activeLight = () => (sceneHook.active() ? sceneHook.time?.() || settings.light : settings.light);

@@ -828,7 +828,7 @@ export const PLANTS = {
 /** v3.1：原有 17 种（新花材并入前的快照）；PLANTS 字面量保持原样，方便 Codex 静态检查按 `export const PLANTS =` 解析 */
 export const BASE_PLANTS = { ...PLANTS };
 // 真 3D 多头玫瑰（src/models3d/roseSpray.js）：沿用原 id、ROSE_PALETTE（含双色）与 buildFlower 路径，只换 build
-Object.assign(FLOWERS.sprayrose, { tag: '精细建模', en: 'Spray rose · true 3D', build: buildRoseSpray });
+Object.assign(FLOWERS.sprayrose, { tag: '精细建模', en: 'Spray rose', build: buildRoseSpray });
 Object.assign(PLANTS, FLOWERS); // v3.1 新花材（flowers-next.js）
 Object.assign(PLANTS, CARNATION); // 真 3D 康乃馨覆盖旧程序模型
 Object.assign(PLANTS, RUIYUNDIAN); // 真 3D 瑞云殿（src/models3d/ruiyundian.js），不覆盖小菊

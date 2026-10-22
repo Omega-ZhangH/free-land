@@ -451,8 +451,15 @@ export function setPanelTab(t) {
 }
 $$('#panel-nav button').forEach(b => b.onclick = () => setPanelTab(b.dataset.tab));
 function toggleSheet(force) {
-  const c = $('#panel').classList.toggle('collapsed', force);
+  const panel = $('#panel');
+  if (force === false) { panel.classList.remove('collapsed', 'mid'); }
+  else if (force === true) { panel.classList.add('collapsed'); panel.classList.remove('mid'); }
+  else if (panel.classList.contains('collapsed')) { panel.classList.remove('collapsed'); panel.classList.add('mid'); }
+  else if (panel.classList.contains('mid')) { panel.classList.remove('mid'); }
+  else { panel.classList.add('collapsed'); }
+  const c = panel.classList.contains('collapsed');
   document.body.classList.toggle('sheet-collapsed', c);
+  document.body.classList.toggle('sheet-mid', panel.classList.contains('mid'));
   setTimeout(() => { resize(); setView(view.current); }, 280);
 }
 $('#sheet-handle').onclick = () => toggleSheet();
