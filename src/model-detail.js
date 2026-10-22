@@ -18,6 +18,13 @@ export const MODEL3D_TYPES = Object.freeze([
   'bunnytail',
   'carnation',
   'camellia',
+  'ruiyundian_white',
+  'ruiyundian_pink',
+  'eucalyptus',
+  'aspidistra',
+  'orchidleaf',
+  'needlesprig',
+  'spider_chrysanthemum',
 ]);
 
 

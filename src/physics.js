@@ -34,6 +34,9 @@ export const PHYS = {
   lily: { w: 0.62, rho: 0.45, head: 32 },
   mrose: { w: 0.42, rho: 0.35, head: 14 },
   carnation: { w: 0.34, rho: 0.3, head: 11 },
+  ruiyundian_white: { w: 0.5, rho: 0.35, head: 20 },
+  ruiyundian_pink: { w: 0.5, rho: 0.35, head: 20 },
+  spider_chrysanthemum: { w: 0.38, rho: 0.32, head: 14, est: true }, // 估计值，非实测（单头管瓣菊，轻于瑞云殿实心球）
   daisy: { w: 0.14, rho: 0.2, head: 5 },
   sprayrose: { w: 0.36, rho: 0.32, head: 14 },
   bird: { w: 0.22, rho: 0.7, head: 30 },
@@ -44,6 +47,7 @@ export const PHYS = {
   tabledance: { w: 0.55, rho: 0.6, head: 60, est: true }, // 估计值，非实测（按花头数 / 茎粗与现有 lily、rose 同口径推算）
   siberia: { w: 0.55, rho: 0.6, head: 64, est: true }, // 估计值，非实测（按花头数 / 茎粗与现有 lily、rose 同口径推算）
   siberia_double: { w: 0.6, rho: 0.6, head: 70, est: true }, // 估计值，非实测（按花头数 / 茎粗与现有 lily、rose 同口径推算）
+  needlesprig: { w: 0.18, rho: 0.22, head: 8, est: true }, // 估计值，非实测。细茎衬材，质量沿枝分布，比尤加利轻
 };
 /** 没有物理参数、求解器仍用通用默认值（rho 0.4 / head 10）的花材：扫描花。不编造参数，HUD 对它们同样标「估计」。 */
 export const PHYS_PENDING = new Set(['twlily', 'cindicum', 'plum', 'pine', 'snowwillow', 'wheat', 'lotuspod_scan', 'pompon', 'statice_scan', 'foxtail']);
