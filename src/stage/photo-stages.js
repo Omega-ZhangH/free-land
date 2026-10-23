@@ -1212,16 +1212,26 @@ export function buildMingRoom() {
   const topMat = huanghualiMaterial('top');
 
   const back = quietMesh(mingBackWallGeometry(halfW, height), plaster, 'ming-wall');
+  back.receiveShadow = true;
   back.position.set(0, height / 2, backZ);
   room.add(back);
+
+  // A shallow centered niche wall makes the flower stand read as the hero
+  // arrangement while keeping the room's full back wall and window context.
+  const heroWall = quietMesh(new THREE.PlaneGeometry(44, 280), plaster, 'ming-hero-wall');
+  heroWall.receiveShadow = true;
+  heroWall.position.set(0, 140, -18);
+  room.add(heroWall);
 
   const sideD = sideZ - backZ + 4;
   const sideGeo = new THREE.PlaneGeometry(sideD, height);
   const left = quietMesh(sideGeo, plaster, 'ming-wall-side');
+  left.receiveShadow = true;
   left.position.set(-halfW, height / 2, (sideZ + backZ) / 2);
   left.rotation.y = Math.PI / 2;
   room.add(left);
   const right = quietMesh(sideGeo, plaster, 'ming-wall-side');
+  right.receiveShadow = true;
   right.position.set(halfW, height / 2, (sideZ + backZ) / 2);
   right.rotation.y = -Math.PI / 2;
   room.add(right);

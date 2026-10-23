@@ -223,10 +223,23 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
   // 距离按厘米衰减。锥心对着花团，比房间亮大约 0.3–0.5 EV，不打到瓶肩。
   const flowerSpot = new THREE.SpotLight(0xfff6ee, 0, 280, 0.2, 0.72, 2);
   flowerSpot.name = 'ming-flower-spot';
-  flowerSpot.castShadow = false;
+  flowerSpot.castShadow = true;
+  flowerSpot.shadow.mapSize.set(caps.shadowMap, caps.shadowMap);
+  flowerSpot.shadow.bias = -0.00035;
+  flowerSpot.shadow.normalBias = 0.04;
+  flowerSpot.shadow.camera.near = 8;
+  flowerSpot.shadow.camera.far = 360;
+  flowerSpot.shadow.camera.focus = 0.8;
   const flowerSpotTarget = new THREE.Object3D();
   flowerSpot.target = flowerSpotTarget;
   root.add(flowerSpot, flowerSpotTarget);
+  const brass = new THREE.MeshStandardMaterial({ color: 0xb08a4b, metalness: 0.82, roughness: 0.24 });
+  const track = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 16, 16), brass);
+  track.name = 'ming-brass-track-spot-fixture';
+  track.position.set(12, 158, 90);
+  track.rotation.z = Math.PI / 2;
+  track.castShadow = true;
+  root.add(track);
 
   // 左侧格子窗是主光。面光约 5500K；另一盏聚光只负责把窗格软软地投在墙上。
   // LTC 贴图只需初始化一次，重复创建会让 renderer 的纹理计数持续增长。
@@ -456,11 +469,13 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
       latticeFloorTarget.position.set(-150, 2, 30);
       // 白花大约在台面以上 40 cm（局部 y 138）。灯在花的正前方。
       // 0.2 rad 的锥罩住瓶口那朵，瓶肩在锥外。强度压低，花瓣才不会糊成白球。
-      flowerSpot.intensity = 26000;
+      flowerSpot.intensity = 1.8;
       flowerSpot.angle = 0.2;
       flowerSpot.penumbra = 0.62;
       flowerSpot.position.set(12, 145, 90);
       flowerSpotTarget.position.set(8, 138, 12);
+      track.position.set(12, 158, 90);
+      track.lookAt(flowerSpotTarget.position);
     } else {
       windowLight.intensity = 0;
       latticeSpot.intensity = 0;
@@ -790,6 +805,8 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     clearPhoto();
     if (plinth) disposePlinth(plinth);
     plinth = null;
+    track.geometry.dispose();
+    track.material.dispose();
     caustics.dispose();
     shadowCatcher.geometry.dispose();
     shadowCatcher.material.dispose();

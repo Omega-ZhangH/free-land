@@ -12,10 +12,9 @@ import { setFlowerData, fieldOf, infoHTML, shoppingList } from '../../src/shop.j
 const read = f => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
 
 test('默认场景 = 微缩展台；坏偏好回退默认；底座 id 与展台模块一致', () => {
-  assert.equal(DEFAULT_SCENE, 'miniature');
-  assert.equal(SCENES.miniature, '微缩展台');
-  assert.ok(SCENES.studio, '原工作室木桌场景仍可切换');
-  for (const raw of [null, '', '{bad', '[]', '"x"', '{"scene":"moon","plinth":"lava"}', '{"scene":"__proto__"}']) assert.deepEqual(parseScenePrefs(raw), { scene: 'miniature', plinth: 'wood', time: 'afternoon' }, String(raw));
+  assert.equal(DEFAULT_SCENE, 'chinese_ming_table');
+    assert.ok(SCENES.studio, '原工作室木桌场景仍可切换');
+  for (const raw of [null, '', '{bad', '[]', '"x"', '{"scene":"moon","plinth":"lava"}', '{"scene":"__proto__"}']) assert.deepEqual(parseScenePrefs(raw), { scene: 'chinese_ming_table', plinth: 'wood', time: 'afternoon' }, String(raw));
   assert.deepEqual(parseScenePrefs('{"scene":"studio","plinth":"moss","time":"night"}'), { scene: 'studio', plinth: 'moss', time: 'night' });
   assert.equal(parseScenePrefs('{"time":"noon"}').time, 'afternoon');
   assert.deepEqual([...PLINTH_KEYS].sort(), [...PLINTH_IDS].sort());

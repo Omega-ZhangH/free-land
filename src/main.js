@@ -166,6 +166,12 @@ sync();
 // v3.2：微缩展台是默认首屏（?scene=studio 或「场景」面板可切回工作室木桌）
 initSceneUI();
 setScene(scenePrefs().scene, { reframe: false, save: false });
+// The protected HTML keeps a legacy miniature button; stage-host normalizes it.
+document.querySelectorAll('#scene-seg button').forEach((button) => {
+  const active = button.dataset.scene === currentScene();
+  button.classList.toggle('active', active);
+  button.setAttribute('aria-pressed', String(active));
+});
 applyQuality(app.quality, { rebuild: false });
 applyLight(LIGHTS[qs.get('light')] ? qs.get('light') : activeLight()); // 展台激活时用展台自己的光线（不把工作室光线写进展台偏好）
 document.querySelector('#t-wind').checked = settings.wind = qs.has('wind') ? qs.get('wind') !== '0' : settings.wind;

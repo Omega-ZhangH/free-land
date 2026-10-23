@@ -17,9 +17,8 @@ const read = f => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
 const rectOf = (b) => ({ x0: b.ox - b.w / 2, x1: b.ox + b.w / 2, z0: b.oz - b.d / 2, z1: b.oz + b.d / 2 });
 
 test('现有场景仍是可选项，默认首屏仍是微缩展台', () => {
-  assert.equal(DEFAULT_SCENE, 'miniature');
-  assert.equal(SCENES.miniature, '微缩展台');
-  assert.equal(SCENES.studio, '工作室木桌');
+  assert.equal(DEFAULT_SCENE, 'chinese_ming_table');
+    assert.equal(SCENES.studio, '工作室木桌');
   assert.equal(WOOD_PLINTH, 'wood_plinth');
   assert.equal(CHINESE_MING_TABLE, 'chinese_ming_table');
   assert.equal(SCENES.wood_plinth, '木展台');
@@ -29,8 +28,8 @@ test('现有场景仍是可选项，默认首屏仍是微缩展台', () => {
   assert.equal(VASE_TEMPLATE_SCENE, CHINESE_MING_TABLE);
   assert.deepEqual(parseScenePrefs('{"scene":"wood_plinth","plinth":"slate","time":"morning"}'), { scene: 'wood_plinth', plinth: 'slate', time: 'morning' });
   assert.deepEqual(parseScenePrefs('{"scene":"chinese_ming_table"}'), { scene: 'chinese_ming_table', plinth: 'wood', time: 'afternoon' });
-  assert.equal(parseScenePrefs('{"scene":"moon"}').scene, 'miniature');
-  assert.equal(parseScenePrefs('{"scene":"stageB"}').scene, 'miniature');
+  assert.equal(parseScenePrefs('{"scene":"moon"}').scene, 'chinese_ming_table');
+  assert.equal(parseScenePrefs('{"scene":"stageB"}').scene, 'chinese_ming_table');
   assert.ok(!PLINTH_IDS.includes('wood_plinth') && !PLINTH_KEYS.includes('chinese_ming_table'), '新场景不是底座 id，不改 MODEL 与四种底座');
 });
 
@@ -48,7 +47,7 @@ test('模板 stage 选中展台；没有该字段时瓶花用中式几架', () =
   assert.equal(sceneForTemplate({ form: '盛花', vessel: 'meiping' }), null);
   assert.equal(sceneForTemplate({ stage: 'wood_plinth', form: '盛花', vessel: 'suiban' }), 'wood_plinth');
   assert.equal(sceneForTemplate({ stage: 'chinese_ming_table' }), 'chinese_ming_table');
-  assert.equal(sceneForTemplate({ stage: 'miniature', vessel: 'meiping' }), 'miniature');
+  assert.equal(sceneForTemplate({ stage: 'miniature', vessel: 'meiping' }), 'chinese_ming_table');
   assert.equal(sceneForTemplate({ stage: 'not_a_stage', vessel: 'meiping' }), 'chinese_ming_table');
   assert.equal(sceneForTemplate({ form: '瓶花' }), 'chinese_ming_table');
   assert.equal(sceneForTemplate({ vessel: 'meiping' }), 'chinese_ming_table');

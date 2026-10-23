@@ -13,14 +13,14 @@ import { $, $$, qs, toast } from './util.js';
 import { settings } from './settings.js';
 import { app, objects } from './store.js';
 import { isMobile, isMobileGpu } from './util.js';
-import { SCENES, DEFAULT_SCENE, parseScenePrefs, stageTierFor, stageCapsFor, heroPose, STAGE_TIMES, SCENE_PREF_KEY as PREF_KEY, stageFitScale, photoFrameBounds, studyFrameBounds, isPhotoScene } from './scene-prefs.js';
+import { SCENES, DEFAULT_SCENE, LEGACY_SCENE, normalizeScene, parseScenePrefs, stageTierFor, stageCapsFor, heroPose, STAGE_TIMES, SCENE_PREF_KEY as PREF_KEY, stageFitScale, photoFrameBounds, studyFrameBounds, isPhotoScene } from './scene-prefs.js';
 import { directionalViewDepth, MING_KEY_SHADOW_PAD } from '../stage/photo-stages.js';
 
 export { STAGE_ID, STAGE_NAME, PLINTH_IDS, PLINTH_LABELS };
 export { SCENES, DEFAULT_SCENE, parseScenePrefs, stageTierFor, heroPose };
 
 const prefs = (() => { let raw = null; try { raw = localStorage.getItem(PREF_KEY); } catch { /* ignore */ } return parseScenePrefs(raw); })();
-if (SCENES[qs.get('scene')]) prefs.scene = qs.get('scene');
+if (SCENES[normalizeScene(qs.get('scene'))]) prefs.scene = normalizeScene(qs.get('scene'));
 if (PLINTH_IDS.includes(qs.get('plinth'))) prefs.plinth = qs.get('plinth');
 if (STAGE_TIMES.includes(qs.get('light'))) prefs.time = qs.get('light');
 // v3.4：展台高档要用后处理 → 模块一加载就并行下载后处理 chunk（首帧前大多已就绪；手机默认的低档不下载）
@@ -281,6 +281,7 @@ function armMingBouquet() {
     let leafN = 0;
     let camellia = false;
     root.traverse((o) => {
+      if (ming && o.isMesh) o.castShadow = true;
       if (o.userData?.stats?.leaves) {
         leafN = o.userData.stats.leaves;
         camellia = true;
@@ -382,6 +383,7 @@ function stageView(v, aspect) {
         bouquetTop: ext.top,
         bouquetRadius: ext.rad,
         head: 8,
+        standH: stage.plinthTopY * k,
       })
       : photoFrameBounds({
         standH: stage.plinthTopY * k,
@@ -401,6 +403,7 @@ function stageView(v, aspect) {
 const realizedScene = () => (stage ? (stage.getState().look || 'miniature') : 'studio');
 export const currentScene = () => prefs.scene;
 export function setScene(name, { reframe = true, save = true } = {}) {
+  name = normalizeScene(name);
   if (!SCENES[name]) name = DEFAULT_SCENE;
   const same = name === realizedScene() && name === prefs.scene;
   prefs.scene = name;
@@ -417,7 +420,7 @@ export function setScene(name, { reframe = true, save = true } = {}) {
     applyQuality(app.quality, { rebuild: false }); // 像素比 / 阴影开关按 app 画质设回（展台创建时改写过）
   }
   $$('#scene-seg button').forEach(b => { const a = b.dataset.scene === name; b.classList.toggle('active', a); b.setAttribute('aria-pressed', String(a)); });
-  $('#plinth-field')?.classList.toggle('hidden', name !== 'miniature');
+  $('#plinth-field')?.classList.toggle('hidden', name !== LEGACY_SCENE);
   paintPlinthButtons();
   if (reframe) setView(view.current, true);
   applyMingCeladon();
@@ -425,7 +428,16 @@ export function setScene(name, { reframe = true, save = true } = {}) {
   return name;
 }
 export function setPlinth(id) {
-  if (!stage || photoScene(prefs.scene)) { prefs.plinth = PLINTH_IDS.includes(id) ? id : (prefs.plinth || 'wood'); savePrefs(); paintPlinthButtons(); return prefs.plinth; }
+  if (!PLINTH_IDS.includes(id)) id = prefs.plinth || 'wood';
+  // Plinths are hosted by the procedural stage. Keep the public API useful
+  // from photo scenes without changing the selected scene: mount that stage
+  // look in-place, then let the next scene change restore its photo look.
+  if (photoScene(prefs.scene)) {
+    if (!stage) create(app.quality);
+    stage.setSceneLook('miniature');
+    stage.setTimeOfDay(prefs.time);
+  }
+  if (!stage) { savePrefs(); paintPlinthButtons(); return prefs.plinth; }
   const got = applyPlinth(id);
   savePrefs(); paintPlinthButtons();
   setView(view.current, true);

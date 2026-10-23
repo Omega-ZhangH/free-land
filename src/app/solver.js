@@ -16,7 +16,7 @@ export const stemsRoot = new THREE.Group();
 scene.add(stemsRoot);
 
 /* ---------------- 器皿 ---------------- */
-export const DEFAULT_VESSEL = 'bamboo';
+export const DEFAULT_VESSEL = 'guanyin';
 /** v3.2：未知器皿名回退到默认器皿（原来 VESSELS[未知].build() 直接抛错，整个 sync 中断） */
 export function vesselKeyOf(keyName) { return Object.prototype.hasOwnProperty.call(VESSELS, keyName) && typeof VESSELS[keyName]?.build === 'function' ? keyName : null; }
 export function setVessel(keyName) {
