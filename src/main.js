@@ -9,16 +9,19 @@ console.info('[自由兰] v' + APP_VERSION + ' · commit ' + APP_COMMIT + ' · b
 window.__ikebanaVersion = { version: APP_VERSION, commit: APP_COMMIT, buildTime: APP_BUILD_TIME };
 const versionEl = document.getElementById('app-version');
 if (versionEl) {
-  versionEl.textContent = `${APP_DISPLAY_VERSION} · ${APP_COMMIT}`;
-  versionEl.title = `built ${APP_BUILD_TIME}`;
+  versionEl.textContent = APP_DISPLAY_VERSION;
+  if (qs.has('debug')) {
+    versionEl.textContent = `${APP_DISPLAY_VERSION} · ${APP_COMMIT}`;
+    versionEl.title = `built ${APP_BUILD_TIME}`;
+  }
 }
 const buildInfoEl = document.getElementById('build-info');
-if (buildInfoEl) buildInfoEl.textContent = `版本 ${APP_DISPLAY_VERSION} · commit ${APP_COMMIT} · 构建 ${APP_BUILD_TIME}`;
+if (buildInfoEl && qs.has('debug')) buildInfoEl.textContent = `版本 ${APP_DISPLAY_VERSION} · commit ${APP_COMMIT} · 构建 ${APP_BUILD_TIME}`;
 import { PLANTS, buildPlant } from './plants.js';
 import { TEMPLATES, dirOf } from './templates.js';
 import { droopDeg } from './physics.js';
 import { texTimes, texturesReady, texturesPending, leafTextures, petalTextures, barkTextures, fuzzTextures } from './textures.js';
-import { D2R, clamp, qs, SESSION_SEED, toast, download, stamp, isMobile, isMobileGpu } from './app/util.js';
+import { D2R, clamp, qs, SESSION_SEED, toast, download, stamp, isMobile, isMobileGpu, withButtonLoading } from './app/util.js';
 import { settings } from './app/settings.js';
 import { app, objects, analysis, stemById } from './app/store.js';
 import { keyLight, renderer, camera, controls, canvas, stageEl, LIGHTS, applyLight, activeLight, applyQuality, setView, view, resize, invalidate, renderNow, startLoop, frameHooks, loopStats } from './app/renderer.js';
@@ -38,9 +41,10 @@ import './porcelain.js'; // v3.3：注册观音瓶 / 梅瓶（追加进 VESSELS�
 import { setInsertion, clearInsertion, setMechanic } from './app/insert-ui.js';
 import { headPanel } from './app/head-ui.js';
 import { setScene, setPlinth, initSceneUI, scenePrefs, currentScene, stageInfo, fit as fitStage } from './app/stage-host.js';
-import { initScanStems, onScanLoaded, ensureScan, scanStatus, isScanType } from './scan/scanStems.js';
+import { initScanStems, onScanStart, onScanLoaded, ensureScan, scanStatus, isScanType } from './scan/scanStems.js';
 import { hooks } from './app/store.js';
 import { scanParams, lenRange } from './app/solver.js';
+import { openModal, closeModal } from './app/modal.js';
 
 /* ---------------- 微风（每帧）：只有开风或摆动回落时才要求渲染 ---------------- */
 frameHooks.push(t => {
@@ -81,6 +85,7 @@ function bakeThumbs() {
     const p = PLANTS[k];
     if (p.scan) continue;
     const g = buildPlant(k, p.defLen, 7, p.colors[0]);
+    if (g.userData.faceAxis) g.rotation.y = Math.PI / 2; // 蝴蝶兰：花面(-X)转向卡片镜头(+Z)
     sc.add(g);
     const b = new THREE.Box3().setFromObject(g); b.min.y = Math.max(b.min.y, 0);
     const c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3());
@@ -107,6 +112,7 @@ function renderThumb(k) {
   const dl = new THREE.DirectionalLight(0xffffff, 2.2); dl.position.set(-30, 60, 50); sc.add(dl);
   const cam = new THREE.PerspectiveCamera(30, W / H, 0.5, 1000);
   const g = buildPlant(k, p.defLen, 7, p.colors[0], 1, p.scan ? { cutY: -2, stripCm: null } : undefined);
+  if (g.userData.faceAxis) g.rotation.y = Math.PI / 2;
   sc.add(g);
   const b = new THREE.Box3().setFromObject(g);
   const c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3());
@@ -122,8 +128,28 @@ function renderThumb(k) {
 
 /* ---------------- v3.2 扫描花：懒加载完成后重建对应花枝 ---------------- */
 initScanStems(renderer);
+const activeScanLoads = new Set();
+function updateScanCards() {
+  if (typeof document === 'undefined') return;
+  document.querySelectorAll('.card[data-type]').forEach(card => {
+    card.classList.toggle('loading', activeScanLoads.has(card.dataset.type));
+  });
+}
+onScanStart((type) => {
+  activeScanLoads.add(type);
+  updateScanCards();
+  toast('加载扫描模型…', 60000);
+});
 onScanLoaded((type, ok) => {
-  if (!ok) { toast(`「${PLANTS[type].name}」扫描模型加载失败，先显示占位`); return; }
+  activeScanLoads.delete(type);
+  updateScanCards();
+  if (!ok) { toast(`「${PLANTS[type]?.name || type}」扫描模型加载失败，先显示占位`); return; }
+  if (activeScanLoads.size === 0) {
+    const tEl = document.querySelector('#toast');
+    if (tEl && tEl.textContent.includes('加载扫描模型')) {
+      tEl.classList.add('hidden');
+    }
+  }
   // 卡片已经用静态缩略图，扫描下载完成不再为它单开一个 WebGL 上下文
   for (const s of app.state.stems) if (s.type === type) { const o = objects.get(s.id); if (o) o.builtKey = ''; }
   sync();
@@ -161,18 +187,42 @@ const DEMOS = {
     ['bunnytail', -1.8, 0.2, 26, 55, 220], ['lotus', 1.6, 0.8, 36, 26, 40],
   ],
   closeup: [['rose', 0, 0.6, 22, 14, 10, '#c8334a'], ['hydrangea', -0.5, -0.4, 16, 38, 300, '#8fa6d6'], ['rose', 1.0, -0.2, 18, 40, 70, '#f3c9c0'], ['chrysanthemum', -1.2, 0.4, 24, 45, 230, '#f2d24a'], ['eucalyptus', 1.2, -1.0, 30, 50, 140]],
+  // 书房「清雅留白」：瓶口一团白芍药样的大白山茶，粉白小花和暗绿叶托着，向左下散开；一枝梅向右上斜出。
+  // 第 8 项是花头缩放（可省）。用 ?demo=study 打开，器皿换观音瓶。
+  study: [
+    ['camellia', 0.0, 0.7, 9, 36, 355, '#f6f1e6', 2.0],
+    ['camellia', -0.7, 0.4, 17, 64, 290, '#f6f1e6', 1.1],
+    ['camellia', 0.6, 0.3, 16, 50, 50, '#f6f1e6', 1.15],
+    ['camellia', -0.3, -0.4, 22, 22, 330, '#f6f1e6', 1.0],
+    ['camellia', -0.5, 0.5, 21, 76, 255, '#f3b3c0', 0.85],
+    ['camellia', 0.7, 0.4, 18, 80, 100, '#f6f1e6', 0.8],
+    ['camellia', 0.2, -0.6, 20, 40, 30, '#f3b3c0', 0.75],
+    ['camellia', -0.6, -0.2, 26, 48, 300, '#f6f1e6', 0.8],
+    ['camellia', 0.4, -0.4, 24, 62, 130, '#f6f1e6', 0.7],
+    ['sprayrose', -0.6, 0.0, 26, 86, 275, '#f3c9c0', 0.65],
+    ['sprayrose', 0.3, 0.6, 20, 70, 20, '#f7f4ef', 0.65],
+    ['plumtwig', -0.6, 0.2, 46, 84, 268, '#6e5640'],
+    ['plumtwig', -0.3, -0.4, 38, 56, 318, '#6e5640'],
+    ['plumtwig', -0.2, 0.4, 34, 104, 245, '#6e5640'],
+    ['plumtwig', 0.5, 0.3, 30, 72, 75, '#6e5640'],
+    ['plumtwig', 0.3, -0.2, 118, 42, 86, '#4a3428'],
+    ['camellia', 0.1, -0.2, 28, 14, 300, '#f6f1e6', 0.9],
+    ['camellia', 0.3, 0.1, 26, 24, 60, '#f3b3c0', 0.7],
+    ['plumtwig', -0.5, 0.5, 30, 118, 275, '#6e5640'],
+  ],
   closeup2: [['camellia', 0, 0.4, 24, 18, 20, '#b3222f'], ['orchid', -0.6, -0.4, 30, 22, 300, '#f2b6cf'], ['chrysanthemum', 1.0, 0.0, 22, 40, 80, '#f4efe2'], ['lotus', -1.0, 0.8, 26, 36, 230], ['reed', 0.5, -1.0, 44, 15, 160]],
 };
 function loadDemo(name = 'bamboo') {
   const list = DEMOS[name] || DEMOS.bamboo;
-  app.state.stems = list.map(([type, x, z, length, tilt, rot, color], i) => ({ id: app.nextId++, type, seed: 1000 + i * 77, x, z, length, tilt, rot, color: color || PLANTS[type].colors[0] }));
+  if (name === 'study' && VESSELS.guanyin) switchVessel('guanyin');
+  app.state.stems = list.map(([type, x, z, length, tilt, rot, color, headScale], i) => ({ id: app.nextId++, type, seed: 1000 + i * 77, x, z, length, tilt, rot, color: color || PLANTS[type].colors[0], ...(headScale ? { headScale } : {}) }));
   sync();
 }
 if (qs.has('demo')) loadDemo(qs.get('demo') === '1' ? 'bamboo' : qs.get('demo'));
 startLoop();
 // v3.4：?fps 统计角标（懒加载；不带参数时不下载、不改界面）
 let fpsStats = null;
-if (qs.has('fps')) import('./app/fps-badge.js').then(m => { fpsStats = m.installFpsBadge(); });
+if (qs.has('debug') && qs.has('fps')) import('./app/fps-badge.js').then(m => { fpsStats = m.installFpsBadge(); });
 
 /* ---------------- v3.4 意向卡（点按钮时才加载 app/intent-card.js） ---------------- */
 const loadIntent = () => import('./app/intent-card.js');
@@ -190,10 +240,15 @@ async function refreshIntent() {
   return intentUrl;
 }
 function qs0(s) { return document.querySelector(s); }
-function openIntent() { qs0('#intent-modal').classList.remove('hidden'); refreshIntent(); }
-qs0('#btn-intent').onclick = openIntent; qs0('#btn-intent2').onclick = openIntent;
-qs0('#intent-close').onclick = () => qs0('#intent-modal').classList.add('hidden');
-qs0('#intent-render').onclick = refreshIntent;
+function openIntent(trigger) {
+  const trig = trigger instanceof Element ? trigger : (trigger?.currentTarget instanceof Element ? trigger.currentTarget : qs0('#btn-intent'));
+  openModal(qs0('#intent-modal'), trig);
+  return refreshIntent();
+}
+qs0('#btn-intent').onclick = (e) => withButtonLoading(e.currentTarget, () => openIntent(e.currentTarget));
+qs0('#btn-intent2').onclick = (e) => withButtonLoading(e.currentTarget, () => openIntent(e.currentTarget));
+qs0('#intent-close').onclick = () => closeModal(qs0('#intent-modal'));
+qs0('#intent-render').onclick = (e) => withButtonLoading(e.currentTarget, () => refreshIntent());
 qs0('#intent-download').onclick = async () => { const u = intentUrl || await refreshIntent(); if (u) { download(u, `自由兰意向卡-${stamp()}.png`); toast('已导出意向卡图片'); } };
 
 /* ---------------- 调试 / 自动化测试钩子 ---------------- */
@@ -333,6 +388,7 @@ const hooksApi = {
   bendOffset(id) { const s = stemById(id), o = objects.get(id); const q = { ...o.spine.sample(s.length * 0.5) }, e = { ...o.spine.sample(s.length) }; const L = Math.hypot(e.cy, e.cz) || 1; return (q.cy * e.cz - q.cz * e.cy) / L * -1; },
   // v3.0-C′：资源 / 渲染统计（泄漏回归测试）
   renderNow() { renderNow(); return { ...renderer.info.memory }; },
+  triangles() { renderNow(); return renderer.info.render.triangles; },
   memory: () => ({ ...renderer.info.memory, programs: renderer.info.programs?.length ?? 0 }),
   loopStats: () => ({ ...loopStats }),
   objectCount: () => objects.size,

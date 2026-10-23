@@ -148,7 +148,9 @@ with sync_playwright() as p:
     pg.goto(BASE); pg.wait_for_function("window.__ikebana", timeout=90000); pg.wait_for_timeout(1500)
     E=lambda s: pg.evaluate(s)
     ok("mobile_auto_quality", E("__ikebana.quality") in ("medium","low"), E("__ikebana.quality"))
-    click_flower_card(pg, "rose", tap=True); pg.tap('#cat-tabs button[data-cat="filler"]'); pg.tap('.card[data-type="chrysanthemum"]')
+    click_flower_card(pg, "rose", tap=True)
+    # 手机第一枝插入后抽屉收起，分类标签被藏进 #flowers-sec；先拉开再换分类
+    pg.tap('#sheet-handle'); pg.tap('#cat-tabs button[data-cat="filler"]'); pg.tap('.card[data-type="chrysanthemum"]')
     ok("mobile_add", E("__ikebana.state.stems.length")==2)
     pg.tap('#panel-nav button[data-tab="adjust"]'); ok("mobile_tab_adjust", E("getComputedStyle(document.querySelector('#adjust')).display")!="none")
     pg.tap('#swatches button:nth-child(3)')

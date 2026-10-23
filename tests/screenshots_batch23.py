@@ -69,7 +69,8 @@ with sync_playwright() as p:
     pg=page(b,390,844,"",True,2)
     ids=ev(pg, ARR); pg.wait_for_function(f"({WAIT})({json.dumps(list(ids.values()))})", timeout=120000)
     ev(pg,"window.__ikebana.setView('front', true)"); shot(pg,"m01-arrangement", 2000)
-    pg.click('#cat-tabs button[data-cat=line]'); scroll_to(pg,'.card[data-type="plum"]'); shot(pg,"m02-library-line-new", 800)
+    # 手机插入第一枝后抽屉收起，分类标签不可点；先拉开
+    pg.click('#sheet-handle'); pg.click('#cat-tabs button[data-cat=line]'); scroll_to(pg,'.card[data-type="plum"]'); shot(pg,"m02-library-line-new", 800)
     b.close()
 json.dump({"errs":errs,"log":log}, open(f"{OUT}/log.json","w"), ensure_ascii=False, indent=1, default=str)
 print("errs", errs[:8])

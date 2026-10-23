@@ -72,9 +72,9 @@ export const hostLights = [hemi, keyLight, fill, lamp];
 export const sceneHook = { active: () => false, light: null, quality: null, base: () => 0, view: null };
 
 export const LIGHTS = {
-  morning: { bg: 0xe7e6e0, hemi: [0xe6eeff, 0x8a7a62, 0.55], key: [0xfff3e6, 2.7, [-95, 75, 85]], fill: [0xdfe8ff, 0.45, [90, 40, -30]], lamp: 0, env: 0.5, exp: 1.0 },
-  afternoon: { bg: 0xeadcc6, hemi: [0xfff0d8, 0x8a6a4a, 0.5], key: [0xffc98c, 3.3, [115, 85, 55]], fill: [0xc8d4ff, 0.35, [-90, 40, 20]], lamp: 0, env: 0.45, exp: 1.04 },
-  night: { bg: 0x241f1a, hemi: [0x46506a, 0x2a2016, 0.3], key: [0x8899cc, 0.0, [-80, 90, 60]], fill: [0xffc890, 0.35, [-70, 50, 90]], lamp: 7.5, env: 0.22, exp: 1.12 },
+  morning: { bg: 0xe7e6e0, hemi: [0xe6eeff, 0x8a7a62, 0.55], key: [0xfff3e6, 2.7, [-95, 75, 85]], fill: [0xdfe8ff, 0.45, [90, 40, -30]], lamp: 0, lampAngle: 0.55, lampPenumbra: 0.75, lampDecay: 0, lampDistance: 0, env: 0.5, exp: 1.0 },
+  afternoon: { bg: 0xeadcc6, hemi: [0xfff0d8, 0x8a6a4a, 0.5], key: [0xffc98c, 3.3, [115, 85, 55]], fill: [0xc8d4ff, 0.35, [-90, 40, 20]], lamp: 0, lampAngle: 0.55, lampPenumbra: 0.75, lampDecay: 0, lampDistance: 0, env: 0.45, exp: 1.04 },
+  night: { bg: 0x1c1713, hemi: [0x46506a, 0x2a2016, 0.03], key: [0x8899cc, 0.0, [-80, 90, 60]], fill: [0xffc890, 0.045, [-70, 50, 90]], lamp: 7.5, lampAngle: 0.4, lampPenumbra: 0.9, lampDecay: 0.01, lampDistance: 260, env: 0.021, exp: 0.85 },
 };
 /** v3.2：当前场景在用的光线（展台有自己的一套，存作品时记这个） */
 export const activeLight = () => (sceneHook.active() ? sceneHook.time?.() || settings.light : settings.light);
@@ -83,7 +83,7 @@ export function applyLight(name) {
   if (sceneHook.active()) {
     // v3.2：微缩展台用展台自己的光线预设（单独保存）；工作室的光线设置不动
     sceneHook.light?.(name);
-    $$('#light-seg button').forEach(b => b.classList.toggle('active', b.dataset.light === name));
+    $$('#light-seg button').forEach(b => { const a = b.dataset.light === name; b.classList.toggle('active', a); b.setAttribute('aria-pressed', String(a)); });
     invalidate(); return;
   }
   const L = LIGHTS[name];
@@ -93,9 +93,10 @@ export function applyLight(name) {
   keyLight.color.set(L.key[0]); keyLight.intensity = L.key[1]; keyLight.position.set(...L.key[2]); keyLight.castShadow = L.key[1] > 0;
   fill.color.set(L.fill[0]); fill.intensity = L.fill[1]; fill.position.set(...L.fill[2]);
   lamp.intensity = L.lamp; lamp.castShadow = L.lamp > 0; lamp.position.set(45, 130, 70);
+  lamp.angle = L.lampAngle; lamp.penumbra = L.lampPenumbra; lamp.decay = L.lampDecay; lamp.distance = L.lampDistance;
   scene.environmentIntensity = L.env;
   renderer.toneMappingExposure = L.exp;
-  $$('#light-seg button').forEach(b => b.classList.toggle('active', b.dataset.light === name));
+  $$('#light-seg button').forEach(b => { const a = b.dataset.light === name; b.classList.toggle('active', a); b.setAttribute('aria-pressed', String(a)); });
   invalidate();
 }
 
@@ -122,7 +123,7 @@ export function applyQuality(q, { rebuild = true } = {}) {
   if (renderer.shadowMap.enabled !== sh) { renderer.shadowMap.enabled = sh; markMaterialsDirty(); }
   const glassChanged = setGlassQuality(q !== 'low');
   const plantChanged = setPlantQuality(q === 'low' ? 0.6 : q === 'medium' ? 0.85 : 1);
-  $$('#quality-seg button').forEach(b => b.classList.toggle('active', b.dataset.q === q));
+  $$('#quality-seg button').forEach(b => { const a = b.dataset.q === q; b.classList.toggle('active', a); b.setAttribute('aria-pressed', String(a)); });
   // v3.0-C′：只重建受画质影响的对象（玻璃瓶材质、绣球/满天星的小花数量），其余花枝不动
   if (rebuild && app.vessel && (glassChanged || plantChanged)) {
     if (app.vessel.glass && glassChanged) app.vessel._key = null;
@@ -134,7 +135,10 @@ export function applyQuality(q, { rebuild = true } = {}) {
   invalidate();
 }
 export function updatePerfInfo() {
-  $('#perf-info').textContent = `${sceneHook.active() ? '微缩展台 · ' : ''}像素比 ${renderer.getPixelRatio().toFixed(2)} · 阴影 ${settings.shadow ? keyLight.shadow.mapSize.x + 'px' : '关'} · ${app.qualityAuto ? '自动画质' : '手动画质'}${GPU ? ' · ' + GPU.replace(/\(.*?\)/g, '').slice(0, 40) : ''}`;
+  const el = $('#perf-info');
+  if (!qs.has('debug')) { el.textContent = ''; el.hidden = true; return; }
+  el.hidden = false;
+  el.textContent = `${sceneHook.active() ? `${sceneHook.label?.() || '微缩展台'} · ` : ''}像素比 ${renderer.getPixelRatio().toFixed(2)} · 阴影 ${settings.shadow ? keyLight.shadow.mapSize.x + 'px' : '关'} · ${app.qualityAuto ? '自动画质' : '手动画质'}${GPU ? ' · ' + GPU.replace(/\(.*?\)/g, '').slice(0, 40) : ''}`;
 }
 
 /* ---------------- 文字精灵 ---------------- */
@@ -247,7 +251,7 @@ export function setView(v, instant = false) {
   view.current = v;
   // v3.4：清掉 OrbitControls 阻尼里残留的旋转 / 缩放 / 平移增量（否则捏合或拖转后点「正面」，镜头会再漂一点）
   if (controls.enableDamping) { controls.enableDamping = false; controls.update(); controls.enableDamping = true; }
-  $$('#view-seg button').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+  $$('#view-seg button').forEach(b => { const a = b.dataset.view === v; b.classList.toggle('active', a); b.setAttribute('aria-pressed', String(a)); });
   const p = viewPose(v);
   view.manual = false;
   invalidate();

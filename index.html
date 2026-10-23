@@ -52,7 +52,7 @@
       </section>
 
       <section class="sec" id="adjust" data-tab="adjust">
-        <div class="sec-title"><span class="num">03</span> 调整 <small class="hint" id="sel-name">未选中花枝</small></div>
+        <div class="sec-title"><span class="num">03</span> 高度调整 <small class="hint" id="sel-name">未选中花枝</small></div>
         <div class="sel-hint" id="sel-hint"><b>↕ 先点一枝花，再调高度</b><span>在画面中点选任意一枝花，这里会出现它的「高度」（花尖离桌面，含花头），可用 − / + 或滑块调，也可以拖花头上方的紫色箭头。</span></div>
         <div class="height-card hidden" id="height-card">
           <div class="hc-head"><b>高度</b><small>花尖离桌面 · 含花头</small><span class="hc-val" id="v-height">–</span></div>
@@ -72,8 +72,8 @@
         </div>
         <div class="color-row"><span>颜色</span><div id="swatches" class="swatches"></div><input type="color" id="c-pick" disabled title="自定义颜色" /></div>
         <div class="role-row" id="role-row"><span>练习角色</span>
-          <div class="seg small" id="role-seg">
-            <button data-role="-1" class="active">自动</button><button data-role="0">主枝</button><button data-role="1">副枝</button><button data-role="2">客枝</button>
+          <div class="seg small" id="role-seg" role="group" aria-label="练习角色">
+            <button data-role="-1" class="active" aria-pressed="true">自动</button><button data-role="0" aria-pressed="false">主枝</button><button data-role="1" aria-pressed="false">副枝</button><button data-role="2" aria-pressed="false">客枝</button>
           </div>
         </div>
         <div class="sel-info hidden" id="sel-info"></div>
@@ -102,7 +102,7 @@
           <div class="hc-sub"><span id="water-note"></span></div>
           <div class="hc-row"><button id="btn-settle-all" class="btn step wide">全部自然倾倒</button><label class="toggle plain"><input type="checkbox" id="t-com" /> <span>显示重心</span></label></div>
         </div>
-        <p class="tip">瓶中花枝立在瓶底、靠在倾斜一侧的瓶口上（两点支撑），先插的花枝会托住 / 挤开后插的；剑山与花泥固定。拖动<b>茎中段青绿色控制点</b>调弯度。拖动花枝移动入口位置；拖动<b>花头上方紫色箭头</b>直接调高度；拖动<b>橙色圆球</b>直接设倾斜+朝向，拖动<b>底部圆环</b>旋转朝向。瓶内茎段会被瓶壁约束，水盘中会吸附到剑山针位。</p>
+        <details class="tip-details"><summary>操作说明</summary><p class="tip">瓶中花枝立在瓶底、靠在倾斜一侧的瓶口上（两点支撑），先插的花枝会托住 / 挤开后插的；剑山与花泥固定。拖动<b>茎中段青绿色控制点</b>调弯度。拖动花枝移动入口位置；拖动<b>花头上方紫色箭头</b>直接调高度；拖动<b>橙色圆球</b>直接设倾斜+朝向，拖动<b>底部圆环</b>旋转朝向。瓶内茎段会被瓶壁约束，水盘中会吸附到剑山针位。</p></details>
         <p class="tip warn-text hidden" id="wall-note"></p>
       </section>
 
@@ -139,21 +139,21 @@
       <section class="sec" data-tab="scene">
         <div class="sec-title"><span class="num">06</span> 场景</div>
         <div class="field"><span>场景</span>
-          <div class="seg small" id="scene-seg"><button data-scene="miniature" class="active">微缩展台</button><button data-scene="studio">工作室木桌</button></div>
+          <div class="seg small" id="scene-seg"><button data-scene="miniature" class="active">微缩展台</button><button data-scene="studio">工作室木桌</button><button data-scene="wood_plinth">木展台</button><button data-scene="chinese_ming_table">中式几架</button></div>
         </div>
         <div class="field" id="plinth-field"><span>底座</span>
-          <div class="seg small" id="plinth-seg"><button data-plinth="wood" class="active">原木</button><button data-plinth="bamboo">竹排</button><button data-plinth="slate">石板</button><button data-plinth="moss">苔藓</button></div>
+          <div class="seg small" id="plinth-seg" role="group" aria-label="底座"><button data-plinth="wood" class="active" aria-pressed="true">原木</button><button data-plinth="bamboo" aria-pressed="false">竹排</button><button data-plinth="slate" aria-pressed="false">石板</button><button data-plinth="moss" aria-pressed="false">苔藓</button></div>
         </div>
         <div class="field"><span>光线</span>
-          <div class="seg small" id="light-seg"><button data-light="morning" class="active">晨光</button><button data-light="afternoon">午后</button><button data-light="night">夜灯</button></div>
+          <div class="seg small" id="light-seg" role="group" aria-label="光线"><button data-light="morning" class="active" aria-pressed="true">晨光</button><button data-light="afternoon" aria-pressed="false">午后</button><button data-light="night" aria-pressed="false">夜灯</button></div>
         </div>
         <div class="field"><span>画质</span>
-          <div class="seg small" id="quality-seg"><button data-q="high">高</button><button data-q="medium">中</button><button data-q="low">低</button></div>
+          <div class="seg small" id="quality-seg" role="group" aria-label="画质"><button data-q="high" class="active" aria-pressed="true">高</button><button data-q="medium" aria-pressed="false">中</button><button data-q="low" aria-pressed="false">低</button></div>
         </div>
         <div class="field"><label class="toggle plain"><input type="checkbox" id="t-wind" /> <span>微风（花枝轻轻摇曳）</span></label></div>
         <div class="field"><label class="toggle plain"><input type="checkbox" id="t-shadow" checked /> <span>柔和阴影</span></label></div>
-        <p class="tip" id="perf-info"></p>
-        <p class="tip" id="build-info"></p>
+        <p class="tip" id="perf-info" hidden></p>
+        <p class="tip" id="build-info" hidden></p>
       </section>
 
       <section class="sec" data-tab="works">
@@ -175,8 +175,8 @@
 
     <section class="stage" id="stage">
       <div class="stage-top">
-        <div class="seg small" id="view-seg">
-          <button data-view="front">正面</button><button data-view="side">侧面</button><button data-view="top">俯视</button>
+        <div class="seg small" id="view-seg" role="group" aria-label="视角">
+          <button data-view="front" class="active" aria-pressed="true">正面</button><button data-view="side" aria-pressed="false">侧面</button><button data-view="top" aria-pressed="false">俯视</button>
         </div>
         <button id="btn-fit" class="btn ghost" type="button" title="把整束花装进画面">适配作品</button>
         <div class="quick-height hidden" id="quick-height"><span>高度</span><button id="q-minus" title="降低 1 cm">−</button><b id="q-val">–</b><button id="q-plus" title="升高 1 cm">+</button></div>
@@ -206,9 +206,9 @@
     </section>
   </main>
 
-  <div class="modal hidden" id="pc-modal">
+  <div class="modal hidden" id="pc-modal" role="dialog" aria-modal="true" aria-labelledby="pc-title">
     <div class="modal-card">
-      <div class="modal-head"><b>4×6 明信片</b><button class="x" id="pc-close" aria-label="关闭">×</button></div>
+      <div class="modal-head"><b id="pc-title">4×6 明信片</b><button class="x" id="pc-close" aria-label="关闭">×</button></div>
       <input id="pc-text" class="input" maxlength="28" placeholder="写一句祝福，如：愿你岁岁常欢愉" value="愿你岁岁常欢愉" />
       <div class="pc-preview"><img id="pc-img" alt="明信片预览" /></div>
       <div class="row"><button id="pc-render" class="btn">刷新预览</button><button id="pc-download" class="btn primary">下载 1200×1800 PNG</button></div>
@@ -225,17 +225,18 @@
     </div>
   </div>
 
-  <div class="modal hidden" id="info-modal">
+  <div class="modal hidden" id="info-modal" role="dialog" aria-modal="true" aria-labelledby="info-title">
     <div class="modal-card">
-      <div class="modal-head"><b>花材信息 · 真实花材对照</b><button class="x" id="info-close" aria-label="关闭">×</button></div>
+      <div class="modal-head"><b id="info-title">花材信息 · 真实花材对照</b><button class="x" id="info-close" aria-label="关闭">×</button></div>
       <div id="info-body"></div>
     </div>
   </div>
 
-  <div class="modal hidden" id="shop-modal">
+  <div class="modal hidden" id="shop-modal" role="dialog" aria-modal="true" aria-labelledby="shop-title">
     <div class="modal-card wide">
-      <div class="modal-head"><b>采购清单</b><button class="x" id="shop-close" aria-label="关闭">×</button></div>
+      <div class="modal-head"><b id="shop-title">采购清单</b><button class="x" id="shop-close" aria-label="关闭">×</button></div>
       <p class="tip" id="shop-sub"></p>
+      <p class="tip shop-pending-note">— 表示待确认</p>
       <div class="shop-table-wrap"><table class="shop-table" id="shop-table">
         <thead><tr><th>花材</th><th>枝数</th><th>单价（元/枝）</th><th>小计</th></tr></thead>
         <tbody id="shop-rows"></tbody>
@@ -252,9 +253,9 @@
     </div>
   </div>
 
-  <div class="modal hidden" id="studio-modal" role="dialog" aria-modal="true">
+  <div class="modal hidden" id="studio-modal" role="dialog" aria-modal="true" aria-labelledby="studio-title">
     <div class="modal-card">
-      <div class="modal-head"><b>发给工作室</b><button class="x" id="studio-close" aria-label="关闭">×</button></div>
+      <div class="modal-head"><b id="studio-title">发给工作室</b><button class="x" id="studio-close" aria-label="关闭">×</button></div>
       <p class="studio-msg" id="studio-msg">「发给工作室」尚未接通。<br>目前不会发送任何数据，也不涉及下单或支付。<br>可以先用「导出图片 PNG」或「复制文字」，再自行发给工作室。</p>
       <div class="row"><button id="studio-ok" class="btn primary">知道了</button></div>
     </div>

@@ -6,6 +6,7 @@ import { $, toast, download, stamp } from './util.js';
 import { FEATURES } from '../features.js';
 import { app, selected } from './store.js';
 import { renderImage } from './exporter.js';
+import { openModal, closeModal } from './modal.js';
 // 瓷瓶（梅瓶 / 观音瓶）带釉色；尺寸、价格无来源 → 「待确认」
 function vesselLabel() {
   const k = app.state.vessel, V = VESSELS[k], g = glazeOf(k, app.state.glaze);
@@ -13,22 +14,22 @@ function vesselLabel() {
   return `${V.name}（${GLAZES[g].name}）· 尺寸${V.dims} · 价格${V.price}`;
 }
 
-export function openInfo(type) {
+export function openInfo(type, trigger) {
   $('#info-body').innerHTML = infoHTML(type, PLANTS);
-  $('#info-modal').classList.remove('hidden');
+  openModal($('#info-modal'), trigger);
 }
-$('#info-close').onclick = () => $('#info-modal').classList.add('hidden');
+$('#info-close').onclick = () => closeModal($('#info-modal'));
 export function renderSelInfo(s) {
   const el = $('#sel-info');
   if (!s) { el.classList.add('hidden'); el.innerHTML = ''; el.dataset.type = ''; return; }
   if (el.dataset.type === s.type && el.innerHTML) { el.classList.remove('hidden'); return; }
   el.dataset.type = s.type;
   const pr = fieldOf(s.type, 'price'), vl = fieldOf(s.type, 'vaseLife'), se = fieldOf(s.type, 'season');
-  const v = f => f.pending ? '<span class="pending">待确认</span>' : (Array.isArray(f.value) ? f.value[0] : f.value);
+  const v = f => f.pending ? '<span class="pending">—</span>' : (Array.isArray(f.value) ? f.value[0] : f.value);
   el.innerHTML = `<div class="si-head"><b>${PLANTS[s.type].name} · 真实花材</b><button class="btn mini" id="sel-info-more" title="查看完整花材信息与来源">ⓘ 详情</button></div>`
     + `<div class="si-grid">${FEATURES.showPrices ? `<span>参考价</span><em>${v(pr)}</em>` : ''}<span>瓶插</span><em>${v(vl)}</em><span>上市季节</span><em>${v(se)}</em></div>`;
   el.classList.remove('hidden');
-  $('#sel-info-more').onclick = () => openInfo(s.type);
+  $('#sel-info-more').onclick = (e) => openInfo(s.type, e.currentTarget);
 }
 export const currentList = () => shoppingList(app.state.stems, PLANTS);
 export function updateShopMini() {
@@ -49,10 +50,14 @@ function renderShop() {
     const tr = document.createElement('tr'); tr.dataset.type = r.type; tr.className = r.pending ? 'pending-row' : '';
     const ref = fieldOf(r.type, 'price');
     const ph = ref.pending ? '待确认' : `${(+flowerData().flowers[r.type].price.perStemMin).toFixed(2)}–${(+flowerData().flowers[r.type].price.perStemMax).toFixed(2)}`;
-    const sub = r.pending ? '<span class="pending">待确认</span>' : (Math.abs(r.subMin - r.subMax) < 1e-9 ? `¥${r.subMin.toFixed(2)}` : `¥${r.subMin.toFixed(2)}–${r.subMax.toFixed(2)}`);
-    tr.innerHTML = `<td><button class="link info-link" data-info="${r.type}" title="花材信息">${PLANTS[r.type].name} ⓘ</button></td><td class="num">${r.count}</td>`
-      + `<td><input class="price-in" type="text" inputmode="decimal" aria-label="${PLANTS[r.type].name} 单价" placeholder="${ph}" value="${ov[r.type] ?? ''}" />${r.from === 'override' ? '<small class="ov">自填</small>' : r.pending ? '<small class="pending">待确认</small>' : '<small>参考价</small>'}</td>`
-      + `<td class="num sub">${sub}</td>`;
+    const sub = r.pending ? '<span class="pending">—</span>' : (Math.abs(r.subMin - r.subMax) < 1e-9 ? `¥${r.subMin.toFixed(2)}` : `¥${r.subMin.toFixed(2)}–${r.subMax.toFixed(2)}`);
+    const se = fieldOf(r.type, 'season'), vl = fieldOf(r.type, 'vaseLife');
+    const val = f => f.pending ? '待确认' : (Array.isArray(f.value) ? f.value[0] : f.value);
+    tr.innerHTML = `<td><button class="link info-link" data-info="${r.type}" title="花材信息">${PLANTS[r.type].name} ⓘ</button></td><td class="num count-cell">${r.count}</td>`
+      + `<td><input class="price-in" type="text" inputmode="decimal" aria-label="${PLANTS[r.type].name} 单价" placeholder="${ph}" value="${ov[r.type] ?? ''}" />${r.from === 'override' ? '<small class="ov">自填</small>' : r.pending ? '<small class="pending">—</small>' : '<small>参考价</small>'}</td>`
+      + `<td class="num sub">${sub}</td>`
+      + `<td class="season-mobile${se.pending ? ' is-pending' : ''}" data-label="季节">${se.pending ? '<span class="pending">—</span>' : val(se)}</td>`
+      + `<td class="vase-mobile${vl.pending ? ' is-pending' : ''}" data-label="瓶插">${vl.pending ? '<span class="pending">—</span>' : val(vl)}</td>`;
     tb.appendChild(tr);
   }
   tb.querySelectorAll('.info-link').forEach(b => { b.onclick = () => openInfo(b.dataset.info); });
@@ -66,11 +71,12 @@ function renderShop() {
 }
 /** 价格功能关闭：花材 / 枝数 / 上市季节 / 瓶插天数（处理要点在信息卡），不显示任何价格、小计、合计与自填单价 */
 function renderShopNoPrices(L, tb) {
-  const cell = f => (f.pending ? '<span class="pending">待确认</span>' : (Array.isArray(f.value) ? f.value[0] : f.value).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`));
+  const cell = f => (f.pending ? '<span class="pending">—</span>' : (Array.isArray(f.value) ? f.value[0] : f.value).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`));
   for (const r of L.rows) {
     const tr = document.createElement('tr'); tr.dataset.type = r.type;
-    tr.innerHTML = `<td><button class="link info-link" data-info="${r.type}" title="花材信息与处理要点">${PLANTS[r.type].name} ⓘ</button></td><td class="num">${r.count}</td>`
-      + `<td>${cell(fieldOf(r.type, 'season'))}</td><td>${cell(fieldOf(r.type, 'vaseLife'))}</td>`;
+    const se = fieldOf(r.type, 'season'), vl = fieldOf(r.type, 'vaseLife');
+    tr.innerHTML = `<td><button class="link info-link" data-info="${r.type}" title="花材信息与处理要点">${PLANTS[r.type].name} ⓘ</button></td><td class="num count-cell">${r.count}</td>`
+      + `<td class="season-mobile${se.pending ? ' is-pending' : ''}" data-label="季节">${cell(se)}</td><td class="vase-mobile${vl.pending ? ' is-pending' : ''}" data-label="瓶插">${cell(vl)}</td>`;
     tb.appendChild(tr);
   }
   tb.querySelectorAll('.info-link').forEach(b => { b.onclick = () => openInfo(b.dataset.info); });
@@ -85,9 +91,14 @@ function applyPriceFlag() {
   const hint = $('#shop-sec-hint'); if (hint) hint.textContent = on ? '真实花材对照 · 斗南参考价' : '真实花材对照 · 季节 / 瓶插 / 处理要点';
 }
 applyPriceFlag();
-export function openShop() { $('#shop-modal').classList.remove('hidden'); renderShop(); }
-$('#btn-shop').onclick = openShop; $('#btn-shop2').onclick = openShop;
-$('#shop-close').onclick = () => $('#shop-modal').classList.add('hidden');
+export function openShop(trigger) {
+  const trig = trigger instanceof Element ? trigger : (trigger?.currentTarget instanceof Element ? trigger.currentTarget : $('#btn-shop'));
+  openModal($('#shop-modal'), trig);
+  renderShop();
+}
+$('#btn-shop').onclick = (e) => openShop(e.currentTarget);
+$('#btn-shop2').onclick = (e) => openShop(e.currentTarget);
+$('#shop-close').onclick = () => closeModal($('#shop-modal'));
 export function shopText() { return shoppingText(currentList(), { vessel: vesselLabel() }); }
 export function shopPNG() {
   let photo = null;
@@ -104,7 +115,7 @@ $('#shop-png').onclick = () => { const url = shopPNG(); download(url, `自由兰
 $('#shop-copy').onclick = async () => { const ok = await copyText(shopText()); toast(ok ? '已复制采购清单文字' : '复制失败，请改用「下载 .txt」'); };
 $('#shop-txt').onclick = () => { const url = URL.createObjectURL(new Blob(['\ufeff' + shopText()], { type: 'text/plain;charset=utf-8' })); download(url, `自由兰采购清单-${stamp()}.txt`); setTimeout(() => URL.revokeObjectURL(url), 2000); toast('已下载 .txt'); };
 // 占位：不联网、不下单、不支付
-$('#shop-studio').onclick = () => $('#studio-modal').classList.remove('hidden');
-$('#studio-close').onclick = $('#studio-ok').onclick = () => $('#studio-modal').classList.add('hidden');
+$('#shop-studio').onclick = (e) => openModal($('#studio-modal'), e.currentTarget);
+$('#studio-close').onclick = $('#studio-ok').onclick = () => closeModal($('#studio-modal'));
 Promise.all([loadFlowerData(), loadCareCopy()]).then(() => { updateShopMini(); const s = selected(); if (s) { $('#sel-info').dataset.type = ''; renderSelInfo(s); } });
 export { flowerData, fieldOf, setOverride };

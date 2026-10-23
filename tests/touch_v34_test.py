@@ -26,8 +26,14 @@ with sync_playwright() as p:
     def stem(i): return E(f"(() => {{ const s = __ikebana.state.stems.find(s => s.id === {i}); return {{ x: s.x, z: s.z, ins: s.ins ? {{ x: s.ins.x, z: s.ins.z }} : null }}; }})()")
     def same_cam(a, b, tol=0.05): return abs(a["dist"] - b["dist"]) < tol and abs(a["az"] - b["az"]) < tol and abs(a["elev"] - b["elev"]) < tol
 
-    # 一枝花，居中、斜一点，方便点中
+    # 一枝花，居中、斜一点，方便点中。
+    # 手机插入第一枝会收起抽屉并补一次取景；点选花枝又会切到「调整」并拉开抽屉，镜头再 tween 一帧。
+    # 先把抽屉和分页稳定住，再量视角，否则取景补间会被算进「单指旋转 / 拖花枝」。
     E("__ikebana.addStem('rose')"); settle(600)
+    pg.click('#panel-nav button[data-tab="adjust"]')
+    pg.wait_for_timeout(400)
+    pg.wait_for_function("!__ikebana.cameraInfo().tween", timeout=8000)
+    pg.wait_for_timeout(250)
     sid = E("__ikebana.state.stems[0].id")
     E(f"__ikebana.select(null)"); settle(300)
     rect = E("(() => { const r = document.querySelector('#stage canvas').getBoundingClientRect(); return { l: r.left, t: r.top, w: r.width, h: r.height }; })()")
@@ -52,7 +58,8 @@ with sync_playwright() as p:
 
     # B 双指捏合（张开）→ 拉近
     E("__ikebana.setView('front', true)"); settle(400)
-    c0 = cam(); cx, cy = rect["l"] + rect["w"] * 0.5, rect["t"] + rect["h"] * 0.25
+    # 抽屉拉开后花头占画面中部；捏合落在已经确认点不中花枝的空白处，避免被当成拖枝
+    c0 = cam(); cx, cy = empty
     a, b2 = (cx - 30, cy), (cx + 30, cy)
     touch("touchStart", [(0, a)]); touch("touchStart", [(0, a), (1, b2)])
     for k in range(1, 11): touch("touchMove", [(0, (a[0] - k * 8, a[1])), (1, (b2[0] + k * 8, b2[1]))])

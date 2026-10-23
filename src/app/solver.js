@@ -599,6 +599,15 @@ export function applyTransform(s, o) {
   o.insert.scale.set(sr, pose.lin, sr);
   o.insert.position.y = -pose.lin;
   deformStem(s, o, pose);
+  // 蝴蝶兰：花面朝植株局部 -X（弯曲只动 YZ，不会把花弯成侧面）。按默认正面机位方位（26°）
+  // 选择是否沿 X 镜像，使花面朝向观者——花艺师插蝴蝶兰时也会把花面转向正面。
+  const fa = o.plant.userData.faceAxis;
+  if (fa) {
+    // 迟滞：只有越过 ±15° 才换面，避免在 26°/206° 附近来回闪翻
+    const sn = Math.sin((pose.rot - 26) * D2R), cur = o.plant.scale.x < 0 ? -1 : 1;
+    if (cur > 0 ? sn < -0.26 : sn > 0.26) o.plant.scale.x = -cur;
+    else if (o.plant.scale.x !== cur) o.plant.scale.x = cur;
+  }
   const P = [pose.x, pose.y ?? v.height, pose.z], t = pose.tilt * D2R, r = pose.rot * D2R;
   o.poly = spinePts(s.length, pose.thB * D2R, pose.thD * D2R, SPINE_U).map(q => toWorld(q, P, t, r));
   o.headW = toWorld(o.headLocal.toArray(), P, t, r, o.headW);

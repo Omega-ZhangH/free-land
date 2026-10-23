@@ -4,7 +4,7 @@ import { GLAZES } from '../porcelain.js';
 import { PHYS, maxTiltFor, TILT_MAX } from '../physics.js';
 import { FEATURES } from '../features.js';
 import { PLANTS, CATS } from '../plants.js';
-import { $, $$, clamp, escapeHtml, isMobile, toast, rand } from './util.js';
+import { $, $$, clamp, escapeHtml, displayEn, isMobile, toast, rand } from './util.js';
 import { libraryItems } from './library-groups.js';
 import { settings, saveSettings } from './settings.js';
 import { app, objects, selected, stemById, nameOf } from './store.js';
@@ -17,6 +17,7 @@ import { sync } from './sync.js';
 import { renderSelInfo, openInfo } from './shop-ui.js';
 import { updateHeadPanel } from './head-ui.js';
 import { updateInsertPanel, MECH_LABEL } from './insert-ui.js';
+import { scanStatus } from '../scan/scanStems.js';
 
 /* ---------------- 面板 ---------------- */
 export function updatePanel() {
@@ -71,7 +72,7 @@ export function updatePanel() {
     const fixed = !!PLANTS[s.type].fixedColor;
     $('#c-pick').hidden = fixed;
     $('#c-pick').title = fixed ? '品种固定花色' : '自定义颜色';
-    $$('#role-seg button').forEach(b => b.classList.toggle('active', +b.dataset.role === (s.role ?? -1)));
+    $$('#role-seg button').forEach(b => { const a = +b.dataset.role === (s.role ?? -1); b.classList.toggle('active', a); b.setAttribute('aria-pressed', String(a)); });
     const info = objects.get(s.id)?.info || {};
     const note = $('#wall-note');
     const msg = PLANTS[s.type].scan && LR.waterShort ? '扫描枝的真实长度有限：在这个器皿 / 水位下剪口够不到水面，建议加水或换矮一点的器皿' : v.kenzan ? '已固定在剑山针位上（自动吸附）' : info.adj ? '受瓶壁限制：倾斜已自动收小' : info.shifted ? '入口点已贴向瓶口另一侧' : info.resting ? '茎末端抵住瓶壁（入水段缩短）' : '';
@@ -242,16 +243,34 @@ export function renderCats() {
 }
 function plantCard(k, dealt) {
   const p = PLANTS[k];
+  const wrap = document.createElement('div');
+  wrap.className = 'card-item';
+
   const b = document.createElement('button');
   b.type = 'button';
-  b.className = 'card' + (dealt.has(k) ? ' dealt' : '');
+  b.className = 'card' + (dealt.has(k) ? ' dealt' : '') + (scanStatus(k) === 'loading' ? ' loading' : '');
   b.dataset.type = k;
   if (p.tag) b.classList.add(p.scan ? 'is-scan' : p.photo ? 'is-photo' : 'is-proc');
   const tag = p.tag ? `<span class="tag">${escapeHtml(p.tag)}</span>` : '';
   const infoTitle = `花材信息：季节 / ${FEATURES.showPrices ? '参考价 / ' : ''}瓶插天数 / 处理要点`;
-  b.innerHTML = `<span class="plus">+</span><span class="info-btn" role="button" tabindex="0" data-info="${k}" title="${infoTitle}" aria-label="${escapeHtml(p.name)} 花材信息">ⓘ</span><span class="thumb"><img alt="${escapeHtml(p.name)}" src="${thumbCache[k] || p.thumb || ''}"/></span>${tag}<div class="nm">${escapeHtml(p.name)}</div><div class="en">${escapeHtml(p.en || '')}</div>`;
-  b.onclick = e => { if (e.target.closest('.info-btn')) { e.stopPropagation(); openInfo(k); return; } addStem(k); };
-  return b;
+  b.innerHTML = `<span class="plus">+</span><span class="thumb"><img alt="${escapeHtml(p.name)}" src="${thumbCache[k] || p.thumb || ''}"/></span>${tag}<div class="nm">${escapeHtml(p.name)}</div><div class="en"><i>${escapeHtml(displayEn(p.en))}</i></div>`;
+  b.onclick = () => addStem(k);
+
+  const infoBtn = document.createElement('button');
+  infoBtn.type = 'button';
+  infoBtn.className = 'info-btn';
+  infoBtn.dataset.info = k;
+  infoBtn.title = infoTitle;
+  infoBtn.setAttribute("aria-label", `${p.name} 花材信息`);
+  infoBtn.textContent = 'ⓘ';
+  infoBtn.onclick = (e) => {
+    e.stopPropagation();
+    openInfo(k, infoBtn);
+  };
+
+  wrap.appendChild(b);
+  wrap.appendChild(infoBtn);
+  return wrap;
 }
 function familyCard(item, dealt) {
   const open = openFamilies.has(item.id);
@@ -431,7 +450,17 @@ $('#btn-dup').onclick = () => {
   rejectIfMouthFull(c.id, prevSel);
 };
 $('#btn-undo').onclick = undo; $('#btn-redo').onclick = redo;
-$('#btn-clear').onclick = () => { if (!app.state.stems.length) return; record(); app.state.stems = []; app.selectedId = null; sync(); };
+$('#btn-clear').onclick = () => {
+  if (!app.state.stems.length) return;
+  record();
+  app.state.stems = [];
+  app.selectedId = null;
+  sync();
+  toast('已清空 · ', 6000, {
+    text: '撤销',
+    onClick: () => undo(),
+  });
+};
 $('#t-guide').onchange = e => { band.visible = e.target.checked; invalidate(); };
 $('#t-gizmo').onchange = () => { updateGizmo(); invalidate(); };
 window.addEventListener('keydown', e => {
@@ -451,8 +480,15 @@ export function setPanelTab(t) {
 }
 $$('#panel-nav button').forEach(b => b.onclick = () => setPanelTab(b.dataset.tab));
 function toggleSheet(force) {
-  const c = $('#panel').classList.toggle('collapsed', force);
+  const panel = $('#panel');
+  if (force === false) { panel.classList.remove('collapsed', 'mid'); }
+  else if (force === true) { panel.classList.add('collapsed'); panel.classList.remove('mid'); }
+  else if (panel.classList.contains('collapsed')) { panel.classList.remove('collapsed'); panel.classList.add('mid'); }
+  else if (panel.classList.contains('mid')) { panel.classList.remove('mid'); }
+  else { panel.classList.add('collapsed'); }
+  const c = panel.classList.contains('collapsed');
   document.body.classList.toggle('sheet-collapsed', c);
+  document.body.classList.toggle('sheet-mid', panel.classList.contains('mid'));
   setTimeout(() => { resize(); setView(view.current); }, 280);
 }
 $('#sheet-handle').onclick = () => toggleSheet();
