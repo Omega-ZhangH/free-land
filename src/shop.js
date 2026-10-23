@@ -6,7 +6,6 @@ const PENDING = '待确认';
 const showPrices = () => FEATURES.showPrices;
 /** 数据加载（测试用：直接注入数据对象） */
 export function setFlowerData(d) { data = d; loadErr = null; }
-const PRICE_KEY = 'zhujian.priceOverride.v1';
 const FIELDS = [['season', '昆明斗南常见上市季节'], ['price', '参考价格区间'], ['vaseLife', '瓶插天数'], ['care', '处理要点']];
 /** 当前要显示的字段（价格开关关闭时不含 price） */
 export const visibleFields = () => FIELDS.filter(([k]) => k !== 'price' || showPrices());
@@ -64,17 +63,6 @@ export function tierOf(price, plant) {
   return Array.isArray(t) && t.every(Number.isFinite) ? t : null;
 }
 
-/* ---------------- 价格覆盖（localStorage） ---------------- */
-export function loadOverrides() { try { return JSON.parse(localStorage.getItem(PRICE_KEY) || '{}') || {}; } catch { return {}; } }
-function saveOverrides(o) { localStorage.setItem(PRICE_KEY, JSON.stringify(o)); }
-export function setOverride(type, v) {
-  const o = loadOverrides();
-  const n = typeof v === 'string' ? parseFloat(v.replace(/[¥,，\s]/g, '')) : v;
-  if (v === null || v === '' || !Number.isFinite(n) || n < 0) delete o[type]; else o[type] = Math.round(n * 100) / 100;
-  saveOverrides(o); return o[type] ?? null;
-}
-
-/* ---------------- 采购清单计算 ---------------- */
 export function shoppingList(stems, PLANTS) {
   const counts = new Map();
   for (const s of stems) {
@@ -82,13 +70,11 @@ export function shoppingList(stems, PLANTS) {
     if (!type) continue;
     counts.set(type, (counts.get(type) || 0) + 1);
   }
-  const ov = loadOverrides();
   const rows = [];
   for (const [type, count] of counts) {
     const p = data?.flowers?.[dataKeyOf(type)]?.price || {};
     let min = null, max = null, from = 'pending';
-    if (ov[type] != null) { min = max = ov[type]; from = 'override'; }
-    else if (tierOf(p, PLANTS[type])) { [min, max] = tierOf(p, PLANTS[type]); from = 'data'; }
+    if (tierOf(p, PLANTS[type])) { [min, max] = tierOf(p, PLANTS[type]); from = 'data'; }
     else if (Number.isFinite(p.perStemMin) && Number.isFinite(p.perStemMax)) { min = p.perStemMin; max = p.perStemMax; from = 'data'; }
     rows.push({ type, name: PLANTS[type]?.name || type, count, min, max, from, pending: from === 'pending',
       subMin: min == null ? null : min * count, subMax: max == null ? null : max * count });
@@ -102,99 +88,6 @@ export function shoppingList(stems, PLANTS) {
     pendingCount: pending.length, pendingStems: pending.reduce((a, r) => a + r.count, 0), pendingNames: pending.map(r => r.name),
   };
 }
-const unitText = r => (r.pending ? PENDING : range(r.min, r.max));
-const subText = r => (r.pending ? PENDING : range(r.subMin, r.subMax));
-export function totalText(L) {
-  if (!L.rows.length) return '¥0.00';
-  const t = L.rows.length === L.pendingCount ? '—' : range(L.totalMin, L.totalMax);
-  return t;
-}
-export function totalNote(L) {
-  return L.pendingCount ? `合计不含待确认的 ${L.pendingCount} 种花材（${L.pendingNames.join('、')}，共 ${L.pendingStems} 枝）` : '所有花材均已计价';
-}
-
-/** 纯文本清单 */
-export function shoppingText(L, { vessel = '', date = new Date() } = {}) {
-  const d = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-  const lines = [`自由兰 Free Land · 采购清单（${d}）`];
-  if (vessel) lines.push(`器皿：${vessel}`);
-  lines.push(`共 ${L.kinds} 种 ${L.stems} 枝`, '');
-  if (!showPrices()) {
-    // 价格功能关闭：只列花材、枝数与季节 / 瓶插 / 处理要点
-    L.rows.forEach((r, i) => {
-      lines.push(`${i + 1}. ${r.name} × ${r.count} 枝`);
-      lines.push(`   上市季节：${short(fieldOf(r.type, 'season'))}；瓶插：${short(fieldOf(r.type, 'vaseLife'))}；处理要点：${short(fieldOf(r.type, 'care'))}`);
-    });
-    lines.push('', '「—」表示待确认，暂无可靠公开来源，请向工作室确认。');
-    return lines.join('\n');
-  }
-  L.rows.forEach((r, i) => lines.push(`${i + 1}. ${r.name} × ${r.count} 枝  单价 ${unitText(r)}${r.from === 'override' ? '（自填）' : ''}  小计 ${subText(r)}`));
-  lines.push('', `估算合计：${totalText(L)}`, totalNote(L));
-  lines.push('说明：参考价为昆明斗南批发参考价（多德花卉网 2026-10-10 报价，C–A 级），每日变动，不含包装/运费；「自填」为本机手动单价。');
-  return lines.join('\n');
-}
-
-/** 导出 PNG：清单表格 + 可选作品缩略图 */
-export function shoppingPNG(L, { photo = null, vessel = '', date = new Date() } = {}) {
-  const W = 1080, PAD = 56, rowH = 64, headH = photo ? 560 : 170;
-  const H = headH + 70 + rowH * Math.max(1, L.rows.length) + 250;
-  const c = document.createElement('canvas'); c.width = W; c.height = H;
-  const g = c.getContext('2d');
-  const sans = '"PingFang SC","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif';
-  g.fillStyle = '#f6f1e7'; g.fillRect(0, 0, W, H);
-  g.strokeStyle = '#d8cfbf'; g.lineWidth = 2; g.strokeRect(20, 20, W - 40, H - 40);
-  g.fillStyle = '#3b352c'; g.font = `600 44px ${sans}`; g.textBaseline = 'alphabetic';
-  g.fillText('自由兰 Free Land · 采购清单', PAD, 96);
-  g.font = `400 24px ${sans}`; g.fillStyle = '#8a8173';
-  const d = `${date.getFullYear()}.${date.getMonth() + 1}.${date.getDate()}`;
-  g.fillText(`${d}${vessel ? '  ·  ' + vessel : ''}  ·  共 ${L.kinds} 种 ${L.stems} 枝`, PAD, 138);
-  let y = 170;
-  if (photo) {
-    const ph = 370, pw = Math.round(photo.width / photo.height * ph);
-    g.drawImage(photo, (W - pw) / 2, y + 10, pw, ph); y += ph + 30;
-  }
-  const cols = [PAD, PAD + 380, PAD + 500, PAD + 740];
-  g.fillStyle = '#ebe3d4'; g.fillRect(PAD - 12, y + 10, W - 2 * PAD + 24, 50);
-  g.fillStyle = '#5a5246'; g.font = `600 24px ${sans}`;
-  const P = showPrices();
-  (P ? ['花材', '枝数', '单价（元/枝）', '小计（元）'] : ['花材', '枝数', '上市季节', '瓶插天数']).forEach((t, i) => g.fillText(t, cols[i], y + 44));
-  const fit = (t, w) => { t = String(t); while (t.length > 1 && g.measureText(t).width > w) t = t.slice(0, -2) + '…'; return t; };
-  y += 60;
-  g.font = `400 26px ${sans}`;
-  for (const r of L.rows) {
-    y += rowH;
-    g.fillStyle = '#3b352c'; g.fillText(r.name + (r.from === 'override' ? ' *' : ''), cols[0], y - 22);
-    g.fillText(String(r.count), cols[1], y - 22);
-    if (P) {
-      g.fillStyle = r.pending ? '#b0703c' : '#3b352c';
-      g.fillText(unitText(r), cols[2], y - 22); g.fillText(subText(r), cols[3], y - 22);
-    } else {
-      const se = fieldOf(r.type, 'season'), vl = fieldOf(r.type, 'vaseLife');
-      g.fillStyle = se.pending ? '#b0703c' : '#3b352c'; g.fillText(fit(short(se), 225), cols[2], y - 22);
-      g.fillStyle = vl.pending ? '#b0703c' : '#3b352c'; g.fillText(fit(short(vl), W - PAD - cols[3]), cols[3], y - 22);
-    }
-    g.strokeStyle = '#e2d9c8'; g.lineWidth = 1; g.beginPath(); g.moveTo(PAD - 12, y); g.lineTo(W - PAD + 12, y); g.stroke();
-  }
-  y += 62; g.fillStyle = '#3b352c'; g.font = `600 32px ${sans}`;
-  if (!P) {
-    g.font = `400 22px ${sans}`; g.fillStyle = '#8a8173';
-    g.fillText('处理要点见 app 内花材信息卡。「—」表示待确认，暂无可靠公开来源，请向工作室确认。', PAD, y);
-  } else {
-  g.fillText(`估算合计：${totalText(L)}`, PAD, y);
-  g.font = `400 22px ${sans}`; g.fillStyle = L.pendingCount ? '#b0703c' : '#8a8173';
-  g.fillText(totalNote(L), PAD, y + 40);
-  g.fillStyle = '#8a8173'; g.font = `400 19px ${sans}`;
-  g.fillText('参考价：昆明斗南批发参考价（多德花卉网 2026-10-10 报价，C–A 级），', PAD, y + 78);
-  g.fillText('每日变动，不含包装/运费。* 为本机自填单价。', PAD, y + 106);
-  g.fillText('「—」表示待确认，暂无可靠公开来源，请向工作室询价。', PAD, y + 134);
-  }
-  g.fillStyle = '#a33a2a'; g.fillRect(W - PAD - 116, H - PAD - 76, 116, 76);
-  g.fillStyle = '#f6efe2'; g.textAlign = 'center';
-  g.font = `700 30px ${sans}`; g.fillText('自由兰', W - PAD - 58, H - PAD - 38);
-  g.font = `600 13px ${sans}`; g.fillText('FREE LAND', W - PAD - 58, H - PAD - 14); g.textAlign = 'left';
-  return c;
-}
-
 /* ---------------- 花材信息卡（HTML） ---------------- */
 /** 信息卡顶部提醒；纯价格口径的提醒（cardNoteTopic:'price'）随价格开关隐藏 */
 export function cardNoteOf(type, PLANTS) {

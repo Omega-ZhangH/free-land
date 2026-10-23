@@ -9,7 +9,6 @@ import { computeOverlaps, computeStability, measure } from './overlays.js';
 import { updateHistoryButtons } from './history.js';
 import { updatePanel } from './panel.js';
 import { updateScore } from './practice.js';
-import { updateShopMini } from './shop-ui.js';
 import { fit as fitStage } from './stage-host.js';
 
 /** 旧作品或调试接口里残留的照片贴图 id：能替身就换，不能就去掉，避免求解时读到空花材。 */
@@ -50,7 +49,6 @@ export function afterChange() {
   computeOverlaps();
   updateScore();
   computeStability();
-  updateShopMini();
   fitStage(); // v3.2：展台底座随器皿占地缩放，阴影视锥包住整束花
   invalidate(2);
 }

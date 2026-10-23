@@ -76,11 +76,6 @@ with sync_playwright() as p:
     pg.keyboard.press("Escape"); ev(pg,"()=>document.querySelector('#info-modal').classList.add('hidden')")
     ev(pg,"window.__ikebana.openInfo('lily')"); shot(pg,"d07b-info-card-lily")
     ev(pg,"()=>document.querySelector('#info-modal').classList.add('hidden')")
-    # 采购清单：总览作品
-    ev(pg,"()=>{ const k=window.__ikebana; k.state.stems.length=0; k.select(null); }")
-    ev(pg, ARR, "bamboo")
-    ev(pg,"window.__ikebana.openShop()"); shot(pg,"d08-shopping-list-no-prices")
-    log["shopText"]=ev(pg,"window.__ikebana.shopText()")
     pg.close()
     # ---------- 手机 ----------
     pg=page(b,390,844,True)
@@ -102,7 +97,6 @@ with sync_playwright() as p:
     log["navOverflow"]=ev(pg,"()=>{const n=document.querySelector('#panel-nav'); return {sw:n.scrollWidth, cw:n.clientWidth, btns:[...n.children].map(b=>[b.textContent, Math.round(b.getBoundingClientRect().left), Math.round(b.getBoundingClientRect().width)])}}")
     ev(pg,"window.__ikebana.openInfo('eucalyptus')"); shot(pg,"m07-info-card-care")
     ev(pg,"()=>document.querySelector('#info-modal').classList.add('hidden')")
-    ev(pg,"window.__ikebana.openShop()"); shot(pg,"m08-shopping-list")
     pg.close(); b.close()
 json.dump({"log":log,"errors":errs}, open(f"{OUT}/shots-log.json","w"), ensure_ascii=False, indent=1, default=str)
 print("ERRORS", json.dumps(errs, ensure_ascii=False)[:3000])

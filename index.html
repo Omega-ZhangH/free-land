@@ -18,7 +18,6 @@
       </div>
     </div>
     <div class="top-actions">
-      <button id="btn-shop" class="btn" title="按当前作品生成采购清单">采购清单</button>
       <button id="btn-shot" class="btn" title="下载高清截图（超采样）">截图</button>
       <button id="btn-postcard" class="btn primary" title="生成 4×6 明信片">明信片</button>
       <button id="btn-intent" class="btn intent" title="生成意向卡：作品图 + 花材清单 + 工作室微信，可直接分享（不含价格、不下单）"><span class="lg">生成</span>意向卡</button>
@@ -167,9 +166,8 @@
       </section>
 
       <section class="sec" data-tab="works">
-        <div class="sec-title"><span class="num">08</span> 采购清单 <small class="hint" id="shop-sec-hint">真实花材对照 · 斗南参考价</small></div>
-        <div class="shop-mini" id="shop-mini">还没有花枝</div>
-        <div class="row"><button id="btn-shop2" class="btn primary">打开采购清单</button><button id="btn-intent2" class="btn">生成意向卡</button></div>
+        <div class="sec-title"><span class="num">08</span> 意向卡 <small class="hint">生成可分享的花材意向</small></div>
+        <div class="row"><button id="btn-intent2" class="btn primary">生成意向卡</button></div>
       </section>
     </aside>
 
@@ -229,35 +227,6 @@
     <div class="modal-card">
       <div class="modal-head"><b>花材信息 · 真实花材对照</b><button class="x" id="info-close" aria-label="关闭">×</button></div>
       <div id="info-body"></div>
-    </div>
-  </div>
-
-  <div class="modal hidden" id="shop-modal">
-    <div class="modal-card wide">
-      <div class="modal-head"><b>采购清单</b><button class="x" id="shop-close" aria-label="关闭">×</button></div>
-      <p class="tip" id="shop-sub"></p>
-      <p class="tip shop-pending-note">— 表示待确认</p>
-      <div class="shop-table-wrap"><table class="shop-table" id="shop-table">
-        <thead><tr><th>花材</th><th>枝数</th><th>单价（元/枝）</th><th>小计</th></tr></thead>
-        <tbody id="shop-rows"></tbody>
-      </table></div>
-      <div class="shop-total price-only"><span>估算合计</span><b id="shop-total">–</b></div>
-      <p class="tip warn-text price-only" id="shop-note"></p>
-      <p class="tip price-only">单价可直接改（只保存在本机浏览器）；清空输入框即恢复参考价。参考价为昆明斗南批发参考价（多德花卉网 2026-10-10 报价，C–A 级），每日变动，不含包装/运费。</p>
-      <div class="row wrap">
-        <button id="shop-png" class="btn">导出图片 PNG</button>
-        <button id="shop-copy" class="btn">复制文字</button>
-        <button id="shop-txt" class="btn">下载 .txt</button>
-        <button id="shop-studio" class="btn primary">发给工作室</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal hidden" id="studio-modal" role="dialog" aria-modal="true">
-    <div class="modal-card">
-      <div class="modal-head"><b>发给工作室</b><button class="x" id="studio-close" aria-label="关闭">×</button></div>
-      <p class="studio-msg" id="studio-msg">「发给工作室」尚未接通。<br>目前不会发送任何数据，也不涉及下单或支付。<br>可以先用「导出图片 PNG」或「复制文字」，再自行发给工作室。</p>
-      <div class="row"><button id="studio-ok" class="btn primary">知道了</button></div>
     </div>
   </div>
 

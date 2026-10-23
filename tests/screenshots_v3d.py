@@ -26,9 +26,7 @@ with sync_playwright() as p:
     # 信息卡：叶兰（MSU/UF 瓶插 + 品名提醒；价格功能关闭 → 无价格行）
     pg.evaluate("(()=>{const s=document.querySelector('#tpl-select'); s.size=0; s.style.height=''; __ikebana.openInfo('aspidistra');})()")
     pg.wait_for_timeout(500); pg.screenshot(path=OUT + "-info.png")
-    # 采购清单：当前模板作品，价格 / 小计 / 合计全部隐藏，只留花材、枝数、季节、瓶插
-    pg.evaluate("(()=>{document.querySelector('#info-close').click(); __ikebana.openShop();})()")
-    pg.wait_for_timeout(500); pg.screenshot(path=OUT + "-shop.png"); pg.close()
+    pg.close()
     ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
     pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
     ready(pg, BASE + "?light=morning")
