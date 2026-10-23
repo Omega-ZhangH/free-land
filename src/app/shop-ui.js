@@ -6,6 +6,7 @@ import { $, toast, download, stamp } from './util.js';
 import { FEATURES } from '../features.js';
 import { app, selected } from './store.js';
 import { renderImage } from './exporter.js';
+import { openModal, closeModal } from './modal.js';
 // 瓷瓶（梅瓶 / 观音瓶）带釉色；尺寸、价格无来源 → 「待确认」
 function vesselLabel() {
   const k = app.state.vessel, V = VESSELS[k], g = glazeOf(k, app.state.glaze);
@@ -13,11 +14,11 @@ function vesselLabel() {
   return `${V.name}（${GLAZES[g].name}）· 尺寸${V.dims} · 价格${V.price}`;
 }
 
-export function openInfo(type) {
+export function openInfo(type, trigger) {
   $('#info-body').innerHTML = infoHTML(type, PLANTS);
-  $('#info-modal').classList.remove('hidden');
+  openModal($('#info-modal'), trigger);
 }
-$('#info-close').onclick = () => $('#info-modal').classList.add('hidden');
+$('#info-close').onclick = () => closeModal($('#info-modal'));
 export function renderSelInfo(s) {
   const el = $('#sel-info');
   if (!s) { el.classList.add('hidden'); el.innerHTML = ''; el.dataset.type = ''; return; }
@@ -28,7 +29,7 @@ export function renderSelInfo(s) {
   el.innerHTML = `<div class="si-head"><b>${PLANTS[s.type].name} · 真实花材</b><button class="btn mini" id="sel-info-more" title="查看完整花材信息与来源">ⓘ 详情</button></div>`
     + `<div class="si-grid">${FEATURES.showPrices ? `<span>参考价</span><em>${v(pr)}</em>` : ''}<span>瓶插</span><em>${v(vl)}</em><span>上市季节</span><em>${v(se)}</em></div>`;
   el.classList.remove('hidden');
-  $('#sel-info-more').onclick = () => openInfo(s.type);
+  $('#sel-info-more').onclick = (e) => openInfo(s.type, e.currentTarget);
 }
 export const currentList = () => shoppingList(app.state.stems, PLANTS);
 export function updateShopMini() {
@@ -90,9 +91,14 @@ function applyPriceFlag() {
   const hint = $('#shop-sec-hint'); if (hint) hint.textContent = on ? '真实花材对照 · 斗南参考价' : '真实花材对照 · 季节 / 瓶插 / 处理要点';
 }
 applyPriceFlag();
-export function openShop() { $('#shop-modal').classList.remove('hidden'); renderShop(); }
-$('#btn-shop').onclick = openShop; $('#btn-shop2').onclick = openShop;
-$('#shop-close').onclick = () => $('#shop-modal').classList.add('hidden');
+export function openShop(trigger) {
+  const trig = trigger instanceof Element ? trigger : (trigger?.currentTarget instanceof Element ? trigger.currentTarget : $('#btn-shop'));
+  openModal($('#shop-modal'), trig);
+  renderShop();
+}
+$('#btn-shop').onclick = (e) => openShop(e.currentTarget);
+$('#btn-shop2').onclick = (e) => openShop(e.currentTarget);
+$('#shop-close').onclick = () => closeModal($('#shop-modal'));
 export function shopText() { return shoppingText(currentList(), { vessel: vesselLabel() }); }
 export function shopPNG() {
   let photo = null;
@@ -109,7 +115,7 @@ $('#shop-png').onclick = () => { const url = shopPNG(); download(url, `自由兰
 $('#shop-copy').onclick = async () => { const ok = await copyText(shopText()); toast(ok ? '已复制采购清单文字' : '复制失败，请改用「下载 .txt」'); };
 $('#shop-txt').onclick = () => { const url = URL.createObjectURL(new Blob(['\ufeff' + shopText()], { type: 'text/plain;charset=utf-8' })); download(url, `自由兰采购清单-${stamp()}.txt`); setTimeout(() => URL.revokeObjectURL(url), 2000); toast('已下载 .txt'); };
 // 占位：不联网、不下单、不支付
-$('#shop-studio').onclick = () => $('#studio-modal').classList.remove('hidden');
-$('#studio-close').onclick = $('#studio-ok').onclick = () => $('#studio-modal').classList.add('hidden');
+$('#shop-studio').onclick = (e) => openModal($('#studio-modal'), e.currentTarget);
+$('#studio-close').onclick = $('#studio-ok').onclick = () => closeModal($('#studio-modal'));
 Promise.all([loadFlowerData(), loadCareCopy()]).then(() => { updateShopMini(); const s = selected(); if (s) { $('#sel-info').dataset.type = ''; renderSelInfo(s); } });
 export { flowerData, fieldOf, setOverride };

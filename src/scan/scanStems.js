@@ -65,9 +65,12 @@ const urlOf = t => BASE + SCAN_SPECS[t].url;
 /* ---------------- 加载 ---------------- */
 let rendererRef = null;
 const listeners = new Set();
+const startListeners = new Set();
 const status = new Map(); // type → 'loading' | 'ready' | 'error'
 /** 宿主在启动时调用一次（只记下 renderer，不下载任何东西） */
 export function initScanStems(renderer) { rendererRef = renderer; }
+/** 某种扫描花材开始下载时回调 (type) */
+export function onScanStart(fn) { startListeners.add(fn); return () => startListeners.delete(fn); }
 /** 某种扫描花材下载完成（或失败）时回调 (type, ok) */
 export function onScanLoaded(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 export const scanStatus = t => status.get(t) || 'idle';
@@ -80,6 +83,9 @@ export function ensureScan(t) {
   if (inflight.has(t)) return inflight.get(t);
   if (!rendererRef) return Promise.resolve(false);
   status.set(t, 'loading');
+  for (const f of startListeners) {
+    try { f(t); } catch (err) { console.error(err); }
+  }
   const p = loadLoader().then(m => {
     if (!m.scanLoaderConfigured()) m.configureScanStemLoader({ renderer: rendererRef, transcoderPath: BASE + 'basis/' });
     return m.preloadScanStem(urlOf(t));

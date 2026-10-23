@@ -43,12 +43,10 @@
 .insert-widget .orientation {
   fill: #625f55;
   letter-spacing: .12em;
-  font-size: 9px;
   font-weight: 600;
 }
 .insert-widget .label {
   fill: #37362f;
-  font-size: 11px;
   letter-spacing: .08em;
 }
 .insert-widget .depth {
@@ -59,7 +57,6 @@
 }
 .insert-widget .depth-text {
   white-space: nowrap;
-  font-size: 11px;
   line-height: 1.4;
 }
 .insert-widget .depth {

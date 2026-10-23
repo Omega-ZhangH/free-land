@@ -2,10 +2,11 @@
 import * as THREE from 'three';
 import { VESSELS } from '../vessels.js';
 import { PLANTS } from '../plants.js';
-import { $, D2R, isMobile, toast, download, stamp } from './util.js';
+import { $, D2R, isMobile, toast, download, stamp, withButtonLoading } from './util.js';
 import { app, objects } from './store.js';
 import { renderer, scene, camera, canvas, exportHidden, invalidate } from './renderer.js';
 import { stemBox } from './solver.js';
+import { openModal, closeModal } from './modal.js';
 
 function withExportScene(fn) {
   const vis = exportHidden.map(o => o.visible);
@@ -70,7 +71,10 @@ export function screenshot() {
   download(url, `自由兰插花-${stamp()}.png`);
   return { w: Math.round(W * outScale), h: Math.round(H * outScale), ss, len: url.length };
 }
-$('#btn-shot').onclick = () => { const r = screenshot(); toast(`已导出 ${r.w}×${r.h}（${r.ss.toFixed(1)}× 超采样）`); };
+$('#btn-shot').onclick = (e) => withButtonLoading(e.currentTarget || $('#btn-shot'), async () => {
+  const r = screenshot();
+  toast(`已导出 ${r.w}×${r.h}（${r.ss.toFixed(1)}× 超采样）`);
+});
 
 /* ---------------- 明信片 4×6（1200×1800） ---------------- */
 export function postcard(text) {
@@ -102,9 +106,17 @@ export function postcard(text) {
   return c.toDataURL('image/png');
 }
 let pcUrl = null;
-function openPostcard() { $('#pc-modal').classList.remove('hidden'); refreshPostcard(); }
+function openPostcard(trigger) {
+  const trig = trigger instanceof Element ? trigger : (trigger?.currentTarget instanceof Element ? trigger.currentTarget : $('#btn-postcard'));
+  openModal($('#pc-modal'), trig);
+  refreshPostcard();
+}
 function refreshPostcard() { pcUrl = postcard($('#pc-text').value); $('#pc-img').src = pcUrl; }
-$('#btn-postcard').onclick = openPostcard;
-$('#pc-close').onclick = () => $('#pc-modal').classList.add('hidden');
-$('#pc-render').onclick = refreshPostcard;
+$('#btn-postcard').onclick = (e) => withButtonLoading(e.currentTarget || $('#btn-postcard'), async () => {
+  openPostcard(e.currentTarget || $('#btn-postcard'));
+});
+$('#pc-close').onclick = () => closeModal($('#pc-modal'));
+$('#pc-render').onclick = (e) => withButtonLoading(e.currentTarget || $('#pc-render'), async () => {
+  refreshPostcard();
+});
 $('#pc-download').onclick = () => { if (!pcUrl) refreshPostcard(); download(pcUrl, `自由兰明信片-${stamp()}.png`); };
