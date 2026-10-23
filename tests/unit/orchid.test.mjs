@@ -72,6 +72,33 @@ test('orchid consecutive open flower centres have readable spacing', () => {
   }
 });
 
+test('orchid flower parts hang on the flower group near the sepals and petals', () => {
+  const g = buildPlant('orchid', 42, 9, '#f7f4f0');
+  g.updateMatrixWorld(true);
+  const centerOf = (o) => new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());
+  for (const stat of g.userData.orchid.flowerStats) {
+    const parts = [];
+    g.traverse(o => {
+      if (!o.isMesh || !o.name.startsWith(`orchid-${stat.index}-`) || /pedicel/.test(o.name)) return;
+      parts.push(o);
+    });
+    const groupName = stat.open ? `orchid-${stat.index}-flower` : `orchid-${stat.index}-budgroup`;
+    assert.ok(parts.length >= 1, `flower ${stat.index} has no parts`);
+    for (const o of parts) assert.equal(o.parent?.name, groupName, `${o.name} parent`);
+    if (!stat.open) continue;
+    const sepals = parts.filter(o => /-sepal-\d$/.test(o.name));
+    const petals = parts.filter(o => /-petal-\d$/.test(o.name));
+    const sepalC = sepals.reduce((a, o) => a.add(centerOf(o)), new THREE.Vector3()).multiplyScalar(1 / sepals.length);
+    const petalC = petals.reduce((a, o) => a.add(centerOf(o)), new THREE.Vector3()).multiplyScalar(1 / petals.length);
+    const lim = 0.35 * stat.diameter;
+    for (const o of parts) {
+      const c = centerOf(o);
+      const ds = c.distanceTo(sepalC), dp = c.distanceTo(petalC);
+      assert.ok(ds <= lim && dp <= lim, `${o.name} dSep=${ds.toFixed(3)} dPet=${dp.toFixed(3)} lim=${lim.toFixed(3)}`);
+    }
+  }
+});
+
 test('orchid flowers have 3 sepals, 2 petals, lip with side lobes + tendrils, column; buds shrink toward tip', () => {
   const g = buildPlant('orchid', 42, 5, '#f7f4f0');
   const { open, flowerStats } = g.userData.orchid;
