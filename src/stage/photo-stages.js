@@ -53,7 +53,7 @@ export const PHOTO_LIGHTS = Object.freeze({
     key: 0xffe4c4, keyI: 0.32, elev: 24, az: -58,
     fill: 0xf6ecdf, fillI: 0.08, fillElev: 10, fillAz: 28,
     rim: 0xffeada, rimI: 0.22, rimElev: 22, rimAz: 145,
-    keySpotColor: 0xfff2e0, keySpotI: 5.5, keySpotAngle: 0.28,
+    keySpotColor: 0xfff2e0, keySpotI: 4.675, keySpotAngle: 0.28,
     keySpotElev: 45, keyAimElev: 35, keyAimAz: -30,
     rimRatio: 0.36, rimAngle: 0.35, rimPenumbra: 0.5,
     windowColor: 0xffe0b4, windowI: 0.32,
@@ -749,7 +749,7 @@ function plasterMaterial() {
     envMapIntensity: 0.02,
     // 米灰墙面：压低漫反射系数并用柔和米灰底色托住暗部，使墙面整体暗一档且不抢花头亮度。
     emissive: 0x8c8377,
-    emissiveIntensity: 0.16,
+    emissiveIntensity: 0.1,
   });
   // 细颗粒用世界坐标，不贴重复贴图。明暗只在 ±4%（峰峰值 8%）里，没有云朵状大块。
   mat.onBeforeCompile = (shader) => {
@@ -794,11 +794,11 @@ float plasterValue(vec3 p) {
 	float plasterStreak = plasterValue(vPlasterWorld * vec3(0.09, 0.012, 0.09) + 7.3);
 	float plasterGain = 1.0 + (plasterN - 0.5) * 0.2 + (plasterBig - 0.5) * 0.14 + (plasterStreak - 0.5) * 0.06;
 	plasterGain *= mix(1.0, 0.86, smoothstep(90.0, 240.0, vPlasterWorld.y));
-	diffuseColor.rgb *= vec3(0.16, 0.15, 0.135) * plasterGain;
+	diffuseColor.rgb *= vec3(0.1, 0.094, 0.084) * plasterGain;
 	totalEmissiveRadiance *= plasterGain;`,
       );
   };
-  mat.customProgramCacheKey = () => 'ming-plaster-world-v5';
+  mat.customProgramCacheKey = () => 'ming-plaster-world-v6';
   return mat;
 }
 

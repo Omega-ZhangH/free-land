@@ -344,12 +344,12 @@ function armMingBouquet() {
               if (mat.sheenColor && !mat.userData.mingSheenColorSaved) {
                 mat.userData.mingSheenColorSaved = mat.sheenColor.clone();
               }
-              mat.color.copy(mat.userData.mingColorSaved).lerp(new THREE.Color(0xffe2dc), 0.58);
-              if (mat.emissive) mat.emissive.setHex(0xf29a92);
-              mat.emissiveIntensity = 0.28;
-              if (mat.roughness !== undefined) mat.roughness = 0.32;
-              mat.sheen = 1.0;
-              if (mat.sheenColor) mat.sheenColor.setHex(0xffffff);
+              mat.color.copy(mat.userData.mingColorSaved);
+              if (mat.emissive) mat.emissive.setHex(0x7a1020);
+              mat.emissiveIntensity = 0.12;
+              if (mat.roughness !== undefined) mat.roughness = 0.65;
+              mat.sheen = 0.35;
+              if (mat.sheenColor) mat.sheenColor.setHex(0xffb0b0);
             } else if (!isGreenLeaf) {
               mat.emissiveIntensity = isWhitePetal(mat) ? 0.14 : (isPalePetal(mat) ? 0.1 : 0.04);
               if (mat.sheen !== undefined) {
