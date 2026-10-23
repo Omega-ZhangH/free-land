@@ -34,6 +34,7 @@ import { CALLA, buildCallaPlant } from './models3d/calla.js'; // 真 3D 马蹄�
 import { EUCALYPTUS, buildEucalyptusPlant } from './models3d/eucalyptus.js';
 import { ASPIDISTRA, buildAspidistraPlant } from './models3d/aspidistra.js';
 import { ORCHIDLEAF, buildOrchidLeafPlant } from './models3d/orchidleaf.js';
+import { ORCHID, buildOrchidPlant } from './models3d/orchid.js';
 import { modelDetail, MODEL3D_TYPES } from './model-detail.js';
 /* ---------------- 材质 ---------------- */
 const mc = new Map();
@@ -831,6 +832,7 @@ export const BASE_PLANTS = { ...PLANTS };
 Object.assign(FLOWERS.sprayrose, { tag: '精细建模', en: 'Spray rose', build: buildRoseSpray });
 Object.assign(PLANTS, FLOWERS); // v3.1 新花材（flowers-next.js）
 Object.assign(PLANTS, CARNATION); // 真 3D 康乃馨覆盖旧程序模型
+Object.assign(PLANTS, ORCHID);
 Object.assign(PLANTS, RUIYUNDIAN); // 真 3D 瑞云殿（src/models3d/ruiyundian.js），不覆盖小菊
 Object.assign(PLANTS, SPIDER_CHRYSANTHEMUM); // 真 3D 黄蜘蛛菊（src/models3d/spiderChrysanthemum.js），不覆盖小菊
 // v3.2 扫描花材（ikebana-codex/scan-stems out-v2，真实尺寸 1 unit = 1 cm）。程序建模的「百合」保留，用 tag 区分。
@@ -1022,6 +1024,7 @@ export function buildPlant(type, length, seed, color, headScale = 1, opts = {}) 
   if (k6) return applyHeadScale(tagModelDetail(k6(type, length, seed, color, detail), detail), hs);
   // 花头是子 Group，弯曲变形只认根上的网格，所以先按花头缩放再压平（与 flowers-next 相同）
   if (BIRD[type]) return flattenPlant(applyHeadScale(tagModelDetail(buildBirdPlant(type, length, seed, color, detail), detail), hs));
+  if (ORCHID[type]) return applyHeadScale(tagModelDetail(buildOrchidPlant(type, length, seed, color, detail), detail), hs);
   if (CARNATION[type]) return applyHeadScale(tagModelDetail(buildCarnationPlant(type, length, seed, color, detail), detail), hs);
   if (RUIYUNDIAN[type]) return applyHeadScale(tagModelDetail(buildRuiyundianPlant(type, length, seed, color, detail), detail), hs);
   if (SPIDER_CHRYSANTHEMUM[type]) return applyHeadScale(tagModelDetail(buildSpiderChrysanthemumPlant(type, length, seed, color, detail), detail), hs);

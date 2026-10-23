@@ -1,0 +1,11 @@
+<!doctype html><html><body style="margin:0;background:#ecebe7"><script type="module">
+import * as THREE from './node_modules/three/build/three.module.js';
+import { buildPlant } from './src/plants.js';
+const q=new URLSearchParams(location.search), color=q.get('color')||'#f7f4f0', seed=+(q.get('seed')||9), side=q.get('view')==='side';
+const scene=new THREE.Scene(); scene.background=new THREE.Color('#ecebe7');
+const camera=new THREE.PerspectiveCamera(32,innerWidth/innerHeight,.1,200); camera.position.set(side?90:0,24,side?0:92); camera.lookAt(14,20,0);
+const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15; document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x667766,2.0)); const key=new THREE.DirectionalLight(0xffffff,3); key.position.set(-20,50,40); scene.add(key); const fill=new THREE.DirectionalLight(0xffe8d0,1.2); fill.position.set(30,20,20); scene.add(fill);
+const plant=buildPlant('orchid',42,seed,color); scene.add(plant); plant.rotation.y=side?Math.PI/2:0; plant.position.set(0,1,0);
+function frame(){renderer.render(scene,camera); requestAnimationFrame(frame)} requestAnimationFrame(frame); setTimeout(()=>window.__ready=true,500);
+</script></body></html>

@@ -1,0 +1,91 @@
+const __ctx = { fillStyle: '', fillRect() {}, putImageData() {}, drawImage() {} };
+globalThis.document ??= { createElement: () => ({ width: 0, height: 0, getContext: () => __ctx }) };
+globalThis.ImageData ??= class ImageData { constructor(data, width, height) { this.data = data; this.width = width; this.height = height; } };
+import test from 'node:test';
+import * as THREE from 'three';
+import assert from 'node:assert/strict';
+import { PLANTS, buildPlant, setPlantColor, setPlantQuality, QUALITY_TYPES } from '../../src/plants.js';
+import { MODEL3D_TYPES } from '../../src/model-detail.js';
+import { ORCHID } from '../../src/models3d/orchid.js';
+
+test('orchid registration and deterministic flower metadata', () => {
+  assert.equal(PLANTS.orchid, ORCHID.orchid); assert.ok(QUALITY_TYPES.has('orchid')); assert.ok(MODEL3D_TYPES.includes('orchid'));
+  const a = buildPlant('orchid', 42, 9, '#f7f4f0'); const b = buildPlant('orchid', 42, 9, '#f7f4f0');
+  assert.deepEqual(a.userData.orchid, b.userData.orchid); assert.equal(a.userData.orchid.flowers, 9); assert.equal(a.userData.orchid.open, 7); assert.equal(a.userData.orchid.buds, 2);
+  assert.ok(a.userData.orchid.flowerStats.every((x, i, ar) => i === 0 || x.size < ar[i - 1].size));
+  assert.ok(a.userData.orchid.tip.y < a.userData.orchid.apex.y, 'arch tip should hang below apex');
+  let leaves = 0; a.traverse(o => { if (o.isMesh && /leaf/i.test(o.name)) leaves++; }); assert.equal(leaves, 0);
+});
+
+test('orchid tiers and color switching', () => {
+  const tri = g => { let n = 0; g.traverse(o => { if (o.isMesh && o.geometry.index) n += o.geometry.index.count / 3; }); return n; };
+  setPlantQuality(1); const hi = buildPlant('orchid', 42, 2, '#f7f4f0'); setPlantQuality(0.6); const lo = buildPlant('orchid', 42, 2, '#f7f4f0'); setPlantQuality(1);
+  assert.ok(tri(hi) > tri(lo) && tri(hi) < 60000); setPlantColor(hi, '#f2b6cf'); assert.ok(hi.userData.accent.some(m => m.color.getHexString() === 'f2b6cf'));
+});
+
+test('orchid flowers stay at pedicel tips after head scaling', () => {
+  const g = buildPlant('orchid', 42, 9, '#f7f4f0', 1.4);
+  g.updateMatrixWorld(true);
+  const v = new THREE.Vector3();
+  for (const stat of g.userData.orchid.flowerStats) {
+    const tip = g.localToWorld(stat.pedicelTip.clone());
+    let best = Infinity; const box = new THREE.Box3();
+    g.traverse((o) => {
+      if (!o.isMesh || !o.name.startsWith(`orchid-${stat.index}-`) || o.name.endsWith('pedicel')) return;
+      box.union(new THREE.Box3().setFromObject(o));
+      const pos = o.geometry.attributes.position;
+      for (let k = 0; k < pos.count; k++) best = Math.min(best, v.fromBufferAttribute(pos, k).applyMatrix4(o.matrixWorld).distanceTo(tip));
+    });
+    // 花朵（或花苞）的网格必须贴着花梗末端，且花梗末端落在花朵包围盒内
+    assert.ok(best < 1.5, `flower ${stat.index} detached: ${best}`);
+    assert.ok(box.expandByScalar(0.3).containsPoint(tip), `flower ${stat.index} tip outside flower`);
+  }
+});
+
+test('orchid open flower faces the +Z front camera', () => {
+  const g = buildPlant('orchid', 42, 3, '#f7f4f0');
+  g.updateMatrixWorld(true);
+  const p = new THREE.Vector3(), q = new THREE.Vector3(), r = new THREE.Vector3();
+  for (let i = 0; i < g.userData.orchid.open; i++) {
+    const n = new THREE.Vector3(); let area = 0;
+    g.traverse(o => {
+      if (!o.isMesh || !new RegExp(`orchid-${i}-.*(?:sepal|petal|lip)$`).test(o.name)) return;
+      const pos = o.geometry.attributes.position, idx = o.geometry.index;
+      for (let k = 0; k < idx.count; k += 3) {
+        p.fromBufferAttribute(pos, idx.getX(k)).applyMatrix4(o.matrixWorld);
+        q.fromBufferAttribute(pos, idx.getX(k + 1)).applyMatrix4(o.matrixWorld);
+        r.fromBufferAttribute(pos, idx.getX(k + 2)).applyMatrix4(o.matrixWorld);
+        const c = q.clone().sub(p).cross(r.clone().sub(p));
+        const a = c.length() * 0.5; if (a) n.addScaledVector(c.normalize(), a), area += a;
+      }
+    });
+    assert.ok(area > 0 && n.normalize().z > 0.8, `flower ${i} normal z=${n.z}`);
+  }
+});
+
+test('orchid consecutive open flower centres have readable spacing', () => {
+  const g = buildPlant('orchid', 42, 9, '#f7f4f0');
+  const stats = g.userData.orchid.flowerStats.filter(s => s.open);
+  for (let i = 1; i < stats.length; i++) {
+    const distance = stats[i].center.distanceTo(stats[i - 1].center);
+    assert.ok(distance >= 0.5 * Math.min(stats[i].diameter, stats[i - 1].diameter), `flowers ${i - 1}/${i} too close: ${distance}`);
+  }
+});
+
+test('orchid flowers have 3 sepals, 2 petals, lip with side lobes + tendrils, column; buds shrink toward tip', () => {
+  const g = buildPlant('orchid', 42, 5, '#f7f4f0');
+  const { open, flowerStats } = g.userData.orchid;
+  for (let i = 0; i < open; i++) {
+    const names = []; g.traverse(o => { if (o.isMesh && o.name.startsWith(`orchid-${i}-`)) names.push(o.name); });
+    assert.equal(names.filter(n => /-sepal-\d$/.test(n)).length, 3);
+    assert.equal(names.filter(n => /-petal-\d$/.test(n)).length, 2);
+    assert.ok(names.includes(`orchid-${i}-lip`));
+    assert.equal(names.filter(n => /-lip-lobe-\d$/.test(n)).length, 2);
+    assert.equal(names.filter(n => /-lip-tendril-\d$/.test(n)).length, 2);
+    assert.ok(names.includes(`orchid-${i}-column`) && names.includes(`orchid-${i}-callus`));
+  }
+  const buds = flowerStats.filter(s => !s.open);
+  assert.ok(buds.length >= 2);
+  assert.ok(buds.every((b, k) => k === 0 || b.size < buds[k - 1].size));
+  assert.ok(Math.max(...buds.map(b => b.size)) < Math.min(...flowerStats.filter(s => s.open).map(s => s.size)));
+});
