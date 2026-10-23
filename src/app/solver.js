@@ -10,6 +10,8 @@ import { resolveStem, toSolverPose, snapWindow } from './insert-point/insertion-
 import { dirOf } from '../templates.js';
 import { D2R, clamp, isMobile, rand, hashSeed } from './util.js';
 import { app, objects, hooks } from './store.js';
+import { pickArrange, depthFor, hasFace, faceDir, yawPitchOf, drapeTargetY, solveDecreasing } from './arrange.js';
+export { pickArrange };
 import { scene, disposeTree, invalidate, hitMat } from './renderer.js';
 
 export const stemsRoot = new THREE.Group();
@@ -297,6 +299,21 @@ export function setStemHeight(s, target, { refine = true, maxDL = Infinity, tol 
 }
 export const limitMsg = (h, type) => isScanType(type) && (h === 'max' || h === 'min') ? (h === 'max' ? '扫描枝的真实长度有限（剪口要留在器皿里）：已到最长，减小倾斜或换矮一点的器皿' : '扫描枝的剪口已到瓶底 / 剑山：已到最短') : h === 'flat' ? '这枝接近水平、花头下垂：改枝长几乎不改变高度，减小倾斜更有效' : h === 'max' ? `已到最长（枝长 ${LEN_MAX} cm），减小倾斜可以更高` : h === 'min' ? `已到最短（露出入口 ${LEN_MIN} cm）` : '';
 
+/** 模板参数 depth：把花尖压到 target（可低于瓶口）。先按原方式改枝长；到最短仍太高时加插深。返回花尖高度 */
+export function setStemHeightDeep(s, target) {
+  const hit = setStemHeight(s, target);
+  if (hit !== 'min' && Math.abs(tipOf(s) - target) < 1) return tipOf(s);
+  const o = ensureObject(s); applyTransform(s, o);
+  const extra = tipOf(s) - target;
+  if (extra > 0) { s.depth = Math.round(Math.min(60, (+s.depth || 0) + extra) * 2) / 2; applyTransform(s, o); }
+  return tipOf(s);
+}
+/** 测试 / 对照图：模板参数的实际效果 */
+export function arrangeInfo(s) {
+  const o = objects.get(s.id); if (!o?.pose) return null;
+  let minY = Infinity; for (const q of o.poly || []) minY = Math.min(minY, q[1]);
+  return { depth: o.pose.depth || 0, entryY: o.pose.y, faceDir: o.faceW, minY, drape: o.pose.drape || null, tip: tipOf(s) };
+}
 /* ---------------- v3 物理姿态：两点支撑 + 互推/托住 + 弯曲下垂 ---------------- */
 export const pinnedVessel = () => !!(app.vessel.kenzan || app.vessel.pinned);
 const PUSH_MAX_FREE = 25, PUSH_MAX_PIN = 6; // 被挤开 / 托住时入口方向最多偏转（°）；剑山、花泥固定，只允许茎轻微弯让
@@ -308,6 +325,7 @@ const _defaultHead = new THREE.Vector3();
 const chordOffsetDeg = (L, bendDeg, droopD) => { const q = spinePts(Math.max(L, 1), bendDeg * D2R, droopD * D2R, [1])[0]; return Math.atan2(q[2], q[1]) / D2R; };
 /** 垂枝：瓶口以下的茎段离瓶身外壁（内壁 + 壁厚余量）至少 sr；剑山 / 宽口器只查不穿进器皿 */
 const CASC_U = [0.2, 0.35, 0.5, 0.65, 0.8, 0.9, 1];
+const DRAPE_U = Array.from({ length: 21 }, (_, i) => i / 20);
 export function cascadeClear(L, thB, thD, P, tilt, rot, sr) {
   const v = app.vessel;
   for (const q of spinePts(L, thB, thD, CASC_U)) {
@@ -437,6 +455,17 @@ export function computePose(s, o) {
     }
     if (chordTarget <= TILT_MAX) casc = 0;
   }
+  // 模板参数 drape：从瓶口外侧翻出、沿瓶外垂到 drapeDepth × 瓶高；任何花材都可用（出口按 85° 求解，弯度二分求解）
+  let drape = null;
+  if (s.drape) {
+    p.tilt = TILT_MAX;
+    const thD0 = droopDeg(s.type, TILT_MAX) * D2R, P0 = [p.x, entryY, p.z], tgt = drapeTargetY(s, v.height);
+    const minY = c => { let m = Infinity; for (const q of spinePts(s.length, (s.bend + c) * D2R, thD0, DRAPE_U)) m = Math.min(m, toWorld(q, P0, TILT_MAX * D2R, p.rot * D2R, q)[1]); return m; };
+    let c = solveDecreasing(minY, tgt, 0, 180);
+    // 垂下的部分贴到瓶身外壁：逐步收小弯度（垂得浅一点），直到离开瓶腹
+    while (c > 0 && !cascadeClear(s.length, (s.bend + c) * D2R, thD0, P0, TILT_MAX * D2R, p.rot * D2R, sr)) c = Math.max(0, c - 2);
+    casc = Math.round(c * 10) / 10; drape = { target: tgt, limited: Math.abs(minY(casc) - tgt) > 1 };
+  }
   const L = s.length, thB = (s.bend + casc) * D2R, P = [p.x, entryY, p.z];
   let tilt = p.tilt * D2R, rot = p.rot * D2R;
   const u0 = dirVec(tilt, rot);
@@ -508,15 +537,26 @@ export function computePose(s, o) {
   if (pushDeg < 0.5) lean = null;
   const poseTilt = tilt / D2R, poseRot = ((rot / D2R) % 360 + 360) % 360;
   const thBd = s.bend + casc;
-  return { x: p.x, y: entryY, insertion, z: p.z, tilt: poseTilt, rot: poseRot, lin: info.lin, info, thB: thBd, casc, cascadeLimited: cascading && chordTarget < want,
-    chordTilt: cascading ? poseTilt + chordOffsetDeg(L, thBd, droopDeg(s.type, poseTilt)) : poseTilt, thD: droopDeg(s.type, poseTilt), rest, lean, pushDeg };
+  // 模板参数 depth：入口沿茎轴往瓶里沉 depth cm（茎仍在原处过瓶口，只是整枝更低）；未设置时 ex/ey/ez 就是原值
+  let ex = p.x, ey = entryY, ez = p.z, lin = info.lin;
+  const dep = depthFor(s, entryY - v.bottomY);
+  if (dep > 0) {
+    const sh = Math.min(dep * Math.tan(Math.min(poseTilt, TILT_MAX) * D2R), 2 * R);
+    ex = p.x - Math.sin(rot) * sh; ez = p.z - Math.cos(rot) * sh; ey = entryY - dep;
+    const lim = Math.max(0, (v.innerR ? v.innerR(Math.max(ey, v.bottomY)) : R) - sr), r0 = Math.hypot(ex, ez);
+    if (r0 > lim && r0 > 0) { ex *= lim / r0; ez *= lim / r0; }
+    ex = +ex.toFixed(3); ez = +ez.toFixed(3); lin = Math.max(0.5, lin - dep);
+  }
+  return { x: ex, y: ey, insertion, z: ez, tilt: poseTilt, rot: poseRot, lin, info, thB: thBd, casc, cascadeLimited: cascading && chordTarget < want, ...(dep > 0 ? { depth: dep } : {}), ...(drape ? { drape } : {}),
+    chordTilt: cascading || drape ? poseTilt + chordOffsetDeg(L, thBd, droopDeg(s.type, poseTilt)) : poseTilt, thD: droopDeg(s.type, poseTilt), rest, lean, pushDeg };
 }
 /** 按弯度 + 自重下垂变形整枝；顺带求精确花尖高度与包围盒（只有参数变化时才重算） */
 function deformStem(s, o, pose) {
   const sc = o.plant.userData.scan, eY = pose.y ?? app.vessel.height, wDy = sc && !sc.pending ? waterDyOf(app.vessel, eY) : null;
   // 瓶口（器壁顶）相对入口的高度；剑山水盘的盘壁很矮、很宽，不按瓶口剥
   const rDy = wDy != null && !app.vessel.kenzan ? app.vessel.height - eY : null;
-  const key = `${s.length}|${pose.thB}|${pose.thD.toFixed(2)}|${pose.tilt.toFixed(2)}${wDy != null ? '|' + wDy.toFixed(2) + '|' + rDy + '|' + pose.x + '|' + pose.z + '|' + pose.rot : ''}`;
+  const face = hasFace(s);
+  const key = `${s.length}|${pose.thB}|${pose.thD.toFixed(2)}|${pose.tilt.toFixed(2)}${wDy != null ? '|' + wDy.toFixed(2) + '|' + rDy + '|' + pose.x + '|' + pose.z + '|' + pose.rot : ''}${face ? `|f${s.faceYaw}|${s.facePitch}|${pose.rot.toFixed(2)}` : ''}`;
   if (o.defKey === key) return;
   const spine = new Spine(s.length, pose.thB * D2R, pose.thD * D2R, o.def.ymax + 1);
   const r = applyDeform(o.def, spine, pose.tilt * D2R);
@@ -529,7 +569,35 @@ function deformStem(s, o, pose) {
   o.proxyHead.position.copy(o.headLocal);
   if (wDy != null) scanWaterStrip(o.plant, wDy, pose.tilt * D2R, rDy);
   if (rDy != null) scanWallClamp(o, app.vessel);
+  o.faceW = face ? orientHead(s, o, spine, pose) : null;
   o.defKey = key;
+}
+/**
+ * 模板参数 faceYaw / facePitch：只转花头（与茎的倾斜无关）。花头顶点 = 原始高度在花头连接点附近以上、且离花头点不远的顶点，
+ * 绕花头点旋转，使花头轴（茎在花头处的切向）指向目标方向。applyDeform 每次从原始顶点重算，不会累积。返回实际花脸方向（世界）。
+ */
+const _q = new THREE.Quaternion(), _qr = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3();
+function orientHead(s, o, spine, pose) {
+  const ud = o.plant.userData, h = ud.head, hr = ud.headR ?? 3;
+  _a.copy(spine.point(h, _a)); _b.copy(h); _b.y = Math.max(0, h.y - 3); spine.point(_b, _b);
+  const axL = _a.clone().sub(_b).normalize();
+  _qr.setFromEuler(_e.set(pose.tilt * D2R, pose.rot * D2R, 0, 'YXZ'));
+  const axW = axL.clone().applyQuaternion(_qr), cur = yawPitchOf(axW.toArray());
+  const yaw = Number.isFinite(+s.faceYaw) && s.faceYaw !== null ? +s.faceYaw : cur.yaw, pitch = Number.isFinite(+s.facePitch) && s.facePitch !== null ? +s.facePitch : cur.pitch;
+  const tw = new THREE.Vector3(...faceDir(yaw, pitch));
+  _q.setFromUnitVectors(axW, tw); _q.premultiply(_qr.clone().invert()).multiply(_qr); // 世界旋转换到植株局部
+  const pivot = _a.clone(), y0 = h.y - hr * 0.6, R2 = (hr * 2.2) ** 2;
+  for (const { m, p0, n0 } of o.def.meshes) {
+    const pa = m.geometry.attributes.position.array, na = n0 ? m.geometry.attributes.normal.array : null; let ch = false;
+    for (let k = 0; k < p0.length; k += 3) {
+      if (p0[k + 1] < y0) continue;
+      _v.set(pa[k], pa[k + 1], pa[k + 2]); if (_v.distanceToSquared(pivot) > R2) continue;
+      _v.sub(pivot).applyQuaternion(_q).add(pivot); pa[k] = _v.x; pa[k + 1] = _v.y; pa[k + 2] = _v.z; ch = true;
+      if (na) { _v.set(na[k], na[k + 1], na[k + 2]).applyQuaternion(_q); na[k] = _v.x; na[k + 1] = _v.y; na[k + 2] = _v.z; }
+    }
+    if (ch) { m.geometry.attributes.position.needsUpdate = true; if (na) m.geometry.attributes.normal.needsUpdate = true; m.geometry.computeBoundingSphere(); }
+  }
+  return tw.toArray();
 }
 /**
  * v3.2 复审：扫描枝瓶内段是真实的弯茎（不是直圆柱），在窄瓶颈里即使立在正中，弯出去的那一段也可能穿出玻璃。

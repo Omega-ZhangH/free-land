@@ -8,7 +8,7 @@ import { $, isMobile, toast, rand } from './util.js';
 import { sceneForTemplate } from './scene-prefs.js';
 import { setScene, currentScene } from './stage-host.js';
 import { app, objects, analysis, stemById } from './store.js';
-import { stemGeomWorld } from './solver.js';
+import { stemGeomWorld, pickArrange } from './solver.js';
 import { hex, buildTemplateGuide, showRoleBadges } from './overlays.js';
 import { record } from './history.js';
 import { sync } from './sync.js';
@@ -98,12 +98,12 @@ export function demoThree() {
   const S = app.vessel.size;
   tpl.stems.forEach((t, i) => {
     const d = dirOf(Math.min(t.tilt, 85), t.rot), R = app.vessel.openR * 0.5;
-    addStem(types[i], { length: Math.round(t.len * S), tilt: t.tilt, rot: t.rot, x: d[0] * R + (tpl.stems.length > 1 ? (i - 1) * 0.4 : 0), z: d[2] * R, role: i });
+    addStem(types[i], { length: Math.round(t.len * S), tilt: t.tilt, rot: t.rot, x: d[0] * R + (tpl.stems.length > 1 ? (i - 1) * 0.4 : 0), z: d[2] * R, role: i, ...pickArrange(t) });
   });
   if (!pool) for (const t of tpl.extras || []) {
     const ty = matOf(t, null); if (!ty) continue;
     const d = dirOf(Math.min(t.tilt, 85), t.rot), R = app.vessel.openR * 0.5;
-    addStem(ty, { length: Math.round(t.len * S), tilt: t.tilt, rot: t.rot, x: d[0] * R, z: d[2] * R });
+    addStem(ty, { length: Math.round(t.len * S), tilt: t.tilt, rot: t.rot, x: d[0] * R, z: d[2] * R, ...pickArrange(t) });
   }
 }
 $('#btn-fill-guide').onclick = demoThree;

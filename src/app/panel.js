@@ -9,7 +9,7 @@ import { libraryItems } from './library-groups.js';
 import { settings, saveSettings } from './settings.js';
 import { app, objects, selected, stemById, nameOf } from './store.js';
 import { applyLight, applyQuality, setView, view, invalidate, resize } from './renderer.js';
-import { mouthLoad, MOUTH_PACK, LEN_MIN, LEN_MAX, lenRange, tipOf, totalHeight, slopeOf, setStemHeight, limitMsg, pinnedVessel, settleTilt, applyTransform, pickPlacement, ratioBase } from './solver.js';
+import { mouthLoad, MOUTH_PACK, LEN_MIN, LEN_MAX, lenRange, tipOf, totalHeight, slopeOf, setStemHeight, limitMsg, pinnedVessel, settleTilt, applyTransform, pickPlacement, ratioBase, pickArrange } from './solver.js';
 import { lengthForProportion } from './stem-length.js';
 import { band, computeStability, updateGizmo } from './overlays.js';
 import { record, undo, redo, beginPending, commitPending, undoStack, updateHistoryButtons } from './history.js';
@@ -28,6 +28,7 @@ export function updatePanel() {
   $('#sel-hint').classList.toggle('hidden', !!s);
   $('#height-card').classList.toggle('hidden', !s);
   $('#quick-height').classList.toggle('hidden', !s);
+  $('#depth-row').classList.toggle('hidden', !s);
   updateTotalPanel();
   renderGlazes();
   const sw = $('#swatches');
@@ -59,6 +60,10 @@ export function updatePanel() {
     $('#v-droop').textContent = pose ? `自重下垂 ${Math.round(pose.thD)}°（${!PHYS[s.type] ? '物理参数待确认，暂用通用默认值' : PHYS[s.type].w >= 0.7 ? '花头重' : PHYS[s.type].w >= 0.35 ? '花头中等' : '较轻'}${PHYS[s.type]?.est ? '·估计值' : ''}）` : '自重下垂 –';
     $('#v-support').textContent = supportText(s, pose);
     $('#btn-settle').disabled = pinnedVessel();
+    // 插深（模板参数 depth；插进之后可以自己调）
+    const dep = +s.depth || 0, dmax = Math.max(1, Math.floor(v.height - v.bottomY - 1));
+    $('#s-depth').max = dmax; $('#s-depth').value = dep; $('#v-depth').textContent = `${dep} cm`;
+    $('#d-minus').disabled = dep <= 0; $('#d-plus').disabled = dep >= dmax;
     const cur = (s.color || PLANTS[s.type].colors[0]).toLowerCase();
     for (const c of PLANTS[s.type].colors) {
       const b = document.createElement('button');
@@ -158,6 +163,7 @@ export function addStem(type, opts = {}) {
   const s = { id: app.nextId++, type, seed: opts.seed ?? (((rand() * 1e9) | 0) || 1), x: +pl.x.toFixed(2), z: +pl.z.toFixed(2), length, tilt, rot: Math.round(pl.rot), color: opts.color || p.colors[0] };
   if (opts.role != null) s.role = opts.role;
   if (opts.bend != null) s.bend = opts.bend;
+  Object.assign(s, pickArrange(opts)); // 模板插花参数：只拷贝设置了的字段（未设置时花枝对象与原来完全相同）
   const prevSel = app.selectedId;
   app.state.stems.push(s);
   app.selectedId = s.id;
@@ -385,6 +391,17 @@ export function nudgeHeight(d, id = app.selectedId) {
   else if (s.tilt >= 60 && Math.abs(tipOf(s) - before) < Math.abs(d) * 0.5) toast('这枝接近水平：加长只略微升高，减小倾斜更有效');
   return tipOf(s);
 }
+/** 插深 ±d cm（模板参数 depth；一次撤销）。正 = 更深（整枝更低），0 时去掉字段 */
+export function nudgeDepth(d, id = app.selectedId) {
+  const s = stemById(id); if (!s) return;
+  const v = app.vessel, max = Math.max(1, Math.floor(v.height - v.bottomY - 1)), cur = +s.depth || 0, nd = clamp(Math.round((cur + d) * 2) / 2, 0, max);
+  if (nd === cur) return cur;
+  record(); if (nd > 0) s.depth = nd; else delete s.depth; sync();
+  return s.depth || 0;
+}
+$('#d-minus').onclick = () => nudgeDepth(-1); $('#d-plus').onclick = () => nudgeDepth(1);
+$('#s-depth').addEventListener('input', e => { const s = selected(); if (!s) return; beginPending(); const d = +e.target.value; if (d > 0) s.depth = d; else delete s.depth; sync(); });
+$('#s-depth').addEventListener('change', commitPending);
 $('#h-minus').onclick = () => nudgeHeight(-1); $('#h-plus').onclick = () => nudgeHeight(1);
 $('#btn-natural').onclick = () => {
   const s = selected(); if (!s) return;
@@ -469,6 +486,7 @@ window.addEventListener('keydown', e => {
   const mod = e.ctrlKey || e.metaKey;
   if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
   else if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
+  else if (!mod && (e.key === '[' || e.key === ']') && selected()) { e.preventDefault(); nudgeDepth(e.key === ']' ? 1 : -1); }
   else if ((e.key === 'Delete' || e.key === 'Backspace') && e.target.tagName !== 'INPUT') deleteSelected();
 });
 

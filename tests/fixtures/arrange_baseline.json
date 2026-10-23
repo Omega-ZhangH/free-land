@@ -1,0 +1,652 @@
+{
+ "rishin": [
+  {
+   "type": "reed",
+   "x": -0.56,
+   "z": 0.28,
+   "length": 51,
+   "tilt": 10,
+   "rot": 330,
+   "bend": 0,
+   "keys": "bend,color,id,length,role,rot,seed,tilt,type,x,z",
+   "pose": {
+    "x": -2.16,
+    "z": 3.04,
+    "tilt": 10,
+    "rot": 330,
+    "lin": 23.86252537931501,
+    "thB": 0,
+    "thD": 5.058644692402215,
+    "casc": 0,
+    "chordTilt": 10
+   },
+   "tip": 82.19955164452466
+  },
+  {
+   "type": "eucalyptus",
+   "x": -1.04,
+   "z": -0.49,
+   "length": 36,
+   "tilt": 38,
+   "rot": 245,
+   "bend": 0,
+   "keys": "bend,color,id,length,role,rot,seed,tilt,type,x,z",
+   "pose": {
+    "x": -3.38,
+    "z": -1.58,
+    "tilt": 38,
+    "rot": 245,
+    "lin": 12.3219280542056,
+    "thB": 0,
+    "thD": 8.77155639273553,
+    "casc": 0,
+    "chordTilt": 38
+   },
+   "tip": 50.736352306829204
+  },
+  {
+   "type": "rose",
+   "x": 1.61,
+   "z": 1.02,
+   "length": 24,
+   "tilt": 58,
+   "rot": 50,
+   "bend": 0,
+   "keys": "bend,color,id,length,role,rot,seed,tilt,type,x,z",
+   "pose": {
+    "x": 3.01,
+    "z": 2.2,
+    "tilt": 58.00000000000001,
+    "rot": 50,
+    "lin": 8.846377997796672,
+    "thB": 0,
+    "thD": 15.013045610799571,
+    "casc": 0,
+    "chordTilt": 58.00000000000001
+   },
+   "tip": 39.761066195436875
+  }
+ ],
+ "keisha": [
+  {
+   "type": "reed",
+   "x": -1.73,
+   "z": 0.62,
+   "length": 48,
+   "tilt": 52,
+   "rot": 295,
+   "bend": 0,
+   "keys": "bend,color,id,length,role,rot,seed,tilt,type,x,z",
+   "pose": {
+    "x": -3.45,
+    "z": 1.42,
+    "tilt": 52,
+    "rot": 295,
+    "lin": 9.170327268844481,
+    "thB": 0,
+    "thD": 10.219290330296463,
+    "casc": 0,
+    "chordTilt": 52
+   },
+   "tip": 55.62312401630362
+  },
+  {
+   "type": "eucalyptus",
+   "x": -0.17,
+   "z": 0.45,
+   "length": 34,
+   "tilt": 15,
+   "rot": 340,
+   "bend": 0,
+   "keys": "bend,color,id,length,role,rot,seed,tilt,type,x,z",
+   "pose": {
+    "x": -1.28,
+    "z": 3.5,
+    "tilt": 14.999999999999998,
+    "rot": 340,
+    "lin": 24.32899023963695,
+    "thB": 0,
+    "thD": 5.774079978861174,
+    "casc": 0,
+    "chordTilt": 14.999999999999998
+   },
+   "tip": 56.988695659054805
+  },
+  {
+   "type": "rose",
+   "x": 1.83,
+   "z": 0.82,
+   "length": 22,
+   "tilt": 62,
+   "rot": 60,
+   "bend": 0,
+   "keys": "bend,color,id,length,role,rot,seed,tilt,type,x,z",
+   "pose": {
+    "x": 3.33,
+    "z": 1.68,
+    "tilt": 62,
+    "rot": 60,
+    "lin": 8.05628000245354,
+    "thB": 0,
+    "thD": 15.423463692020979,
+    "casc": 0,
+    "chordTilt": 62
+   },
+   "tip": 37.979937536826355
+  }
+ ],
+ "crescent": [
+  {
+   "type": "reed",
+   "x": -1.56,
+   "z": 0.31,
+   "length": 43,
+   "tilt": 40,
+   "rot": 285,
+   "bend": 0,
+   "keys": "bend,color,id,length,role,rot,seed,tilt,type,x,z",
+   "pose": {
+    "x": -3.63,
+    "z": 0.86,
+    "tilt": 40,
+    "rot": 285,
+    "lin": 11.677071299308547,
+    "thB": 0,
+    "thD": 8.999415921366928,
+    "casc": 0,
+    "chordTilt": 40
+   },
+   "tip": 61.911157513087566
+  },
+  {
+   "type": "eucalyptus",
+   "x": 1.84,
+   "z": 0.16,
+   "length": 27,
+   "tilt": 82,
+   "rot": 85,
+   "bend": 0,
+   "keys": "bend,color,id,length,role,rot,seed,tilt,type,x,z",
+   "pose": {
+    "x": 3.72,
+    "z": 0.32,
+    "tilt": 82,
+    "rot": 85,
+    "lin": 7.354468556701107,
+    "thB": 0,
+    "thD": 11.91825177742919,
+    "casc": 0,
+    "chordTilt": 82
+   },
+   "tip": 28.684839321093428
+  },
+  {
+   "type": "rose",
+   "x": 0.54,
+   "z": 0.78,
+   "length": 14,
+   "tilt": 25,
+   "rot": 10,
+   "bend": 0,
+   "keys": "bend,color,id,length,role,rot,seed,tilt,type,x,z",
+   "pose": {
+    "x": 1.03,
+    "z": 3.58,
+    "tilt": 25,
+    "rot": 10,
+    "lin": 17.429381095618556,
+    "thB": 0,
+    "thD": 10.009990758070625,
+    "casc": 0,
+    "chordTilt": 25
+   },
+   "tip": 40.11100721774861
+  }
+ ],
+ "goblet_crescent": [
+  {
+   "type": "eucalyptus",
+   "x": -1.22,
+   "z": -0.07,
+   "length": 67,
+   "tilt": 43,
+   "rot": 265,
+   "bend": 0,
+   "keys": "bend,color,id,length,role,rot,seed,tilt,type,x,z",
+   "pose": {
+    "x": -2.39,
+    "z": -0.17,
+    "tilt": 43,
+    "rot": 265,
+    "lin": 9.636255543025435,
+    "thB": 0,
+    "thD": 9.328786224524986,
+    "casc": 0,
+    "chordTilt": 43
+   },
+   "tip": 76.97342512785563
+  },
+  {
+   "type": "orchid",
+   "x": 1.19,
+   "z": -0.1,
+   "length": 29,
+   "tilt": 92,
+   "rot": 95,
+   "bend": 0,
+   "keys": "bend,color,id,length,role,rot,seed,tilt,type,x,z",
+   "pose": {
+    "x": 2.39,
+    "z": -0.2,
+    "tilt": 85,
+    "rot": 95,
+    "lin": 4.753345843478542,
+    "thB": 0,
+    "thD": 33.909433814583544,
+    "casc": 0,
+    "chordTilt": 93.42837882465177
+   },
+   "tip": 27.82233285626732
+  },
+  {
+   "type": "rose",
+   "x": 0.5,
+   "z": 0.55,
+   "length": 18,
+   "tilt": 28,
+   "rot": 10,
+   "bend": 0,
+   "keys": "bend,color,id,length,role,rot,seed,tilt,type,x,z",
+   "pose": {
+    "x": 0.8,
+    "z": 2.26,
+    "tilt": 28,
+    "rot": 10,
+    "lin": 13.86122324695036,
+    "thB": 0,
+    "thD": 10.560985578362075,
+    "casc": 0,
+    "chordTilt": 28
+   },
+   "tip": 44.15774303649566
+  },
+  {
+   "type": "eucalyptus",
+   "x": 1.18,
+   "z": -0.21,
+   "length": 22,
+   "tilt": 140,
+   "rot": 100,
+   "bend": 0,
+   "keys": "bend,color,id,length,rot,seed,tilt,type,x,z",
+   "pose": {
+    "x": 1.84,
+    "z": -0.33,
+    "tilt": 85,
+    "rot": 100,
+    "lin": 4.253345843478542,
+    "thB": 104.5,
+    "thD": 11.968035463970661,
+    "casc": 104.5,
+    "chordTilt": 140.01556425729427
+   },
+   "tip": 28.769492789467986
+  },
+  {
+   "type": "orchid",
+   "x": -1.12,
+   "z": 0.41,
+   "length": 23,
+   "tilt": 85,
+   "rot": 290,
+   "bend": 0,
+   "keys": "bend,color,id,length,rot,seed,tilt,type,x,z",
+   "pose": {
+    "x": -2.25,
+    "z": 0.82,
+    "tilt": 85,
+    "rot": 290,
+    "lin": 4.753345843478542,
+    "thB": 0,
+    "thD": 33.909433814583544,
+    "casc": 0,
+    "chordTilt": 85
+   },
+   "tip": 34.71866495967552
+  },
+  {
+   "type": "rose",
+   "x": -0.91,
+   "z": 0.16,
+   "length": 37,
+   "tilt": 50,
+   "rot": 280,
+   "bend": 0,
+   "keys": "bend,color,id,length,rot,seed,tilt,type,x,z",
+   "pose": {
+    "x": -1.84,
+    "z": 0.33,
+    "tilt": 50,
+    "rot": 280,
+    "lin": 6.27080614076614,
+    "thB": 0,
+    "thD": 14.048682651079183,
+    "casc": 0,
+    "chordTilt": 50
+   },
+   "tip": 51.434876116988846
+  },
+  {
+   "type": "rose",
+   "x": 1,
+   "z": 0.36,
+   "length": 22,
+   "tilt": 62,
+   "rot": 70,
+   "bend": 0,
+   "keys": "bend,color,id,length,rot,seed,tilt,type,x,z",
+   "pose": {
+    "x": 2.26,
+    "z": 0.82,
+    "tilt": 62,
+    "rot": 70,
+    "lin": 5.399339917462001,
+    "thB": 0,
+    "thD": 15.423463692020979,
+    "casc": 0,
+    "chordTilt": 62
+   },
+   "tip": 39.1164065502161
+  }
+ ],
+ "round_dome": [
+  {
+   "type": "rose",
+   "x": -0.44,
+   "z": -0.0,
+   "length": 56,
+   "tilt": 2,
+   "rot": 270,
+   "bend": 0,
+   "keys": "bend,color,id,length,role,rot,seed,tilt,type,x,z",
+   "pose": {
+    "x": -2.15,
+    "z": 0,
+    "tilt": 2,
+    "rot": 270,
+    "lin": 19.812373749266083,
+    "thB": 0,
+    "thD": 5.450418081221411,
+    "casc": 0,
+    "chordTilt": 2
+   },
+   "tip": 79.80376864575933
+  },
+  {
+   "type": "rose",
+   "x": -0.91,
+   "z": -0.0,
+   "length": 33,
+   "tilt": 58,
+   "rot": 270,
+   "bend": 0,
+   "keys": "bend,color,id,length,role,rot,seed,tilt,type,x,z",
+   "pose": {
+    "x": -1.41,
+    "z": 0,
+    "tilt": 58.00000000000001,
+    "rot": 270,
+    "lin": 3.807722270437125,
+    "thB": 0,
+    "thD": 15.013045610799571,
+    "casc": 0,
+    "chordTilt": 58.00000000000001
+   },
+   "tip": 41.28436272066453
+  },
+  {
+   "type": "rose",
+   "x": 0.27,
+   "z": 0.75,
+   "length": 34,
+   "tilt": 45,
+   "rot": 350,
+   "bend": 0,
+   "keys": "bend,color,id,length,role,rot,seed,tilt,type,x,z",
+   "pose": {
+    "x": 0.02,
+    "z": 2.15,
+    "tilt": 45,
+    "rot": 350,
+    "lin": 7.70853531617383,
+    "thB": 0,
+    "thD": 13.355575746753798,
+    "casc": 0,
+    "chordTilt": 45
+   },
+   "tip": 48.0068582701232
+  },
+  {
+   "type": "rose",
+   "x": 0.81,
+   "z": 0,
+   "length": 41,
+   "tilt": 49,
+   "rot": 90,
+   "bend": 0,
+   "keys": "bend,color,id,length,rot,seed,tilt,type,x,z",
+   "pose": {
+    "x": 2.15,
+    "z": 0,
+    "tilt": 49,
+    "rot": 90,
+    "lin": 6.442337660128029,
+    "thB": 0,
+    "thD": 13.915384663419799,
+    "casc": 0,
+    "chordTilt": 49
+   },
+   "tip": 50.219974087536215
+  },
+  {
+   "type": "rose",
+   "x": 0,
+   "z": -0.82,
+   "length": 35,
+   "tilt": 50,
+   "rot": 180,
+   "bend": 0,
+   "keys": "bend,color,id,length,rot,seed,tilt,type,x,z",
+   "pose": {
+    "x": 0,
+    "z": -2.15,
+    "tilt": 50,
+    "rot": 180,
+    "lin": 6.081193685266371,
+    "thB": 0,
+    "thD": 14.048682651079183,
+    "casc": 0,
+    "chordTilt": 50
+   },
+   "tip": 46.365709117798886
+  }
+ ],
+ "lotus_suiban": [
+  {
+   "type": "aspidistra",
+   "x": 0,
+   "z": 0,
+   "length": 58,
+   "tilt": 17,
+   "rot": 85,
+   "bend": 0,
+   "keys": "bend,color,id,length,role,rot,seed,tilt,type,x,z",
+   "pose": {
+    "x": 0,
+    "z": 0,
+    "tilt": 17,
+    "rot": 85,
+    "lin": 1.2,
+    "thB": 0,
+    "thD": 4.441009701092058,
+    "casc": 0,
+    "chordTilt": 17
+   },
+   "tip": 52.34717091354895
+  },
+  {
+   "type": "aspidistra",
+   "x": -1,
+   "z": 0,
+   "length": 43,
+   "tilt": 25,
+   "rot": 270,
+   "bend": 0,
+   "keys": "bend,color,id,length,role,rot,seed,tilt,type,x,z",
+   "pose": {
+    "x": -1,
+    "z": 0,
+    "tilt": 25,
+    "rot": 270,
+    "lin": 1.2,
+    "thB": 0,
+    "thD": 5.243328492322708,
+    "casc": 0,
+    "chordTilt": 25
+   },
+   "tip": 40.36113600887353
+  },
+  {
+   "type": "lotus",
+   "x": 0.5,
+   "z": 0.866,
+   "length": 13,
+   "tilt": 25,
+   "rot": 350,
+   "bend": 0,
+   "keys": "bend,color,id,length,role,rot,seed,tilt,type,x,z",
+   "pose": {
+    "x": 0.5,
+    "z": 0.866,
+    "tilt": 25,
+    "rot": 350,
+    "lin": 1.2,
+    "thB": 0,
+    "thD": 13.10832123080677,
+    "casc": 0,
+    "chordTilt": 25
+   },
+   "tip": 19.468919213577585
+  },
+  {
+   "type": "lotus",
+   "x": 0,
+   "z": 0,
+   "length": 38,
+   "tilt": 3,
+   "rot": 0,
+   "bend": 0,
+   "keys": "bend,color,id,length,rot,seed,tilt,type,x,z",
+   "pose": {
+    "x": 0,
+    "z": 0,
+    "tilt": 3,
+    "rot": 0,
+    "lin": 1.2,
+    "thB": 0,
+    "thD": 7.405973726141335,
+    "casc": 0,
+    "chordTilt": 3
+   },
+   "tip": 42.25641513123968
+  },
+  {
+   "type": "aspidistra",
+   "x": -0.5,
+   "z": 0,
+   "length": 43,
+   "tilt": 11,
+   "rot": 275,
+   "bend": 0,
+   "keys": "bend,color,id,length,rot,seed,tilt,type,x,z",
+   "pose": {
+    "x": -0.5,
+    "z": 0,
+    "tilt": 11,
+    "rot": 275,
+    "lin": 1.2,
+    "thB": 0,
+    "thD": 3.8153834115195164,
+    "casc": 0,
+    "chordTilt": 11
+   },
+   "tip": 40.225316998056385
+  },
+  {
+   "type": "aspidistra",
+   "x": 1,
+   "z": 0,
+   "length": 27,
+   "tilt": 38,
+   "rot": 80,
+   "bend": 0,
+   "keys": "bend,color,id,length,rot,seed,tilt,type,x,z",
+   "pose": {
+    "x": 1,
+    "z": 0,
+    "tilt": 38,
+    "rot": 80,
+    "lin": 1.2,
+    "thB": 0,
+    "thD": 6.432474688006056,
+    "casc": 0,
+    "chordTilt": 38
+   },
+   "tip": 28.590024248944683
+  },
+  {
+   "type": "aspidistra",
+   "x": -0.75,
+   "z": -0.433,
+   "length": 17,
+   "tilt": 30,
+   "rot": 255,
+   "bend": 0,
+   "keys": "bend,color,id,length,rot,seed,tilt,type,x,z",
+   "pose": {
+    "x": -0.75,
+    "z": -0.433,
+    "tilt": 29.999999999999996,
+    "rot": 255,
+    "lin": 1.2,
+    "thB": 0,
+    "thD": 5.72,
+    "casc": 0,
+    "chordTilt": 29.999999999999996
+   },
+   "tip": 18.37779778718553
+  },
+  {
+   "type": "lotus",
+   "x": 0.25,
+   "z": -0.433,
+   "length": 31,
+   "tilt": 16,
+   "rot": 120,
+   "bend": 0,
+   "keys": "bend,color,id,length,rot,seed,tilt,type,x,z",
+   "pose": {
+    "x": 0.25,
+    "z": -0.433,
+    "tilt": 16,
+    "rot": 120,
+    "lin": 1.2,
+    "thB": 0,
+    "thD": 10.844815279581786,
+    "casc": 0,
+    "chordTilt": 16
+   },
+   "tip": 34.278643696977284
+  }
+ ]
+}
