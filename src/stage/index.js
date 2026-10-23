@@ -3,10 +3,12 @@
 // 花和器皿由宿主放进 stage.anchor，不要在这里做。
 
 import * as THREE from 'three';
+import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import { loadPost, postModule } from './post-loader.js'; // v3.4：后处理懒加载（见 post.js）
 import { createTextureSet } from './textures.js';
 import { createCausticPatch } from './jelly.js';
 import { buildPlinth, disposePlinth } from './plinths.js';
+import { PHOTO_LIGHTS, PHOTO_TIME, MING_ROOM, mingWindowCookie, buildPhotoStage, buildEnvScene, disposePhotoStage } from './photo-stages.js';
 
 export { makeJellyWaterMaterial } from './jelly.js';
 export { PLINTH_IDS, PLINTH_LABELS } from './plinths.js';
@@ -48,6 +50,7 @@ const CREAM_GRADE = {
   uniforms: {
     tDiffuse: { value: null },
     uAmount: { value: 0.85 },
+    uCorner: { value: 0 },
   },
   vertexShader: /* glsl */`
     varying vec2 vUv;
@@ -59,6 +62,7 @@ const CREAM_GRADE = {
   fragmentShader: /* glsl */`
     uniform sampler2D tDiffuse;
     uniform float uAmount;
+    uniform float uCorner;
     varying vec2 vUv;
     void main() {
       vec4 c = texture2D(tDiffuse, vUv);
@@ -69,6 +73,8 @@ const CREAM_GRADE = {
       vec3 lifted = min(c.rgb + vec3(0.04, 0.038, 0.032), vec3(1.0));
       vec3 color = mix(c.rgb, lifted, backdrop);
       vec3 gain = mix(vec3(1.0), vec3(0.97, 0.95, 0.91), vig);
+      float ming = smoothstep(0.24, 0.92, length(p));
+      gain *= mix(1.0, 0.46, ming * uCorner);
       gl_FragColor = vec4(color * gain, c.a);
     }
   `,
@@ -77,6 +83,7 @@ const CREAM_GRADE = {
 const MAX_TILT = THREE.MathUtils.degToRad(5.5);
 const SPRING_K = 62;
 const SPRING_C = 4.8;
+let rectAreaLtcReady = false;
 
 function studioEnvironment() {
   const env = new THREE.Scene();
@@ -198,6 +205,85 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
   const rim = new THREE.DirectionalLight(TIMES.afternoon.rim, TIMES.afternoon.rimI);
   root.add(hemi, key, key.target, fill, rim, rim.target);
 
+  // 中式几架专用：不照亮物体（强度 0），只给地面那张阴影贴图。瓶和花不写入这张图。
+  const floorKey = new THREE.DirectionalLight(0xfff6ee, 0);
+  floorKey.name = 'ming-floor-key';
+  floorKey.castShadow = false;
+  floorKey.visible = false;
+  floorKey.shadow.mapSize.copy(key.shadow.mapSize);
+  floorKey.shadow.bias = key.shadow.bias;
+  floorKey.shadow.normalBias = key.shadow.normalBias;
+  floorKey.shadow.radius = 14;
+  floorKey.shadow.intensity = 1;
+  floorKey.shadow.camera.near = 10;
+  floorKey.shadow.camera.far = 480;
+  root.add(floorKey, floorKey.target);
+
+  // 只打在花上的窄角聚光。不投影，避免打乱地面阴影贴图的序号。
+  // 距离按厘米衰减。锥心对着花团，比房间亮大约 0.3–0.5 EV，不打到瓶肩。
+  const flowerSpot = new THREE.SpotLight(0xfff6ee, 0, 280, 0.2, 0.72, 2);
+  flowerSpot.name = 'ming-flower-spot';
+  flowerSpot.castShadow = false;
+  const flowerSpotTarget = new THREE.Object3D();
+  flowerSpot.target = flowerSpotTarget;
+  root.add(flowerSpot, flowerSpotTarget);
+
+  // 左侧格子窗是主光。面光约 5500K；另一盏聚光只负责把窗格软软地投在墙上。
+  // LTC 贴图只需初始化一次，重复创建会让 renderer 的纹理计数持续增长。
+  if (!rectAreaLtcReady) {
+    RectAreaLightUniformsLib.init();
+    rectAreaLtcReady = true;
+  }
+  const windowLight = new THREE.RectAreaLight(0xfff0e4, 0, MING_ROOM.windowW, MING_ROOM.windowH);
+  windowLight.name = 'ming-window-light';
+  root.add(windowLight);
+  // 同一张淡窗格，斜着投到后墙和地面。格要大、边要虚，别收成花旁边的一块贴纸。
+  const latticeMap = mingWindowCookie();
+  const latticeFloorMap = mingWindowCookie({ cols: 10, rows: 8, barX: 22, barY: 26 });
+  const latticeSpot = new THREE.SpotLight(0xffe4c2, 0, 980, 0.48, 0.55, 2);
+  latticeSpot.name = 'ming-lattice-spot';
+  latticeSpot.castShadow = false;
+  latticeSpot.map = latticeMap;
+  const latticeTarget = new THREE.Object3D();
+  latticeTarget.name = 'ming-lattice-target';
+  latticeSpot.target = latticeTarget;
+  root.add(latticeSpot, latticeTarget);
+  const latticeFloor = new THREE.SpotLight(0xffe4c2, 0, 860, 0.55, 0.5, 2);
+  latticeFloor.name = 'ming-lattice-floor';
+  latticeFloor.castShadow = false;
+  latticeFloor.map = latticeFloorMap;
+  const latticeFloorTarget = new THREE.Object3D();
+  latticeFloorTarget.name = 'ming-lattice-floor-target';
+  latticeFloor.target = latticeFloorTarget;
+  root.add(latticeFloor, latticeFloorTarget);
+
+  const mingFloor = new THREE.Mesh(
+    new THREE.PlaneGeometry(260, 260),
+    new THREE.ShadowMaterial({ opacity: 0.5, color: 0x140e0a }),
+  );
+  mingFloor.rotation.x = -Math.PI / 2;
+  mingFloor.position.y = -0.08;
+  mingFloor.receiveShadow = true;
+  mingFloor.castShadow = false;
+  mingFloor.material.depthWrite = false;
+  mingFloor.material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      'gl_FragColor = vec4( color, opacity * ( 1.0 - getShadowMask() ) );',
+      // 场景图里第一盏投影方向光是主光（含瓶花），第二盏才是地面光（只有几架）。
+      `float mingFloorShadow = 1.0;
+#if NUM_DIR_LIGHT_SHADOWS > 1
+	DirectionalLightShadow mingFloorDir = directionalLightShadows[ 1 ];
+	mingFloorShadow = getShadow( directionalShadowMap[ 1 ], mingFloorDir.shadowMapSize, mingFloorDir.shadowIntensity, mingFloorDir.shadowBias, mingFloorDir.shadowRadius, vDirectionalShadowCoord[ 1 ] );
+#endif
+	gl_FragColor = vec4( color, opacity * ( 1.0 - mingFloorShadow ) );`,
+    );
+  };
+  mingFloor.material.customProgramCacheKey = () => 'ming-floor-shadow-v1';
+  mingFloor.renderOrder = 1;
+  mingFloor.visible = false;
+  mingFloor.name = 'ming-floor-shadow';
+  root.add(mingFloor);
+
   const shadowFade = { uInner: { value: 18 }, uOuter: { value: 30 } };
   const shadowCatcher = new THREE.Mesh(
     new THREE.PlaneGeometry(120, 120),
@@ -257,6 +343,9 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
 
   let plinth = null;
   let plinthId = 'wood';
+  let look = 'miniature';
+  let photo = null;
+  let photoEnvRT = null;
   let topY = 0;
   let halfW = 16;
   let halfD = 12;
@@ -287,7 +376,174 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     shadowFade.uOuter.value = pad + 1.15;
   }
 
+  function bakePhotoEnv(id) {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envScene = buildEnvScene(id);
+    const rt = pmrem.fromScene(envScene, 0.04);
+    envScene.traverse((o) => {
+      o.geometry?.dispose();
+      o.material?.dispose?.();
+    });
+    pmrem.dispose();
+    return rt;
+  }
+  function usePhotoEnv(id) {
+    const next = bakePhotoEnv(id);
+    const old = photoEnvRT;
+    photoEnvRT = next;
+    scene.environment = next.texture;
+    old?.dispose();
+  }
+  function clearPhoto() {
+    if (photo) {
+      disposePhotoStage(photo);
+      photo = null;
+    }
+    if (photoEnvRT) {
+      if (scene.environment === photoEnvRT.texture) scene.environment = envTex;
+      photoEnvRT.dispose();
+      photoEnvRT = null;
+    }
+    shadowCatcher.visible = true;
+    contact.visible = true;
+  }
+  function applyPhotoLight(id) {
+    const L = PHOTO_LIGHTS[id] || PHOTO_LIGHTS.wood_plinth;
+    const mul = PHOTO_TIME[timeName] || PHOTO_TIME.afternoon;
+    scene.background.set(L.bg);
+    if (mul.bg !== 1) scene.background.multiplyScalar(mul.bg);
+    hemi.color.set(L.hemiSky);
+    hemi.groundColor.set(L.hemiGround);
+    hemi.intensity = L.hemi * (0.65 + 0.35 * mul.fill);
+    key.color.set(L.key);
+    key.intensity = L.keyI * mul.key;
+    fill.color.set(L.fill);
+    fill.intensity = L.fillI * mul.fill;
+    rim.color.set(L.rim);
+    rim.intensity = L.rimI * mul.key;
+    scene.environmentIntensity = L.env;
+    renderer.toneMappingExposure = L.exp * mul.exp;
+    key.shadow.intensity = L.shadow;
+    key.shadow.radius = q === 'low' ? Math.max(L.shadowRadius, 3) : L.shadowRadius;
+    const az = L.az + lightAngle;
+    if (id === 'chinese_ming_table') {
+      // 方向光跟窗走，只留下几面上的影子。照亮靠面光和半球光。
+      const winX = -MING_ROOM.halfW + 22;
+      key.position.set(winX - 30, MING_ROOM.windowY + 20, MING_ROOM.windowZ - 8);
+      keyTarget.set(6, 108, 0);
+      fill.position.set(210, 150, 140);
+      fill.target.position.set(-20, 40, 0);
+      windowLight.color.set(0xffe0b4);
+      windowLight.intensity = 1.45;
+      windowLight.width = MING_ROOM.windowW;
+      windowLight.height = MING_ROOM.windowH;
+      windowLight.position.set(winX, MING_ROOM.windowY, MING_ROOM.windowZ);
+      // lookAt 用世界坐标。根节点平移之后，目标要跟着地面一起降。
+      const lift = root.position.y;
+      windowLight.lookAt(30, 46 + lift, -170);
+      // 从左窗斜打到后墙左侧和近处地面。格子要看得见，整块仍暗于花。
+      latticeSpot.intensity = 90000;
+      latticeSpot.angle = 0.46;
+      latticeSpot.penumbra = 0.8;
+      latticeSpot.distance = 980;
+      latticeSpot.position.set(winX + 36, MING_ROOM.windowY - 18, MING_ROOM.windowZ + 16);
+      latticeTarget.position.set(-262, 150, MING_ROOM.backZ + 4);
+      latticeFloor.intensity = 260000;
+      latticeFloor.angle = 0.5;
+      latticeFloor.penumbra = 0.14;
+      latticeFloor.distance = 860;
+      latticeFloor.position.set(winX + 48, MING_ROOM.windowY - 36, MING_ROOM.windowZ + 48);
+      latticeFloorTarget.position.set(-150, 2, 30);
+      // 白花大约在台面以上 40 cm（局部 y 138）。灯在花的正前方。
+      // 0.2 rad 的锥罩住瓶口那朵，瓶肩在锥外。强度压低，花瓣才不会糊成白球。
+      flowerSpot.intensity = 26000;
+      flowerSpot.angle = 0.2;
+      flowerSpot.penumbra = 0.62;
+      flowerSpot.position.set(12, 145, 90);
+      flowerSpotTarget.position.set(8, 138, 12);
+    } else {
+      windowLight.intensity = 0;
+      latticeSpot.intensity = 0;
+      latticeFloor.intensity = 0;
+      flowerSpot.intensity = 0;
+      keyTarget.set(0, topY + 18, 0);
+      placeDirectional(key, L.elev, az, 190, keyTarget);
+      placeDirectional(fill, L.fillElev, L.fillAz + lightAngle * 0.25, 210, keyTarget);
+    }
+    key.target.position.copy(keyTarget);
+    placeDirectional(rim, L.rimElev, L.rimAz + lightAngle * 0.25, 180, keyTarget);
+    shadowCam.updateProjectionMatrix();
+    syncMingFloor(id);
+  }
+  function syncMingFloor(id) {
+    const ming = id === 'chinese_ming_table';
+    floorKey.visible = ming;
+    floorKey.castShadow = ming;
+    floorKey.intensity = 0;
+    mingFloor.visible = ming;
+    // 中式室内的地板和墙不进主光阴影，瓶花影子只留在几面上。地面影子仍由下方的接地平面负责。
+    if (photo?.cyc?.isMesh) photo.cyc.receiveShadow = !ming;
+    else if (photo?.cyc) photo.cyc.traverse((o) => { if (o.isMesh) o.receiveShadow = false; });
+    if (!ming) return;
+    mingFloor.position.y = 0.22;
+    mingFloor.material.opacity = 0.58;
+    const footCam = floorKey.shadow.camera;
+    footCam.left = footCam.bottom = -60;
+    footCam.right = footCam.top = 60;
+    footCam.near = 8;
+    footCam.far = 520;
+    footCam.updateProjectionMatrix();
+    // 这张图只留香几的影子（瓶和花本来就不写进来），几不动它就不用每帧重画。
+    floorKey.shadow.autoUpdate = false;
+    floorKey.shadow.needsUpdate = true;
+    // 地面阴影对准几脚，不跟主光的目标（在几面上方）。
+    floorKey.position.set(-90, 240, 70);
+    floorKey.target.position.set(0, 2, 0);
+    floorKey.color.copy(key.color);
+    floorKey.shadow.radius = q === 'low' ? 8 : 14;
+    if (photo?.cyc) photo.cyc.receiveShadow = false;
+  }
+  /**
+   * miniature：四种底座 + 原展台光线。
+   * wood_plinth / chinese_ming_table：木展台或中式几架 + 无缝背景 + 该场景的灯。
+   */
+  function setSceneLook(id) {
+    const next = PHOTO_LIGHTS[id] ? id : 'miniature';
+    if (next === 'miniature') {
+      const hadPhoto = !!photo || look !== 'miniature';
+      clearPhoto();
+      look = 'miniature';
+      syncMingFloor('miniature');
+      if (!plinth) setPlinth(plinthId || 'wood');
+      if (hadPhoto) applyTime(timeName);
+      return look;
+    }
+    if (plinth) {
+      exhibit.remove(plinth.group);
+      disposePlinth(plinth);
+      plinth = null;
+    }
+    clearPhoto();
+    look = next;
+    photo = buildPhotoStage(next, q);
+    exhibit.add(photo.stand.group);
+    root.add(photo.cyc);
+    topY = photo.topY;
+    halfW = photo.halfW;
+    halfD = photo.halfD;
+    shadowCatcher.visible = false;
+    contact.visible = false;
+    usePhotoEnv(next);
+    applyPhotoLight(next);
+    applyFootprint();
+    return look;
+  }
+
   function setPlinth(id) {
+    if (look !== 'miniature') {
+      if (typeof id === 'string' && id) plinthId = id;
+      return plinthId;
+    }
     if (plinth) {
       exhibit.remove(plinth.group);
       disposePlinth(plinth);
@@ -318,6 +574,8 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     scene.environmentIntensity = L.env;
     renderer.toneMappingExposure = L.exp;
     key.shadow.intensity = L.shadow;
+    key.shadow.radius = q === 'low' ? 0.45 : 0.28;
+    keyTarget.set(0, 14, 0);
     const az = L.az + lightAngle;
     placeDirectional(key, L.elev, az, 150, keyTarget);
     placeDirectional(fill, 18, az + 156, 170, keyTarget);
@@ -326,7 +584,11 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     caustics.setTint(timeName === 'night' ? 0xffe0b0 : 0xfff6e4);
   }
 
-  function setTimeOfDay(name) { applyTime(name); }
+  function setTimeOfDay(name) {
+    if (TIMES[name]) timeName = name;
+    if (look === 'miniature') applyTime(timeName);
+    else applyPhotoLight(look);
+  }
   function setLightAngle(deg) {
     lightAngle = THREE.MathUtils.clamp(Number(deg) || 0, -80, 80);
     applyTime(timeName);
@@ -349,6 +611,7 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
   let composer = null;
   let bokeh = null;
   let gtao = null;
+  let gradePass = null;
   let smaa = null;
   let passes = [];
   let disposed = false;
@@ -360,7 +623,7 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
   function attachPost(mod) {
     if (disposed || composer) return;
     const size = renderer.getSize(new THREE.Vector2());
-    ({ composer, gtao, bokeh, smaa, passes } = mod.buildComposer({
+    ({ composer, gtao, bokeh, smaa, gradePass, passes } = mod.buildComposer({
       renderer, scene, camera, width: size.x || viewSize.x, height: size.y || viewSize.y,
       grade: CREAM_GRADE, dofOn: dofAmount > 0.01, caps,
     }));
@@ -412,6 +675,8 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
   }
 
   function update(dt, pointer) {
+    if (gtao) gtao.blendIntensity = look === 'chinese_ming_table' ? 0.16 : 0.55;
+    if (gradePass?.uniforms?.uCorner) gradePass.uniforms.uCorner.value = look === 'chinese_ming_table' ? 0.42 : 0;
     const step = Math.min(0.05, Math.max(0, Number(dt) || 0));
     elapsed += reduced ? 0 : step;
     const wobble = tiltEnabled && !reduced;
@@ -454,11 +719,20 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     caustics.setTime(reduced ? 0.4 : elapsed);
 
     if (bokeh && bokeh.enabled) {
-      focusTarget.set(0, topY + 1.2, 0);
+      if (look === 'chinese_ming_table') {
+        // 焦点在花上（世界坐标）。前景书案只轻轻虚一点，砖缝和案上物件还要认得出来。
+        focusTarget.set(8, 52, 8);
+        // 焦点在花上。孔径停在很轻的一档：只有最前景书案边缘会软一点。
+        // 再加大，圈椅、窗格和立轴会一起糊掉，山水变成空白。
+        bokeh.uniforms.aperture.value = 0.000008 + dofAmount * 0.000045;
+        bokeh.uniforms.maxblur.value = 0.003 + dofAmount * 0.01;
+      } else {
+        focusTarget.set(0, topY + 1.2, 0);
+        bokeh.uniforms.aperture.value = 0.000012 + dofAmount * 0.000045;
+        bokeh.uniforms.maxblur.value = 0.00035 + dofAmount * 0.0011;
+      }
       const dist = camera.position.distanceTo(focusTarget);
       bokeh.uniforms.focus.value = dist;
-      bokeh.uniforms.aperture.value = 0.000012 + dofAmount * 0.000045;
-      bokeh.uniforms.maxblur.value = 0.00035 + dofAmount * 0.0011;
       bokeh.uniforms.aspect.value = camera.aspect || 1;
     }
     syncComposerSize();
@@ -513,11 +787,16 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     reducedQuery?.removeEventListener?.('change', onReduce);
     if (composer) renderer.render = prev.render;
     scene.remove(root);
+    clearPhoto();
     if (plinth) disposePlinth(plinth);
     plinth = null;
     caustics.dispose();
     shadowCatcher.geometry.dispose();
     shadowCatcher.material.dispose();
+    mingFloor.geometry.dispose();
+    mingFloor.material.dispose();
+    latticeMap?.dispose();
+    latticeFloorMap?.dispose();
     contact.geometry.dispose();
     contact.material.dispose();
     blobMap.dispose();
@@ -542,6 +821,7 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
 
   return {
     setPlinth,
+    setSceneLook,
     setTimeOfDay,
     setLightAngle,
     setDepthOfField,
@@ -554,10 +834,12 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     exhibit,
     anchor,
     get plinthTopY() { return topY; },
+    get mingFloorKey() { return floorKey; },
     get quality() { return q; },
     getState() {
       return {
-        plinth: plinthId,
+        look,
+        plinth: look === 'miniature' ? plinthId : look,
         time: timeName,
         lightAngle,
         wind,

@@ -387,7 +387,8 @@ function buildVase(spec, glaze) {
   const g = new THREE.Group();
   // 外壁（含半个口沿）：uv.v = 外壁弧长 / 总弧长
   const outPts = [...P.outer, ...P.lipOut];
-  const og = new THREE.LatheGeometry(outPts, SEG);
+  // 接缝转到背面，避免正对镜头时落在瓶身中线上。
+  const og = new THREE.LatheGeometry(outPts, SEG, Math.PI);
   const uv = og.attributes.uv, np = outPts.length;
   for (let v = 0; v < uv.count; v++) { const j = v % np; uv.setY(v, j < P.outer.length ? P.s[j] / P.Hs : 1); }
   applyColors(og, np, [...outerColors(P, glaze), ...lipColors(P.lipOut, glaze, true)]);
@@ -396,12 +397,12 @@ function buildVase(spec, glaze) {
   const body = new THREE.Mesh(og, material(glaze, tex, false)); body.name = `${spec.key}-outer`;
   // 内壁（另半个口沿 + 内壁 + 内底）
   const inPts = [...P.lipIn, ...P.inner];
-  const ig = new THREE.LatheGeometry(inPts, SEG);
+  const ig = new THREE.LatheGeometry(inPts, SEG, Math.PI);
   const tone = GLAZE_TONES[glaze];
   applyColors(ig, inPts.length, [...lipColors(P.lipIn, glaze, false), ...P.inner.map(() => _c.set(tone.inner).clone())]);
   const inner = new THREE.Mesh(ig, material(glaze, null, true)); inner.name = `${spec.key}-inner`;
   // 圈足（露胎：青花 / 霁蓝 白胎微泛火石红；影青 胎色偏米黄）
-  const fg = new THREE.LatheGeometry(P.foot, SEG);
+  const fg = new THREE.LatheGeometry(P.foot, SEG, Math.PI);
   const foot = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ color: glaze === 'yingqing' ? 0xdcc4a2 : 0xe9dccb, roughness: 0.85 }));
   g.add(body, inner, foot);
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });

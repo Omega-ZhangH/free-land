@@ -164,11 +164,35 @@ const DEMOS = {
     ['bunnytail', -1.8, 0.2, 26, 55, 220], ['lotus', 1.6, 0.8, 36, 26, 40],
   ],
   closeup: [['rose', 0, 0.6, 22, 14, 10, '#c8334a'], ['hydrangea', -0.5, -0.4, 16, 38, 300, '#8fa6d6'], ['rose', 1.0, -0.2, 18, 40, 70, '#f3c9c0'], ['chrysanthemum', -1.2, 0.4, 24, 45, 230, '#f2d24a'], ['eucalyptus', 1.2, -1.0, 30, 50, 140]],
+  // 书房「清雅留白」：瓶口一团白芍药样的大白山茶，粉白小花和暗绿叶托着，向左下散开；一枝梅向右上斜出。
+  // 第 8 项是花头缩放（可省）。用 ?demo=study 打开，器皿换观音瓶。
+  study: [
+    ['camellia', 0.0, 0.7, 9, 36, 355, '#f6f1e6', 2.0],
+    ['camellia', -0.7, 0.4, 17, 64, 290, '#f6f1e6', 1.1],
+    ['camellia', 0.6, 0.3, 16, 50, 50, '#f6f1e6', 1.15],
+    ['camellia', -0.3, -0.4, 22, 22, 330, '#f6f1e6', 1.0],
+    ['camellia', -0.5, 0.5, 21, 76, 255, '#f3b3c0', 0.85],
+    ['camellia', 0.7, 0.4, 18, 80, 100, '#f6f1e6', 0.8],
+    ['camellia', 0.2, -0.6, 20, 40, 30, '#f3b3c0', 0.75],
+    ['camellia', -0.6, -0.2, 26, 48, 300, '#f6f1e6', 0.8],
+    ['camellia', 0.4, -0.4, 24, 62, 130, '#f6f1e6', 0.7],
+    ['sprayrose', -0.6, 0.0, 26, 86, 275, '#f3c9c0', 0.65],
+    ['sprayrose', 0.3, 0.6, 20, 70, 20, '#f7f4ef', 0.65],
+    ['plumtwig', -0.6, 0.2, 46, 84, 268, '#6e5640'],
+    ['plumtwig', -0.3, -0.4, 38, 56, 318, '#6e5640'],
+    ['plumtwig', -0.2, 0.4, 34, 104, 245, '#6e5640'],
+    ['plumtwig', 0.5, 0.3, 30, 72, 75, '#6e5640'],
+    ['plumtwig', 0.3, -0.2, 118, 42, 86, '#4a3428'],
+    ['camellia', 0.1, -0.2, 28, 14, 300, '#f6f1e6', 0.9],
+    ['camellia', 0.3, 0.1, 26, 24, 60, '#f3b3c0', 0.7],
+    ['plumtwig', -0.5, 0.5, 30, 118, 275, '#6e5640'],
+  ],
   closeup2: [['camellia', 0, 0.4, 24, 18, 20, '#b3222f'], ['orchid', -0.6, -0.4, 30, 22, 300, '#f2b6cf'], ['chrysanthemum', 1.0, 0.0, 22, 40, 80, '#f4efe2'], ['lotus', -1.0, 0.8, 26, 36, 230], ['reed', 0.5, -1.0, 44, 15, 160]],
 };
 function loadDemo(name = 'bamboo') {
   const list = DEMOS[name] || DEMOS.bamboo;
-  app.state.stems = list.map(([type, x, z, length, tilt, rot, color], i) => ({ id: app.nextId++, type, seed: 1000 + i * 77, x, z, length, tilt, rot, color: color || PLANTS[type].colors[0] }));
+  if (name === 'study' && VESSELS.guanyin) switchVessel('guanyin');
+  app.state.stems = list.map(([type, x, z, length, tilt, rot, color, headScale], i) => ({ id: app.nextId++, type, seed: 1000 + i * 77, x, z, length, tilt, rot, color: color || PLANTS[type].colors[0], ...(headScale ? { headScale } : {}) }));
   sync();
 }
 if (qs.has('demo')) loadDemo(qs.get('demo') === '1' ? 'bamboo' : qs.get('demo'));
@@ -336,6 +360,7 @@ const hooksApi = {
   bendOffset(id) { const s = stemById(id), o = objects.get(id); const q = { ...o.spine.sample(s.length * 0.5) }, e = { ...o.spine.sample(s.length) }; const L = Math.hypot(e.cy, e.cz) || 1; return (q.cy * e.cz - q.cz * e.cy) / L * -1; },
   // v3.0-C′：资源 / 渲染统计（泄漏回归测试）
   renderNow() { renderNow(); return { ...renderer.info.memory }; },
+  triangles() { renderNow(); return renderer.info.render.triangles; },
   memory: () => ({ ...renderer.info.memory, programs: renderer.info.programs?.length ?? 0 }),
   loopStats: () => ({ ...loopStats }),
   objectCount: () => objects.size,

@@ -138,7 +138,7 @@ export function updatePerfInfo() {
   const el = $('#perf-info');
   if (!qs.has('debug')) { el.textContent = ''; el.hidden = true; return; }
   el.hidden = false;
-  el.textContent = `${sceneHook.active() ? '微缩展台 · ' : ''}像素比 ${renderer.getPixelRatio().toFixed(2)} · 阴影 ${settings.shadow ? keyLight.shadow.mapSize.x + 'px' : '关'} · ${app.qualityAuto ? '自动画质' : '手动画质'}${GPU ? ' · ' + GPU.replace(/\(.*?\)/g, '').slice(0, 40) : ''}`;
+  el.textContent = `${sceneHook.active() ? `${sceneHook.label?.() || '微缩展台'} · ` : ''}像素比 ${renderer.getPixelRatio().toFixed(2)} · 阴影 ${settings.shadow ? keyLight.shadow.mapSize.x + 'px' : '关'} · ${app.qualityAuto ? '自动画质' : '手动画质'}${GPU ? ' · ' + GPU.replace(/\(.*?\)/g, '').slice(0, 40) : ''}`;
 }
 
 /* ---------------- 文字精灵 ---------------- */

@@ -662,7 +662,11 @@ body.no-prices .shop-table th:nth-child(3), body.no-prices .shop-table td:nth-ch
 .fi-pending-body .fi-row:first-child, .fi-pending-body .fi-care:first-child { border-top: 0; }
 @media (max-width: 760px) { .fi-pending > summary { min-height: 44px; display: flex; align-items: center; } }
 .fi-tag { font-size: 12px; font-weight: 500; margin-left: 6px; padding: 2px 6px; border-radius: 999px; background: #3b352c; color: #f6efe2; vertical-align: 2px; }
-#scene-seg button { white-space: nowrap; }
+#scene-seg { display: grid; grid-template-columns: 1fr 1fr; }
+#scene-seg button { min-width: 0; padding: 6px 4px; white-space: nowrap; }
+#scene-seg button + button { border-left: 0; }
+#scene-seg button:nth-child(2n) { border-left: 1px solid var(--line); }
+#scene-seg button:nth-child(n + 3) { border-top: 1px solid var(--line); }
 
 /* ========== v3.4 ?fps 统计角标（只有带 ?fps 参数时才出现） ========== */
 .fps-badge { position: absolute; right: 12px; bottom: 64px; z-index: 6; pointer-events: none; padding: 5px 8px; border-radius: 8px; background: rgba(32, 28, 22, .78); color: #f2ece0; font: 500 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0; white-space: nowrap; }

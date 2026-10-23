@@ -15,11 +15,16 @@ export function organTextures() {
  * 不考虑遮挡，所以强度保持在 0.3 左右。
  */
 export function addBacklight(material, strength) {
+  material.userData.backlightStrength = strength;
   material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <lights_fragment_end>',
-      `#if NUM_DIR_LIGHTS > 0\n  reflectedLight.directDiffuse += diffuseColor.rgb * directionalLights[0].color * ${strength} * saturate(-dot(normal, directionalLights[0].direction));\n#endif\n#include <lights_fragment_end>`,
-    );
+    shader.uniforms.uBacklight = { value: material.userData.backlightStrength ?? strength };
+    material.userData.backlightUniform = shader.uniforms.uBacklight;
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uBacklight;')
+      .replace(
+        '#include <lights_fragment_end>',
+        `#if NUM_DIR_LIGHTS > 0\n  reflectedLight.directDiffuse += diffuseColor.rgb * directionalLights[0].color * uBacklight * saturate(-dot(normal, directionalLights[0].direction));\n#endif\n#include <lights_fragment_end>`,
+      );
   };
   material.customProgramCacheKey = () => `petal-backlight-${strength}`;
   return material;

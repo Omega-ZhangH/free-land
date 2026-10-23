@@ -5,6 +5,8 @@ import { TEMPLATES, ROLES, ROLE_COLORS, dirOf, scoreArrangement } from '../templ
 import { VESSELS } from '../vessels.js';
 import { resolvePlant, resolveVessel, subNote } from '../substitutes.js';
 import { $, isMobile, toast, rand } from './util.js';
+import { sceneForTemplate } from './scene-prefs.js';
+import { setScene, currentScene } from './stage-host.js';
 import { app, objects, analysis, stemById } from './store.js';
 import { stemGeomWorld } from './solver.js';
 import { hex, buildTemplateGuide, showRoleBadges } from './overlays.js';
@@ -56,6 +58,8 @@ export function setTemplate(k) {
   updatePanel();
   updateScore();
   paintDemoButton();
+  const nextScene = sceneForTemplate(k ? TEMPLATES[k] : null);
+  if (nextScene && currentScene() !== nextScene) setScene(nextScene);
 }
 for (const [k, t] of Object.entries(TEMPLATES)) {
   const o = document.createElement('option'); o.value = k; o.textContent = t.name; $('#tpl-select').appendChild(o);

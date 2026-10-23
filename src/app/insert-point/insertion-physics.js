@@ -29,6 +29,7 @@ const PHYS = {
   rattan: { w: 0.1, rho: 0.8, head: 0 },
   bamboo: { w: 0.14, rho: 0.9, head: 10 },
   branch: { w: 0.03, rho: 1.2, head: 8 },
+  plumtwig: { w: 0.08, rho: 1.1, head: 14 },
   lotus: { w: 0.55, rho: 0.45, head: 14 },
   driedreed: { w: 0.22, rho: 0.15, head: 5 },
   bunnytail: { w: 0.1, rho: 0.1, head: 3 },
