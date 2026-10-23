@@ -29,10 +29,10 @@ export function createInsertWidget(container, options = {}) {
       <g class="construction"></g>
       <g class="spots"></g>
       <circle class="point" r="5"/>
-      <text class="orientation front" x="70" y="126" text-anchor="middle">前</text>
-      <text class="orientation back" x="70" y="9" text-anchor="middle">后</text>
-      <text class="orientation left" x="7" y="69">左</text>
-      <text class="orientation right" x="133" y="69">右</text>
+      <text class="orientation front" x="70" y="132" text-anchor="middle">前</text>
+      <text class="orientation back" x="70" y="2" text-anchor="middle">后</text>
+      <text class="orientation left" x="2" y="69">左</text>
+      <text class="orientation right" x="138" y="69">右</text>
       <text class="label" x="70" y="148" text-anchor="middle"></text>
     </svg>
     <input class="depth" type="range" min="0" step="0.1">
