@@ -99,6 +99,62 @@ test('orchid flower parts hang on the flower group near the sepals and petals', 
   }
 });
 
+function pedicelShape(mesh) {
+  const pos = mesh.geometry.attributes.position;
+  const p0 = new THREE.Vector3().fromBufferAttribute(pos, 0);
+  let radial = 0;
+  for (let k = 3; k < 40; k++) {
+    if (new THREE.Vector3().fromBufferAttribute(pos, k).distanceTo(p0) < 1e-3) { radial = k; break; }
+  }
+  const ring = radial + 1;
+  const centers = [];
+  const radii = [];
+  for (let start = 0; start + ring <= pos.count && centers.length < 40; start += ring) {
+    const c = new THREE.Vector3();
+    const pts = [];
+    for (let j = 0; j < ring; j++) {
+      const p = new THREE.Vector3().fromBufferAttribute(pos, start + j).applyMatrix4(mesh.matrixWorld);
+      pts.push(p); c.add(p);
+    }
+    c.multiplyScalar(1 / ring);
+    const step = centers.length ? c.distanceTo(centers[centers.length - 1]) : 0;
+    if (centers.length && step > 0.8) break;
+    centers.push(c);
+    radii.push(pts.reduce((sum, p) => sum + p.distanceTo(c), 0) / pts.length);
+  }
+  let length = 0;
+  for (let i = 1; i < centers.length; i++) length += centers[i].distanceTo(centers[i - 1]);
+  return { length, radii, centers };
+}
+
+test('orchid pedicels are short, thin, light green, and stay in front of the stem', () => {
+  const g = buildPlant('orchid', 42, 9, '#f7f4f0');
+  g.updateMatrixWorld(true);
+  let stem = null;
+  g.traverse(o => { if (!stem && o.isMesh && o.name === 'orchid-stem') stem = o; });
+  const pedicels = [];
+  g.traverse(o => { if (o.isMesh && /pedicel/.test(o.name)) pedicels.push(o); });
+  assert.ok(pedicels.length >= 10);
+  for (const mesh of pedicels) {
+    const [r, gv, b] = mesh.material.color.getHexString().match(/../g).map(h => parseInt(h, 16) / 255);
+    const stemG = parseInt(stem.material.color.getHexString().slice(2, 4), 16) / 255;
+    assert.ok(gv > 0.8 && gv > r + 0.05 && gv > b + 0.05, `${mesh.name} color ${mesh.material.color.getHexString()}`);
+    assert.ok(gv > stemG + 0.2, mesh.name);
+    assert.equal(mesh.parent?.isGroup && /^orchid-(?:\d+|tip)-node$/.test(mesh.parent.name), true, mesh.name);
+    const { length, radii, centers } = pedicelShape(mesh);
+    assert.ok(length >= 2 && length <= 3.5, `${mesh.name} length ${length.toFixed(2)}`);
+    assert.ok(Math.min(...radii) >= 0.12 && Math.max(...radii) <= 0.15, `${mesh.name} radius ${Math.min(...radii).toFixed(3)}-${Math.max(...radii).toFixed(3)}`);
+    assert.ok(centers.every(p => p.z >= -0.05), `${mesh.name} slips behind the stem`);
+    assert.ok(centers[centers.length - 1].z > centers[0].z + 1, `${mesh.name} does not point toward the camera`);
+  }
+  for (const stat of g.userData.orchid.flowerStats) {
+    const node = g.getObjectByName(`orchid-${stat.index}-node`);
+    const off = stat.center.clone().sub(node.position);
+    assert.ok(off.z > 1, `flower ${stat.index} pedicel z ${off.z.toFixed(2)}`);
+    assert.equal(Math.sign(off.x), stat.index % 2 ? -1 : 1);
+  }
+});
+
 test('orchid petals have side-view depth of 0.15 to 0.2 diameters', () => {
   const g = buildPlant('orchid', 42, 6, '#f7f4f0');
   g.updateMatrixWorld(true);

@@ -7,7 +7,7 @@ const cache = new Map();
 const cached = (key, make) => cache.get(key) || (cache.set(key, make()), cache.get(key));
 const quality = d => d?.petalScale ?? 1;
 const stemMat = new THREE.MeshStandardMaterial({ color: 0x4f774d, roughness: 0.68, vertexColors: true });
-const pedicelMat = new THREE.MeshStandardMaterial({ color: 0x658956, roughness: 0.62, vertexColors: true });
+const pedicelMat = new THREE.MeshStandardMaterial({ color: 0xc5e4ae, roughness: 0.55, vertexColors: true });
 const columnMat = new THREE.MeshPhysicalMaterial({ color: 0xf8f4ea, roughness: 0.38, sheen: 0.28, side: THREE.DoubleSide });
 const callusMat = new THREE.MeshPhysicalMaterial({ color: 0xe9a52d, roughness: 0.34, sheen: 0.25 });
 const markMat = new THREE.MeshStandardMaterial({ color: 0xa92c55, roughness: 0.42 });
@@ -51,6 +51,40 @@ function orchidSurface(width, height, kind, detail) {
 }
 function addMesh(group, name, geometry, material, position, angle = 0, scale = 1, small = false) { const mesh = new THREE.Mesh(geometry.clone(), material); mesh.name = name; mesh.position.copy(position); mesh.rotation.z = angle; mesh.scale.setScalar(scale); mesh.castShadow = !small; mesh.receiveShadow = true; group.add(mesh); return mesh; }
 function tube(group, name, curve, radius, material, detail, small = false, tint = [0.44, 0.65, 0.36]) { return addMesh(group, name, taperTube(curve, t => radius * (1 - 0.2 * t), Math.max(7, Math.round(10 * quality(detail))), Math.max(5, Math.round(7 * quality(detail))), { color: () => tint }), material, V3(), 0, 1, small); }
+function pedicelCurve(tip) {
+  // 二次贝塞尔停在控制点凸包里，中线不会绕到花茎背面。
+  const mid = V3(tip.x * 0.42, tip.y * 0.35 + 0.05, tip.z * 0.58 + 0.06);
+  return new THREE.QuadraticBezierCurve3(V3(), mid, tip.clone());
+}
+function pedicelPath(i, random) {
+  const side = i % 2 ? -1 : 1;
+  const lat = side * (1.22 + (i % 3) * 0.08);
+  const drop = -0.32 - (i % 2) * 0.06;
+  const fwd = 2.15 + (i % 4) * 0.18;
+  const jitter = 0.94 + random() * 0.08;
+  const tip = V3(lat * jitter, drop * jitter, Math.abs(fwd * jitter));
+  let curve = pedicelCurve(tip);
+  const length = curve.getLength();
+  if (length < 2.15 || length > 3.35) {
+    const s = (length < 2.15 ? 2.35 : 3.15) / length;
+    tip.multiplyScalar(s);
+    curve = pedicelCurve(tip);
+  }
+  return { tip, curve };
+}
+function addPedicel(nodeGroup, name, curve, detail) {
+  const geo = taperTube(curve, t => 0.146 - 0.022 * t, Math.max(8, Math.round(12 * quality(detail))), Math.max(6, Math.round(8 * quality(detail))), { color: () => [0.98, 1, 0.93] });
+  return addMesh(nodeGroup, name, geo, pedicelMat, V3());
+}
+function attachNode(plant, id, nodePoint, path, detail) {
+  const nodeGroup = new THREE.Group();
+  nodeGroup.name = `orchid-${id}-node`;
+  nodeGroup.position.copy(nodePoint);
+  nodeGroup.userData.restPosition = nodePoint.clone();
+  plant.add(nodeGroup);
+  addPedicel(nodeGroup, id === 'tip' ? 'orchid-tip-bud-pedicel' : `orchid-${id}-pedicel`, path.curve, detail);
+  return nodeGroup;
+}
 function budGeometry(width, height, detail) {
   const seg = Math.max(12, Math.round(18 * quality(detail))), key = `orchid-bud-${width}-${height}-${seg}`;
   return cached(key, () => { const p = [new THREE.Vector2(0, -height * 0.5), new THREE.Vector2(width * 0.22, -height * 0.4), new THREE.Vector2(width * 0.46, -height * 0.14), new THREE.Vector2(width * 0.48, height * 0.2), new THREE.Vector2(width * 0.32, height * 0.43), new THREE.Vector2(0, height * 0.5)]; const g = new THREE.LatheGeometry(p, seg), col = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < g.attributes.position.count; i++) { const y = THREE.MathUtils.clamp(g.attributes.position.getY(i) / height + 0.5, 0, 1); col.set([0.84 + 0.12 * y, 0.91 + 0.06 * y, 0.75 + 0.14 * y], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return g; });
@@ -61,7 +95,8 @@ function addBud(group, i, center, size, detail, random, budMat, sutureMat) {
   for (const side of [-1, 1]) { const c = new THREE.CatmullRomCurve3([V3(side * w * 0.05, -h * 0.38, w * 0.48), V3(side * w * 0.12, 0, w * 0.5), V3(side * w * 0.03, h * 0.4, w * 0.44)]); tube(group, `orchid-${i}-bud-suture-${side < 0 ? 0 : 1}`, c, 0.018 * size, sutureMat, detail, true).position.copy(center); }
 }
 function addOpenFlower(group, i, center, diameter, family, detail, jitter, halfOpen) {
-  const pm = group.userData._petalMat;
+  let host = group; while (host && !host.userData._petalMat) host = host.parent;
+  const pm = host.userData._petalMat;
   const flowerGroup = new THREE.Group(); flowerGroup.name = `orchid-${i}-flower`; flowerGroup.position.copy(center); group.add(flowerGroup); group = flowerGroup; center = new THREE.Vector3();
   const k = halfOpen ? 0.9 : 1, s = diameter * k, S = (w, h, kind) => orchidSurface(w * s, h * s, kind, detail);
   addMesh(group, `orchid-${i}-sepal-0`, S(0.30, 0.42, 'sepal'), pm, center.clone().add(V3(0, 0.25 * s, 0.015)), jitter * 0.12);
@@ -96,13 +131,20 @@ function buildOrchid(length, seed, color, detail) {
   ], false, 'centripetal');
   const stem = new THREE.Mesh(taperTube(curve, t => 0.2 - 0.06 * t, Math.max(18, Math.round(26 * quality(detail))), Math.max(7, Math.round(10 * quality(detail))), { color: t => [0.38 + 0.1 * (1 - t), 0.58 + 0.1 * (1 - t), 0.34 + 0.07 * (1 - t)] }), stemMat); stem.name = 'orchid-stem'; stem.castShadow = stem.receiveShadow = true; group.add(stem);
   const flowers = 9, open = 7, buds = 2, flowerStats = [], nodeTs = [0.48, 0.62, 0.72, 0.82, 0.89, 0.945, 0.975, 0.99, 0.997]; let head = new THREE.Vector3();
-  for (let i = 0; i < flowers; i++) { const t = nodeTs[i], node = curve.getPointAt(t), center = node.clone().add(V3((i % 2 ? -1 : 1) * (3.0 + 0.22 * random()), -0.55 - i * 0.13, 0.25)); tube(group, `orchid-${i}-pedicel`, new THREE.CatmullRomCurve3([node, node.clone().add(V3((random() - 0.5) * 0.22, -0.18, 0)), center]), 0.075 - 0.006 * i, pedicelMat, detail); const size = 7.7 * Math.pow(0.95, i), isOpen = i < open, halfOpen = i === open - 1; flowerStats.push({ index: i, size, diameter: size, open: isOpen, halfOpen, bud: !isOpen, center: center.clone(), pedicelTip: center.clone() }); if (isOpen) { addOpenFlower(group, i, center, size, family, detail, (random() - 0.5) * (16 * Math.PI / 180), halfOpen); head.add(center); } else addBud(group, i, center, size * (i === 7 ? 0.38 : 0.28), detail, random, budMat, sutureMat); }
+  for (let i = 0; i < flowers; i++) {
+    const node = curve.getPointAt(nodeTs[i]), path = pedicelPath(i, random), center = node.clone().add(path.tip);
+    const nodeGroup = attachNode(group, i, node, path, detail);
+    const size = 7.7 * Math.pow(0.95, i), isOpen = i < open, halfOpen = i === open - 1;
+    flowerStats.push({ index: i, size, diameter: size, open: isOpen, halfOpen, bud: !isOpen, center: center.clone(), pedicelTip: center.clone() });
+    if (isOpen) { addOpenFlower(nodeGroup, i, path.tip.clone(), size, family, detail, (random() - 0.5) * (16 * Math.PI / 180), halfOpen); head.add(center); }
+    else addBud(nodeGroup, i, path.tip.clone(), size * (i === 7 ? 0.38 : 0.28), detail, random, budMat, sutureMat);
+  }
   // A third, smallest terminal bud hangs just beyond the two metadata buds;
   // it keeps the drooping tip readable without changing the established
   // flowerStats contract used by the app and tests.
-  const tipNode = curve.getPointAt(1), tipCenter = tipNode.clone().add(V3(-0.2, -0.8, 0.25));
-  tube(group, 'orchid-tip-bud-pedicel', new THREE.CatmullRomCurve3([tipNode, tipNode.clone().add(V3(-0.08, -0.28, 0)), tipCenter]), 0.055, pedicelMat, detail, true);
-  addBud(group, 'tip', tipCenter, 1.35, detail, random, budMat, sutureMat);
+  const tipNode = curve.getPointAt(1), tipPath = pedicelPath(9, random);
+  const tipGroup = attachNode(group, 'tip', tipNode, tipPath, detail);
+  addBud(tipGroup, 'tip', tipPath.tip.clone(), 1.35, detail, random, budMat, sutureMat);
   head.multiplyScalar(1 / open); const petal = group.userData._petalMat; delete group.userData._petalMat;
   group.userData = { type: 'orchid', orchid: { flowers, open, buds, closedBuds: buds, halfOpen: 1, flowerStats, apex: curve.getPointAt(0.55).clone(), tip: curve.getPointAt(1).clone(), family }, stemMat, accent: [petal], head, headR: 6.2, stemR: 0.19, heads: [], flattened: false, detailTier: detail?.tier || 'high' };
   if (detail?.castShadowSmall === false) group.traverse(o => { if (o.isMesh && /bud|suture|tendril|callus-mark/.test(o.name)) o.castShadow = false; }); return group;

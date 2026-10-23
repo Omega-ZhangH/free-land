@@ -596,24 +596,39 @@ export function applyTransform(s, o) {
   o.root.position.set(pose.x, pose.y ?? v.height, pose.z);
   o.root.rotation.set(pose.tilt * D2R, pose.rot * D2R, 0, 'YXZ');
   // Phalaenopsis flowers are arranged toward the viewer on a florist's stem.
-  // Placement rot is intentionally random for spacing, so turn only the
-  // orchid heads back toward the fixed front camera (azimuth 26°). The stem,
-  // pedicels, and every other plant keep their normal placement orientation.
+  // Placement rot is intentionally random for spacing, so turn each flower node
+  // (short pedicel + head) back toward the fixed front camera (azimuth 26°).
+  // The spike itself keeps its placement orientation.
   const sr = o.plant.userData.stemR;
   o.insert.scale.set(sr, pose.lin, sr);
   o.insert.position.y = -pose.lin;
   deformStem(s, o, pose);
   if (s.type === 'orchid') {
-    // Rotate each flower/bud group in world space so its local +Z faces azimuth 26°,
-    // while preserving the attachment point and keeping local up close to world up.
-    o.plant.updateMatrixWorld(true);
+    // Deform bakes plant-space stems, but pedicels and petals live in node-local
+    // space. Put those vertices back, then slide each node along the bent spine
+    // and yaw it so the pedicel stays on the camera side of the spike.
+    if (o.def) {
+      for (const rec of o.def.meshes) {
+        let p = rec.m.parent, under = false;
+        while (p) { if (p.isGroup && /^orchid-(?:\d+|tip)-node$/.test(p.name)) { under = true; break; } p = p.parent; }
+        if (!under) continue;
+        const pos = rec.m.geometry.attributes.position;
+        pos.array.set(rec.p0); pos.needsUpdate = true;
+        if (rec.n0 && rec.m.geometry.attributes.normal) { rec.m.geometry.attributes.normal.array.set(rec.n0); rec.m.geometry.attributes.normal.needsUpdate = true; }
+        rec.m.geometry.computeBoundingSphere(); rec.m.geometry.boundingBox = null;
+      }
+    }
     const target = new THREE.Vector3(Math.sin(26 * D2R), 0, Math.cos(26 * D2R));
     o.plant.traverse(g => {
-      if (!g.isGroup || !/^orchid-\d+-(?:flower|budgroup)$/.test(g.name)) return;
+      if (!g.isGroup || !/^orchid-(?:\d+|tip)-node$/.test(g.name)) return;
+      if (o.spine && g.userData.restPosition) g.position.copy(o.spine.point(g.userData.restPosition));
+    });
+    o.plant.updateMatrixWorld(true);
+    o.plant.traverse(g => {
+      if (!g.isGroup || !/^orchid-(?:\d+|tip)-node$/.test(g.name)) return;
       const parentQ = new THREE.Quaternion(); g.parent.getWorldQuaternion(parentQ);
       const localTarget = target.clone().applyQuaternion(parentQ.invert());
-      const yaw = Math.atan2(localTarget.x, localTarget.z);
-      g.rotation.y = yaw;
+      g.rotation.y = Math.atan2(localTarget.x, localTarget.z);
     });
   }
   const P = [pose.x, pose.y ?? v.height, pose.z], t = pose.tilt * D2R, r = pose.rot * D2R;
