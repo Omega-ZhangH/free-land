@@ -11,6 +11,7 @@ import { buildRoseDounanPlant } from './models3d/roseDounan.js';
 import { buildRoseMarketPlant } from './models3d/roseMarket.js';
 import { buildRoseSpray } from './models3d/roseSpray.js'; // 真 3D 多头玫瑰（替换 flowers-next 的 buildSprayRose；原函数保留）
 import { MANISSA, buildManissaPlant } from './models3d/lilyManissa.js'; // 真 3D 黄天霸（一枝多头）
+import { ORCHID, buildOrchidPlant } from './models3d/orchid.js'; // 真 3D 蝴蝶兰切花（替换程序模型 buildOrchid）
 import { CAMELLIA, buildCamelliaPlant } from './models3d/camellia.js'; // 真 3D 山茶（替换程序模型；原 buildCamellia 留在 BASE_PLANTS 里不再调用）
 import { TABLEDANCE, buildTabledancePlant } from './models3d/lilyTabledance.js';
 import { SIBERIA, buildSiberiaPlant } from './models3d/lilySiberia.js';
@@ -854,6 +855,7 @@ Object.assign(PLANTS, TABLEDANCE, SIBERIA);
 Object.assign(PLANTS, HYDRANGEA); // 精细建模绣球，覆盖原程序条目（id 仍是 hydrangea）
 Object.assign(PLANTS, BIRD); // 真 3D 鹤望兰（src/models3d/bird.js）；换色仍是蓝 / 青 / 紫花瓣
 PLANTS.calla = { ...PLANTS.calla, ...CALLA.calla }; // 马蹄莲沿用原 id / 颜色，只加 tag 与说明（src/models3d/calla.js）
+Object.assign(PLANTS, ORCHID); // 真 3D 蝴蝶兰：沿用原 id orchid 与原颜色
 Object.assign(PLANTS, CAMELLIA); // 真 3D 山茶（src/models3d/camellia.js）：沿用原 id camellia 与原颜色
 Object.assign(PLANTS, EUCALYPTUS, ASPIDISTRA, ORCHIDLEAF); // K5 叶材精细建模，覆盖原来的程序叶
 PLANTS.twlily.thumb = 'scans/twlily.thumb.png'; // 静态缩略图（不为卡片提前下载模型）
@@ -1029,6 +1031,7 @@ export function buildPlant(type, length, seed, color, headScale = 1, opts = {}) 
   if (RUIYUNDIAN[type]) return applyHeadScale(tagModelDetail(buildRuiyundianPlant(type, length, seed, color, detail), detail), hs);
   if (SPIDER_CHRYSANTHEMUM[type]) return applyHeadScale(tagModelDetail(buildSpiderChrysanthemumPlant(type, length, seed, color, detail), detail), hs);
   if (CALLA[type]) return flattenPlant(applyHeadScale(tagModelDetail(buildCallaPlant(type, length, seed, color, detail), detail), hs));
+  if (ORCHID[type]) return applyHeadScale(tagModelDetail(buildOrchidPlant(type, length, seed, color, detail), detail), hs);
   if (CAMELLIA[type]) return applyHeadScale(tagModelDetail(buildCamelliaPlant(type, length, seed, color, detail), detail), hs);
   if (EUCALYPTUS[type]) return applyHeadScale(tagModelDetail(buildEucalyptusPlant(type, length, seed, color, detail), detail), hs);
   if (ASPIDISTRA[type]) return applyHeadScale(tagModelDetail(buildAspidistraPlant(type, length, seed, color, detail), detail), hs);

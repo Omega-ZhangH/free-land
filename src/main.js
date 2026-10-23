@@ -85,6 +85,7 @@ function bakeThumbs() {
     const p = PLANTS[k];
     if (p.scan) continue;
     const g = buildPlant(k, p.defLen, 7, p.colors[0]);
+    if (g.userData.faceAxis) g.rotation.y = Math.PI / 2; // 蝴蝶兰：花面(-X)转向卡片镜头(+Z)
     sc.add(g);
     const b = new THREE.Box3().setFromObject(g); b.min.y = Math.max(b.min.y, 0);
     const c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3());
@@ -111,6 +112,7 @@ function renderThumb(k) {
   const dl = new THREE.DirectionalLight(0xffffff, 2.2); dl.position.set(-30, 60, 50); sc.add(dl);
   const cam = new THREE.PerspectiveCamera(30, W / H, 0.5, 1000);
   const g = buildPlant(k, p.defLen, 7, p.colors[0], 1, p.scan ? { cutY: -2, stripCm: null } : undefined);
+  if (g.userData.faceAxis) g.rotation.y = Math.PI / 2;
   sc.add(g);
   const b = new THREE.Box3().setFromObject(g);
   const c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3());
