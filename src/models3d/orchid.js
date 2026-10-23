@@ -17,11 +17,6 @@ function petalMat(hex) {
   const m = new THREE.MeshPhysicalMaterial({ color: c, vertexColors: true, side: THREE.DoubleSide, roughness: 0.45, sheen: 0.32, sheenRoughness: 0.45, sheenColor: c.clone().lerp(new THREE.Color(0xffffff), 0.48), emissive: c, emissiveIntensity: c.r > 0.9 && c.g > 0.85 ? 0.48 : 0.20 });
   m.userData.role = 'petal'; applyOrganMaps(m, 'petal', 0.24); addBacklight(m, 0.22); addPaleMix(m); return m;
 }
-function lipMat(hex) {
-  const c = new THREE.Color(hex);
-  const m = new THREE.MeshPhysicalMaterial({ color: c, vertexColors: true, side: THREE.DoubleSide, roughness: 0.4, sheen: 0.3, sheenColor: new THREE.Color(0xfff8ee) });
-  m.userData.role = 'petal'; applyOrganMaps(m, 'petal', 0.22); addBacklight(m, 0.2); addPaleMix(m); m.emissive.copy(c); m.emissiveIntensity = 0.12; return m;
-}
 function whiteColor(u, v, kind) { const base = kind === 'sepal' ? 0.975 : 0.992; const cream = Math.max(0, 1 - v) * 0.018; return [Math.min(1, base + cream), Math.min(1, base + cream * 0.7), Math.max(0, base - 0.01 * v)]; }
 
 function orchidSurface(width, height, kind, detail) {
@@ -47,7 +42,7 @@ function orchidSurface(width, height, kind, detail) {
   });
 }
 function addMesh(group, name, geometry, material, position, angle = 0, scale = 1, small = false) { const mesh = new THREE.Mesh(geometry.clone(), material); mesh.name = name; mesh.position.copy(position); mesh.rotation.z = angle; mesh.scale.setScalar(scale); mesh.castShadow = !small; mesh.receiveShadow = true; group.add(mesh); return mesh; }
-function tube(group, name, curve, radius, material, detail, small = false) { return addMesh(group, name, taperTube(curve, t => radius * (1 - 0.2 * t), Math.max(7, Math.round(10 * quality(detail))), Math.max(5, Math.round(7 * quality(detail))), { color: () => [0.44, 0.65, 0.36] }), material, V3(), 0, 1, small); }
+function tube(group, name, curve, radius, material, detail, small = false, tint = [0.44, 0.65, 0.36]) { return addMesh(group, name, taperTube(curve, t => radius * (1 - 0.2 * t), Math.max(7, Math.round(10 * quality(detail))), Math.max(5, Math.round(7 * quality(detail))), { color: () => tint }), material, V3(), 0, 1, small); }
 function budGeometry(width, height, detail) {
   const seg = Math.max(12, Math.round(18 * quality(detail))), key = `orchid-bud-${width}-${height}-${seg}`;
   return cached(key, () => { const p = [new THREE.Vector2(0, -height * 0.5), new THREE.Vector2(width * 0.22, -height * 0.4), new THREE.Vector2(width * 0.46, -height * 0.14), new THREE.Vector2(width * 0.48, height * 0.2), new THREE.Vector2(width * 0.32, height * 0.43), new THREE.Vector2(0, height * 0.5)]; const g = new THREE.LatheGeometry(p, seg), col = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < g.attributes.position.count; i++) { const y = THREE.MathUtils.clamp(g.attributes.position.getY(i) / height + 0.5, 0, 1); col.set([0.84 + 0.12 * y, 0.91 + 0.06 * y, 0.75 + 0.14 * y], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return g; });
@@ -58,7 +53,7 @@ function addBud(group, i, center, size, detail, random, budMat, sutureMat) {
   for (const side of [-1, 1]) { const c = new THREE.CatmullRomCurve3([V3(side * w * 0.05, -h * 0.38, w * 0.48), V3(side * w * 0.12, 0, w * 0.5), V3(side * w * 0.03, h * 0.4, w * 0.44)]); tube(group, `orchid-${i}-bud-suture-${side < 0 ? 0 : 1}`, c, 0.018 * size, sutureMat, detail, true).position.copy(center); }
 }
 function addOpenFlower(group, i, center, diameter, family, detail, jitter, halfOpen) {
-  const pm = group.userData._petalMat, lm = group.userData._lipMat;
+  const pm = group.userData._petalMat;
   const flowerGroup = new THREE.Group(); flowerGroup.name = `orchid-${i}-flower`; flowerGroup.position.copy(center); group.add(flowerGroup); group = flowerGroup; center = new THREE.Vector3();
   const k = halfOpen ? 0.9 : 1, s = diameter * k, S = (w, h, kind) => orchidSurface(w * s, h * s, kind, detail);
   addMesh(group, `orchid-${i}-sepal-0`, S(0.30, 0.42, 'sepal'), pm, center.clone().add(V3(0, 0.25 * s, 0.015)), jitter * 0.12);
@@ -66,17 +61,23 @@ function addOpenFlower(group, i, center, diameter, family, detail, jitter, halfO
   addMesh(group, `orchid-${i}-sepal-2`, S(0.27, 0.42, 'sepal'), pm, center.clone().add(V3(0.18 * s, -0.18 * s, 0.025)), 0.66 + jitter * 0.12);
   addMesh(group, `orchid-${i}-petal-0`, S(0.5, 0.48, 'petal'), pm, center.clone().add(V3(-0.25 * s, 0.02 * s, 0.1)), -0.1 + jitter);
   addMesh(group, `orchid-${i}-petal-1`, S(0.5, 0.48, 'petal'), pm, center.clone().add(V3(0.25 * s, 0.02 * s, 0.1)), 0.1 + jitter);
-  addMesh(group, `orchid-${i}-lip`, S(0.42, 0.38, 'lip'), lm, center.clone().add(V3(0, -0.22 * s, 0.16 * s)));
-  const tendrilMat = lm.clone(); tendrilMat.vertexColors = false;
-  for (const side of [-1, 1]) { addMesh(group, `orchid-${i}-lip-lobe-${side < 0 ? 0 : 1}`, S(0.14, 0.18, 'lip'), lm, center.clone().add(V3(side * 0.10 * s, -0.16 * s, 0.18 * s)), side * 0.42); const c = new THREE.CatmullRomCurve3([V3(side * 0.04 * s, -0.28 * s, 0.16 * s), V3(side * 0.08 * s, -0.26 * s, 0.15 * s), V3(side * 0.05 * s, -0.22 * s, 0.14 * s)]); tube(group, `orchid-${i}-lip-tendril-${side < 0 ? 0 : 1}`, c, 0.006 * s, tendrilMat, detail, true).position.copy(center); }
-  const ridge = new THREE.Mesh(new THREE.SphereGeometry(1, Math.max(8, Math.round(12 * quality(detail))), Math.max(5, Math.round(7 * quality(detail)))), callusMat); ridge.name = `orchid-${i}-callus`; ridge.position.copy(center).add(V3(0, -0.18 * s, 0.18 * s)); ridge.scale.set(0.07 * s, 0.022 * s, 0.018 * s); ridge.castShadow = true; group.add(ridge);
-  for (const side of [-1, 1]) addMesh(group, `orchid-${i}-callus-mark-${side < 0 ? 0 : 1}`, new THREE.SphereGeometry(1, 7, 5), markMat, center.clone().add(V3(side * 0.022 * s, -0.17 * s, 0.175 * s)), 0, 0.012 * s, true);
-  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.018 * s, 0.026 * s, 0.11 * s, Math.max(8, Math.round(10 * quality(detail)))), columnMat); col.name = `orchid-${i}-column`; col.position.copy(center).add(V3(0, -0.06 * s, 0.23 * s)); col.rotation.x = Math.PI / 2; col.castShadow = true; group.add(col);
+  // 唇瓣约 0.3×花径，三裂：中裂片 + 两侧裂片。材质与花瓣同一套（同一 MeshPhysical 光照）。
+  const lip = addMesh(group, `orchid-${i}-lip`, S(0.20, 0.145, 'lip'), pm, center.clone().add(V3(0, -0.105 * s, 0.11 * s)));
+  lip.rotation.x = 0.28;
+  for (const side of [-1, 1]) {
+    const lobe = addMesh(group, `orchid-${i}-lip-lobe-${side < 0 ? 0 : 1}`, S(0.092, 0.10, 'lip'), pm, center.clone().add(V3(side * 0.092 * s, -0.045 * s, 0.12 * s)), side * 0.55);
+    lobe.rotation.x = -0.35;
+    const c = new THREE.CatmullRomCurve3([V3(side * 0.025 * s, -0.155 * s, 0.13 * s), V3(side * 0.055 * s, -0.175 * s, 0.145 * s), V3(side * 0.035 * s, -0.15 * s, 0.16 * s)]);
+    tube(group, `orchid-${i}-lip-tendril-${side < 0 ? 0 : 1}`, c, 0.007 * s, pm, detail, true, [1, 1, 1]);
+  }
+  const ridge = new THREE.Mesh(new THREE.SphereGeometry(1, Math.max(8, Math.round(12 * quality(detail))), Math.max(5, Math.round(7 * quality(detail)))), callusMat); ridge.name = `orchid-${i}-callus`; ridge.position.copy(center).add(V3(0, -0.075 * s, 0.145 * s)); ridge.scale.set(0.055 * s, 0.016 * s, 0.014 * s); ridge.castShadow = true; group.add(ridge);
+  for (const side of [-1, 1]) addMesh(group, `orchid-${i}-callus-mark-${side < 0 ? 0 : 1}`, new THREE.SphereGeometry(1, 7, 5), markMat, center.clone().add(V3(side * 0.018 * s, -0.07 * s, 0.15 * s)), 0, 0.01 * s, true);
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.016 * s, 0.022 * s, 0.09 * s, Math.max(8, Math.round(10 * quality(detail)))), columnMat); col.name = `orchid-${i}-column`; col.position.copy(center).add(V3(0, -0.02 * s, 0.13 * s)); col.rotation.x = Math.PI / 2; col.castShadow = true; group.add(col);
 }
 
 function buildOrchid(length, seed, color, detail) {
   const random = rng((seed || 1) >>> 0), L = Math.max(30, +length || 42), base = new THREE.Color(color || '#f7f4f0'), family = base.r > base.g + 0.06 ? 'pink' : 'white';
-  const group = new THREE.Group(); group.userData._petalMat = petalMat(base); group.userData._lipMat = lipMat(base);
+  const group = new THREE.Group(); group.userData._petalMat = petalMat(base);
   const budColor = family === 'pink' ? new THREE.Color('#bbcf9b').lerp(base, 0.2) : new THREE.Color('#dce9c8');
   const budMat = new THREE.MeshPhysicalMaterial({ color: budColor, vertexColors: true, side: THREE.DoubleSide, roughness: 0.48, sheen: 0.14 });
   const sutureMat = new THREE.MeshStandardMaterial({ color: family === 'pink' ? 0xa96a84 : 0x91a77b, roughness: 0.56 });
@@ -94,8 +95,8 @@ function buildOrchid(length, seed, color, detail) {
   const tipNode = curve.getPointAt(1), tipCenter = tipNode.clone().add(V3(-0.2, -0.8, 0.25));
   tube(group, 'orchid-tip-bud-pedicel', new THREE.CatmullRomCurve3([tipNode, tipNode.clone().add(V3(-0.08, -0.28, 0)), tipCenter]), 0.055, pedicelMat, detail, true);
   addBud(group, 'tip', tipCenter, 1.35, detail, random, budMat, sutureMat);
-  head.multiplyScalar(1 / open); const petal = group.userData._petalMat, lip = group.userData._lipMat; delete group.userData._petalMat; delete group.userData._lipMat;
-  group.userData = { type: 'orchid', orchid: { flowers, open, buds, closedBuds: buds, halfOpen: 1, flowerStats, apex: curve.getPointAt(0.55).clone(), tip: curve.getPointAt(1).clone(), family }, stemMat, accent: [petal, lip], head, headR: 6.2, stemR: 0.19, heads: [], flattened: false, detailTier: detail?.tier || 'high' };
+  head.multiplyScalar(1 / open); const petal = group.userData._petalMat; delete group.userData._petalMat;
+  group.userData = { type: 'orchid', orchid: { flowers, open, buds, closedBuds: buds, halfOpen: 1, flowerStats, apex: curve.getPointAt(0.55).clone(), tip: curve.getPointAt(1).clone(), family }, stemMat, accent: [petal], head, headR: 6.2, stemR: 0.19, heads: [], flattened: false, detailTier: detail?.tier || 'high' };
   if (detail?.castShadowSmall === false) group.traverse(o => { if (o.isMesh && /bud|suture|tendril|callus-mark/.test(o.name)) o.castShadow = false; }); return group;
 }
 

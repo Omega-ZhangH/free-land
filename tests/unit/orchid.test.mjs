@@ -99,6 +99,31 @@ test('orchid flower parts hang on the flower group near the sepals and petals', 
   }
 });
 
+test('orchid lip is about 0.3 diameters, trilobed, and lit like the petals', () => {
+  const g = buildPlant('orchid', 42, 4, '#f2b6cf');
+  g.updateMatrixWorld(true);
+  for (let i = 0; i < g.userData.orchid.open; i++) {
+    let petal = null;
+    const lobes = [];
+    g.traverse(o => {
+      if (!o.isMesh || !o.name.startsWith(`orchid-${i}-`)) return;
+      if (/-petal-0$/.test(o.name)) petal = o;
+      if (/-lip$/.test(o.name) || /-lip-lobe-\d$/.test(o.name) || /-lip-tendril-\d$/.test(o.name)) lobes.push(o);
+    });
+    assert.equal(lobes.filter(o => /-lip$/.test(o.name)).length, 1);
+    assert.equal(lobes.filter(o => /-lip-lobe-\d$/.test(o.name)).length, 2);
+    assert.equal(lobes.filter(o => /-lip-tendril-\d$/.test(o.name)).length, 2);
+    const box = new THREE.Box3();
+    for (const o of lobes) {
+      assert.equal(o.material, petal.material, `${o.name} shares petal lighting`);
+      if (!/tendril/.test(o.name)) box.union(new THREE.Box3().setFromObject(o));
+    }
+    const span = Math.max(...box.getSize(new THREE.Vector3()).toArray());
+    const ratio = span / g.userData.orchid.flowerStats[i].diameter;
+    assert.ok(ratio > 0.25 && ratio < 0.36, `flower ${i} lip/diameter=${ratio.toFixed(3)}`);
+  }
+});
+
 test('orchid flowers have 3 sepals, 2 petals, lip with side lobes + tendrils, column; buds shrink toward tip', () => {
   const g = buildPlant('orchid', 42, 5, '#f7f4f0');
   const { open, flowerStats } = g.userData.orchid;
