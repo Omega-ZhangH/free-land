@@ -38,6 +38,7 @@ export const PHYS = {
   ruiyundian_white: { w: 0.5, rho: 0.35, head: 20 },
   ruiyundian_pink: { w: 0.5, rho: 0.35, head: 20 },
   spider_chrysanthemum: { w: 0.38, rho: 0.32, head: 14, est: true }, // 估计值，非实测（单头管瓣菊，轻于瑞云殿实心球）
+  lotus_bud: { w: 0.45, rho: 0.5, head: 22, est: true }, // 估计值，非实测（花苞约 8 cm、花梗粗约 0.85 cm）
   daisy: { w: 0.14, rho: 0.2, head: 5 },
   sprayrose: { w: 0.36, rho: 0.32, head: 14 },
   bird: { w: 0.22, rho: 0.7, head: 30 },
