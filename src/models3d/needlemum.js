@@ -46,7 +46,9 @@ export function tubePetals(list, segAll, radial) {
   const B = new THREE.Vector3();
   const O = new THREE.Vector3();
   for (const o of list) {
-    const seg = o.seg || segAll;
+    const straightSeg = o.straightSeg || (segAll >= 10 ? 4 : segAll >= 8 ? 3 : 2);
+    const hookSeg = o.hookSeg || (segAll >= 10 ? 6 : segAll >= 8 ? 4 : 3);
+    const seg = straightSeg + hookSeg;
     const base = pos.length / 3;
     const hookLen = o.len * o.hook;
     const straight = o.len - hookLen;
@@ -54,15 +56,26 @@ export function tubePetals(list, segAll, radial) {
     P.copy(o.p0);
     T.copy(o.d);
     N.copy(o.bendDir);
-    const ds = o.len / seg;
+    const straightDs = straight / straightSeg;
+    const hookDs = hookLen > 0 ? hookLen / hookSeg : 0;
+    let distance = 0;
     for (let i = 0; i <= seg; i++) {
-      const s = i * ds;
-      const t = i / seg;
+      const s = distance;
+      const t = s / o.len;
       if (i > 0) {
         // 前进半步 → 转向 → 再前进半步（中点法）
+        const ds = i <= straightSeg ? straightDs : hookDs;
         P.addScaledVector(T, ds * 0.5);
-        if (s > straight || o.arc) {
-          const a = (s > straight ? k : o.arc) * ds;
+        if (s > straight || o.arc || o.incurve) {
+          let rate = s > straight ? k : o.arc;
+          if (o.incurve && s > o.len * 0.62 && s <= straight) {
+            // Ease the turn in over the final third.  This keeps the shaft
+            // straight and makes the inward tip a smooth arc instead of a
+            // visible kink.
+            const q = smooth(0, 1, (s - o.len * 0.62) / (straight - o.len * 0.62));
+            rate += o.incurve * q * q;
+          }
+          const a = rate * ds;
           // 在 (T, N) 平面内把 T 转向 N
           const c = Math.cos(a);
           const sn = Math.sin(a);
@@ -76,6 +89,7 @@ export function tubePetals(list, segAll, radial) {
           N.addScaledVector(T, -N.dot(T)).normalize();
         }
         P.addScaledVector(T, ds * 0.5);
+        distance += ds;
       }
       B.crossVectors(T, N);
       // 根细、中段最粗、末端收尖
@@ -85,9 +99,9 @@ export function tubePetals(list, segAll, radial) {
       // 外圈瓣尖最后约 20% 压成明显深绿，和花心黄绿色拉开层次
       const tip = (o.tipDark || 0) * smooth(0.8, 1, t);
       const yl = o.yellow ? 0.18 : 0;
-      const cr = Math.min(1, g * (0.9 + yl) * (1 - 0.6 * tip));
-      const cg = g * (1 - 0.32 * tip);
-      const cb = g * Math.max(0, 0.55 - 1.4 * yl) * (1 - 0.5 * tip);
+      const cr = Math.min(1, g * (0.9 + yl) * (1 + 0.08 * smooth(0.8, 1, t) - 0.6 * tip));
+      const cg = Math.min(1, g * (1 + 0.08 * smooth(0.8, 1, t) - 0.32 * tip));
+      const cb = Math.min(1, g * Math.max(0, 0.55 - 1.4 * yl) * (1 + 0.12 * smooth(0.8, 1, t) - 0.5 * tip));
       for (let j = 0; j < radial; j++) {
         const a = (j / radial) * TAU;
         O.copy(N).multiplyScalar(Math.cos(a)).addScaledVector(B, Math.sin(a));
@@ -122,94 +136,71 @@ export function tubePetals(list, segAll, radial) {
  */
 export function petalLayout(n, random) {
   const C = V3(0, HEAD_C, 0);
-  const maxTheta = 1.95; // 约 120°：再往下不长瓣，露出花托和花茎
-  const cosMax = Math.cos(maxTheta);
   const list = [];
   const up = V3(0, 1, 0);
-  for (let i = 0; i < n; i++) {
-    const f = (i + 0.5) / n;
-    const cy = 1 - Math.pow(f, 1.8) * (1 - cosMax); // 上半部更密
-    const theta = Math.max(0.02, Math.acos(cy) + (random() - 0.5) * 0.14);
-    const phi = i * GOLDEN + (random() - 0.5) * 0.35;
+  // Main layers: a dense middle dome plus a deliberately looser outer ring.
+  const outerCount = Math.max(26, Math.round(n * 0.16));
+  const centreCount = Math.max(60, Math.round(n * 0.21));
+  const middleCount = Math.max(0, n - outerCount);
+  for (let i = 0; i < middleCount; i++) {
+    const f = (i + 0.5) / middleCount;
+    const outer = i >= middleCount - outerCount;
+    const theta = outer
+      ? 1.58 + (i - (middleCount - outerCount) + 0.5) / outerCount * 0.62 + (random() - 0.5) * 0.08
+      : 0.16 + Math.pow(f, 0.82) * 1.48 + (random() - 0.5) * 0.1;
+    const phi = i * GOLDEN + (random() - 0.5) * 0.78;
     const d = V3(Math.sin(theta) * Math.cos(phi), Math.cos(theta), Math.sin(theta) * Math.sin(phi));
-    // 起点：花心一带从球心附近出发，下半球的瓣从花托边出发
-    const low = smooth(1.3, 2.5, theta);
-    const off = V3(d.x, Math.max(d.y, -0.2), d.z);
-    const outerSag = smooth(1.65, 2.5, theta);
-    const p0 = C.clone().lerp(V3(0, 0.9, 0), low)
-      .addScaledVector(off, (0.5 + 0.9 * low) * (1 + 0.18 * outerSag));
-    p0.y -= 0.08 * outerSag;
-    // 钩的转向：大多朝花轴（上方）卷回，掺一些侧向
-    let bend = up.clone().addScaledVector(d, -d.dot(up));
-    if (bend.lengthSq() < 1e-4) bend.set(Math.cos(phi + 1.7), 0, Math.sin(phi + 1.7));
-    bend.normalize();
-    const side = V3().crossVectors(d, bend).normalize();
-    const midTurn = smooth(0.35, 0.9, theta) * (1 - smooth(1.3, 1.6, theta));
-    const mix = (random() - 0.5) * (3.6 + 1.8 * midTurn);
-    bend.multiplyScalar(Math.cos(mix)).addScaledVector(side, Math.sin(mix)).normalize();
-    // 花心：短瓣强烈内抱
-    const inner = 1 - smooth(0.15, 0.55, theta);
-    const curl = 1.9 + 1.9 * random() + 0.8 * inner;
-    const hook = 0.12 + 0.16 * random() + 0.1 * inner;
-    const arc = 0.03 + 0.04 * random();
-    // 球面上到起点的距离，钩会让外缘回缩约 hookLen*(1-sinc) → 略加长补偿
-    const outer = smooth(0.6, 1.4, theta);
-    const reach = 0.92 + 0.1 * random() + outer * (random() < 0.3 ? 0.14 * random() : -0.1 * random());
-    const toSphere = sphereHit(p0, d, C, HEAD_R * reach);
-    let len = toSphere * (1 + 0.32 * hook * (1 + 0.2 * inner));
-    // 外圈下垂瓣（极角 > ~80°）：从花托上沿出发，先近水平伸出，再往下、往外垂，瓣尖钩向上翻
-    const ring = smooth(1.45, 1.75, theta);
-    let droop = 0;
-    let tilt = 0;
-    if (ring > 0) {
-      const h = V3(d.x, 0, d.z).normalize();
-      p0.lerp(V3(0, 2.0, 0).addScaledVector(h, 1.8), ring);
-      // 先向四周平伸，再以每片独立的 10°–35° 下倾角缓慢下垂
-      const downAngle = (10 + 25 * random()) * Math.PI / 180;
-      tilt = ring >= 1 ? downAngle : 0;
-      d.lerp(h.clone().multiplyScalar(Math.cos(downAngle)).add(V3(0, -Math.sin(downAngle), 0)), ring).normalize();
-      droop = ring * (0.02 + 0.05 * random()); // 只微微下弯，整体保持 10°–35° 下倾
-      // 相比 v3，下垂外圈长度缩短约 40%，并保留明显的随机错开
-      len = lerp(len, 2.5 + 2.0 * random(), ring);
-      bend = V3(0, 1, 0).addScaledVector(d, -d.y).normalize();
-      const sd = V3().crossVectors(d, bend).normalize();
-      const mx = (random() - 0.5) * 1.6;
-      bend.multiplyScalar(Math.cos(mx)).addScaledVector(sd, Math.sin(mx)).normalize();
+    const outerness = outer ? 1 : smooth(1.15, 1.7, theta);
+    const low = outer ? 1 : smooth(1.55, 1.95, theta);
+    const h = V3(d.x, 0, d.z).normalize();
+    // All tiers grow from the same shallow receptacle dome (top y≈1.1):
+    // high/middle roots sit on its shoulder, while the outer tier starts at
+    // the rim.  Their directions still aim at the spherical bloom envelope.
+    const domeY = outer ? 1.12 : 1.12 + 1.35 * Math.max(0, Math.cos(theta));
+    const domeR = outer ? 1.45 : 0.22 + 1.28 * Math.sin(theta);
+    const p0 = V3(h.x * domeR, domeY, h.z * domeR);
+    let dir = d.clone();
+    let tilt = 0, droop = 0;
+    if (outer) {
+      const down = (-20 + 65 * random()) * Math.PI / 180;
+      dir = h.clone().multiplyScalar(Math.cos(down)).addScaledVector(DOWN, Math.sin(down)).normalize();
+      tilt = down; droop = 0.01 + 0.025 * random();
     }
-    bend.addScaledVector(d, -bend.dot(d)).normalize();
-    list.push({
-      droop,
-      tilt,
-      p0,
-      d,
-      bendDir: bend,
-      len,
-      hook,
-      curl,
-      arc,
-      rad: 0.145 + 0.05 * random() - 0.03 * inner,
-      shade: 0.62 + 0.12 * random() - 0.05 * inner,
-      tipDark: 0.78 + 0.18 * outer,
-      theta,
-    });
+    // Hooks turn toward the axis and slightly upward, never away from the bloom.
+    let bend = V3(-h.x, 0.75, -h.z);
+    bend.addScaledVector(dir, -bend.dot(dir));
+    if (bend.lengthSq() < 1e-4) bend.copy(up);
+    bend.normalize();
+    const side = V3().crossVectors(dir, bend).normalize();
+    const mix = (random() - 0.5) * (0.25 + 0.55 * outerness);
+    bend.multiplyScalar(Math.cos(mix)).addScaledVector(side, Math.sin(mix)).normalize();
+    const inner = 1 - smooth(0.12, 0.62, theta);
+    const hook = 0.10 + 0.03 * random();
+    const curl = 2.2 + 1.0 * random();
+    if (!outer) dir.y *= 0.72 - 0.22 * smooth(0.6, 1.6, theta);
+    dir.normalize();
+    bend.addScaledVector(dir, -bend.dot(dir)).normalize();
+    const baseLen = outer ? 4.0 : (4.5 - 1.7 * smooth(0.25, 1.65, theta));
+    const len = baseLen * (0.8 + 0.4 * random());
+    list.push({ p0, d: dir, bendDir: bend, len, hook, curl, arc: 0.01, incurve: outer ? 0.16 : (1.05 + 0.75 * smooth(0.2, 1.5, theta)), rad: 0.06 + 0.025 * random(),
+      shade: 0.86 + 0.07 * random(), tipDark: 0, theta, tilt, droop });
   }
-  // 花心一簇短管瓣：从球心上方出发，强烈内抱，偏黄绿，填满顶部（避免中心露空）
-  const nc = Math.round(n * 0.36);
+  // Tight Fibonacci centre: many short upright tubes form a visible raised mound.
+  const nc = centreCount;
   for (let i = 0; i < nc; i++) {
     const f = (i + 0.5) / nc;
-    const theta = 0.95 * Math.sqrt(f) + (random() - 0.5) * 0.12;
-    const phi = i * GOLDEN + 0.4 + (random() - 0.5) * 0.6;
+    const theta = 0.12 + 0.62 * Math.sqrt(f);
+    const phi = i * GOLDEN + 0.3 + (random() - 0.5) * 0.2;
     const d = V3(Math.sin(theta) * Math.cos(phi), Math.cos(theta), Math.sin(theta) * Math.sin(phi));
-    const p0 = C.clone().addScaledVector(d, 2.2 + 0.6 * random());
-    const toSphere = sphereHit(p0, d, C, HEAD_R * (0.84 + 0.1 * random()));
-    let bend = V3(-d.x, 0, -d.z);
-    if (bend.lengthSq() < 1e-4) bend.set(Math.cos(phi), 0, Math.sin(phi));
-    bend.normalize().add(V3(random() - 0.5, random() - 0.5, random() - 0.5).multiplyScalar(1.4));
-    bend.addScaledVector(d, -bend.dot(d)).normalize();
-    list.push({
-      p0, d, bendDir: bend, len: toSphere * 1.12, hook: 0.45 + 0.15 * random(), curl: 2.8 + 1.4 * random(), arc: 0.08,
-      rad: 0.085 + 0.02 * random(), shade: 0.95, yellow: 1, theta, seg: 10,
-    });
+    // Centre tubes sit directly on the receptacle apex and rise as a compact
+    // tuft, rather than starting at the bloom centre.
+    const p0 = V3(d.x * (0.12 + 0.2 * f), 1.14 + 0.08 * f, d.z * (0.12 + 0.2 * f));
+    let bend = V3(-d.x, 0.9, -d.z);
+    bend.addScaledVector(d, -bend.dot(d));
+    if (bend.lengthSq() < 1e-4) bend.set(1, 0, 0);
+    bend.normalize();
+    list.push({ p0, d, bendDir: bend, len: 0.72 + 0.4 * f + 0.08 * random(), hook: 0.10 + 0.03 * random(), curl: 2.2 + 0.8 * random(), arc: 0.02,
+      rad: 0.055 + 0.018 * random(), shade: 0.84 + 0.04 * random(), yellow: 1, theta, tipDark: 0, straightSeg: 4, hookSeg: 6 });
   }
   return list;
 }
@@ -225,7 +216,7 @@ function sphereHit(p, d, c, r) {
 /* ---------------- 花托 ---------------- */
 
 function fillerGeo() {
-  const g = new THREE.SphereGeometry(HEAD_R * 0.3, 12, 8);
+  const g = new THREE.SphereGeometry(0.28, 8, 6);
   g.translate(0, HEAD_C, 0);
   const col = new Float32Array(g.attributes.position.count * 3).fill(0.75);
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -327,9 +318,9 @@ function stemCurve(len, random) {
 }
 
 const TIERS = {
-  high: { n: 620, seg: 13, radial: 6 },
-  medium: { n: 440, seg: 10, radial: 5 },
-  low: { n: 320, seg: 7, radial: 4 },
+  high: { n: 380, seg: 10, radial: 6 },
+  medium: { n: 270, seg: 8, radial: 5 },
+  low: { n: 180, seg: 6, radial: 4 },
 };
 
 function buildNeedlemum(length, random, color, detail) {
@@ -393,7 +384,7 @@ function buildNeedlemum(length, random, color, detail) {
     const topDrop = i === leafCount - 1 ? 0.085 : 0;
     const t = 0.3 + (0.45 * i) / Math.max(1, leafCount - 1) - topDrop;
     const p = stem.getPointAt(t);
-    const len = 10 + 2.5 * (1 - i / leafCount) + 1.5 * random();
+    const len = (10 + 2.5 * (1 - i / leafCount) + 1.5 * random()) * 0.7;
     B.add(leafGeo(len, len * 0.44, ls), leafMat, matYawPitch(p, yaw0 + i * TAU * 0.4, 0.8 + 0.2 * random(), 0, 1));
     leaves++;
   }
