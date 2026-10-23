@@ -9,7 +9,7 @@ export const SCENES = {
   [CHINESE_MING_TABLE]: '中式几架',
 };
 export const DEFAULT_SCENE = CHINESE_MING_TABLE;
-/** Legacy button/localStorage id. The protected index.html still contains this button. */
+/** Legacy scene id (e.g. from saved preferences or old templates). */
 export const LEGACY_SCENE = 'miniature';
 export const normalizeScene = name => name === LEGACY_SCENE ? DEFAULT_SCENE : name;
 /** 瓶花模板没有 stage 字段时打开的场景（中式几架） */

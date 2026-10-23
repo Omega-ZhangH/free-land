@@ -27,7 +27,8 @@ test('index.html：版本 v3.2，场景面板默认选中微缩展台，四种�
   const html = read('index.html');
   assert.ok(!/v3\.1/.test(html), '不再出现 v3.1');
   assert.match(html, /<title>[^<]*v3\.4<\/title>/); assert.match(html, /<small(?: id=\"app-version\")?>v3\.4<\/small>/); // v3.4 草案：版本号随迭代更新
-  assert.match(html, /id="scene-seg"><button data-scene="miniature" class="active">微缩展台<\/button><button data-scene="studio">/);
+  assert.match(html, /id="scene-seg"><button data-scene="studio">工作室木桌<\/button><button data-scene="wood_plinth">木展台<\/button><button data-scene="chinese_ming_table" class="active">中式几架<\/button><\/div>/);
+  assert.ok(!/data-scene="miniature"/.test(html), '不再保留 miniature 场景按钮');
   for (const p of ['wood', 'bamboo', 'slate', 'moss']) assert.match(html, new RegExp(`data-plinth="${p}"`));
 });
 

@@ -35,8 +35,8 @@ test('现有场景仍是可选项，默认首屏仍是微缩展台', () => {
 
 test('index.html 可切换两套新场景，原按钮顺序保留', () => {
   const html = read('index.html');
-  assert.match(html, /id="scene-seg"><button data-scene="miniature" class="active">微缩展台<\/button><button data-scene="studio">/);
-  assert.match(html, /data-scene="wood_plinth">木展台<\/button><button data-scene="chinese_ming_table">中式几架<\/button>/);
+  assert.match(html, /id="scene-seg"><button data-scene="studio">工作室木桌<\/button><button data-scene="wood_plinth">木展台<\/button><button data-scene="chinese_ming_table" class="active">中式几架<\/button><\/div>/);
+  assert.ok(!/data-scene="miniature"/.test(html), '不再保留 miniature 场景按钮');
 });
 
 test('模板 stage 选中展台；没有该字段时瓶花用中式几架', () => {
@@ -305,7 +305,7 @@ test('木展台光线保持已通过的参数', () => {
 test('中式书房主光是左侧窗，约 5500K，环境光对比低', () => {
   const L = PHOTO_LIGHTS.chinese_ming_table;
   assert.ok(L.az <= -40 && L.az >= -90, L.az);
-  assert.equal(L.rimI, 0);
+  assert.ok(L.rimI > 0 && L.rimI <= 0.25, 'rimI 弱轮廓光');
   const sr = (L.key >> 16) & 255, sg = (L.key >> 8) & 255, sb = L.key & 255;
   assert.ok(sr > sg && sg > sb, `5500K 暖白 ${sr},${sg},${sb}`);
   assert.ok(sr > 245 && sb > 180 && sb < sr, `5500K ${sr},${sg},${sb}`);
@@ -318,7 +318,8 @@ test('中式书房主光是左侧窗，约 5500K，环境光对比低', () => {
   assert.match(src, /ming-window-light/);
   assert.match(src, /ming-lattice-spot/);
   assert.match(src, /ming-lattice-floor/);
-  assert.match(src, /flowerSpot\.angle = 0\.2/);
+  assert.match(src, /flowerSpot\.angle = L\.keySpotAngle/);
+  assert.ok(L.keySpotAngle >= 0.2 && L.keySpotAngle <= 0.3, '窄束聚光角');
   assert.equal(MING_KEY_SHADOW_PAD, 6);
 });
 

@@ -46,13 +46,16 @@ export const PHOTO_LIGHTS = Object.freeze({
     env: 0.12, exp: 1.02, shadow: 0.09, shadowRadius: 7,
   }),
   chinese_ming_table: Object.freeze({
-    // 主光是左侧格子窗的面光（约 5500K），在展台里另加，不进这里。
-    // 方向光只负责窗的方向和几面阴影。半球光的天地色很近，用来托住暗部。
+    // 主光为前上方 45° 窄束暖光（flowerSpot），侧后方有微弱轮廓光（rim）。
+    // 左侧格子窗作为补光（windowLight + 方向光），半球光托住暗部。
     bg: 0xd2c2ae,
     hemiSky: 0xf7f0e6, hemiGround: 0xf1e7da, hemi: 0.44,
     key: 0xffe4c4, keyI: 0.46, elev: 24, az: -58,
     fill: 0xf6ecdf, fillI: 0.28, fillElev: 10, fillAz: 28,
-    rim: 0xffe4c4, rimI: 0, rimElev: 0, rimAz: 0,
+    rim: 0xffeada, rimI: 0.16, rimElev: 22, rimAz: 145,
+    keySpotColor: 0xffc896, keySpotI: 2.2, keySpotAngle: 0.24,
+    keySpotElev: 45,
+    windowColor: 0xffe0b4, windowI: 1.2,
     env: 0.08, exp: 1.0, shadow: 0.55, shadowRadius: 7,
   }),
 });

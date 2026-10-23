@@ -446,8 +446,8 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
       keyTarget.set(6, 108, 0);
       fill.position.set(210, 150, 140);
       fill.target.position.set(-20, 40, 0);
-      windowLight.color.set(0xffe0b4);
-      windowLight.intensity = 1.45;
+      windowLight.color.set(L.windowColor ?? 0xffe0b4);
+      windowLight.intensity = (L.windowI ?? 1.2) * mul.fill;
       windowLight.width = MING_ROOM.windowW;
       windowLight.height = MING_ROOM.windowH;
       windowLight.position.set(winX, MING_ROOM.windowY, MING_ROOM.windowZ);
@@ -467,15 +467,33 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
       latticeFloor.distance = 860;
       latticeFloor.position.set(winX + 48, MING_ROOM.windowY - 36, MING_ROOM.windowZ + 48);
       latticeFloorTarget.position.set(-150, 2, 30);
-      // 白花大约在台面以上 40 cm（局部 y 138）。灯在花的正前方。
-      // 0.2 rad 的锥罩住瓶口那朵，瓶肩在锥外。强度压低，花瓣才不会糊成白球。
-      flowerSpot.intensity = 1.8;
-      flowerSpot.angle = 0.2;
+      // 主光（flowerSpot）为前上方 45° 俯角窄束暖光，稍微偏侧（X +10），对准花心 (~local y 138)
+      flowerSpot.color.set(L.keySpotColor ?? 0xffc896);
+      flowerSpot.intensity = (L.keySpotI ?? 2.2) * mul.key;
+      flowerSpot.angle = L.keySpotAngle ?? 0.24;
       flowerSpot.penumbra = 0.62;
-      flowerSpot.position.set(12, 145, 90);
-      flowerSpotTarget.position.set(8, 138, 12);
-      track.position.set(12, 158, 90);
+      const flowerX = 8, flowerY = 138, flowerZ = 12;
+      flowerSpotTarget.position.set(flowerX, flowerY, flowerZ);
+      const keyElevDeg = L.keySpotElev ?? 45;
+      const keyElevRad = THREE.MathUtils.degToRad(keyElevDeg);
+      const keyDistH = 80;
+      const keySide = 10;
+      const keyDz = Math.sqrt(Math.max(0, keyDistH * keyDistH - keySide * keySide));
+      const keyDy = keyDistH * Math.tan(keyElevRad);
+      flowerSpot.position.set(flowerX + keySide, flowerY + keyDy, flowerZ + keyDz);
+      track.position.set(flowerSpot.position.x, flowerSpot.position.y + 10, flowerSpot.position.z);
       track.lookAt(flowerSpotTarget.position);
+      // 侧后方微弱轮廓光（位于花卉后方偏侧、略高于花），对准花心 (~local y 138)
+      const rimElevRad = THREE.MathUtils.degToRad(L.rimElev);
+      const rimAzRad = THREE.MathUtils.degToRad(L.rimAz + lightAngle * 0.25);
+      const rimDist = 160;
+      const rimH = Math.cos(rimElevRad) * rimDist;
+      rim.position.set(
+        flowerX + Math.sin(rimAzRad) * rimH,
+        flowerY + Math.sin(rimElevRad) * rimDist,
+        flowerZ + Math.cos(rimAzRad) * rimH,
+      );
+      rim.target.position.set(flowerX, flowerY, flowerZ);
     } else {
       windowLight.intensity = 0;
       latticeSpot.intensity = 0;
@@ -484,9 +502,9 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
       keyTarget.set(0, topY + 18, 0);
       placeDirectional(key, L.elev, az, 190, keyTarget);
       placeDirectional(fill, L.fillElev, L.fillAz + lightAngle * 0.25, 210, keyTarget);
+      placeDirectional(rim, L.rimElev, L.rimAz + lightAngle * 0.25, 180, keyTarget);
     }
     key.target.position.copy(keyTarget);
-    placeDirectional(rim, L.rimElev, L.rimAz + lightAngle * 0.25, 180, keyTarget);
     shadowCam.updateProjectionMatrix();
     syncMingFloor(id);
   }

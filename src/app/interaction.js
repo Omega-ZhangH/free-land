@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { BEND_MIN, BEND_MAX, spinePts, maxTiltFor } from '../physics.js';
 import { D2R, clamp, toast } from './util.js';
 import { app, objects, selected, stemById } from './store.js';
-import { camera, canvas, controls, invalidate } from './renderer.js';
+import { camera, canvas, stageEl, controls, view, invalidate } from './renderer.js';
 import { stemsRoot, tipOf, setStemHeight, limitMsg, solveAll } from './solver.js';
 import { gizmo, gizmoHits, gizmoInfo, BEND_K } from './overlays.js';
 import { snapshot, pushUndo } from './history.js';
@@ -105,18 +105,44 @@ function gizmoDrag(e) {
  */
 const activeTouches = new Set();
 const TOUCH_SLOP = 8, MOUSE_SLOP = 3;
+let suppressClick = false;
 function trackUp(e) { activeTouches.delete(e.pointerId); }
 window.addEventListener('pointerup', trackUp, true);
 window.addEventListener('pointercancel', trackUp, true);
-canvas.addEventListener('pointerdown', e => {
+stageEl.addEventListener('click', e => {
+  if (!suppressClick) return;
+  suppressClick = false;
+  e.stopImmediatePropagation();
+  e.preventDefault();
+}, true);
+stageEl.addEventListener('touchstart', e => {
+  if (app.drag && e.target !== canvas) {
+    e.stopImmediatePropagation();
+    e.preventDefault();
+  }
+}, { capture: true, passive: false });
+stageEl.addEventListener('pointerdown', e => {
   const isTouch = e.pointerType === 'touch' || e.pointerType === 'pen';
   const others = isTouch ? activeTouches.size : 0;
+  if (e.target !== canvas && !app.drag) {
+    if (others > 0) return;
+    const onCanvas = document.elementFromPoint(e.clientX, e.clientY) === canvas;
+    if (!onCanvas) {
+      if (e.target.closest('button, input') || !pickGizmo(e)) return;
+    } else if (!pickGizmo(e) && pickStem(e) == null) {
+      return;
+    }
+    suppressClick = true;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+  }
   if (isTouch) activeTouches.add(e.pointerId);
   if (app.drag) { if (isTouch) { e.stopImmediatePropagation(); } return; } // 拖动中：其它手指既不拾取、也不交给相机
   if (others > 0) return; // 已经在用手指转 / 缩放视角：交给 OrbitControls（双指缩放），不开始拖花枝
   downPos = { x: e.clientX, y: e.clientY, touch: isTouch };
   const gz = pickGizmo(e);
   if (gz) {
+    view.tween = null;
     const s = selected();
     const drag = app.drag = { kind: gz, id: s.id, before: snapshot(), moved: false, pid: e.pointerId, L: gizmoInfo.L };
     if (gz === 'height') {
@@ -153,6 +179,7 @@ canvas.addEventListener('pointerdown', e => {
 function drag0(e, isTouch) {
   const id = pickStem(e);
   if (id == null) return;
+  view.tween = null;
   select(id, { fromCanvas: true });
   const s = selected(), o = objects.get(id);
   const dist = camera.position.distanceTo(_P.set(s.x, app.vessel.height, s.z));
@@ -161,7 +188,7 @@ function drag0(e, isTouch) {
   controls.enabled = false;
   try { canvas.setPointerCapture(e.pointerId); } catch { /* ignore */ }
 }
-canvas.addEventListener('pointermove', e => {
+stageEl.addEventListener('pointermove', e => {
   const drag = app.drag;
   if (!drag || e.pointerId !== drag.pid) return;
   if (drag.kind !== 'move') return gizmoDrag(e);
@@ -179,6 +206,7 @@ canvas.addEventListener('pointermove', e => {
 function endDrag(e) {
   const drag = app.drag;
   if (drag && e.pointerId !== drag.pid) return; // 拖动中松开的是别的手指：继续拖
+  if (suppressClick) setTimeout(() => { suppressClick = false; }, 0);
   if (drag) {
     if (drag.moved) { pushUndo(drag.before); updatePanel(); }
     app.drag = null; controls.enabled = true; downPos = null;
@@ -188,10 +216,11 @@ function endDrag(e) {
   if (downPos && Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) < (downPos.touch ? 10 : 5) && pickStem(e) == null) select(null);
   downPos = null;
 }
-canvas.addEventListener('pointerup', endDrag);
-canvas.addEventListener('pointercancel', e => {
+stageEl.addEventListener('pointerup', endDrag);
+stageEl.addEventListener('pointercancel', e => {
   const drag = app.drag;
   if (drag && e.pointerId !== drag.pid) return;
+  if (suppressClick) setTimeout(() => { suppressClick = false; }, 0);
   // 系统打断手势（来电、切后台等）：已经挪动过的保留并记入撤销
   if (drag?.moved) { pushUndo(drag.before); updatePanel(); }
   app.drag = null; controls.enabled = true; downPos = null; invalidate(2);

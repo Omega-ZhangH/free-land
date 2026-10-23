@@ -69,7 +69,7 @@ with sync_playwright() as p:
     # 场景切换
     E("__ikebana.setScene('studio')"); pg.wait_for_timeout(200)
     ok("d_switch_studio", E("__ikebana.scene")=="studio" and E("!document.querySelector('#plinth-field') || document.querySelector('#plinth-field').classList.contains('hidden')"))
-    E("document.querySelector('#scene-seg [data-scene=\"miniature\"]').click()"); pg.wait_for_timeout(200)
+    E("document.querySelector('#scene-seg [data-scene=\"chinese_ming_table\"]').click()"); pg.wait_for_timeout(200)
     ok("d_switch_back_by_button", E("__ikebana.scene")=="chinese_ming_table")
     # 未知器皿
     vk=E("__ikebana.state.vessel"); d0=E("__ikebana.undoDepth()")
