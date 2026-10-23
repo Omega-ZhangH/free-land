@@ -11,7 +11,7 @@ async def main():
             args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'],
         )
         page=await browser.new_page(viewport={'width':800,'height':800})
-        for view in ('front','side'):
+        for view in ('front','side','stem'):
             await page.goto(base.rstrip('/')+'/tools/pompon-grey.html?view='+view)
             await page.wait_for_function('window.__pomponReady === true')
             await page.screenshot(path=str(out/(view+'.png')))
