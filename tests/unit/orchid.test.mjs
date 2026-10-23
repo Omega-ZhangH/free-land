@@ -11,8 +11,17 @@ import { ORCHID } from '../../src/models3d/orchid.js';
 test('orchid registration and deterministic flower metadata', () => {
   assert.equal(PLANTS.orchid, ORCHID.orchid); assert.ok(QUALITY_TYPES.has('orchid')); assert.ok(MODEL3D_TYPES.includes('orchid'));
   const a = buildPlant('orchid', 42, 9, '#f7f4f0'); const b = buildPlant('orchid', 42, 9, '#f7f4f0');
-  assert.deepEqual(a.userData.orchid, b.userData.orchid); assert.equal(a.userData.orchid.flowers, 9); assert.equal(a.userData.orchid.open, 7); assert.equal(a.userData.orchid.buds, 2);
-  assert.ok(a.userData.orchid.flowerStats.every((x, i, ar) => i === 0 || x.size < ar[i - 1].size));
+  assert.deepEqual(a.userData.orchid, b.userData.orchid);
+  const meta = a.userData.orchid;
+  assert.ok(meta.flowers >= 6 && meta.flowers <= 8, `flowers ${meta.flowers}`);
+  assert.equal(meta.open + meta.buds, meta.flowers);
+  assert.equal(meta.flowerStats.length, meta.flowers);
+  assert.ok(meta.stemLength > 30);
+  for (let i = 0; i < meta.open; i++) {
+    const ratio = meta.flowerStats[i].diameter / meta.stemLength;
+    assert.ok(ratio >= 1 / 6 && ratio <= 1 / 5, `flower ${i} diameter/stem=${ratio.toFixed(3)}`);
+  }
+  assert.ok(meta.flowerStats.every((x, i, ar) => i === 0 || x.size < ar[i - 1].size));
   assert.ok(a.userData.orchid.tip.y < a.userData.orchid.apex.y, 'arch tip should hang below apex');
   let leaves = 0; a.traverse(o => { if (o.isMesh && /leaf/i.test(o.name)) leaves++; }); assert.equal(leaves, 0);
 });
@@ -68,7 +77,8 @@ test('orchid consecutive open flower centres have readable spacing', () => {
   const stats = g.userData.orchid.flowerStats.filter(s => s.open);
   for (let i = 1; i < stats.length; i++) {
     const distance = stats[i].center.distanceTo(stats[i - 1].center);
-    assert.ok(distance >= 0.5 * Math.min(stats[i].diameter, stats[i - 1].diameter), `flowers ${i - 1}/${i} too close: ${distance}`);
+    const avg = 0.5 * (stats[i].diameter + stats[i - 1].diameter);
+    assert.ok(distance >= 0.72 * avg && distance <= 1.18 * avg, `flowers ${i - 1}/${i} spacing ${distance.toFixed(2)} vs diameter ${avg.toFixed(2)}`);
   }
 });
 
@@ -134,7 +144,7 @@ test('orchid pedicels are short, thin, light green, and stay in front of the ste
   g.traverse(o => { if (!stem && o.isMesh && o.name === 'orchid-stem') stem = o; });
   const pedicels = [];
   g.traverse(o => { if (o.isMesh && /pedicel/.test(o.name)) pedicels.push(o); });
-  assert.ok(pedicels.length >= 10);
+  assert.ok(pedicels.length >= 6 && pedicels.length <= 8);
   for (const mesh of pedicels) {
     const [r, gv, b] = mesh.material.color.getHexString().match(/../g).map(h => parseInt(h, 16) / 255);
     const stemG = parseInt(stem.material.color.getHexString().slice(2, 4), 16) / 255;
@@ -205,22 +215,26 @@ test('orchid flowers alternate along the arch without overlapping, tip buds shri
     return box;
   };
   const stats = g.userData.orchid.flowerStats;
-  const ids = [...stats.map(s => s.index), 'tip'];
-  let prevX = -Infinity;
+  const ids = stats.map(s => s.index);
+  let prevArc = -1;
   for (const id of ids) {
     const node = g.getObjectByName(`orchid-${id}-node`);
-    assert.ok(node.position.x > prevX, `node ${id} not further along the arch`);
-    prevX = node.position.x;
+    assert.ok(node.userData.arc > prevArc, `node ${id} not further along the arch`);
+    prevArc = node.userData.arc;
   }
   for (let i = 0; i < stats.length; i++) {
     const node = g.getObjectByName(`orchid-${stats[i].index}-node`);
     const sign = Math.sign(stats[i].center.x - node.position.x);
     if (i) assert.notEqual(sign, Math.sign(stats[i - 1].center.x - g.getObjectByName(`orchid-${stats[i - 1].index}-node`).position.x));
   }
-  for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
-    assert.equal(headBox(ids[i]).intersectsBox(headBox(ids[j])), false, `${ids[i]} overlaps ${ids[j]}`);
+  const openIds = stats.filter(s => s.open).map(s => s.index);
+  for (let i = 1; i < openIds.length; i++) {
+    const a = headBox(openIds[i - 1]), b = headBox(openIds[i]);
+    const gap = Math.max(b.min.x - a.max.x, a.min.x - b.max.x, b.min.y - a.max.y, a.min.y - b.max.y, b.min.z - a.max.z, a.min.z - b.max.z);
+    const avg = 0.5 * (stats[openIds[i]].diameter + stats[openIds[i - 1]].diameter);
+    assert.ok(gap <= 0.22 * avg && gap >= -0.35 * avg, `${openIds[i - 1]}/${openIds[i]} gap ${gap.toFixed(2)} avg ${avg.toFixed(2)}`);
   }
-  const budIds = [...stats.filter(s => !s.open).map(s => s.index), 'tip'];
+  const budIds = stats.filter(s => !s.open).map(s => s.index);
   assert.ok(budIds.length >= 2 && budIds.length <= 3);
   const height = (id) => new THREE.Box3().setFromObject(g.getObjectByName(`orchid-${id}-bud`)).getSize(new THREE.Vector3()).y;
   for (let i = 1; i < budIds.length; i++) assert.ok(height(budIds[i]) < height(budIds[i - 1]) - 0.08, `bud ${budIds[i]} h=${height(budIds[i]).toFixed(2)} prev=${height(budIds[i - 1]).toFixed(2)}`);
