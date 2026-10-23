@@ -83,6 +83,7 @@ const CREAM_GRADE = {
 const MAX_TILT = THREE.MathUtils.degToRad(5.5);
 const SPRING_K = 62;
 const SPRING_C = 4.8;
+let rectAreaLtcReady = false;
 
 function studioEnvironment() {
   const env = new THREE.Scene();
@@ -228,7 +229,11 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
   root.add(flowerSpot, flowerSpotTarget);
 
   // 左侧格子窗是主光。面光约 5500K；另一盏聚光只负责把窗格软软地投在墙上。
-  RectAreaLightUniformsLib.init();
+  // LTC 贴图只需初始化一次，重复创建会让 renderer 的纹理计数持续增长。
+  if (!rectAreaLtcReady) {
+    RectAreaLightUniformsLib.init();
+    rectAreaLtcReady = true;
+  }
   const windowLight = new THREE.RectAreaLight(0xfff0e4, 0, MING_ROOM.windowW, MING_ROOM.windowH);
   windowLight.name = 'ming-window-light';
   root.add(windowLight);
