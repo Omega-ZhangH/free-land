@@ -130,21 +130,24 @@ function buildOrchid(length, seed, color, detail) {
     V3(L*0.52, L*0.75, 0), V3(L*0.68, L*0.61, 0), V3(L*0.77, L*0.45, 0)
   ], false, 'centripetal');
   const stem = new THREE.Mesh(taperTube(curve, t => 0.2 - 0.06 * t, Math.max(18, Math.round(26 * quality(detail))), Math.max(7, Math.round(10 * quality(detail))), { color: t => [0.38 + 0.1 * (1 - t), 0.58 + 0.1 * (1 - t), 0.34 + 0.07 * (1 - t)] }), stemMat); stem.name = 'orchid-stem'; stem.castShadow = stem.receiveShadow = true; group.add(stem);
-  const flowers = 9, open = 7, buds = 2, flowerStats = [], nodeTs = [0.48, 0.62, 0.72, 0.82, 0.89, 0.945, 0.975, 0.99, 0.997]; let head = new THREE.Vector3();
+  const flowers = 9, open = 7, buds = 2, flowerStats = [];
+  // 开花段沿拱均匀拉开，末端才排 3 个渐小的花苞，避免大花叠在一起。
+  const stemArc = curve.getLength(), arcs = [22, 29.2, 34.6, 45.2, 51.4, 57.4, 61.6, 64.5, 66.55];
+  let head = new THREE.Vector3();
   for (let i = 0; i < flowers; i++) {
-    const node = curve.getPointAt(nodeTs[i]), path = pedicelPath(i, random), center = node.clone().add(path.tip);
+    const node = curve.getPointAt(Math.min(0.996, arcs[i] / stemArc)), path = pedicelPath(i, random), center = node.clone().add(path.tip);
     const nodeGroup = attachNode(group, i, node, path, detail);
-    const size = 7.7 * Math.pow(0.95, i), isOpen = i < open, halfOpen = i === open - 1;
+    const size = 5.05 * Math.pow(0.94, i), isOpen = i < open, halfOpen = i === open - 1;
     flowerStats.push({ index: i, size, diameter: size, open: isOpen, halfOpen, bud: !isOpen, center: center.clone(), pedicelTip: center.clone() });
     if (isOpen) { addOpenFlower(nodeGroup, i, path.tip.clone(), size, family, detail, (random() - 0.5) * (16 * Math.PI / 180), halfOpen); head.add(center); }
-    else addBud(nodeGroup, i, path.tip.clone(), size * (i === 7 ? 0.38 : 0.28), detail, random, budMat, sutureMat);
+    else addBud(nodeGroup, i, path.tip.clone(), size * (i === 7 ? 0.5 : 0.34), detail, random, budMat, sutureMat);
   }
   // A third, smallest terminal bud hangs just beyond the two metadata buds;
   // it keeps the drooping tip readable without changing the established
   // flowerStats contract used by the app and tests.
   const tipNode = curve.getPointAt(1), tipPath = pedicelPath(9, random);
   const tipGroup = attachNode(group, 'tip', tipNode, tipPath, detail);
-  addBud(tipGroup, 'tip', tipPath.tip.clone(), 1.35, detail, random, budMat, sutureMat);
+  addBud(tipGroup, 'tip', tipPath.tip.clone(), 0.72, detail, random, budMat, sutureMat);
   head.multiplyScalar(1 / open); const petal = group.userData._petalMat; delete group.userData._petalMat;
   group.userData = { type: 'orchid', orchid: { flowers, open, buds, closedBuds: buds, halfOpen: 1, flowerStats, apex: curve.getPointAt(0.55).clone(), tip: curve.getPointAt(1).clone(), family }, stemMat, accent: [petal], head, headR: 6.2, stemR: 0.19, heads: [], flattened: false, detailTier: detail?.tier || 'high' };
   if (detail?.castShadowSmall === false) group.traverse(o => { if (o.isMesh && /bud|suture|tendril|callus-mark/.test(o.name)) o.castShadow = false; }); return group;

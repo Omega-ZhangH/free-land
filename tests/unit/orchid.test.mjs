@@ -194,6 +194,38 @@ test('orchid lip is about 0.3 diameters, trilobed, and lit like the petals', () 
   }
 });
 
+test('orchid flowers alternate along the arch without overlapping, tip buds shrink', () => {
+  const g = buildPlant('orchid', 42, 9, '#f7f4f0');
+  g.updateMatrixWorld(true);
+  const headBox = (id) => {
+    const box = new THREE.Box3();
+    g.traverse(o => {
+      if (o.isMesh && o.name.startsWith(`orchid-${id}-`) && !/pedicel/.test(o.name)) box.union(new THREE.Box3().setFromObject(o));
+    });
+    return box;
+  };
+  const stats = g.userData.orchid.flowerStats;
+  const ids = [...stats.map(s => s.index), 'tip'];
+  let prevX = -Infinity;
+  for (const id of ids) {
+    const node = g.getObjectByName(`orchid-${id}-node`);
+    assert.ok(node.position.x > prevX, `node ${id} not further along the arch`);
+    prevX = node.position.x;
+  }
+  for (let i = 0; i < stats.length; i++) {
+    const node = g.getObjectByName(`orchid-${stats[i].index}-node`);
+    const sign = Math.sign(stats[i].center.x - node.position.x);
+    if (i) assert.notEqual(sign, Math.sign(stats[i - 1].center.x - g.getObjectByName(`orchid-${stats[i - 1].index}-node`).position.x));
+  }
+  for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+    assert.equal(headBox(ids[i]).intersectsBox(headBox(ids[j])), false, `${ids[i]} overlaps ${ids[j]}`);
+  }
+  const budIds = [...stats.filter(s => !s.open).map(s => s.index), 'tip'];
+  assert.ok(budIds.length >= 2 && budIds.length <= 3);
+  const height = (id) => new THREE.Box3().setFromObject(g.getObjectByName(`orchid-${id}-bud`)).getSize(new THREE.Vector3()).y;
+  for (let i = 1; i < budIds.length; i++) assert.ok(height(budIds[i]) < height(budIds[i - 1]) - 0.08, `bud ${budIds[i]} h=${height(budIds[i]).toFixed(2)} prev=${height(budIds[i - 1]).toFixed(2)}`);
+});
+
 test('orchid flowers have 3 sepals, 2 petals, lip with side lobes + tendrils, column; buds shrink toward tip', () => {
   const g = buildPlant('orchid', 42, 5, '#f7f4f0');
   const { open, flowerStats } = g.userData.orchid;
