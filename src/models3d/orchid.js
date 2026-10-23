@@ -30,20 +30,29 @@ function orchidSurface(width, height, kind, detail) {
     let y = (v - 0.5) * height; if (kind === 'lip') y -= 0.08 * height * Math.sin(Math.PI * v);
     let z;
     if (kind === 'petal') {
-      // 花瓣宽按 0.5×花径传入。中部拱向相机，侧面深度落在 0.15–0.2×花径。
-      const diam = width / 0.5;
-      z = diam * 0.178 * Math.sin(Math.PI * v) * (1 - 0.22 * s * s);
+      // 花面在 xy 上朝 +Z。只留一条浅中肋，侧面看是薄片，不再鼓成球。
+      z = height * 0.045 * Math.sin(Math.PI * v) * (1 - 0.4 * s * s);
     } else {
       const cup = height * (kind === 'lip' ? 0.07 : 0.055) * (0.35 + 0.65 * v) * (1 - 0.2 * s * s);
       const ridge = height * 0.012 * Math.sin(Math.PI * v) * Math.cos(s * Math.PI * 2);
       z = cup + ridge + 0.012 * height * Math.pow(Math.abs(s), 1.7);
     }
     out.set(s * half, y, z);
-    }, nu, nv, { thickness: kind === 'lip' ? 0.035 : 0.045, color: (u, v) => whiteColor(u, v, kind) });
-    // paramSurface's default sheet winding points away from the front camera;
-    // orchid faces are deliberately wound toward +Z.
-    const index = g.index;
-    for (let i = 0; i < index.count; i += 3) { const b = index.getX(i + 1), c = index.getX(i + 2); index.setX(i + 1, c); index.setX(i + 2, b); }
+    }, nu, nv, { thickness: kind === 'sepal' ? 0.045 : 0, color: (u, v) => whiteColor(u, v, kind) });
+    // 花面要朝 +Z 镜头。单层花瓣的默认绕序可能背对相机，这里按实际法线翻到正面。
+    const index = g.index, pos = g.attributes.position;
+    const pa = new THREE.Vector3(), pb = new THREE.Vector3(), pc = new THREE.Vector3();
+    let facing = 0;
+    const stride = Math.max(1, Math.floor(index.count / 3 / 24)) * 3;
+    for (let i = 0; i < index.count; i += stride) {
+      pa.fromBufferAttribute(pos, index.getX(i));
+      pb.fromBufferAttribute(pos, index.getX(i + 1));
+      pc.fromBufferAttribute(pos, index.getX(i + 2));
+      facing += pb.sub(pa).cross(pc.sub(pa)).z;
+    }
+    if (facing < 0) {
+      for (let i = 0; i < index.count; i += 3) { const b = index.getX(i + 1), c = index.getX(i + 2); index.setX(i + 1, c); index.setX(i + 2, b); }
+    }
     g.computeVertexNormals();
     index.needsUpdate = true;
     return g;
@@ -105,8 +114,9 @@ function addOpenFlower(group, i, center, diameter, family, detail, jitter, halfO
   addMesh(group, `orchid-${i}-petal-0`, S(0.5, 0.48, 'petal'), pm, center.clone().add(V3(-0.25 * s, 0.02 * s, 0.1)), -0.1 + jitter);
   addMesh(group, `orchid-${i}-petal-1`, S(0.5, 0.48, 'petal'), pm, center.clone().add(V3(0.25 * s, 0.02 * s, 0.1)), 0.1 + jitter);
   // 唇瓣约 0.3×花径，三裂：中裂片 + 两侧裂片。材质与花瓣同一套（同一 MeshPhysical 光照）。
-  const lip = addMesh(group, `orchid-${i}-lip`, S(0.20, 0.145, 'lip'), pm, center.clone().add(V3(0, -0.105 * s, 0.11 * s)));
-  lip.rotation.x = 0.28;
+  const lip = addMesh(group, `orchid-${i}-lip`, S(0.20, 0.145, 'lip'), pm, center.clone().add(V3(0, -0.16 * s, 0.14 * s)));
+  // 倾到相机前方仍保持花面法线朝 +Z（cos(0.5)≈0.88）。
+  lip.rotation.x = -0.5;
   for (const side of [-1, 1]) {
     const lobe = addMesh(group, `orchid-${i}-lip-lobe-${side < 0 ? 0 : 1}`, S(0.092, 0.10, 'lip'), pm, center.clone().add(V3(side * 0.092 * s, -0.045 * s, 0.12 * s)), side * 0.55);
     lobe.rotation.x = -0.35;

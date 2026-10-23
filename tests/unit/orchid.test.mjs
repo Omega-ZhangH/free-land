@@ -165,17 +165,29 @@ test('orchid pedicels are short, thin, light green, and stay in front of the ste
   }
 });
 
-test('orchid petals have side-view depth of 0.15 to 0.2 diameters', () => {
+test('orchid face points at the camera, lip forward-down, petals thin from the side', () => {
   const g = buildPlant('orchid', 42, 6, '#f7f4f0');
   g.updateMatrixWorld(true);
+  const centerOf = (o) => new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());
   for (const stat of g.userData.orchid.flowerStats) {
     if (!stat.open) continue;
+    const petals = [];
+    let lip = null;
     g.traverse(o => {
-      if (!o.isMesh || !new RegExp(`^orchid-${stat.index}-petal-\\d$`).test(o.name)) return;
+      if (!o.isMesh) return;
+      if (new RegExp(`^orchid-${stat.index}-petal-\\d$`).test(o.name)) petals.push(o);
+      if (o.name === `orchid-${stat.index}-lip`) lip = o;
+    });
+    assert.equal(petals.length, 2);
+    const petalC = petals.reduce((a, o) => a.add(centerOf(o)), new THREE.Vector3()).multiplyScalar(1 / petals.length);
+    const lipC = centerOf(lip);
+    assert.ok(lipC.y < petalC.y - 0.02 * stat.diameter, `flower ${stat.index} lip not below the face`);
+    assert.ok(lipC.z > petalC.z + 0.01 * stat.diameter, `flower ${stat.index} lip not in front of the face`);
+    for (const o of petals) {
       const depth = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()).z;
       const ratio = depth / stat.diameter;
-      assert.ok(ratio >= 0.15 && ratio <= 0.2, `${o.name} depth/diameter=${ratio.toFixed(3)}`);
-    });
+      assert.ok(ratio >= 0.012 && ratio <= 0.08, `${o.name} side depth/diameter=${ratio.toFixed(3)}`);
+    }
   }
 });
 
