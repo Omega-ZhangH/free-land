@@ -202,8 +202,11 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
   shadowCam.bottom = -28;
   const keyTarget = new THREE.Vector3(0, 14, 0);
   const fill = new THREE.DirectionalLight(TIMES.afternoon.fill, TIMES.afternoon.fillI);
-  const rim = new THREE.DirectionalLight(TIMES.afternoon.rim, TIMES.afternoon.rimI);
-  root.add(hemi, key, key.target, fill, rim, rim.target);
+  const rim = new THREE.SpotLight(TIMES.afternoon.rim, TIMES.afternoon.rimI, 0, Math.PI / 3, 0.5, 0);
+  rim.name = 'ming-rim-spot';
+  rim.castShadow = false;
+  root.add(hemi, key, key.target, fill);
+  scene.add(rim, rim.target);
 
   // 中式几架专用：不照亮物体（强度 0），只给地面那张阴影贴图。瓶和花不写入这张图。
   const floorKey = new THREE.DirectionalLight(0xfff6ee, 0);
@@ -219,26 +222,29 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
   floorKey.shadow.camera.far = 480;
   root.add(floorKey, floorKey.target);
 
-  // 只打在花上的窄角聚光。不投影，避免打乱地面阴影贴图的序号。
-  // 距离按厘米衰减。锥心对着花团，比房间亮大约 0.3–0.5 EV，不打到瓶肩。
-  const flowerSpot = new THREE.SpotLight(0xfff6ee, 0, 280, 0.2, 0.72, 2);
+  // 只打在花上的窄角聚光（书房主光）。开启投影，在墙面投出一道清晰的花影。
+  const flowerSpot = new THREE.SpotLight(0xfff6ee, 0, 0, 0.28, 0.5, 0);
   flowerSpot.name = 'ming-flower-spot';
   flowerSpot.castShadow = true;
-  flowerSpot.shadow.mapSize.set(caps.shadowMap, caps.shadowMap);
-  flowerSpot.shadow.bias = -0.00035;
-  flowerSpot.shadow.normalBias = 0.04;
-  flowerSpot.shadow.camera.near = 8;
-  flowerSpot.shadow.camera.far = 360;
-  flowerSpot.shadow.camera.focus = 0.8;
+  const flowerShadowMap = Math.max(2048, caps.shadowMap);
+  flowerSpot.shadow.mapSize.set(flowerShadowMap, flowerShadowMap);
+  flowerSpot.shadow.bias = -0.008;
+  flowerSpot.shadow.normalBias = 0.35;
+  flowerSpot.shadow.radius = 1.8;
+  flowerSpot.shadow.camera.near = 25;
+  flowerSpot.shadow.camera.far = 240;
+  flowerSpot.shadow.focus = 1;
   const flowerSpotTarget = new THREE.Object3D();
+  flowerSpotTarget.name = 'ming-flower-spot-target';
   flowerSpot.target = flowerSpotTarget;
-  root.add(flowerSpot, flowerSpotTarget);
+  scene.add(flowerSpot, flowerSpotTarget);
   const brass = new THREE.MeshStandardMaterial({ color: 0xb08a4b, metalness: 0.82, roughness: 0.24 });
   const track = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 16, 16), brass);
   track.name = 'ming-brass-track-spot-fixture';
   track.position.set(12, 158, 90);
   track.rotation.z = Math.PI / 2;
-  track.castShadow = true;
+  track.castShadow = false;
+  track.visible = false;
   root.add(track);
 
   // 左侧格子窗是主光。面光约 5500K；另一盏聚光只负责把窗格软软地投在墙上。
@@ -420,6 +426,71 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     shadowCatcher.visible = true;
     contact.visible = true;
   }
+  let lastFlowerBox = null;
+  function syncFlowerLights(flowerBox) {
+    if (flowerBox && !flowerBox.isEmpty()) {
+      lastFlowerBox = flowerBox.clone();
+    }
+    if (look !== 'chinese_ming_table') return;
+    const L = PHOTO_LIGHTS.chinese_ming_table;
+    const mul = PHOTO_TIME[timeName] || PHOTO_TIME.afternoon;
+    const b = (flowerBox && !flowerBox.isEmpty()) ? flowerBox : lastFlowerBox;
+    const tx = b ? (b.min.x + b.max.x) * 0.5 : 0;
+    const ty = b ? b.max.y : 40;
+    const tz = b ? (b.min.z + b.max.z) * 0.5 : 0;
+
+    flowerSpotTarget.position.set(tx, ty, tz);
+    flowerSpotTarget.updateMatrixWorld(true);
+    rim.target.position.set(tx, ty, tz);
+    rim.target.updateMatrixWorld(true);
+
+    // 主光：从花的前方偏左约 30°（方位角）、斜向下约 35°（俯角）照向花头
+    const keyAzRad = THREE.MathUtils.degToRad(L.keyAimAz ?? -30);
+    const keyElevRad = THREE.MathUtils.degToRad(L.keyAimElev ?? 35);
+    const keyDist = 120;
+    const keyHoriz = Math.cos(keyElevRad) * keyDist;
+    flowerSpot.position.set(
+      tx + Math.sin(keyAzRad) * keyHoriz,
+      ty + Math.sin(keyElevRad) * keyDist,
+      tz + Math.cos(keyAzRad) * keyHoriz,
+    );
+    flowerSpot.updateMatrixWorld(true);
+    flowerSpot.color.set(L.keySpotColor ?? 0xfff2e0);
+    flowerSpot.intensity = (L.keySpotI ?? 5.5) * mul.key;
+    flowerSpot.decay = 0;
+    flowerSpot.distance = 0;
+    flowerSpot.penumbra = 0.55;
+    flowerSpot.castShadow = true;
+
+    const spanY = b ? Math.max(18, b.max.y - b.min.y) : 45;
+    const spanX = b ? Math.max(14, b.max.x - b.min.x) : 28;
+    const spanR = Math.hypot(spanX * 0.65, spanY * 0.95) + 14;
+    flowerSpot.angle = Math.max(L.keySpotAngle ?? 0.28, Math.min(0.42, Math.atan2(spanR, keyDist)));
+
+    const sc = flowerSpot.shadow.camera;
+    sc.near = Math.max(25, Math.floor(keyDist - Math.max(spanX, spanY) * 0.7 - 12));
+    sc.far = Math.ceil(keyDist + Math.max(75, (tz - (-18)) * 2.2 + 40));
+    flowerSpot.shadow.focus = 1;
+    sc.updateProjectionMatrix();
+    flowerSpot.shadow.needsUpdate = true;
+
+    // 轮廓光：花的侧后上方，位于墙（z = -18）和花之间，往前打向花头；强度约为主光的 36%
+    const wallZ = -18;
+    const minFlowerZ = b ? Math.min(tz, b.min.z) : tz;
+    const rimZ = Math.max(wallZ + 2.5, Math.min(tz - 9, minFlowerZ - 3, -7));
+    const rimX = tx + 8;
+    const rimY = ty + 7;
+    rim.position.set(rimX, rimY, rimZ);
+    rim.updateMatrixWorld(true);
+    rim.color.set(L.rim);
+    rim.intensity = flowerSpot.intensity * (L.rimRatio ?? 0.36);
+    rim.angle = L.rimAngle ?? 0.35;
+    rim.penumbra = L.rimPenumbra ?? 0.5;
+    rim.distance = 65;
+    rim.decay = 0;
+    rim.castShadow = false;
+  }
+
   function applyPhotoLight(id) {
     const L = PHOTO_LIGHTS[id] || PHOTO_LIGHTS.wood_plinth;
     const mul = PHOTO_TIME[timeName] || PHOTO_TIME.afternoon;
@@ -440,38 +511,41 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     key.shadow.radius = q === 'low' ? Math.max(L.shadowRadius, 3) : L.shadowRadius;
     const az = L.az + lightAngle;
     if (id === 'chinese_ming_table') {
-      // 方向光跟窗走，只留下几面上的影子。照亮靠面光和半球光。
+      // 书房场景：只保留主光 flowerSpot 投出唯一花影，其余灯 castShadow = false
+      key.castShadow = false;
+      key.intensity = 0;
+      hemi.intensity = 0.16 * (0.65 + 0.35 * mul.fill);
       const winX = -MING_ROOM.halfW + 22;
       key.position.set(winX - 30, MING_ROOM.windowY + 20, MING_ROOM.windowZ - 8);
       keyTarget.set(6, 108, 0);
       fill.position.set(210, 150, 140);
       fill.target.position.set(-20, 40, 0);
       windowLight.color.set(L.windowColor ?? 0xffe0b4);
-      windowLight.intensity = (L.windowI ?? 1.2) * mul.fill;
+      windowLight.intensity = (L.windowI ?? 0.35) * mul.fill;
       windowLight.width = MING_ROOM.windowW;
       windowLight.height = MING_ROOM.windowH;
       windowLight.position.set(winX, MING_ROOM.windowY, MING_ROOM.windowZ);
       // lookAt 用世界坐标。根节点平移之后，目标要跟着地面一起降。
       const lift = root.position.y;
       windowLight.lookAt(30, 46 + lift, -170);
-      // 从左窗斜打到后墙左侧和近处地面。格子要看得见，整块仍暗于花。
-      latticeSpot.intensity = 90000;
+      // 从左窗斜打到后墙左侧和近处地面。压低窗格光，墙面整体暗于花头。
+      latticeSpot.intensity = 12000;
       latticeSpot.angle = 0.46;
       latticeSpot.penumbra = 0.8;
       latticeSpot.distance = 980;
       latticeSpot.position.set(winX + 36, MING_ROOM.windowY - 18, MING_ROOM.windowZ + 16);
       latticeTarget.position.set(-262, 150, MING_ROOM.backZ + 4);
-      latticeFloor.intensity = 260000;
+      latticeFloor.intensity = 90000;
       latticeFloor.angle = 0.5;
       latticeFloor.penumbra = 0.14;
       latticeFloor.distance = 860;
       latticeFloor.position.set(winX + 48, MING_ROOM.windowY - 36, MING_ROOM.windowZ + 48);
       latticeFloorTarget.position.set(-150, 2, 30);
-      // 主光（flowerSpot）为前上方 45° 俯角窄束暖光，稍微偏侧（X +10），对准花心 (~local y 138)
+      // 初始默认配置（随后由 syncFlowerLights 按实际插花 Box3 顶部中心动态更新）
       flowerSpot.color.set(L.keySpotColor ?? 0xffc896);
       flowerSpot.intensity = (L.keySpotI ?? 2.2) * mul.key;
       flowerSpot.angle = L.keySpotAngle ?? 0.24;
-      flowerSpot.penumbra = 0.62;
+      flowerSpot.penumbra = 0.5;
       const flowerX = 8, flowerY = 138, flowerZ = 12;
       flowerSpotTarget.position.set(flowerX, flowerY, flowerZ);
       const keyElevDeg = L.keySpotElev ?? 45;
@@ -483,7 +557,6 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
       flowerSpot.position.set(flowerX + keySide, flowerY + keyDy, flowerZ + keyDz);
       track.position.set(flowerSpot.position.x, flowerSpot.position.y + 10, flowerSpot.position.z);
       track.lookAt(flowerSpotTarget.position);
-      // 侧后方微弱轮廓光（位于花卉后方偏侧、略高于花），对准花心 (~local y 138)
       const rimElevRad = THREE.MathUtils.degToRad(L.rimElev);
       const rimAzRad = THREE.MathUtils.degToRad(L.rimAz + lightAngle * 0.25);
       const rimDist = 160;
@@ -494,15 +567,23 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
         flowerZ + Math.cos(rimAzRad) * rimH,
       );
       rim.target.position.set(flowerX, flowerY, flowerZ);
+      syncFlowerLights();
     } else {
+      key.castShadow = true;
       windowLight.intensity = 0;
       latticeSpot.intensity = 0;
       latticeFloor.intensity = 0;
       flowerSpot.intensity = 0;
+      flowerSpot.castShadow = false;
+      rim.angle = Math.PI / 2;
+      rim.penumbra = 0;
+      rim.distance = 0;
       keyTarget.set(0, topY + 18, 0);
       placeDirectional(key, L.elev, az, 190, keyTarget);
       placeDirectional(fill, L.fillElev, L.fillAz + lightAngle * 0.25, 210, keyTarget);
       placeDirectional(rim, L.rimElev, L.rimAz + lightAngle * 0.25, 180, keyTarget);
+      rim.updateMatrixWorld(true);
+      rim.target.updateMatrixWorld(true);
     }
     key.target.position.copy(keyTarget);
     shadowCam.updateProjectionMatrix();
@@ -510,31 +591,19 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
   }
   function syncMingFloor(id) {
     const ming = id === 'chinese_ming_table';
-    floorKey.visible = ming;
-    floorKey.castShadow = ming;
+    floorKey.visible = false;
+    floorKey.castShadow = false;
     floorKey.intensity = 0;
-    mingFloor.visible = ming;
-    // 中式室内的地板和墙不进主光阴影，瓶花影子只留在几面上。地面影子仍由下方的接地平面负责。
-    if (photo?.cyc?.isMesh) photo.cyc.receiveShadow = !ming;
-    else if (photo?.cyc) photo.cyc.traverse((o) => { if (o.isMesh) o.receiveShadow = false; });
+    mingFloor.visible = false;
+    if (photo?.cyc?.isMesh) photo.cyc.receiveShadow = true;
+    else if (photo?.cyc) {
+      photo.cyc.traverse((o) => {
+        if (o.isMesh && (o.name === 'ming-wall' || o.name === 'ming-hero-wall' || o.name === 'ming-wall-side')) {
+          o.receiveShadow = true;
+        }
+      });
+    }
     if (!ming) return;
-    mingFloor.position.y = 0.22;
-    mingFloor.material.opacity = 0.58;
-    const footCam = floorKey.shadow.camera;
-    footCam.left = footCam.bottom = -60;
-    footCam.right = footCam.top = 60;
-    footCam.near = 8;
-    footCam.far = 520;
-    footCam.updateProjectionMatrix();
-    // 这张图只留香几的影子（瓶和花本来就不写进来），几不动它就不用每帧重画。
-    floorKey.shadow.autoUpdate = false;
-    floorKey.shadow.needsUpdate = true;
-    // 地面阴影对准几脚，不跟主光的目标（在几面上方）。
-    floorKey.position.set(-90, 240, 70);
-    floorKey.target.position.set(0, 2, 0);
-    floorKey.color.copy(key.color);
-    floorKey.shadow.radius = q === 'low' ? 8 : 14;
-    if (photo?.cyc) photo.cyc.receiveShadow = false;
   }
   /**
    * miniature：四种底座 + 原展台光线。
@@ -600,10 +669,16 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     hemi.intensity = L.hemi;
     key.color.set(L.key);
     key.intensity = L.keyI;
+    key.castShadow = true;
+    flowerSpot.intensity = 0;
+    flowerSpot.castShadow = false;
     fill.color.set(L.fill);
     fill.intensity = L.fillI;
     rim.color.set(L.rim);
     rim.intensity = L.rimI;
+    rim.angle = Math.PI / 2;
+    rim.penumbra = 0;
+    rim.distance = 0;
     scene.environmentIntensity = L.env;
     renderer.toneMappingExposure = L.exp;
     key.shadow.intensity = L.shadow;
@@ -613,6 +688,8 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     placeDirectional(key, L.elev, az, 150, keyTarget);
     placeDirectional(fill, 18, az + 156, 170, keyTarget);
     placeDirectional(rim, 24, az + 200, 160, keyTarget);
+    rim.updateMatrixWorld(true);
+    rim.target.updateMatrixWorld(true);
     shadowCam.updateProjectionMatrix();
     caustics.setTint(timeName === 'night' ? 0xffe0b0 : 0xfff6e4);
   }
@@ -819,7 +896,8 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     disposed = true;
     reducedQuery?.removeEventListener?.('change', onReduce);
     if (composer) renderer.render = prev.render;
-    scene.remove(root);
+    scene.remove(root, flowerSpot, flowerSpotTarget, rim, rim.target);
+    flowerSpot.shadow?.dispose();
     clearPhoto();
     if (plinth) disposePlinth(plinth);
     plinth = null;
@@ -862,6 +940,7 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     setDepthOfField,
     setTilt,
     setWind,
+    syncFlowerLights,
     update,
     getSwayImpulse,
     render,
@@ -870,6 +949,8 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     anchor,
     get plinthTopY() { return topY; },
     get mingFloorKey() { return floorKey; },
+    get flowerSpot() { return flowerSpot; },
+    get rimLight() { return rim; },
     get quality() { return q; },
     getState() {
       return {

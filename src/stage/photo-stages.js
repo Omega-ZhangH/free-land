@@ -48,15 +48,16 @@ export const PHOTO_LIGHTS = Object.freeze({
   chinese_ming_table: Object.freeze({
     // 主光为前上方 45° 窄束暖光（flowerSpot），侧后方有微弱轮廓光（rim）。
     // 左侧格子窗作为补光（windowLight + 方向光），半球光托住暗部。
-    bg: 0xd2c2ae,
-    hemiSky: 0xf7f0e6, hemiGround: 0xf1e7da, hemi: 0.44,
-    key: 0xffe4c4, keyI: 0.46, elev: 24, az: -58,
-    fill: 0xf6ecdf, fillI: 0.28, fillElev: 10, fillAz: 28,
-    rim: 0xffeada, rimI: 0.16, rimElev: 22, rimAz: 145,
-    keySpotColor: 0xffc896, keySpotI: 2.2, keySpotAngle: 0.24,
-    keySpotElev: 45,
-    windowColor: 0xffe0b4, windowI: 1.2,
-    env: 0.08, exp: 1.0, shadow: 0.55, shadowRadius: 7,
+    bg: 0xb8aa98,
+    hemiSky: 0xe8dfd2, hemiGround: 0xded4c6, hemi: 0.32,
+    key: 0xffe4c4, keyI: 0.32, elev: 24, az: -58,
+    fill: 0xf6ecdf, fillI: 0.08, fillElev: 10, fillAz: 28,
+    rim: 0xffeada, rimI: 0.22, rimElev: 22, rimAz: 145,
+    keySpotColor: 0xfff2e0, keySpotI: 5.5, keySpotAngle: 0.28,
+    keySpotElev: 45, keyAimElev: 35, keyAimAz: -30,
+    rimRatio: 0.36, rimAngle: 0.35, rimPenumbra: 0.5,
+    windowColor: 0xffe0b4, windowI: 0.32,
+    env: 0.04, exp: 1.0, shadow: 0.75, shadowRadius: 2.0,
   }),
 });
 
@@ -743,12 +744,12 @@ export function buildCyclorama(id) {
 function plasterMaterial() {
   const mat = new THREE.MeshStandardMaterial({
     color: 0xdde3ea,
-    roughness: 0.93,
+    roughness: 0.96,
     metalness: 0,
-    envMapIntensity: 0.04,
-    // 冷灰白托住照不到的墙。偏一点青，暖光打上去才不会发黄。
-    emissive: 0xd8d8d6,
-    emissiveIntensity: 0.21,
+    envMapIntensity: 0.02,
+    // 米灰墙面：压低漫反射系数并用柔和米灰底色托住暗部，使墙面整体暗一档且不抢花头亮度。
+    emissive: 0x8c8377,
+    emissiveIntensity: 0.16,
   });
   // 细颗粒用世界坐标，不贴重复贴图。明暗只在 ±4%（峰峰值 8%）里，没有云朵状大块。
   mat.onBeforeCompile = (shader) => {
@@ -793,11 +794,11 @@ float plasterValue(vec3 p) {
 	float plasterStreak = plasterValue(vPlasterWorld * vec3(0.09, 0.012, 0.09) + 7.3);
 	float plasterGain = 1.0 + (plasterN - 0.5) * 0.2 + (plasterBig - 0.5) * 0.14 + (plasterStreak - 0.5) * 0.06;
 	plasterGain *= mix(1.0, 0.86, smoothstep(90.0, 240.0, vPlasterWorld.y));
-	diffuseColor.rgb *= plasterGain;
+	diffuseColor.rgb *= vec3(0.16, 0.15, 0.135) * plasterGain;
 	totalEmissiveRadiance *= plasterGain;`,
       );
   };
-  mat.customProgramCacheKey = () => 'ming-plaster-world-v3';
+  mat.customProgramCacheKey = () => 'ming-plaster-world-v5';
   return mat;
 }
 
@@ -1221,9 +1222,9 @@ export function buildMingRoom() {
 
   // A shallow centered niche wall makes the flower stand read as the hero
   // arrangement while keeping the room's full back wall and window context.
-  const heroWall = quietMesh(new THREE.PlaneGeometry(44, 280), plaster, 'ming-hero-wall');
+  const heroWall = quietMesh(new THREE.PlaneGeometry(72, 280), plaster, 'ming-hero-wall');
   heroWall.receiveShadow = true;
-  heroWall.position.set(0, 140, -18);
+  heroWall.position.set(12, 140, -18);
   room.add(heroWall);
 
   const sideD = sideZ - backZ + 4;
