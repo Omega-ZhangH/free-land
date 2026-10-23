@@ -52,7 +52,7 @@
       </section>
 
       <section class="sec" id="adjust" data-tab="adjust">
-        <div class="sec-title"><span class="num">03</span> 调整 <small class="hint" id="sel-name">未选中花枝</small></div>
+        <div class="sec-title"><span class="num">03</span> 高度调整 <small class="hint" id="sel-name">未选中花枝</small></div>
         <div class="sel-hint" id="sel-hint"><b>↕ 先点一枝花，再调高度</b><span>在画面中点选任意一枝花，这里会出现它的「高度」（花尖离桌面，含花头），可用 − / + 或滑块调，也可以拖花头上方的紫色箭头。</span></div>
         <div class="height-card hidden" id="height-card">
           <div class="hc-head"><b>高度</b><small>花尖离桌面 · 含花头</small><span class="hc-val" id="v-height">–</span></div>
@@ -102,7 +102,7 @@
           <div class="hc-sub"><span id="water-note"></span></div>
           <div class="hc-row"><button id="btn-settle-all" class="btn step wide">全部自然倾倒</button><label class="toggle plain"><input type="checkbox" id="t-com" /> <span>显示重心</span></label></div>
         </div>
-        <p class="tip">瓶中花枝立在瓶底、靠在倾斜一侧的瓶口上（两点支撑），先插的花枝会托住 / 挤开后插的；剑山与花泥固定。拖动<b>茎中段青绿色控制点</b>调弯度。拖动花枝移动入口位置；拖动<b>花头上方紫色箭头</b>直接调高度；拖动<b>橙色圆球</b>直接设倾斜+朝向，拖动<b>底部圆环</b>旋转朝向。瓶内茎段会被瓶壁约束，水盘中会吸附到剑山针位。</p>
+        <details class="tip-details"><summary>操作说明</summary><p class="tip">瓶中花枝立在瓶底、靠在倾斜一侧的瓶口上（两点支撑），先插的花枝会托住 / 挤开后插的；剑山与花泥固定。拖动<b>茎中段青绿色控制点</b>调弯度。拖动花枝移动入口位置；拖动<b>花头上方紫色箭头</b>直接调高度；拖动<b>橙色圆球</b>直接设倾斜+朝向，拖动<b>底部圆环</b>旋转朝向。瓶内茎段会被瓶壁约束，水盘中会吸附到剑山针位。</p></details>
         <p class="tip warn-text hidden" id="wall-note"></p>
       </section>
 
@@ -152,8 +152,8 @@
         </div>
         <div class="field"><label class="toggle plain"><input type="checkbox" id="t-wind" /> <span>微风（花枝轻轻摇曳）</span></label></div>
         <div class="field"><label class="toggle plain"><input type="checkbox" id="t-shadow" checked /> <span>柔和阴影</span></label></div>
-        <p class="tip" id="perf-info"></p>
-        <p class="tip" id="build-info"></p>
+        <p class="tip" id="perf-info" hidden></p>
+        <p class="tip" id="build-info" hidden></p>
       </section>
 
       <section class="sec" data-tab="works">
@@ -236,6 +236,7 @@
     <div class="modal-card wide">
       <div class="modal-head"><b>采购清单</b><button class="x" id="shop-close" aria-label="关闭">×</button></div>
       <p class="tip" id="shop-sub"></p>
+      <p class="tip shop-pending-note">— 表示待确认</p>
       <div class="shop-table-wrap"><table class="shop-table" id="shop-table">
         <thead><tr><th>花材</th><th>枝数</th><th>单价（元/枝）</th><th>小计</th></tr></thead>
         <tbody id="shop-rows"></tbody>

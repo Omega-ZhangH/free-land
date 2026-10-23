@@ -24,7 +24,7 @@ export function renderSelInfo(s) {
   if (el.dataset.type === s.type && el.innerHTML) { el.classList.remove('hidden'); return; }
   el.dataset.type = s.type;
   const pr = fieldOf(s.type, 'price'), vl = fieldOf(s.type, 'vaseLife'), se = fieldOf(s.type, 'season');
-  const v = f => f.pending ? '<span class="pending">待确认</span>' : (Array.isArray(f.value) ? f.value[0] : f.value);
+  const v = f => f.pending ? '<span class="pending">—</span>' : (Array.isArray(f.value) ? f.value[0] : f.value);
   el.innerHTML = `<div class="si-head"><b>${PLANTS[s.type].name} · 真实花材</b><button class="btn mini" id="sel-info-more" title="查看完整花材信息与来源">ⓘ 详情</button></div>`
     + `<div class="si-grid">${FEATURES.showPrices ? `<span>参考价</span><em>${v(pr)}</em>` : ''}<span>瓶插</span><em>${v(vl)}</em><span>上市季节</span><em>${v(se)}</em></div>`;
   el.classList.remove('hidden');
@@ -49,10 +49,14 @@ function renderShop() {
     const tr = document.createElement('tr'); tr.dataset.type = r.type; tr.className = r.pending ? 'pending-row' : '';
     const ref = fieldOf(r.type, 'price');
     const ph = ref.pending ? '待确认' : `${(+flowerData().flowers[r.type].price.perStemMin).toFixed(2)}–${(+flowerData().flowers[r.type].price.perStemMax).toFixed(2)}`;
-    const sub = r.pending ? '<span class="pending">待确认</span>' : (Math.abs(r.subMin - r.subMax) < 1e-9 ? `¥${r.subMin.toFixed(2)}` : `¥${r.subMin.toFixed(2)}–${r.subMax.toFixed(2)}`);
-    tr.innerHTML = `<td><button class="link info-link" data-info="${r.type}" title="花材信息">${PLANTS[r.type].name} ⓘ</button></td><td class="num">${r.count}</td>`
-      + `<td><input class="price-in" type="text" inputmode="decimal" aria-label="${PLANTS[r.type].name} 单价" placeholder="${ph}" value="${ov[r.type] ?? ''}" />${r.from === 'override' ? '<small class="ov">自填</small>' : r.pending ? '<small class="pending">待确认</small>' : '<small>参考价</small>'}</td>`
-      + `<td class="num sub">${sub}</td>`;
+    const sub = r.pending ? '<span class="pending">—</span>' : (Math.abs(r.subMin - r.subMax) < 1e-9 ? `¥${r.subMin.toFixed(2)}` : `¥${r.subMin.toFixed(2)}–${r.subMax.toFixed(2)}`);
+    const se = fieldOf(r.type, 'season'), vl = fieldOf(r.type, 'vaseLife');
+    const val = f => f.pending ? '待确认' : (Array.isArray(f.value) ? f.value[0] : f.value);
+    tr.innerHTML = `<td><button class="link info-link" data-info="${r.type}" title="花材信息">${PLANTS[r.type].name} ⓘ</button></td><td class="num count-cell">${r.count}</td>`
+      + `<td><input class="price-in" type="text" inputmode="decimal" aria-label="${PLANTS[r.type].name} 单价" placeholder="${ph}" value="${ov[r.type] ?? ''}" />${r.from === 'override' ? '<small class="ov">自填</small>' : r.pending ? '<small class="pending">—</small>' : '<small>参考价</small>'}</td>`
+      + `<td class="num sub">${sub}</td>`
+      + `<td class="season-mobile${se.pending ? ' is-pending' : ''}" data-label="季节">${se.pending ? '<span class="pending">—</span>' : val(se)}</td>`
+      + `<td class="vase-mobile${vl.pending ? ' is-pending' : ''}" data-label="瓶插">${vl.pending ? '<span class="pending">—</span>' : val(vl)}</td>`;
     tb.appendChild(tr);
   }
   tb.querySelectorAll('.info-link').forEach(b => { b.onclick = () => openInfo(b.dataset.info); });
@@ -66,11 +70,12 @@ function renderShop() {
 }
 /** 价格功能关闭：花材 / 枝数 / 上市季节 / 瓶插天数（处理要点在信息卡），不显示任何价格、小计、合计与自填单价 */
 function renderShopNoPrices(L, tb) {
-  const cell = f => (f.pending ? '<span class="pending">待确认</span>' : (Array.isArray(f.value) ? f.value[0] : f.value).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`));
+  const cell = f => (f.pending ? '<span class="pending">—</span>' : (Array.isArray(f.value) ? f.value[0] : f.value).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`));
   for (const r of L.rows) {
     const tr = document.createElement('tr'); tr.dataset.type = r.type;
-    tr.innerHTML = `<td><button class="link info-link" data-info="${r.type}" title="花材信息与处理要点">${PLANTS[r.type].name} ⓘ</button></td><td class="num">${r.count}</td>`
-      + `<td>${cell(fieldOf(r.type, 'season'))}</td><td>${cell(fieldOf(r.type, 'vaseLife'))}</td>`;
+    const se = fieldOf(r.type, 'season'), vl = fieldOf(r.type, 'vaseLife');
+    tr.innerHTML = `<td><button class="link info-link" data-info="${r.type}" title="花材信息与处理要点">${PLANTS[r.type].name} ⓘ</button></td><td class="num count-cell">${r.count}</td>`
+      + `<td class="season-mobile${se.pending ? ' is-pending' : ''}" data-label="季节">${cell(se)}</td><td class="vase-mobile${vl.pending ? ' is-pending' : ''}" data-label="瓶插">${cell(vl)}</td>`;
     tb.appendChild(tr);
   }
   tb.querySelectorAll('.info-link').forEach(b => { b.onclick = () => openInfo(b.dataset.info); });

@@ -12,6 +12,7 @@ export const isMobile = matchMedia('(pointer: coarse)').matches || Math.min(inne
 export const isMobileGpu = qs.has('mobilegpu') ? qs.get('mobilegpu') !== '0'
   : matchMedia('(pointer: coarse)').matches && Math.min(screen.width || innerWidth, screen.height || innerHeight) <= 1024;
 export const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export const displayEn = s => String(s ?? '').replace(/\s*·\s*(?:true\s+)?3D\b/ig, '').trim();
 export { mulberry32, hashSeed } from './seed.js';
 import { mulberry32 } from './seed.js';
 

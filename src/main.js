@@ -9,11 +9,14 @@ console.info('[自由兰] v' + APP_VERSION + ' · commit ' + APP_COMMIT + ' · b
 window.__ikebanaVersion = { version: APP_VERSION, commit: APP_COMMIT, buildTime: APP_BUILD_TIME };
 const versionEl = document.getElementById('app-version');
 if (versionEl) {
-  versionEl.textContent = `${APP_DISPLAY_VERSION} · ${APP_COMMIT}`;
-  versionEl.title = `built ${APP_BUILD_TIME}`;
+  versionEl.textContent = APP_DISPLAY_VERSION;
+  if (qs.has('debug')) {
+    versionEl.textContent = `${APP_DISPLAY_VERSION} · ${APP_COMMIT}`;
+    versionEl.title = `built ${APP_BUILD_TIME}`;
+  }
 }
 const buildInfoEl = document.getElementById('build-info');
-if (buildInfoEl) buildInfoEl.textContent = `版本 ${APP_DISPLAY_VERSION} · commit ${APP_COMMIT} · 构建 ${APP_BUILD_TIME}`;
+if (buildInfoEl && qs.has('debug')) buildInfoEl.textContent = `版本 ${APP_DISPLAY_VERSION} · commit ${APP_COMMIT} · 构建 ${APP_BUILD_TIME}`;
 import { PLANTS, buildPlant } from './plants.js';
 import { TEMPLATES, dirOf } from './templates.js';
 import { droopDeg } from './physics.js';
@@ -172,7 +175,7 @@ if (qs.has('demo')) loadDemo(qs.get('demo') === '1' ? 'bamboo' : qs.get('demo'))
 startLoop();
 // v3.4：?fps 统计角标（懒加载；不带参数时不下载、不改界面）
 let fpsStats = null;
-if (qs.has('fps')) import('./app/fps-badge.js').then(m => { fpsStats = m.installFpsBadge(); });
+if (qs.has('debug') && qs.has('fps')) import('./app/fps-badge.js').then(m => { fpsStats = m.installFpsBadge(); });
 
 /* ---------------- v3.4 意向卡（点按钮时才加载 app/intent-card.js） ---------------- */
 const loadIntent = () => import('./app/intent-card.js');
