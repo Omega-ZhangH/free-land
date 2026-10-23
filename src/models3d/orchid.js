@@ -8,6 +8,7 @@ const cached = (key, make) => cache.get(key) || (cache.set(key, make()), cache.g
 const quality = d => d?.petalScale ?? 1;
 const stemMat = new THREE.MeshStandardMaterial({ color: 0x4f774d, roughness: 0.68, vertexColors: true });
 const pedicelMat = new THREE.MeshStandardMaterial({ color: 0xc5e4ae, roughness: 0.55, vertexColors: true });
+const ovaryMat = new THREE.MeshStandardMaterial({ color: 0xc5e4ae, roughness: 0.55 });
 const columnMat = new THREE.MeshPhysicalMaterial({ color: 0xf8f4ea, roughness: 0.38, sheen: 0.28, side: THREE.DoubleSide });
 const callusMat = new THREE.MeshPhysicalMaterial({ color: 0xe9a52d, roughness: 0.34, sheen: 0.25 });
 const markMat = new THREE.MeshStandardMaterial({ color: 0xa92c55, roughness: 0.42 });
@@ -66,12 +67,12 @@ function pedicelCurve(tip) {
   return new THREE.QuadraticBezierCurve3(V3(), mid, tip.clone());
 }
 function pedicelPath(i, random) {
-  const side = i % 2 ? -1 : 1;
-  const lat = side * (1.22 + (i % 3) * 0.08);
-  const drop = -0.32 - (i % 2) * 0.06;
-  const fwd = 2.15 + (i % 4) * 0.18;
-  const jitter = 0.94 + random() * 0.08;
-  const tip = V3(lat * jitter, drop * jitter, Math.abs(fwd * jitter));
+  // 全部挂在朝相机的同一侧，并向下垂。横向只留一点点，不再左右交替。
+  const jitter = 0.96 + random() * 0.06;
+  const lat = (0.22 + (i % 3) * 0.04) * jitter;
+  const drop = -(1.45 + (i % 3) * 0.12) * jitter;
+  const fwd = (1.55 + (i % 2) * 0.1) * jitter;
+  const tip = V3(lat, drop, Math.abs(fwd));
   let curve = pedicelCurve(tip);
   const length = curve.getLength();
   if (length < 2.15 || length > 3.35) {
@@ -100,32 +101,46 @@ function budGeometry(width, height, detail) {
 }
 function addBud(group, i, center, size, detail, random, budMat, sutureMat) {
   const budGroup = new THREE.Group(); budGroup.name = `orchid-${i}-budgroup`; budGroup.position.copy(center); group.add(budGroup); group = budGroup; center = new THREE.Vector3();
-  const w = size * 0.38, h = size * 0.86; addMesh(group, `orchid-${i}-bud`, budGeometry(w, h, detail), budMat, center, (random() - 0.5) * 0.14, 1, true);
-  for (const side of [-1, 1]) { const c = new THREE.CatmullRomCurve3([V3(side * w * 0.05, -h * 0.38, w * 0.48), V3(side * w * 0.12, 0, w * 0.5), V3(side * w * 0.03, h * 0.4, w * 0.44)]); tube(group, `orchid-${i}-bud-suture-${side < 0 ? 0 : 1}`, c, 0.018 * size, sutureMat, detail, true).position.copy(center); }
+  const w = size * 0.38, h = size * 0.86, hang = V3(0, -0.16 * size, 0.04 * size);
+  const neck = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), ovaryMat); neck.name = `orchid-${i}-ovary`; neck.position.set(0, -0.05 * size, 0.015 * size); neck.scale.set(0.11 * size, 0.14 * size, 0.11 * size); group.add(neck);
+  addMesh(group, `orchid-${i}-bud`, budGeometry(w, h, detail), budMat, center.clone().add(hang), (random() - 0.5) * 0.14, 1, true);
+  for (const side of [-1, 1]) { const c = new THREE.CatmullRomCurve3([V3(side * w * 0.05, -h * 0.38, w * 0.48), V3(side * w * 0.12, 0, w * 0.5), V3(side * w * 0.03, h * 0.4, w * 0.44)]); const seam = tube(group, `orchid-${i}-bud-suture-${side < 0 ? 0 : 1}`, c, 0.018 * size, sutureMat, detail, true); seam.position.copy(center).add(hang); }
 }
 function addOpenFlower(group, i, center, diameter, family, detail, jitter, halfOpen) {
   let host = group; while (host && !host.userData._petalMat) host = host.parent;
   const pm = host.userData._petalMat;
   const flowerGroup = new THREE.Group(); flowerGroup.name = `orchid-${i}-flower`; flowerGroup.position.copy(center); group.add(flowerGroup); group = flowerGroup; center = new THREE.Vector3();
   const k = halfOpen ? 0.9 : 1, s = diameter * k, S = (w, h, kind) => orchidSurface(w * s, h * s, kind, detail);
-  addMesh(group, `orchid-${i}-sepal-0`, S(0.30, 0.42, 'sepal'), pm, center.clone().add(V3(0, 0.25 * s, 0.015)), jitter * 0.12);
-  addMesh(group, `orchid-${i}-sepal-1`, S(0.27, 0.42, 'sepal'), pm, center.clone().add(V3(-0.18 * s, -0.18 * s, 0.025)), -0.66 + jitter * 0.12);
-  addMesh(group, `orchid-${i}-sepal-2`, S(0.27, 0.42, 'sepal'), pm, center.clone().add(V3(0.18 * s, -0.18 * s, 0.025)), 0.66 + jitter * 0.12);
-  addMesh(group, `orchid-${i}-petal-0`, S(0.5, 0.48, 'petal'), pm, center.clone().add(V3(-0.25 * s, 0.02 * s, 0.1)), -0.1 + jitter);
-  addMesh(group, `orchid-${i}-petal-1`, S(0.5, 0.48, 'petal'), pm, center.clone().add(V3(0.25 * s, 0.02 * s, 0.1)), 0.1 + jitter);
+  // 花心落到花梗末端下方，花茎贴着花的上缘，而不是从花心穿过去。
+  const hang = V3(0, -0.32 * s, 0.02 * s);
+  const neck = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), ovaryMat); neck.name = `orchid-${i}-ovary`; neck.position.set(0, -0.05 * s, 0.015 * s); neck.scale.set(0.11 * s, 0.16 * s, 0.11 * s); neck.castShadow = true; group.add(neck);
+  const at = (x, y, z) => center.clone().add(hang).add(V3(x, y, z));
+  // 三枚窄萼片排成 Y：一枚朝上，两枚斜向下。
+  const yArm = 2.15;
+  const sepalArms = [
+    [0, 0, 0, 1],
+    [1, yArm, -Math.sin(yArm), Math.cos(yArm)],
+    [2, -yArm, Math.sin(yArm), Math.cos(yArm)],
+  ];
+  for (const [n, ang, dx, dy] of sepalArms) {
+    addMesh(group, `orchid-${i}-sepal-${n}`, S(0.16, 0.50, 'sepal'), pm, at(dx * 0.13 * s, dy * 0.13 * s, 0.02 * s), ang + jitter * 0.08);
+  }
+  // 两枚宽侧瓣分居左右，比萼片宽得多。
+  addMesh(group, `orchid-${i}-petal-0`, S(0.60, 0.38, 'petal'), pm, at(-0.18 * s, 0.03 * s, 0.05 * s), -0.22 + jitter);
+  addMesh(group, `orchid-${i}-petal-1`, S(0.60, 0.38, 'petal'), pm, at(0.18 * s, 0.03 * s, 0.05 * s), 0.22 + jitter);
   // 唇瓣约 0.3×花径，三裂：中裂片 + 两侧裂片。材质与花瓣同一套（同一 MeshPhysical 光照）。
-  const lip = addMesh(group, `orchid-${i}-lip`, S(0.20, 0.145, 'lip'), pm, center.clone().add(V3(0, -0.16 * s, 0.14 * s)));
+  const lip = addMesh(group, `orchid-${i}-lip`, S(0.20, 0.145, 'lip'), pm, at(0, -0.16 * s, 0.14 * s));
   // 倾到相机前方仍保持花面法线朝 +Z（cos(0.5)≈0.88）。
   lip.rotation.x = -0.5;
   for (const side of [-1, 1]) {
-    const lobe = addMesh(group, `orchid-${i}-lip-lobe-${side < 0 ? 0 : 1}`, S(0.092, 0.10, 'lip'), pm, center.clone().add(V3(side * 0.092 * s, -0.045 * s, 0.12 * s)), side * 0.55);
+    const lobe = addMesh(group, `orchid-${i}-lip-lobe-${side < 0 ? 0 : 1}`, S(0.092, 0.10, 'lip'), pm, at(side * 0.092 * s, -0.045 * s, 0.12 * s), side * 0.55);
     lobe.rotation.x = -0.35;
-    const c = new THREE.CatmullRomCurve3([V3(side * 0.025 * s, -0.155 * s, 0.13 * s), V3(side * 0.055 * s, -0.175 * s, 0.145 * s), V3(side * 0.035 * s, -0.15 * s, 0.16 * s)]);
+    const c = new THREE.CatmullRomCurve3([V3(side * 0.025 * s, -0.155 * s, 0.13 * s).add(hang), V3(side * 0.055 * s, -0.175 * s, 0.145 * s).add(hang), V3(side * 0.035 * s, -0.15 * s, 0.16 * s).add(hang)]);
     tube(group, `orchid-${i}-lip-tendril-${side < 0 ? 0 : 1}`, c, 0.007 * s, pm, detail, true, [1, 1, 1]);
   }
-  const ridge = new THREE.Mesh(new THREE.SphereGeometry(1, Math.max(8, Math.round(12 * quality(detail))), Math.max(5, Math.round(7 * quality(detail)))), callusMat); ridge.name = `orchid-${i}-callus`; ridge.position.copy(center).add(V3(0, -0.075 * s, 0.145 * s)); ridge.scale.set(0.055 * s, 0.016 * s, 0.014 * s); ridge.castShadow = true; group.add(ridge);
-  for (const side of [-1, 1]) addMesh(group, `orchid-${i}-callus-mark-${side < 0 ? 0 : 1}`, new THREE.SphereGeometry(1, 7, 5), markMat, center.clone().add(V3(side * 0.018 * s, -0.07 * s, 0.15 * s)), 0, 0.01 * s, true);
-  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.016 * s, 0.022 * s, 0.09 * s, Math.max(8, Math.round(10 * quality(detail)))), columnMat); col.name = `orchid-${i}-column`; col.position.copy(center).add(V3(0, -0.02 * s, 0.13 * s)); col.rotation.x = Math.PI / 2; col.castShadow = true; group.add(col);
+  const ridge = new THREE.Mesh(new THREE.SphereGeometry(1, Math.max(8, Math.round(12 * quality(detail))), Math.max(5, Math.round(7 * quality(detail)))), callusMat); ridge.name = `orchid-${i}-callus`; ridge.position.copy(at(0, -0.07 * s, 0.22 * s)); ridge.scale.set(0.09 * s, 0.048 * s, 0.03 * s); ridge.castShadow = true; group.add(ridge);
+  for (const side of [-1, 1]) addMesh(group, `orchid-${i}-callus-mark-${side < 0 ? 0 : 1}`, new THREE.SphereGeometry(1, 7, 5), markMat, at(side * 0.018 * s, -0.07 * s, 0.15 * s), 0, 0.01 * s, true);
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.016 * s, 0.022 * s, 0.09 * s, Math.max(8, Math.round(10 * quality(detail)))), columnMat); col.name = `orchid-${i}-column`; col.position.copy(at(0, -0.02 * s, 0.13 * s)); col.rotation.x = Math.PI / 2; col.castShadow = true; group.add(col);
 }
 
 function buildOrchid(length, seed, color, detail) {

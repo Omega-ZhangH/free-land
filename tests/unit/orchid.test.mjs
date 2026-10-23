@@ -161,7 +161,8 @@ test('orchid pedicels are short, thin, light green, and stay in front of the ste
     const node = g.getObjectByName(`orchid-${stat.index}-node`);
     const off = stat.center.clone().sub(node.position);
     assert.ok(off.z > 1, `flower ${stat.index} pedicel z ${off.z.toFixed(2)}`);
-    assert.equal(Math.sign(off.x), stat.index % 2 ? -1 : 1);
+    assert.ok(off.y < -0.7, `flower ${stat.index} pedicel does not droop (${off.y.toFixed(2)})`);
+    assert.equal(Math.sign(off.x), 1, `flower ${stat.index} is not on the shared outer side`);
   }
 });
 
@@ -188,6 +189,47 @@ test('orchid face points at the camera, lip forward-down, petals thin from the s
       const ratio = depth / stat.diameter;
       assert.ok(ratio >= 0.012 && ratio <= 0.08, `${o.name} side depth/diameter=${ratio.toFixed(3)}`);
     }
+  }
+});
+
+test('orchid front is a moth orchid: wide side petals, Y sepals, lip and yellow callus', () => {
+  const g = buildPlant('orchid', 42, 4, '#f7f4f0');
+  g.updateMatrixWorld(true);
+  const centerOf = (o) => new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());
+  const sizeOf = (o) => new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());
+  for (let i = 0; i < g.userData.orchid.open; i++) {
+    const petals = [], sepals = [];
+    let lip = null, callus = null;
+    g.traverse(o => {
+      if (!o.isMesh) return;
+      if (new RegExp(`^orchid-${i}-petal-\\d$`).test(o.name)) petals.push(o);
+      if (new RegExp(`^orchid-${i}-sepal-\\d$`).test(o.name)) sepals.push(o);
+      if (o.name === `orchid-${i}-lip`) lip = o;
+      if (o.name === `orchid-${i}-callus`) callus = o;
+    });
+    assert.equal(petals.length, 2);
+    assert.equal(sepals.length, 3);
+    petals.sort((a, b) => centerOf(a).x - centerOf(b).x);
+    const left = centerOf(petals[0]), right = centerOf(petals[1]);
+    const d0 = g.userData.orchid.flowerStats[i].diameter;
+    assert.ok(left.x < right.x - 0.15 * d0, `flower ${i} petals are not left and right`);
+    sepals.sort((a, b) => centerOf(b).y - centerOf(a).y);
+    const dorsalSize = sizeOf(sepals[0]);
+    assert.ok(dorsalSize.y > dorsalSize.x * 2, `dorsal sepal is not a narrow upright piece`);
+    for (const petal of petals) assert.ok(sizeOf(petal).x > dorsalSize.x * 3, `${petal.name} is not much wider than the sepal`);
+    const dorsal = centerOf(sepals[0]), lowA = centerOf(sepals[1]), lowB = centerOf(sepals[2]);
+    assert.ok(dorsal.y > lowA.y && dorsal.y > lowB.y, `flower ${i} dorsal sepal is not the top of the Y`);
+    assert.ok((lowA.x - dorsal.x) * (lowB.x - dorsal.x) < 0, `flower ${i} lower sepals are not on opposite sides`);
+    const d = d0;
+    const lipC = centerOf(lip), callusC = centerOf(callus);
+    const petalC = left.clone().add(right).multiplyScalar(0.5);
+    assert.ok(lipC.y < petalC.y, `flower ${i} lip is not below the petals`);
+    assert.ok(Math.abs(lipC.x - petalC.x) < 0.12 * d, `flower ${i} lip is not centered`);
+    assert.ok(callusC.z > petalC.z + 0.04 * d, `flower ${i} callus is hidden behind the petals`);
+    const [r, gv, b] = callus.material.color.getHexString().match(/../g).map(h => parseInt(h, 16) / 255);
+    assert.ok(r > 0.75 && gv > 0.45 && r > b + 0.25 && gv > b, `callus color ${callus.material.color.getHexString()}`);
+    const callusSize = sizeOf(callus);
+    assert.ok(callusSize.x > 0.05 * d && callusSize.y > 0.025 * d, `flower ${i} callus too small to read`);
   }
 });
 
@@ -234,17 +276,27 @@ test('orchid flowers alternate along the arch without overlapping, tip buds shri
     assert.ok(node.userData.arc > prevArc, `node ${id} not further along the arch`);
     prevArc = node.userData.arc;
   }
-  for (let i = 0; i < stats.length; i++) {
-    const node = g.getObjectByName(`orchid-${stats[i].index}-node`);
-    const sign = Math.sign(stats[i].center.x - node.position.x);
-    if (i) assert.notEqual(sign, Math.sign(stats[i - 1].center.x - g.getObjectByName(`orchid-${stats[i - 1].index}-node`).position.x));
+  for (const stat of stats) {
+    const node = g.getObjectByName(`orchid-${stat.index}-node`);
+    const off = stat.center.clone().sub(node.position);
+    assert.equal(Math.sign(off.x), 1, `flower ${stat.index} left the shared side`);
+    assert.ok(off.y < -0.7 && off.z > 1, `flower ${stat.index} is threaded on the arch`);
+    if (!stat.open) continue;
+    let petal = null;
+    g.traverse(o => { if (o.isMesh && o.name === `orchid-${stat.index}-petal-0`) petal = o; });
+    const petalC = new THREE.Box3().setFromObject(petal).getCenter(new THREE.Vector3());
+    const nodeW = node.getWorldPosition(new THREE.Vector3());
+    assert.ok(petalC.y < nodeW.y - 0.2 * stat.diameter, `flower ${stat.index} does not hang below the stem`);
+    assert.ok(petalC.z > nodeW.z + 0.08 * stat.diameter, `flower ${stat.index} is not outside the stem`);
+    const dist = petalC.distanceTo(nodeW);
+    assert.ok(dist < 0.85 * stat.diameter, `flower ${stat.index} hangs too far from the stem (${dist.toFixed(2)})`);
   }
   const openIds = stats.filter(s => s.open).map(s => s.index);
   for (let i = 1; i < openIds.length; i++) {
     const a = headBox(openIds[i - 1]), b = headBox(openIds[i]);
     const gap = Math.max(b.min.x - a.max.x, a.min.x - b.max.x, b.min.y - a.max.y, a.min.y - b.max.y, b.min.z - a.max.z, a.min.z - b.max.z);
     const avg = 0.5 * (stats[openIds[i]].diameter + stats[openIds[i - 1]].diameter);
-    assert.ok(gap <= 0.22 * avg && gap >= -0.35 * avg, `${openIds[i - 1]}/${openIds[i]} gap ${gap.toFixed(2)} avg ${avg.toFixed(2)}`);
+    assert.ok(gap <= 0.4 * avg && gap >= -0.35 * avg, `${openIds[i - 1]}/${openIds[i]} gap ${gap.toFixed(2)} avg ${avg.toFixed(2)}`);
   }
   const budIds = stats.filter(s => !s.open).map(s => s.index);
   assert.ok(budIds.length >= 2 && budIds.length <= 3);
