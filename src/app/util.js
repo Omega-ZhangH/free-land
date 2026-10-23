@@ -25,11 +25,22 @@ export const SESSION_SEED = seedParam != null && seedParam !== '' && isFinite(+s
   : navigator.webdriver ? 20261010 : ((Math.random() * 2 ** 32) >>> 0);
 export const rand = mulberry32(SESSION_SEED);
 
-let toastTimer = 0;
-export function toast(msg, ms = 1800) {
-  const t = $('#toast'); t.textContent = msg; t.classList.remove('hidden');
-  const live = $('#sr-live'); if (live) live.textContent = msg;
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add('hidden'), ms);
+export { toast, hideToast } from './toast.js';
+
+export async function withButtonLoading(btn, fn, loadingText = '生成中…') {
+  if (!btn) return fn();
+  const origHtml = btn.innerHTML;
+  btn.disabled = true;
+  btn.setAttribute('aria-busy', 'true');
+  btn.textContent = loadingText;
+  await new Promise(resolve => typeof requestAnimationFrame === 'function' ? requestAnimationFrame(resolve) : setTimeout(resolve, 16));
+  try {
+    return await fn();
+  } finally {
+    btn.innerHTML = origHtml;
+    btn.removeAttribute('aria-busy');
+    btn.disabled = false;
+  }
 }
 export function download(url, name) { const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
 export const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`; };

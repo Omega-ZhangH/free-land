@@ -21,7 +21,7 @@ import { PLANTS, buildPlant } from './plants.js';
 import { TEMPLATES, dirOf } from './templates.js';
 import { droopDeg } from './physics.js';
 import { texTimes, texturesReady, texturesPending, leafTextures, petalTextures, barkTextures, fuzzTextures } from './textures.js';
-import { D2R, clamp, qs, SESSION_SEED, toast, download, stamp, isMobile, isMobileGpu } from './app/util.js';
+import { D2R, clamp, qs, SESSION_SEED, toast, download, stamp, isMobile, isMobileGpu, withButtonLoading } from './app/util.js';
 import { settings } from './app/settings.js';
 import { app, objects, analysis, stemById } from './app/store.js';
 import { keyLight, renderer, camera, controls, canvas, stageEl, LIGHTS, applyLight, activeLight, applyQuality, setView, view, resize, invalidate, renderNow, startLoop, frameHooks, loopStats } from './app/renderer.js';
@@ -41,9 +41,10 @@ import './porcelain.js'; // v3.3：注册观音瓶 / 梅瓶（追加进 VESSELS�
 import { setInsertion, clearInsertion, setMechanic } from './app/insert-ui.js';
 import { headPanel } from './app/head-ui.js';
 import { setScene, setPlinth, initSceneUI, scenePrefs, currentScene, stageInfo, fit as fitStage } from './app/stage-host.js';
-import { initScanStems, onScanLoaded, ensureScan, scanStatus, isScanType } from './scan/scanStems.js';
+import { initScanStems, onScanStart, onScanLoaded, ensureScan, scanStatus, isScanType } from './scan/scanStems.js';
 import { hooks } from './app/store.js';
 import { scanParams, lenRange } from './app/solver.js';
+import { openModal, closeModal } from './app/modal.js';
 
 /* ---------------- 微风（每帧）：只有开风或摆动回落时才要求渲染 ---------------- */
 frameHooks.push(t => {
@@ -125,8 +126,28 @@ function renderThumb(k) {
 
 /* ---------------- v3.2 扫描花：懒加载完成后重建对应花枝 ---------------- */
 initScanStems(renderer);
+const activeScanLoads = new Set();
+function updateScanCards() {
+  if (typeof document === 'undefined') return;
+  document.querySelectorAll('.card[data-type]').forEach(card => {
+    card.classList.toggle('loading', activeScanLoads.has(card.dataset.type));
+  });
+}
+onScanStart((type) => {
+  activeScanLoads.add(type);
+  updateScanCards();
+  toast('加载扫描模型…', 60000);
+});
 onScanLoaded((type, ok) => {
-  if (!ok) { toast(`「${PLANTS[type].name}」扫描模型加载失败，先显示占位`); return; }
+  activeScanLoads.delete(type);
+  updateScanCards();
+  if (!ok) { toast(`「${PLANTS[type]?.name || type}」扫描模型加载失败，先显示占位`); return; }
+  if (activeScanLoads.size === 0) {
+    const tEl = document.querySelector('#toast');
+    if (tEl && tEl.textContent.includes('加载扫描模型')) {
+      tEl.classList.add('hidden');
+    }
+  }
   // 卡片已经用静态缩略图，扫描下载完成不再为它单开一个 WebGL 上下文
   for (const s of app.state.stems) if (s.type === type) { const o = objects.get(s.id); if (o) o.builtKey = ''; }
   sync();
@@ -217,10 +238,15 @@ async function refreshIntent() {
   return intentUrl;
 }
 function qs0(s) { return document.querySelector(s); }
-function openIntent() { qs0('#intent-modal').classList.remove('hidden'); refreshIntent(); }
-qs0('#btn-intent').onclick = openIntent; qs0('#btn-intent2').onclick = openIntent;
-qs0('#intent-close').onclick = () => qs0('#intent-modal').classList.add('hidden');
-qs0('#intent-render').onclick = refreshIntent;
+function openIntent(trigger) {
+  const trig = trigger instanceof Element ? trigger : (trigger?.currentTarget instanceof Element ? trigger.currentTarget : qs0('#btn-intent'));
+  openModal(qs0('#intent-modal'), trig);
+  return refreshIntent();
+}
+qs0('#btn-intent').onclick = (e) => withButtonLoading(e.currentTarget, () => openIntent(e.currentTarget));
+qs0('#btn-intent2').onclick = (e) => withButtonLoading(e.currentTarget, () => openIntent(e.currentTarget));
+qs0('#intent-close').onclick = () => closeModal(qs0('#intent-modal'));
+qs0('#intent-render').onclick = (e) => withButtonLoading(e.currentTarget, () => refreshIntent());
 qs0('#intent-download').onclick = async () => { const u = intentUrl || await refreshIntent(); if (u) { download(u, `自由兰意向卡-${stamp()}.png`); toast('已导出意向卡图片'); } };
 
 /* ---------------- 调试 / 自动化测试钩子 ---------------- */

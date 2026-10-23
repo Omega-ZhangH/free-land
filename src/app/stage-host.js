@@ -416,7 +416,7 @@ export function setScene(name, { reframe = true, save = true } = {}) {
     applyLight(wantStage ? prefs.time : settings.light); // 展台用展台自己的光线预设（默认午后），工作室用原设置
     applyQuality(app.quality, { rebuild: false }); // 像素比 / 阴影开关按 app 画质设回（展台创建时改写过）
   }
-  $$('#scene-seg button').forEach(b => b.classList.toggle('active', b.dataset.scene === name));
+  $$('#scene-seg button').forEach(b => { const a = b.dataset.scene === name; b.classList.toggle('active', a); b.setAttribute('aria-pressed', String(a)); });
   $('#plinth-field')?.classList.toggle('hidden', name !== 'miniature');
   paintPlinthButtons();
   if (reframe) setView(view.current, true);
@@ -431,7 +431,7 @@ export function setPlinth(id) {
   setView(view.current, true);
   return got;
 }
-function paintPlinthButtons() { $$('#plinth-seg button').forEach(b => b.classList.toggle('active', b.dataset.plinth === prefs.plinth)); }
+function paintPlinthButtons() { $$('#plinth-seg button').forEach(b => { const a = b.dataset.plinth === prefs.plinth; b.classList.toggle('active', a); b.setAttribute('aria-pressed', String(a)); }); }
 
 /* ---------------- 接到 renderer 的钩子 ---------------- */
 sceneHook.active = () => !!stage;
@@ -451,8 +451,14 @@ frameHooks.push((t, dt) => {
 
 /* ---------------- 「场景」面板 ---------------- */
 export function initSceneUI() {
-  $$('#scene-seg button').forEach(b => b.onclick = () => { if (currentScene() !== b.dataset.scene) setScene(b.dataset.scene); });
-  $$('#plinth-seg button').forEach(b => b.onclick = () => { setPlinth(b.dataset.plinth); toast(`底座：${PLINTH_LABELS[prefs.plinth]}`); });
+  $$('#scene-seg button').forEach(b => {
+    b.setAttribute('aria-pressed', String(b.classList.contains('active')));
+    b.onclick = () => { if (currentScene() !== b.dataset.scene) setScene(b.dataset.scene); };
+  });
+  $$('#plinth-seg button').forEach(b => {
+    b.setAttribute('aria-pressed', String(b.classList.contains('active')));
+    b.onclick = () => { setPlinth(b.dataset.plinth); toast(`底座：${PLINTH_LABELS[prefs.plinth]}`); };
+  });
 }
 export const scenePrefs = () => ({ ...prefs });
 export const stageTime = () => prefs.time;

@@ -11,6 +11,100 @@ import { sync } from './sync.js';
 import { setTemplate } from './practice.js';
 import { renderImage } from './exporter.js';
 import { validateWork as validate, workKey, removeWork } from './workformat.js';
+import { openModal, closeModal } from './modal.js';
+
+let confirmIdCounter = 0;
+export function confirmDialog(message, { okText = '删除', cancelText = '取消', triggerEl = null } = {}) {
+  if (typeof document === 'undefined') return Promise.resolve(false);
+  return new Promise((resolve) => {
+    const dialogId = `confirm-dlg-${++confirmIdCounter}`;
+    const titleId = `${dialogId}-title`;
+
+    const modalEl = document.createElement('div');
+    modalEl.className = 'modal hidden';
+    modalEl.setAttribute('role', 'dialog');
+    modalEl.setAttribute('aria-modal', 'true');
+    modalEl.setAttribute('aria-labelledby', titleId);
+
+    const card = document.createElement('div');
+    card.className = 'modal-card';
+    card.style.maxWidth = '360px';
+
+    const head = document.createElement('div');
+    head.className = 'modal-head';
+    const title = document.createElement('b');
+    title.id = titleId;
+    title.textContent = '确认';
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'x';
+    closeBtn.setAttribute('aria-label', '关闭');
+    closeBtn.textContent = '×';
+
+    head.appendChild(title);
+    head.appendChild(closeBtn);
+
+    const p = document.createElement('p');
+    p.style.margin = '10px 0 16px';
+    p.style.fontSize = '13px';
+    p.style.lineHeight = '1.5';
+    p.textContent = message;
+
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.style.justifyContent = 'flex-end';
+    row.style.gap = '8px';
+
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'btn';
+    cancelBtn.textContent = cancelText;
+
+    const okBtn = document.createElement('button');
+    okBtn.type = 'button';
+    okBtn.className = 'btn primary danger';
+    okBtn.textContent = okText;
+
+    row.appendChild(cancelBtn);
+    row.appendChild(okBtn);
+
+    card.appendChild(head);
+    card.appendChild(p);
+    card.appendChild(row);
+    modalEl.appendChild(card);
+    document.body.appendChild(modalEl);
+
+    let settled = false;
+    const cleanup = () => {
+      setTimeout(() => {
+        if (modalEl.parentNode) modalEl.parentNode.removeChild(modalEl);
+      }, 0);
+    };
+
+    const finish = (val) => {
+      if (settled) return;
+      settled = true;
+      resolve(val);
+      closeModal(modalEl);
+      cleanup();
+    };
+
+    okBtn.onclick = () => finish(true);
+    cancelBtn.onclick = () => finish(false);
+    closeBtn.onclick = () => finish(false);
+
+    openModal(modalEl, triggerEl, {
+      onClose: () => {
+        if (!settled) {
+          settled = true;
+          resolve(false);
+          cleanup();
+        }
+      },
+    });
+  });
+}
 
 const WORKS_KEY = 'zhujian.works.v2';
 export const loadWorks = () => { try { const l = JSON.parse(localStorage.getItem(WORKS_KEY) || '[]'); return Array.isArray(l) ? l : []; } catch { return []; } };
@@ -40,7 +134,11 @@ export function renderWorks() {
     const d = new Date(w.savedAt);
     li.innerHTML = `<img src="${w.thumb || ''}" alt=""/><div class="meta"><div>${escapeHtml(w.name)}</div><small>${d.toLocaleDateString('zh-CN')} ${d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })} · ${w.stems.length} 枝</small></div><button data-a="load">打开</button><button data-a="del" aria-label="删除作品 ${escapeHtml(w.name)}">删除</button>`;
     li.querySelector('[data-a=load]').onclick = () => { loadWork(w); toast(`已打开「${w.name}」`); };
-    li.querySelector('[data-a=del]').onclick = () => { if (!confirm(`删除「${w.name}」？`)) return; deleteWork(workKey(w)); };
+    li.querySelector('[data-a=del]').onclick = async (e) => {
+      const ok = await confirmDialog(`删除「${w.name}」？`, { triggerEl: e.currentTarget });
+      if (!ok) return;
+      deleteWork(workKey(w));
+    };
     el.appendChild(li);
   }
 }
