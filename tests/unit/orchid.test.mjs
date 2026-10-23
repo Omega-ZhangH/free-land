@@ -99,6 +99,20 @@ test('orchid flower parts hang on the flower group near the sepals and petals', 
   }
 });
 
+test('orchid petals have side-view depth of 0.15 to 0.2 diameters', () => {
+  const g = buildPlant('orchid', 42, 6, '#f7f4f0');
+  g.updateMatrixWorld(true);
+  for (const stat of g.userData.orchid.flowerStats) {
+    if (!stat.open) continue;
+    g.traverse(o => {
+      if (!o.isMesh || !new RegExp(`^orchid-${stat.index}-petal-\\d$`).test(o.name)) return;
+      const depth = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()).z;
+      const ratio = depth / stat.diameter;
+      assert.ok(ratio >= 0.15 && ratio <= 0.2, `${o.name} depth/diameter=${ratio.toFixed(3)}`);
+    });
+  }
+});
+
 test('orchid lip is about 0.3 diameters, trilobed, and lit like the petals', () => {
   const g = buildPlant('orchid', 42, 4, '#f2b6cf');
   g.updateMatrixWorld(true);

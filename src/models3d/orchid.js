@@ -28,9 +28,17 @@ function orchidSurface(width, height, kind, detail) {
     const shoulder = kind === 'sepal' ? (0.9 + 0.1 * Math.pow(1 - v, 0.5)) : (0.96 + 0.04 * Math.cos((v - 0.42) * Math.PI));
     const half = width * 0.5 * broad * shoulder * (1 - 0.055 * s * s);
     let y = (v - 0.5) * height; if (kind === 'lip') y -= 0.08 * height * Math.sin(Math.PI * v);
-    const cup = height * (kind === 'lip' ? 0.07 : 0.055) * (0.35 + 0.65 * v) * (1 - 0.2 * s * s);
-    const ridge = height * 0.012 * Math.sin(Math.PI * v) * Math.cos(s * Math.PI * 2);
-    out.set(s * half, y, cup + ridge + 0.012 * height * Math.pow(Math.abs(s), 1.7));
+    let z;
+    if (kind === 'petal') {
+      // 花瓣宽按 0.5×花径传入。中部拱向相机，侧面深度落在 0.15–0.2×花径。
+      const diam = width / 0.5;
+      z = diam * 0.178 * Math.sin(Math.PI * v) * (1 - 0.22 * s * s);
+    } else {
+      const cup = height * (kind === 'lip' ? 0.07 : 0.055) * (0.35 + 0.65 * v) * (1 - 0.2 * s * s);
+      const ridge = height * 0.012 * Math.sin(Math.PI * v) * Math.cos(s * Math.PI * 2);
+      z = cup + ridge + 0.012 * height * Math.pow(Math.abs(s), 1.7);
+    }
+    out.set(s * half, y, z);
     }, nu, nv, { thickness: kind === 'lip' ? 0.035 : 0.045, color: (u, v) => whiteColor(u, v, kind) });
     // paramSurface's default sheet winding points away from the front camera;
     // orchid faces are deliberately wound toward +Z.
