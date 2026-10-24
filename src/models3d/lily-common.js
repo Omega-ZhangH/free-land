@@ -38,9 +38,9 @@ function dblTepalMat(color) {
     const x = new THREE.MeshPhysicalMaterial({
       color: c.clone().multiply(new THREE.Color(0xfff6e6)),
       vertexColors: true,
-      roughness: 0.44,
+      roughness: 0.38,
       sheen: 0.8,
-      sheenRoughness: 0.42,
+      sheenRoughness: 0.32,
       sheenColor: new THREE.Color(0xfbf6e2),
       clearcoat: 0.12,
       clearcoatRoughness: 0.55,
@@ -50,7 +50,7 @@ function dblTepalMat(color) {
       emissiveIntensity: 0.006,
     });
     applyOrganMaps(x, 'petal', 0.22);
-    addBacklight(x, 0.5);
+    addBacklight(x, 0.62);
     addPaleMix(x);
     return x;
   });
@@ -73,11 +73,12 @@ function spotList(seed, n) {
 function tepal({
   phi, len, hw, segScale, lemon = false, pattern = '', lift = 0,
   alpha0 = 0.3, alphaMid = 1.45, alphaTip = 2.35, wave = 0, waveN = 5, spots = 0, spotSeed = 1, cupK = 0.14,
-  thick = 0.05, outer = 0, groove = 0.16, spotH = 0.14, widthK = 0,
+  thick = 0.05, outer = 0, groove = 0.16, spotH = 0.14, widthK = 0, ruffle = 0,
 }) {
   const fine = pattern === 'pinkOT';
-  const nu = Math.max(4, Math.round((fine ? 10 : 8) * segScale));
-  const nv = Math.max(6, Math.round((fine ? 24 : 22) * segScale));
+  // 重瓣褶皱需要更密的网格；仍乘 segScale，手机 / 低画质自动降段数
+  const nu = Math.max(4, Math.round((fine ? 10 : ruffle ? 10 : 8) * segScale));
+  const nv = Math.max(6, Math.round((fine ? 24 : ruffle ? 27 : 22) * segScale));
   const angle = v => {
     const p = v < 0.35 ? smooth(0, 0.35, v) : v < 0.6 ? smooth(0.35, 0.6, v) : v < 0.85 ? smooth(0.6, 0.85, v) : smooth(0.85, 1, v);
     if (v < 0.35) return alpha0 + (0.75 - alpha0) * p;
@@ -123,6 +124,15 @@ function tepal({
       off -= groove * hw * (1 - smooth(0, 0.12, e)) * smooth(0.03, 0.28, v) * (1 - v); // narrow midrib groove
       if (wave) off += wave * hw * Math.pow(e, 3) * Math.sin(v * waveN * Math.PI * 2 + phi * 3) * smooth(0.15, 0.5, v);
       if (spots) off += spotH * bump(s, v);
+      if (ruffle) {
+        // 重瓣褶皱（只改几何，不改颜色）：瓣缘细密波浪越近瓣尖越强；瓣面轻微起皱；
+        // 中脉浅凹槽两侧微鼓；瓣基花喉一片细小乳突颗粒（几何微凸，打光出颗粒感）
+        const ph = phi * 5.3;
+        off += ruffle * hw * 0.09 * Math.pow(e, 2.2) * (0.2 + 0.8 * smooth(0.2, 1, v)) * Math.sin(v * 4.5 * Math.PI * 2 + ph + 1.2 * s);
+        off += ruffle * hw * 0.018 * Math.sin(v * 19 + s * 3.1 + ph) * Math.sin(s * 4.2 - v * 7 + ph) * smooth(0.1, 0.4, v);
+        off += hw * 0.06 * Math.exp(-(((e - 0.3) / 0.16) ** 2)) * smooth(0.05, 0.3, v) * (1 - smooth(0.6, 1, v));
+        off += hw * 0.008 * Math.max(0, Math.sin(s * 23 + ph) * Math.sin(v * 90)) * (1 - smooth(0.05, 0.25, v));
+      }
       const R = rr - off * Math.cos(a), Y = yy + off * Math.sin(a);
       o.set(R * cp - s * w * sn, Y, R * sn + s * w * cp);
     },
@@ -256,15 +266,15 @@ function doubleFlower(H, pm, gm, v, ps) {
   // 外轮略厚、略浅；中脉浅沟；瓣基散生小乳突。
   const L0 = TEPAL_LEN;
   const ws = [
-    { n: 6, len: L0, hw: 0.29, a0: 0.34, am: 1.42, at: 2.3, r: 0, lift: 0, wave: 0.05, thick: 0.13, outer: 1, spots: 9 },
-    { n: 6, len: L0 * 0.84, hw: 0.31, a0: 0.42, am: 1.0, at: 1.85, r: Math.PI / 6, lift: 1.4, wave: 0.08, thick: 0.11, outer: 0.5, spots: 8 },
-    { n: 6, len: L0 * 0.56, hw: 0.32, a0: 0.24, am: 0.58, at: 1.3, r: 0.25, lift: 2.9, wave: 0.07, thick: 0.09, outer: 0, spots: 5 },
+    { n: 6, len: L0, hw: 0.29, a0: 0.34, am: 1.42, at: 2.45, ruf: 0.6, r: 0, lift: 0, wave: 0.05, thick: 0.13, outer: 1, spots: 9 },
+    { n: 6, len: L0 * 0.84, hw: 0.31, a0: 0.42, am: 1.0, at: 2.0, ruf: 0.9, r: Math.PI / 6, lift: 1.4, wave: 0.08, thick: 0.11, outer: 0.5, spots: 8 },
+    { n: 6, len: L0 * 0.56, hw: 0.32, a0: 0.24, am: 0.62, at: 1.5, ruf: 1.25, r: 0.25, lift: 2.9, wave: 0.07, thick: 0.09, outer: 0, spots: 5 },
   ];
   ws.forEach((w, q) => {
     const sc = q >= 2 ? Math.max(0.5, ps * 0.55) : ps * 0.72;
     for (let i = 0; i < w.n; i++)
       H.add(
-        cachedGeo(`dbl2-${q}-${ps}-${i}`, () =>
+        cachedGeo(`dbl3-${q}-${ps}-${i}`, () =>
           tepal({
             phi: w.r + (i * 2 * Math.PI) / w.n,
             len: w.len * (1 + 0.04 * Math.sin(i * 2.7 + q)),
@@ -282,6 +292,7 @@ function doubleFlower(H, pm, gm, v, ps) {
             spots: ps >= 0.75 ? w.spots : 0,
             spotSeed: 31 + q * 7 + i,
             spotH: 0.08,
+            ruffle: w.ruf,
             segScale: sc,
           }),
         ),
@@ -308,6 +319,7 @@ function doubleFlower(H, pm, gm, v, ps) {
           outer: -1,
           groove: 0.3,
           widthK: 0.55,
+          ruffle: 1.1,
           segScale: Math.max(0.5, ps * 0.5),
         }),
       ),
