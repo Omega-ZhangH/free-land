@@ -994,9 +994,10 @@ export const MING_ROOM = Object.freeze({
   deskL: 180,
   deskD: 56,
   deskH: 82,
-  chairX: -76,
-  chairZ: -39,
-  chairRot: -0.32,
+  // 圈椅置于书案后侧，正对书案；留出约 10 cm 的前后间隙，且避开中央几架。
+  chairX: -175,
+  chairZ: 35,
+  chairRot: 0,
   scrollX: -155,
   scrollZ: -168.5,
   scrollY: 216,

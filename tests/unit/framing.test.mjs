@@ -58,6 +58,12 @@ test('包围球取景：宽花束靠横向拉远，高花束靠纵向拉远', ()
   for (const v of studio.ndc) assert.ok(Math.abs(v.x) < 1 && Math.abs(v.y) < 1);
 });
 
+test('包围球取景：可用 az 覆盖正面方位角', () => {
+  const pose = frameSpherePose('front', { center: [0, 20, 0], radius: 20, az: 0 });
+  assert.ok(Math.abs(pose.pos[0]) < 1e-9);
+  assert.ok(pose.pos[2] > 0);
+});
+
 test('默认枝长按 1.5–2× 估算，并夹在花材枝长范围内', () => {
   // 25 cm 竹筒、多头花头余量 12 cm：不采用模型真实茎长 110
   const lily = lengthForProportion({ ratioBase: 25, entryY: 25, tiltDeg: 18, headCm: 12, min: 4, max: 110 });

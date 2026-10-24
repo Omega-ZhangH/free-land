@@ -452,7 +452,8 @@ function stageView(v, aspect) {
         halfTop: Math.max(footprint.hw, footprint.hd) * k,
       });
     const margin = ming ? (aspect < 0.9 ? 0.1 : 0.07) : (aspect < 0.9 ? 0.14 : 0.12);
-    const p = frameSpherePose(v, { center: b.center, radius: b.radius, aspect, margin });
+    const az = ming && v === 'front' ? 0 : undefined;
+    const p = frameSpherePose(v, { center: b.center, radius: b.radius, aspect, margin, ...(az === undefined ? {} : { az }) });
     return { pos: new THREE.Vector3(...p.pos), target: new THREE.Vector3(...p.target), fov: p.fov };
   }
   const p = frameSpherePose(v, { center: sph.center, radius: sph.radius, aspect, margin: 0.24 });
