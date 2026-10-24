@@ -23,7 +23,7 @@ const D2R = Math.PI / 180;
 
 /** 三个叶龄档。Lb 叶身长（主脉长，cm），W 叶宽，n 每侧主侧脉数，splitPairs 开裂的脉间，innerFrac 裂口内端在“主脉→叶缘”上的位置，holeRows 孔排位置 */
 const SIZES = {
-  monstera_l: { Lb: 40, W: 39, n: 9, split: 'all', innerFrac: [0.4, 0.5], holeRows: [0.07, 0.27], holeP: 0.9, slitIn: 0.009, slitOut: 0.03, petR: 0.72 },
+  monstera_l: { Lb: 40, W: 40, n: 9, split: 'all', innerFrac: [0.28, 0.55], holeRows: [0.07, 0.27], holeP: 0.92, slitIn: 0.008, slitOut: 0.03, petR: 0.72, mature: true },
   monstera_m: { Lb: 29, W: 28, n: 7, split: 'all', innerFrac: [0.5, 0.62], holeRows: [0.18], holeP: 0.65, slitIn: 0.01, slitOut: 0.028, petR: 0.58 },
   monstera_s: { Lb: 18, W: 16.5, n: 6, split: [1, 3], innerFrac: [0.68, 0.8], holeRows: [], holeP: 0, slitIn: 0.011, slitOut: 0.024, petR: 0.42 },
 };
@@ -34,12 +34,29 @@ const HALF_OUTLINE = [
   [0.82, -0.08], [0.6, -0.17], [0.38, -0.19], [0.2, -0.14], [0.09, -0.06], [0.03, -0.015], [0, 0],
 ];
 
-function outlinePolygon(Lb, W) {
-  const half = HALF_OUTLINE.map(([x, y]) => V3(x * W * 0.5, y * Lb, 0));
-  const curve = new THREE.CatmullRomCurve3(half, false, 'centripetal');
-  const pts = curve.getSpacedPoints(110).map((p) => [p.x, p.y]);
-  const left = pts.slice(1, -1).reverse().map(([x, y]) => [-x, y]);
-  return pts.concat(left); // 闭合多边形：右半 + 左半
+// 成熟大叶：基部更宽、基部裂片更饱满，先端短渐尖（对照 ref5）
+const HALF_OUTLINE_MATURE = [
+  [0, 1.07], [0.025, 1.025], [0.07, 0.985], [0.2, 0.935], [0.44, 0.85], [0.7, 0.72], [0.9, 0.55], [1.0, 0.36], [1.03, 0.17], [0.99, 0.0],
+  [0.86, -0.13], [0.64, -0.21], [0.4, -0.22], [0.2, -0.16], [0.08, -0.07], [0.025, -0.015], [0, 0],
+];
+
+function outlinePolygon(Lb, W, random, mature) {
+  if (!mature) {
+    const half = HALF_OUTLINE.map(([x, y]) => V3(x * W * 0.5, y * Lb, 0));
+    const curve = new THREE.CatmullRomCurve3(half, false, 'centripetal');
+    const pts = curve.getSpacedPoints(110).map((p) => [p.x, p.y]);
+    const left = pts.slice(1, -1).reverse().map(([x, y]) => [-x, y]);
+    return pts.concat(left); // 闭合多边形：右半 + 左半
+  }
+  // 成熟叶两半不对称：一侧略宽、叶缘有低频起伏
+  const asym = (0.035 + 0.03 * random()) * (random() < 0.5 ? -1 : 1);
+  const halfOf = (sx, ph) => {
+    const pts = HALF_OUTLINE_MATURE.map(([x, y]) => V3(x * W * 0.5 * sx * (1 + 0.035 * Math.sin(y * 7.5 + ph) * sstep(0.02, 0.2, x)), y * Lb, 0));
+    return new THREE.CatmullRomCurve3(pts, false, 'centripetal').getSpacedPoints(130).map((p) => [p.x, p.y]);
+  };
+  const right = halfOf(1 + asym, random() * 6.28);
+  const left = halfOf(1 - asym, random() * 6.28).slice(1, -1).reverse().map(([x, y]) => [-x, y]);
+  return right.concat(left);
 }
 
 function segDist(px, py, ax, ay, bx, by) {
@@ -100,7 +117,8 @@ function pointAt(line, s) {
 /** 叶身二维布局：轮廓、侧脉、裂口、孔，以及合成的有符号距离函数 */
 function leafLayout(cfg, random) {
   const { Lb, W, n } = cfg;
-  const poly = outlinePolygon(Lb, W);
+  const mature = !!cfg.mature;
+  const poly = outlinePolygon(Lb, W, random, mature);
   const heart = (x, y) => polySdf(poly, x, y);
   const reachOf = (line) => {
     let s = 0;
@@ -113,12 +131,14 @@ function leafLayout(cfg, random) {
     return s;
   };
   const veins = [];
-  const angOf = (t) => (108 - 68 * Math.pow(t, 0.8)) * D2R; // 基部侧脉向外偏后，越往先端越斜向上
+  // 基部侧脉向外偏后，越往先端越斜向上；成熟叶张得更开（从叶柄接点放射状）
+  const angOf = mature ? (t) => (122 - 88 * Math.pow(t, 0.85)) * D2R : (t) => (108 - 68 * Math.pow(t, 0.8)) * D2R;
+  const bendOf = mature ? (t) => (26 + 12 * t) * D2R : (t) => (30 + 12 * t) * D2R;
   const y0Of = (t) => Lb * (0.015 + 0.8 * Math.pow(t, 1.08));
   for (const side of [1, -1]) {
     for (let i = 0; i < n; i++) {
       const t = i / (n - 1);
-      const line = veinLine(y0Of(t), angOf(t) + (random() - 0.5) * 3 * D2R, side, Lb * 1.2, (30 + 12 * t) * D2R);
+      const line = veinLine(y0Of(t), angOf(t) + (random() - 0.5) * (mature ? 7 : 3) * D2R, side, Lb * 1.2, bendOf(t));
       veins.push({ side, i, line, reach: reachOf(line) });
     }
   }
@@ -127,15 +147,40 @@ function leafLayout(cfg, random) {
   for (const side of [1, -1]) {
     for (let i = 0; i < n - 1; i++) {
       const tm = (i + 0.5) / (n - 1);
-      const line = veinLine(y0Of(tm), angOf(tm), side, Lb * 1.3, (30 + 12 * tm) * D2R, 12);
+      const jit = mature ? (random() - 0.5) * 8 * D2R : 0;
+      const line = veinLine(y0Of(tm), angOf(tm) + jit, side, Lb * 1.3, bendOf(tm), 12);
       const R = reachOf(line);
+      let slitIn = R;
       const want = (cfg.split === 'all' && tm < 0.8) || (cfg.split !== 'all' && cfg.split.includes(i));
       if (want && R > Lb * 0.12) {
-        const f = cfg.innerFrac[0] + (cfg.innerFrac[1] - cfg.innerFrac[0]) * random();
+        let f = cfg.innerFrac[0] + (cfg.innerFrac[1] - cfg.innerFrac[0]) * random();
+        if (mature && random() < 0.22) f = 0.12 + 0.1 * random(); // 有几道几乎裂到主脉
         // 先端附近两道裂口浅一些；最基部那道也浅一点
         const tipK = 1 - 0.6 * sstep(0.55, 0.86, tm) - 0.15 * (i === 0 ? 1 : 0);
         const sIn = R * (1 - (1 - f) * tipK);
-        slits.push({ line, sIn, R, rIn: cfg.slitIn * Lb, rOut: cfg.slitOut * Lb * (0.8 + 0.4 * random()) });
+        if (mature) {
+          // 裂口楔形张开、宽窄不一 → 裂片带状、向先端收窄
+          slits.push({ line, sIn, R, rIn: cfg.slitIn * Lb, rOut: Lb * (0.042 + 0.04 * random()), pw: 0.9, round: 0 });
+        } else {
+          slits.push({ line, sIn, R, rIn: cfg.slitIn * Lb, rOut: cfg.slitOut * Lb * (0.8 + 0.4 * random()) });
+        }
+        slitIn = sIn;
+      }
+      if (mature) {
+        // 孔：落在两侧脉之间（裂口线延长到主脉的那段），大小不一、沿脉拉长；裂得近主脉的只剩一个或没有
+        const room = Math.min(slitIn, R * 0.6) - Lb * 0.02;
+        let s0 = Lb * 0.025 + R * 0.03 * random();
+        for (let q = 0; q < 2 && tm <= 0.92; q++) {
+          if (random() > cfg.holeP) { s0 += Lb * 0.06; continue; }
+          const k = (0.55 + 0.95 * random()) * (1 - 0.3 * tm);
+          const a = Lb * 0.022 * k * (1.4 + random());
+          if (s0 + 2 * a > room) break;
+          const p = pointAt(line, s0 + a);
+          const dl = Math.hypot(p[2], p[3]) || 1;
+          holes.push({ cx: p[0], cy: p[1], ux: p[2] / dl, uy: p[3] / dl, a, b: Lb * 0.0125 * k * (0.75 + 0.5 * random()) });
+          s0 += 2 * a + Lb * (0.025 + 0.03 * random());
+        }
+        continue;
       }
       for (const fr of cfg.holeRows) {
         if (random() > cfg.holeP) continue;
@@ -159,7 +204,7 @@ function leafLayout(cfg, random) {
         continue;
       }
       const f = clamp((s - sl.sIn) / Math.max(1e-3, sl.R - sl.sIn), 0, 1.3);
-      const r = sl.rIn + (sl.rOut - sl.rIn) * Math.pow(f, 1.4) + sl.rOut * 0.6 * sstep(0.8, 1.15, f); // 近叶缘张开，裂片先端变圆
+      const r = sl.rIn + (sl.rOut - sl.rIn) * Math.pow(f, sl.pw ?? 1.4) + sl.rOut * (sl.round ?? 0.6) * sstep(0.8, 1.15, f); // 近叶缘张开
       d = Math.max(d, -(dist - r));
     }
     for (const h of holes) {
@@ -184,7 +229,7 @@ function leafLayout(cfg, random) {
     }
     return m;
   };
-  return { poly, sdf, veinAt, veins, slits, holes };
+  return { poly, sdf, veinAt, veins, slits, holes, mature };
 }
 
 /** 按距离场在网格上裁出叶身三角形（焊接） */
@@ -251,10 +296,10 @@ function clipGrid(sdf, x0, x1, y0, y1, cell) {
 }
 
 /** 主脉弧线：叶身从叶柄顶端出发，沿 y-z 平面慢慢向前（+z）弯下去 */
-function midribArch(Lb, a0, amp) {
+function midribArch(Lb, a0, amp, span = 1.02) {
   const n = 64;
   const ys = [0], zs = [0], as = [a0];
-  const ds = (Lb * 1.02) / n;
+  const ds = (Lb * span) / n;
   for (let i = 1; i <= n; i++) {
     const t0 = (i - 1) / n, t1 = i / n;
     const ang = a0 + amp * (Math.pow(t0, 1.6) + Math.pow(t1, 1.6)) * 0.5;
@@ -278,9 +323,9 @@ function buildBlade(cfg, layout, random, tier, ps) {
   const { Lb, W } = cfg;
   const cellsAcross = (tier === 'high' ? 76 : tier === 'medium' ? 58 : 42) * (0.55 + 0.45 * Math.min(1, W / 37));
   const cell = (W * 1.04) / Math.max(30, Math.round(cellsAcross * Math.min(1.1, ps + 0.1)));
-  const g = clipGrid(layout.sdf, -W * 0.53, W * 0.53, -Lb * 0.21, Lb * 1.01, cell);
+  const g = layout.mature ? clipGrid(layout.sdf, -W * 0.58, W * 0.58, -Lb * 0.25, Lb * 1.1, cell) : clipGrid(layout.sdf, -W * 0.53, W * 0.53, -Lb * 0.21, Lb * 1.01, cell);
   const N = g.vx.length;
-  const arch = midribArch(Lb, (10 + random() * 8) * D2R, (30 + random() * 10) * D2R);
+  const arch = midribArch(Lb, (10 + random() * 8) * D2R, (30 + random() * 10) * D2R, layout.mature ? 1.12 : 1.02); // 大叶尖伸到 1.07Lb，弧线要够长否则叶尖被压平
   const half = W * 0.5;
   const wavePh = random() * Math.PI * 2;
   const lobeK = cfg.n * 1.0;
@@ -299,7 +344,7 @@ function buildBlade(cfg, layout, random, tier, ps) {
     let h = Lb * (0.06 * u - 0.12 * u * u) * (0.6 + 0.4 * sstep(-0.1, 0.4, v));
     h += Lb * 0.028 * Math.sin(Math.atan2(y - Lb * 0.3, x) * lobeK + wavePh) * sstep(0.35, 1, radial);
     // 正面：侧脉微凹，主脉略隆起
-    h -= 0.09 * vein * (1 - mid);
+    h -= (layout.mature ? 0.2 : 0.09) * vein * (1 - mid);
     h += 0.12 * mid;
     const [ay, az, aa] = arch(y);
     // 主脉切线 (0, cos a, sin a)，正面法线 (0, -sin a, cos a)
@@ -327,9 +372,11 @@ function buildBlade(cfg, layout, random, tier, ps) {
     // 颜色（乘在材质色上）：正面深绿，主脉 / 侧脉偏浅黄绿；背面整体浅一档
     const vein = veinM[k], mid = midM[k];
     const mott = 0.03 * Math.sin(x * 1.7 + y * 0.9) * Math.sin(y * 1.3 - x * 0.6);
-    const f = [1 + mott + 0.42 * vein + 0.7 * mid, 1 + mott + 0.32 * vein + 0.55 * mid, 1 + mott + 0.08 * vein + 0.2 * mid];
+    const vk = layout.mature ? 1.7 : 1;
+    const f = [1 + mott + 0.42 * vk * vein + 0.7 * mid, 1 + mott + 0.32 * vk * vein + 0.55 * mid, 1 + mott + 0.08 * vk * vein + 0.2 * mid];
     col.set(f, k * 3);
-    bcol.set([1.3 + 0.25 * mid + 0.12 * vein, 1.3 + 0.22 * mid + 0.1 * vein, 1.18 + 0.1 * mid], k * 3);
+    if (layout.mature) bcol.set([1.1 + 0.25 * mid + 0.14 * vein, 1.12 + 0.22 * mid + 0.12 * vein, 1.0 + 0.1 * mid], k * 3); // 背面浅一档但不发白
+    else bcol.set([1.3 + 0.25 * mid + 0.12 * vein, 1.3 + 0.22 * mid + 0.1 * vein, 1.18 + 0.1 * mid], k * 3);
   }
   front.setAttribute('color', new THREE.BufferAttribute(col, 3));
   front.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
@@ -445,7 +492,8 @@ function buildMonstera(type, length, random, color, detail) {
   const petGeo = buildPetiole(pet, cfg.petR, tier, ps);
   const top = pet.getPointAt(1);
   // 叶身：中心退到叶柄后侧一点（叶柄插在背面的缺口顶点），整体可略偏转
-  const yaw = (random() - 0.5) * 0.3;
+  // 大叶正对叶柄倾倒方向（rot），不再按种子随机偏转；中 / 小叶保留轻微偏转
+  const yaw = cfg.mature ? 0 : (random() - 0.5) * 0.3;
   const M = new THREE.Matrix4().makeRotationY(yaw).setPosition(top.x, top.y - 0.2, top.z + cfg.petR * 0.6);
   for (const geo of [blade.front, blade.back, blade.side]) { geo.applyMatrix4(M); geo.computeBoundingSphere(); }
   petGeo.computeBoundingSphere();
@@ -476,7 +524,7 @@ const NOTE = '真 3D 龟背叶（龟背竹 Monstera deliciosa）切叶：宽心�
 const COLORS = ['#1f4a26', '#2a5a2c', '#3d6e36'];
 const COLOR_NAMES = ['深绿', '墨绿', '嫩绿'];
 export const MONSTERA = {
-  monstera_l: { name: '龟背叶（大）', tag: '精细建模', en: 'Monstera leaf · large · true 3D', cat: 'foliage', defLen: 80, colors: COLORS, colorNames: COLOR_NAMES, note: NOTE + '大叶：叶身约 40 × 39 cm，每侧 6 道深裂、近中脉两排椭圆孔。' },
+  monstera_l: { name: '龟背叶（大）', tag: '精细建模', en: 'Monstera leaf · large · true 3D', cat: 'foliage', defLen: 80, colors: COLORS, colorNames: COLOR_NAMES, note: NOTE + '大叶：叶身约 43 × 41 cm、叶尖渐尖、基部宽且左右略不对称，每侧 6 道从叶柄处放射展开的深裂（个别几乎裂到中脉），裂间有大小不一的长椭圆孔。默认正面朝向茎的倾斜方向。' },
   monstera_m: { name: '龟背叶（中）', tag: '精细建模', en: 'Monstera leaf · medium · true 3D', cat: 'foliage', defLen: 62, colors: COLORS, colorNames: COLOR_NAMES, note: NOTE + '中叶：叶身约 29 × 28 cm，每侧 5 道裂、裂得浅一些、一排孔。' },
   monstera_s: { name: '龟背叶（小）', tag: '精细建模', en: 'Monstera leaf · small · true 3D', cat: 'foliage', defLen: 45, colors: COLORS, colorNames: COLOR_NAMES, note: NOTE + '小叶（幼叶）：叶身约 18 × 16.5 cm，每侧两道浅裂，无孔。' },
 };
