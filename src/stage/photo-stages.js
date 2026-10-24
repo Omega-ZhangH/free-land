@@ -46,18 +46,18 @@ export const PHOTO_LIGHTS = Object.freeze({
     env: 0.12, exp: 1.02, shadow: 0.09, shadowRadius: 7,
   }),
   chinese_ming_table: Object.freeze({
-    // 主光为前上方 45° 窄束暖光（flowerSpot），侧后方有微弱轮廓光（rim）。
-    // 左侧格子窗作为补光（windowLight + 方向光），半球光托住暗部。
-    bg: 0xb8aa98,
-    hemiSky: 0xe8dfd2, hemiGround: 0xded4c6, hemi: 0.32,
-    key: 0xffe4c4, keyI: 0.32, elev: 24, az: -58,
-    fill: 0xf6ecdf, fillI: 0.08, fillElev: 10, fillAz: 28,
-    rim: 0xffeada, rimI: 0.22, rimElev: 22, rimAz: 145,
-    keySpotColor: 0xfff2e0, keySpotI: 4.675, keySpotAngle: 0.28,
+    // 明亮书房：半球光 + 窗光托起墙地天花；flowerSpot 仍作主光投花影；rim 随主光比例。
+    // 不加粉色调光；山茶深红由材质保持。
+    bg: 0xdcd4c8,
+    hemiSky: 0xf4eee6, hemiGround: 0xeae2d6, hemi: 0.95,
+    key: 0xffe8d0, keyI: 0.9, elev: 24, az: -58,
+    fill: 0xfff4ea, fillI: 0.55, fillElev: 10, fillAz: 28,
+    rim: 0xffeada, rimI: 0.18, rimElev: 22, rimAz: 145,
+    keySpotColor: 0xfff2e0, keySpotI: 4.2, keySpotAngle: 0.28,
     keySpotElev: 45, keyAimElev: 35, keyAimAz: -30,
-    rimRatio: 0.36, rimAngle: 0.35, rimPenumbra: 0.5,
-    windowColor: 0xffe0b4, windowI: 0.32,
-    env: 0.04, exp: 1.0, shadow: 0.75, shadowRadius: 2.0,
+    rimRatio: 0.3, rimAngle: 0.35, rimPenumbra: 0.5,
+    windowColor: 0xffe8c8, windowI: 1.5,
+    env: 0.18, exp: 1.14, shadow: 0.5, shadowRadius: 2.2,
   }),
 });
 
@@ -126,7 +126,7 @@ export const PHOTO_TIME = Object.freeze({
 
 const CYC = Object.freeze({
   wood_plinth: Object.freeze({ wall: 0xe7e8ea, floor: 0xe7e8ea, shade: 0xe7e8ea, mood: 'cool', cove: 12 }),
-  chinese_ming_table: Object.freeze({ wall: 0x7d8c90, floor: 0x6c7a7e, shade: 0x526064, mood: 'dusk', cove: 36 }),
+  chinese_ming_table: Object.freeze({ wall: 0xb0b8bc, floor: 0xa0a8ac, shade: 0x889094, mood: 'dusk', cove: 36 }),
 });
 
 /** 壸门下沿：两端落在牙板底，正中是一段明显的圆弧。 */
@@ -623,13 +623,13 @@ function paintFloorBricks() {
 
 function floorMat() {
   const mat = new THREE.MeshStandardMaterial({
-    color: 0x6a747a,
+    color: 0x8e989e,
     roughness: 0.84,
     metalness: 0,
-    envMapIntensity: 0.05,
-    // 近处地面落在窗光外面。用砖纹本身做暗青灰自发光，缝和砖心仍然接近。
-    emissive: 0xd5dbde,
-    emissiveIntensity: 0.3,
+    envMapIntensity: 0.12,
+    // 明亮室内：抬青灰自发光，砖缝仍可读，整体不再发闷。
+    emissive: 0xe2e7ea,
+    emissiveIntensity: 0.42,
   });
   const tex = paintFloorBricks();
   if (tex) {
@@ -744,13 +744,13 @@ export function buildCyclorama(id) {
 
 function plasterMaterial() {
   const mat = new THREE.MeshStandardMaterial({
-    color: 0xdde3ea,
+    color: 0xe8edf2,
     roughness: 0.96,
     metalness: 0,
-    envMapIntensity: 0.02,
-    // 米灰墙面：压低漫反射系数并用柔和米灰底色托住暗部，使墙面整体暗一档且不抢花头亮度。
-    emissive: 0x8c8377,
-    emissiveIntensity: 0.1,
+    envMapIntensity: 0.08,
+    // 明亮粉墙：抬米灰底光，墙面整体亮起，仍让花头与花影可读。
+    emissive: 0xc4bbb0,
+    emissiveIntensity: 0.22,
   });
   // 细颗粒用世界坐标，不贴重复贴图。明暗只在 ±4%（峰峰值 8%）里，没有云朵状大块。
   mat.onBeforeCompile = (shader) => {

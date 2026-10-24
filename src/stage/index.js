@@ -516,33 +516,34 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     key.shadow.radius = q === 'low' ? Math.max(L.shadowRadius, 3) : L.shadowRadius;
     const az = L.az + lightAngle;
     if (id === 'chinese_ming_table') {
-      // 书房场景：只保留主光 flowerSpot 投出唯一花影，其余灯 castShadow = false
+      // 明亮书房：hemi/窗光/柔和方向光托起室内；仅 flowerSpot 投花影到真墙
       key.castShadow = false;
-      key.intensity = 0;
-      hemi.intensity = 0.16 * (0.65 + 0.35 * mul.fill);
+      key.intensity = L.keyI * mul.key;
+      hemi.intensity = L.hemi * (0.65 + 0.35 * mul.fill);
+      fill.intensity = L.fillI * mul.fill;
       const winX = -MING_ROOM.halfW + 22;
       key.position.set(winX - 30, MING_ROOM.windowY + 20, MING_ROOM.windowZ - 8);
       keyTarget.set(6, 108, 0);
       fill.position.set(210, 150, 140);
       fill.target.position.set(-20, 40, 0);
-      windowLight.color.set(L.windowColor ?? 0xffe0b4);
-      windowLight.intensity = (L.windowI ?? 0.35) * mul.fill;
+      windowLight.color.set(L.windowColor ?? 0xffe8c8);
+      windowLight.intensity = (L.windowI ?? 1.5) * mul.fill;
       windowLight.width = MING_ROOM.windowW;
       windowLight.height = MING_ROOM.windowH;
       windowLight.position.set(winX, MING_ROOM.windowY, MING_ROOM.windowZ);
       // lookAt 用世界坐标。根节点平移之后，目标要跟着地面一起降。
       const lift = root.position.y;
       windowLight.lookAt(30, 46 + lift, -170);
-      // 从左窗斜打到后墙左侧和近处地面。压低窗格光，墙面整体暗于花头。
-      latticeSpot.intensity = 12000;
-      latticeSpot.angle = 0.46;
-      latticeSpot.penumbra = 0.8;
+      // 左窗洗墙洗地：抬亮，墙地跟亮，花影仍由 flowerSpot 投下
+      latticeSpot.intensity = 32000;
+      latticeSpot.angle = 0.5;
+      latticeSpot.penumbra = 0.75;
       latticeSpot.distance = 980;
       latticeSpot.position.set(winX + 36, MING_ROOM.windowY - 18, MING_ROOM.windowZ + 16);
       latticeTarget.position.set(-262, 150, MING_ROOM.backZ + 4);
-      latticeFloor.intensity = 90000;
-      latticeFloor.angle = 0.5;
-      latticeFloor.penumbra = 0.14;
+      latticeFloor.intensity = 180000;
+      latticeFloor.angle = 0.55;
+      latticeFloor.penumbra = 0.18;
       latticeFloor.distance = 860;
       latticeFloor.position.set(winX + 48, MING_ROOM.windowY - 36, MING_ROOM.windowZ + 48);
       latticeFloorTarget.position.set(-150, 2, 30);

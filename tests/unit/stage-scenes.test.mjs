@@ -227,8 +227,8 @@ test('场景 B：明式高香几，见方几面、细腿束腰、深色木', () 
     if (o.name === 'ming-hero-wall') heroWall = o;
   });
   assert.equal(heroWall, null, '已删除 ming-hero-wall，花影应落在真后墙');
-  assert.equal(floor.material.color.getHex(), 0x6a747a);
-  assert.equal(wall.material.color.getHex(), 0xdde3ea);
+  assert.equal(floor.material.color.getHex(), 0x8e989e);
+  assert.equal(wall.material.color.getHex(), 0xe8edf2);
   const wallBox = new THREE.Box3().setFromObject(room);
   assert.ok(wallBox.max.x > 300, wallBox.max.x);
   assert.ok(wallBox.max.y > 300, wallBox.max.y);
@@ -315,7 +315,7 @@ test('中式书房主光是左侧窗，约 5500K，环境光对比低', () => {
   const sky = new THREE.Color(L.hemiSky);
   const ground = new THREE.Color(L.hemiGround);
   assert.ok(Math.abs(sky.r - ground.r) < 0.12 && Math.abs(sky.g - ground.g) < 0.12, '半球光天地色接近');
-  assert.ok(L.hemi > 0.3, '暗部有环境光托住');
+  assert.ok(L.hemi > 0.7, '明亮书房：环境光托住墙地');
   const src = read('src/stage/index.js');
   assert.match(src, /RectAreaLight/);
   assert.match(src, /ming-window-light/);
