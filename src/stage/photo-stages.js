@@ -39,11 +39,12 @@ export const STAGE_B = Object.freeze({
 /** 左前侧光的暖灰白棚 / 上侧光的深灰偏青棚。下午是验收用的基准，晨光与夜灯只做轻微偏移。 */
 export const PHOTO_LIGHTS = Object.freeze({
   xinzhongshi: Object.freeze({
-    bg: 0x1e2022, hemiSky: 0x68727a, hemiGround: 0x202326, hemi: 0.18,
-    key: 0xffeee0, keyI: 2.2, elev: 52, az: -38,
-    fill: 0x9aa9bd, fillI: 0.14, fillElev: 18, fillAz: 140,
-    rim: 0xb9c8d4, rimI: 0.08, rimElev: 32, rimAz: 160,
-    env: 0.08, exp: 0.82, shadow: 0.78, shadowRadius: 4,
+    // 一盏大柔光箱从左前上方打（主光 + 环境图里的大面光负责高光），冷色补光托出蓝灰漆面。
+    bg: 0x16181b, hemiSky: 0x8a96a2, hemiGround: 0x23272b, hemi: 0.42,
+    key: 0xfff3e6, keyI: 2.6, elev: 48, az: -40,
+    fill: 0xa8b8cc, fillI: 0.32, fillElev: 20, fillAz: 130,
+    rim: 0xc4d2de, rimI: 0.14, rimElev: 34, rimAz: 165,
+    env: 0.55, exp: 1.0, shadow: 0.55, shadowRadius: 12,
   }),
   wood_plinth: Object.freeze({
     bg: 0xe6e8ea,
@@ -1303,7 +1304,11 @@ export function buildEnvScene(id) {
     env.add(m);
   };
   if (xin) {
-    panel(0x3a3d40, 0, 10, 12, 12, 8, 0.2);
+    // 冷灰蓝房间 + 左前上方大柔光箱 + 右侧冷色窄条：给清漆和瓷釉做出原图那样的面状高光
+    room.material.color.set(0x4a5663);
+    panel(0xfff6ec, -9, 13, 9, 9, 7, 0.2);
+    panel(0xfff6ec, -9, 13, 9, 0.2, 7, 9);
+    panel(0x9fb4c8, 13, 9, 2, 0.2, 9, 3);
   } else if (study) {
     room.material.color.set(0xd8dce0);
     panel(0xfff0e4, -11, 12, 2, 0.5, 6, 3.2);

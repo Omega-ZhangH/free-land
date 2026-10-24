@@ -89,9 +89,12 @@ export const XZS_TABLE = Object.freeze({ topY: 70, topW: 66, topD: 52, topT: 2.6
 export function buildXinzhongshiStage() {
   const T = XZS_TABLE;
   const root = new THREE.Group(); root.name = 'xinzhongshi-stage';
-  const black = mat(0x353a42, 0.3);
-  const edge = mat(0x3c424a, 0.22);
-  edge.envMapIntensity = black.envMapIntensity = 1.4;
+  // 蓝灰底漆 + 清漆层：底色偏冷，清漆低粗糙度，反射环境里的柔光箱和冷色条
+  const lacquer = (color, roughness) => new THREE.MeshPhysicalMaterial({
+    color, roughness, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.8,
+  });
+  const black = lacquer(0x2b3440, 0.42);
+  const edge = lacquer(0x323c49, 0.34);
   // 台面：冰盘沿，上沿直、下沿内收
   const topG = new THREE.BoxGeometry(T.topW, T.topT, T.topD);
   const top = new THREE.Mesh(topG, edge);
@@ -131,7 +134,7 @@ export function buildXinzhongshiStage() {
 }
 
 /** 背景：中心亮、四周暗；最外圈等于 scene.background，任何方向都看不出边。 */
-export const XZS_BG = Object.freeze({ center: 0x45494c, edge: 0x1e2022, glow: [0, 95, -70], reach: 210 });
+export const XZS_BG = Object.freeze({ center: 0x555b60, mid: 0x2e3236, edge: 0x16181b, glow: [0, 115, -105], reach: 200 });
 
 /**
  * 无缝弧形背景（cyclorama）：前方地面 → 四分之一圆弧 → 后墙，一整块连续网格，墙在机位对面（-z）。
@@ -149,15 +152,18 @@ export function buildXinzhongshiCyclorama() {
   for (let i = 1; i <= 30; i++) prof.push([wallZ, radius + (wallTop - radius) * i / 30]);
   const cols = 41, n = prof.length;
   const pos = [], col = [], idx = [];
-  const cC = new THREE.Color(XZS_BG.center), cE = new THREE.Color(XZS_BG.edge), c = new THREE.Color();
+  const cC = new THREE.Color(XZS_BG.center), cM = new THREE.Color(XZS_BG.mid), cE = new THREE.Color(XZS_BG.edge), c = new THREE.Color();
   const [gx, gy, gz] = XZS_BG.glow;
   for (let j = 0; j < cols; j++) {
     const x = -halfX + 2 * halfX * j / (cols - 1);
     for (const [z, y] of prof) {
       pos.push(x, y, z);
-      const d = Math.hypot((x - gx) * 0.85, (y - gy) * 1.1, (z - gz) * 0.9) / XZS_BG.reach;
-      const t = Math.min(1, d * d * (3 - 2 * Math.min(1, d)));
-      c.copy(cC).lerp(cE, t); col.push(c.r, c.g, c.b);
+      // 椭圆径向衰减（横向放宽），下方额外压暗；两段插值：中心→中间色→外圈
+      const below = Math.max(0, gy - y) * 0.6 + Math.max(0, z - gz) * 0.35;
+      const d = Math.min(1, Math.hypot((x - gx) * 0.7, (y - gy) * 0.9 + below, 0) / XZS_BG.reach);
+      const t = d * d * (3 - 2 * d);
+      if (t < 0.45) c.copy(cC).lerp(cM, t / 0.45); else c.copy(cM).lerp(cE, (t - 0.45) / 0.55);
+      col.push(c.r, c.g, c.b);
     }
   }
   for (let j = 0; j < cols - 1; j++) for (let i = 0; i < n - 1; i++) {
