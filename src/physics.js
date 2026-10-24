@@ -39,7 +39,7 @@ export const PHYS = {
   ruiyundian_pink: { w: 0.5, rho: 0.35, head: 20 },
   spider_chrysanthemum: { w: 0.38, rho: 0.32, head: 14, est: true }, // 估计值，非实测（单头管瓣菊，轻于瑞云殿实心球）
   lotus_bud: { w: 0.45, rho: 0.5, head: 22, est: true }, // 估计值，非实测（花苞约 8 cm、花梗粗约 0.85 cm）
-  monstera_l: { w: 0.5, rho: 0.9, head: 60, est: true }, // 估计值，非实测（叶身约 43 × 41 cm 厚革质，叶柄粗约 1.4 cm）
+  monstera_l: { w: 0.5, rho: 0.9, head: 60, est: true }, // 估计值，非实测（叶身约 40 × 39 cm 厚革质，叶柄粗约 1.4 cm）
   monstera_m: { w: 0.4, rho: 0.65, head: 32, est: true }, // 估计值，非实测
   monstera_s: { w: 0.28, rho: 0.4, head: 12, est: true }, // 估计值，非实测
   daisy: { w: 0.14, rho: 0.2, head: 5 },
