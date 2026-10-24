@@ -37,7 +37,9 @@ test('17 种现有花材都在且 inApp:true；新增条目 inApp:false（界面
     // PR-B：Tabledance 与重瓣型单列条目（P2-3）
     'tabledance', 'siberia_double',
     // 真 3D 瑞云殿、黄蜘蛛菊：单列条目，不共用小菊
-    'ruiyundian_white', 'ruiyundian_pink', 'spider_chrysanthemum']);
+    'ruiyundian_white', 'ruiyundian_pink', 'spider_chrysanthemum',
+    // 新中式：苋穗、龙胆
+    'amaranthus_green', 'gentian']);
   const extra = Object.keys(D.flowers).filter(k => !live.has(k));
   assert.ok(extra.length >= 12); // batch23：lotuspod / statice 被扫描版共用后上线
   for (const k of extra) assert.equal(D.flowers[k].inApp, false, k);

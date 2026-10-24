@@ -1,0 +1,30 @@
+<!doctype html><html><body style="margin:0;background:#2e3236">
+<canvas id="c" width="600" height="800"></canvas>
+<script type="module">
+// 新中式花材截图台：?id=…&view=front|side&seed=…（只给 PR 截图用，不进应用）
+import * as THREE from 'three';
+import { buildPlant, PLANTS } from '/src/plants.js';
+const q = new URLSearchParams(location.search);
+const id = q.get('id'), view = q.get('view') || 'front', seed = +(q.get('seed') || 3);
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true;
+const s = new THREE.Scene(); s.background = new THREE.Color(0x2e3236);
+s.add(new THREE.HemisphereLight(0xf4f6ff, 0x404040, 1.4));
+const d = new THREE.DirectionalLight(0xffffff, 2.4); d.position.set(30, 80, 60); s.add(d);
+const d2 = new THREE.DirectionalLight(0xdfe8ff, 0.8); d2.position.set(-50, 30, -20); s.add(d2);
+const d3 = new THREE.DirectionalLight(0xffffff, 0.6); d3.position.set(0, -40, 60); s.add(d3); // 低位补光（正面略下）
+const g = buildPlant(id, PLANTS[id].defLen, seed, q.get('color') || PLANTS[id].colors[0]);
+if (q.get('only')) g.children.forEach(m => { if (m.material.color.getHexString() !== q.get('only')) m.visible = false; });
+s.add(g);
+const box = new THREE.Box3().setFromObject(g), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
+const crop = q.get('crop'); // 'head'：只框花头
+let tgt = c, h = Math.max(sz.y, sz.x * 1.33, sz.z * 1.33) * 1.08;
+if (crop === 'head') { tgt = g.userData.head.clone(); h = g.userData.headR * 3.2; }
+const cam = new THREE.PerspectiveCamera(30, 600 / 800, 1, 2000);
+const dist = h / 2 / Math.tan(15 * Math.PI / 180);
+const dir = view === 'side' ? new THREE.Vector3(1, 0.12, 0) : new THREE.Vector3(0, 0.12, 1);
+cam.position.copy(tgt).addScaledVector(dir.normalize(), dist); cam.lookAt(tgt);
+r.render(s, cam);
+let tris = 0; g.traverse(o => { if (o.isMesh) tris += o.geometry.index.count / 3; });
+window.__done = { tris, stats: g.userData.stats };
+</script></body></html>
