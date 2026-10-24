@@ -261,7 +261,8 @@ test('场景 B：明式高香几，见方几面、细腿束腰、深色木', () 
   assert.ok(Math.abs(deskTop.position.y + topT / 2 - 82) < 0.2, deskTop.position.y);
   assert.ok(deskTop.position.x < -100, '平头案在左前景');
   assert.ok(deskTop.position.z > 80, '书案在香几前方');
-  assert.ok(chair.position.x > deskTop.position.x + 70, '圈椅在案右');
+  assert.ok(chair.position.z + 46 / 2 < deskTop.position.z - topT / 2 + 56 / 2, '圈椅贴着书案后侧');
+  assert.ok(Math.abs(chair.position.x - deskTop.position.x) < 90, '圈椅与书案横向相邻');
   assert.equal(chair.name, 'ming-chair');
   // 概念图：立轴挂在后墙左侧，书案和圈椅之上。
   assert.ok(hanging.position.x < -100 && hanging.position.x > -MING_ROOM.halfW + 40, '立轴在后墙左侧');
@@ -390,7 +391,9 @@ test('方案机位换到仓库坐标，焦距对应全画幅竖向视场', () =>
   const scroll = project(w(MING_ROOM.scrollX, MING_ROOM.scrollY - 98, MING_ROOM.scrollZ));
   assert.ok(scroll[0] < -0.15 && scroll[0] > -0.7 && scroll[1] > 0.3, `立轴在左上 ${scroll}`);
   const chairP = project(w(MING_ROOM.chairX, 50 - 98, MING_ROOM.chairZ));
-  assert.ok(chairP[0] > -0.4 && chairP[0] < 0.05, `圈椅在画面中间偏左 ${chairP}`);
+  assert.ok(chairP[0] < -0.45, `圈椅贴着书案位于画面左侧 ${chairP}`);
+  assert.ok(MING_ROOM.chairZ + 46 / 2 < MING_ROOM.deskZ - MING_ROOM.deskD / 2, '圈椅与书案包围盒不相交');
+  assert.ok(Math.abs(MING_ROOM.chairX) > 58, '圈椅不挡住中央几架');
   // 几架贴真后墙：台面后沿到墙 8–20 cm
   const gap = (MING_ROOM.standZ - STAGE_B.topD / 2) - MING_ROOM.backZ;
   assert.ok(gap >= 8 && gap <= 20, `几架到真后墙缝隙 ${gap}`);

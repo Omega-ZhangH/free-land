@@ -36,6 +36,7 @@ def _with_timeouts(browser):
 
 # 66cb6bf（整束取景）起：展台 hero 机位横屏 fov 22、俯角 14°、方位 26°（src/app/framing.js frameSpherePose）
 HERO_FOV, HERO_ELEV, HERO_AZ = 22, 14, 26
+STUDY_AZ = 0  # 中式书房默认正面：正对几架
 _watchdog(900)
 with sync_playwright() as p:
     b=_with_timeouts(p.chromium.launch(executable_path="/usr/bin/google-chrome", args=ARGS, headless=True))
@@ -48,7 +49,7 @@ with sync_playwright() as p:
     st=E("__ikebana.stageInfo()")
     ok("d_default_scene_ming", E("__ikebana.scene")=="chinese_ming_table" and st and st["plinth"]=="chinese_ming_table", st)
     ci=E("__ikebana.cameraInfo()")
-    ok("d_hero_camera", abs(ci["fov"]-HERO_FOV)<0.01 and abs(ci["elev"]-HERO_ELEV)<1 and abs(ci["az"]-HERO_AZ)<1, ci)
+    ok("d_hero_camera", abs(ci["fov"]-HERO_FOV)<0.01 and abs(ci["elev"]-HERO_ELEV)<1 and abs(ci["az"]-STUDY_AZ)<1, ci)
     vi=E("__ikebana.vesselInfo()"); base=st["plinthTopY"]*st["scale"]
     top=E(f"__ikebana.projectPoint([0,{vi['height']},0])"); bot=E(f"__ikebana.projectPoint([0,{-base},0])")
     frac=(bot["y"]-top["y"])/top["h"]; cy=((bot["y"]+top["y"])/2-top["top"])/top["h"]
@@ -166,13 +167,13 @@ with sync_playwright() as p:
     def settle():  # 等视角补间结束（固定 900 ms 偶尔不够：俯视 → 正面补间仍在进行）
         pg.wait_for_timeout(100); pg.wait_for_function("!__ikebana.cameraInfo().tween", timeout=10000); pg.wait_for_timeout(100)
     E("__ikebana.setView('front', true)"); ci=E("__ikebana.cameraInfo()")
-    ok("h_hero_front", abs(ci["fov"]-HERO_FOV)<0.01 and abs(ci["elevDeg"]-HERO_ELEV)<2 and abs(ci["azDeg"]-HERO_AZ)<2, ci)
+    ok("h_hero_front", abs(ci["fov"]-HERO_FOV)<0.01 and abs(ci["elevDeg"]-HERO_ELEV)<2 and abs(ci["azDeg"]-STUDY_AZ)<2, ci)
     pg.click('#view-seg button[data-view="side"]'); settle(); cs=E("__ikebana.cameraInfo()")
     ok("h_side_button", cs["view"]=="side" and 85<cs["azDeg"]<95, cs)
     pg.click('#view-seg button[data-view="top"]'); settle(); ct=E("__ikebana.cameraInfo()")
     ok("h_top_button", ct["view"]=="top" and ct["elevDeg"]>80, ct)
     pg.click('#view-seg button[data-view="front"]'); settle(); cf=E("__ikebana.cameraInfo()")
-    ok("h_front_button", abs(cf["azDeg"]-HERO_AZ)<1.5 and abs(cf["elevDeg"]-HERO_ELEV)<1.5, cf)
+    ok("h_front_button", abs(cf["azDeg"]-STUDY_AZ)<1.5 and abs(cf["elevDeg"]-HERO_ELEV)<1.5, cf)
     # 花束长高超出取景 → 自动拉远（没手动转视角时）
     d0=cf["dist"]; E("__ikebana.addStem('bird',{length:60,tilt:5,rot:0,x:0,z:0})"); pg.wait_for_timeout(900)
     ok("h_reframe_on_grow", E("__ikebana.cameraInfo().dist")>d0+5, (d0, E("__ikebana.cameraInfo().dist")))
@@ -193,7 +194,7 @@ with sync_playwright() as p:
         pg.wait_for_function("!__ikebana.cameraInfo().tween", timeout=10000); pg.wait_for_timeout(100)
         return E("__ikebana.cameraInfo()")
     cs=view_btn("side"); ct=view_btn("top"); cf=view_btn("front")
-    ok("d_view_buttons_stage", abs(cs["az"]-90)<1.5 and ct["elev"]>80 and abs(cf["az"]-HERO_AZ)<1 and abs(cf["elev"]-HERO_ELEV)<1, (cs["az"], ct["elev"], cf["az"], cf["elev"]))
+    ok("d_view_buttons_stage", abs(cs["az"]-90)<1.5 and ct["elev"]>80 and abs(cf["az"]-STUDY_AZ)<1 and abs(cf["elev"]-HERO_ELEV)<1, (cs["az"], ct["elev"], cf["az"], cf["elev"]))
     E("__ikebana.setScene('studio')"); pg.wait_for_timeout(200)
     ok("d_studio_fov_restored", abs(E("__ikebana.cameraInfo().fov")-32)<0.01 and E("__ikebana.settings.light")=="morning")
     E("__ikebana.setScene('miniature')"); pg.wait_for_timeout(200)
