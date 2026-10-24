@@ -1,0 +1,245 @@
+// 花材库卡片的轻量动态预览：相机左右轻摆、茎叶随风、窗光缓移、墙面淡淡的窗格光。
+// 数学部分都是纯函数（无 DOM / WebGL），方便 node 测试；渲染共用一个离屏 WebGLRenderer。
+import * as THREE from 'three';
+import { PLANTS, buildPlant } from '../plants.js';
+
+const TAU = Math.PI * 2;
+const D2R = Math.PI / 180;
+
+export const params = Object.freeze({
+  yawAmplitude: 12 * D2R, // 相机左右摆 ±12°，不转整圈
+  period: 24,             // 一个来回 24 秒
+  dollyAmplitude: 0.02,   // 呼吸推拉 ±2%
+  swayHead: 1 * D2R,      // 花头轻摆
+  swayLeaf: 2.8 * D2R,    // 叶子摆得更多
+  windPeriod: 6,
+  lightPeriod: 40,        // 窗光 40 秒缓移
+  resumeDelay: 3,         // 松手 3 秒后再动
+  easeIn: 1,              // 1 秒缓入
+  maxCards: 6,            // 每帧最多渲染 6 张卡
+  fps: 30, fpsCoarse: 20,
+});
+
+/** 相机偏航角（弧度）：正弦来回，幅度恒定 ≤ yawAmplitude */
+export const yaw = (t, reduced = false) => reduced ? 0 : params.yawAmplitude * Math.sin(TAU * t / params.period);
+/** 相机距离倍数 */
+export const dolly = (t, reduced = false) => reduced ? 1 : 1 + params.dollyAmplitude * Math.sin(TAU * t / params.period + Math.PI / 2);
+/** 风摆角（弧度）：每枝 / 每片叶子相位不同，叶子幅度大于花头 */
+export const sway = (t, phase = 0, isLeaf = false, reduced = false) => {
+  if (reduced) return 0;
+  const a = isLeaf ? params.swayLeaf : params.swayHead;
+  const w = TAU * t / params.windPeriod + phase;
+  return a * (0.8 * Math.sin(w) + 0.2 * Math.sin(2.3 * w + 1.1));
+};
+/** 窗光方向（单位尺度，乘以花的尺寸用）：从左上前方缓慢平移 */
+export const lightPosition = (t) => {
+  const a = TAU * t / params.lightPeriod;
+  return { x: -0.9 + 0.55 * Math.sin(a), y: 1.4 + 0.15 * Math.cos(a), z: 1.1 + 0.2 * Math.sin(a + 1.2) };
+};
+/** 墙面窗格光的横向偏移（与灯光同周期） */
+export const windowOffset = (t) => 0.12 * Math.sin(TAU * t / params.lightPeriod);
+/** 0→1 平滑缓入 */
+export const easeRamp = (e) => e <= 0 ? 0 : e >= 1 ? 1 : e * e * (3 - 2 * e);
+/**
+ * 暂停状态机（now 用真实时间秒）：按住期间完全停；最后一次松手 / 滚轮 / 按键后 resumeDelay 秒开始缓入。
+ * @param {number} now
+ * @param {{held?: boolean, lastActive?: number, reduced?: boolean}} s
+ */
+export function pauseState(now, s = {}) {
+  if (s.reduced) return { paused: true, amp: 0 };
+  if (s.held) return { paused: true, amp: 0 };
+  const since = now - (s.lastActive ?? -Infinity);
+  if (since < params.resumeDelay) return { paused: true, amp: 0 };
+  return { paused: false, amp: easeRamp((since - params.resumeDelay) / params.easeIn) };
+}
+
+/** 墙面贴图：暖色竖向渐变 + 很淡的四格窗光（柔边，对比约 8%） */
+function wallTexture() {
+  const W = 256, H = 256, c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#fbf3e6'); g.addColorStop(1, '#e6d8c3');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.filter = 'blur(6px)';
+  x.fillStyle = 'rgba(255,250,236,0.10)';
+  const px = 70, py = 40, pw = 48, ph = 60, gap = 8;
+  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) x.fillRect(px + i * (pw + gap), py + j * (ph + gap), pw, ph);
+  x.filter = 'none';
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = THREE.RepeatWrapping;
+  return t;
+}
+
+let manager;
+export function initLibraryMotion() {
+  if (manager || typeof document === 'undefined') return manager;
+  const q = new URLSearchParams(location.search);
+  const disabled = q.get('libmotion') === '0';
+  const forced = q.has('libmotionT') ? Number(q.get('libmotionT')) : null;
+  const media = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const coarse = () => !!window.matchMedia?.('(pointer: coarse)').matches || innerWidth < 760;
+  const dpr = () => coarse() ? 1 : Math.min(devicePixelRatio || 1, 1.25);
+  const nowSec = () => performance.now() / 1000;
+
+  const st = { reduced: !!media?.matches, held: false, lastActive: -Infinity, paused: false, amp: 1, clock: forced ?? 0, visibleCount: 0, staticDone: false };
+  const cards = new Map(), protos = new Map();
+  let renderer, scene, camera, light, wallTex, raf = 0, last = 0, round = 0;
+
+  function ensure() {
+    if (renderer || disabled) return;
+    try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true }); } catch { return; }
+    renderer.setPixelRatio(dpr());
+    renderer.setSize(160, 200, false);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xf1ece2);
+    camera = new THREE.PerspectiveCamera(30, 0.8, 0.5, 2000);
+    scene.add(new THREE.HemisphereLight(0xfff8ed, 0x9c8c74, 1.2));
+    light = new THREE.DirectionalLight(0xfff1da, 2.3);
+    light.castShadow = true;
+    light.shadow.mapSize.set(512, 512);
+    light.shadow.radius = 4;
+    scene.add(light, light.target);
+    wallTex = wallTexture();
+  }
+
+  // 每张卡一个小场景组：花 + 地面 + 墙（墙地都接阴影）
+  function build(card) {
+    if (cards.has(card)) return;
+    const type = card.dataset.type, p = PLANTS[type];
+    const thumb = card.querySelector('.thumb');
+    if (!p || p.scan || !thumb) return;
+    ensure(); if (!renderer) return;
+    let proto = protos.get(type);
+    if (!proto) { proto = buildPlant(type, p.defLen, 7, p.colors[0]); protos.set(type, proto); }
+    const plant = proto.clone(true);
+    if (plant.userData.faceAxis) plant.rotation.y = Math.PI / 2;
+    const root = new THREE.Group();
+    root.add(plant);
+    const box = new THREE.Box3().setFromObject(plant);
+    const center = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
+    const H = Math.max(size.y, 1), R = Math.max(size.x, size.z, H * 0.3);
+    // 叶子：材质名 / 节点名带 leaf，或包围盒中心低于 60% 株高的网格
+    const leaves = [];
+    let idx = 0;
+    plant.traverse(o => {
+      if (!o.isMesh) return;
+      o.castShadow = true;
+      const nm = `${o.name} ${o.material?.name || ''} ${o.userData?.part || ''}`;
+      const cy = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()).y;
+      if (/leaf|foliage|叶/i.test(nm) || (cy - box.min.y) < H * 0.6) {
+        leaves.push({ o, base: o.rotation.clone(), phase: (idx++) * 0.9 });
+      }
+    });
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(R * 8, R * 8), new THREE.MeshStandardMaterial({ color: 0xefe7da, roughness: 1 }));
+    ground.rotation.x = -Math.PI / 2; ground.position.set(center.x, box.min.y - 0.05, center.z); ground.receiveShadow = true;
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(R * 8, H * 3), new THREE.MeshStandardMaterial({ map: wallTex, roughness: 1 }));
+    wall.position.set(center.x, box.min.y + H * 1.2, box.min.z - R * 0.6); wall.receiveShadow = true;
+    root.add(ground, wall);
+    root.visible = false;
+    scene.add(root);
+    const t15 = Math.tan(15 * D2R);
+    const dist = Math.max(H / (2 * t15), size.x / (2 * t15 * 0.8)) * 1.1 + size.z / 2;
+    const canvas = document.createElement('canvas');
+    canvas.className = 'lib-motion-canvas';
+    canvas.width = Math.round(160 * dpr()); canvas.height = Math.round(200 * dpr());
+    thumb.appendChild(canvas);
+    cards.set(card, { root, plant, plantBase: plant.rotation.clone(), leaves, center, H, R, dist, wallMat: wall.material, canvas, phase: cards.size * 1.73, visible: false });
+    io.observe(card);
+  }
+
+  function renderOne(x, t) {
+    const a = st.amp, r = st.reduced;
+    for (const y of cards.values()) y.root.visible = y === x;
+    // 整枝随风轻摆（花头幅度），叶子在原有姿态上再加更大的摆
+    x.plant.rotation.set(x.plantBase.x + sway(t, x.phase, false, r) * a * 0.5, x.plantBase.y, x.plantBase.z + sway(t, x.phase + 0.6, false, r) * a);
+    for (const l of x.leaves) l.o.rotation.set(l.base.x, l.base.y, l.base.z + sway(t, x.phase + l.phase, true, r) * a);
+    // 相机绕花左右摆 + 呼吸推拉
+    const ang = yaw(t, r) * a, d = x.dist * (1 + (dolly(t, r) - 1) * a);
+    const ty = x.center.y;
+    camera.position.set(x.center.x + Math.sin(ang) * d, ty + x.H * 0.05, x.center.z + Math.cos(ang) * d);
+    camera.lookAt(x.center.x, ty, x.center.z);
+    // 窗光缓移，阴影跟着走
+    const L = lightPosition(r ? 0 : t), s = Math.max(x.H, x.R) * 1.6;
+    light.position.set(x.center.x + L.x * s, x.center.y + L.y * s, x.center.z + L.z * s);
+    light.target.position.copy(x.center);
+    const sc = light.shadow.camera, e = Math.max(x.H, x.R) * 1.8;
+    sc.left = -e; sc.right = e; sc.top = e; sc.bottom = -e; sc.near = 0.5; sc.far = s * 5; sc.updateProjectionMatrix();
+    wallTex.offset.x = r ? 0 : windowOffset(t);
+    renderer.render(scene, camera);
+    const ctx = x.canvas.getContext('2d');
+    ctx.drawImage(renderer.domElement, 0, 0, x.canvas.width, x.canvas.height);
+  }
+
+  function visibleList() { return [...cards.values()].filter(x => x.visible && x.root.parent); }
+
+  function tick(now) {
+    raf = 0;
+    if (disabled || document.hidden) return;
+    const vis = visibleList();
+    st.visibleCount = vis.length;
+    if (!vis.length) return;
+    const fps = coarse() ? params.fpsCoarse : params.fps;
+    if (now - last < 1000 / fps - 1) { raf = requestAnimationFrame(tick); return; }
+    const dt = Math.min(0.1, (now - last) / 1000 || 0);
+    last = now;
+    const ps = pauseState(nowSec(), st);
+    st.paused = ps.paused; st.amp = st.reduced ? 0 : ps.amp;
+    document.body.classList.toggle('lib-motion-paused', st.paused);
+    if (st.reduced) {
+      // 减少动态：每张可见卡只画一帧静态，然后停
+      if (!st.staticDone) { vis.forEach(x => renderOne(x, 0)); st.staticDone = true; }
+      return;
+    }
+    if (forced != null) st.clock = forced;
+    else st.clock += dt * st.amp; // 暂停时时钟也停：相机、灯光、风全部定格
+    if (st.amp > 0 || !st.drawnOnce) {
+      const n = Math.min(params.maxCards, vis.length);
+      for (let i = 0; i < n; i++) renderOne(vis[(round + i) % vis.length], st.clock);
+      round = (round + n) % vis.length;
+      st.drawnOnce = true;
+    }
+    raf = requestAnimationFrame(tick);
+  }
+  const schedule = () => { if (!raf && !disabled && !document.hidden) { last = 0; raf = requestAnimationFrame(tick); } };
+
+  const io = new IntersectionObserver(es => {
+    for (const e of es) { const x = cards.get(e.target); if (x) x.visible = e.isIntersecting; }
+    st.drawnOnce = false; st.staticDone = false;
+    schedule();
+  });
+  const scan = () => {
+    // 换分类后旧卡片被移除：把它们的场景组摘掉
+    for (const [card, x] of cards) if (!card.isConnected) { io.unobserve(card); scene?.remove(x.root); cards.delete(card); }
+    document.querySelectorAll('#cards .card[data-type]').forEach(build);
+    schedule();
+  };
+
+  const down = () => { st.held = true; st.lastActive = nowSec(); schedule(); };
+  const up = () => { st.held = false; st.lastActive = nowSec(); schedule(); };
+  const poke = () => { st.lastActive = nowSec(); schedule(); };
+  ['pointerdown', 'touchstart'].forEach(ev => document.addEventListener(ev, down, true));
+  ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach(ev => document.addEventListener(ev, up, true));
+  ['wheel', 'keydown'].forEach(ev => document.addEventListener(ev, poke, { capture: true, passive: true }));
+  document.addEventListener('visibilitychange', schedule);
+  media?.addEventListener?.('change', e => { st.reduced = e.matches; st.staticDone = false; st.drawnOnce = false; schedule(); });
+  document.body.classList.toggle('lib-motion-reduced', st.reduced);
+  const host = document.querySelector('#cards');
+  if (host) new MutationObserver(scan).observe(host, { childList: true });
+  scan();
+
+  manager = {
+    params,
+    setTime(sec) { st.clock = Number(sec) || 0; st.drawnOnce = false; schedule(); },
+    pauseNow() { down(); },
+    release() { up(); },
+    state: () => ({ clock: st.clock, amp: st.amp, paused: st.paused, reduced: st.reduced, running: !!raf, visibleCount: st.visibleCount, cards: cards.size }),
+  };
+  window.__libMotion = manager;
+  return manager;
+}

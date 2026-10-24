@@ -20,6 +20,7 @@ import { renderSelInfo, openInfo } from './shop-ui.js';
 import { updateHeadPanel } from './head-ui.js';
 import { updateInsertPanel, MECH_LABEL } from './insert-ui.js';
 import { scanStatus } from '../scan/scanStems.js';
+import { initLibraryMotion } from './library-motion.js';
 
 /* ---------------- 面板 ---------------- */
 export function updatePanel() {
@@ -330,6 +331,7 @@ export function renderCards() {
   for (const item of libraryItems(PLANTS, currentCat)) {
     el.appendChild(item.kind === 'group' ? familyCard(item, dealt) : plantCard(item.id, dealt));
   }
+  initLibraryMotion();
 }
 export function renderVessels() {
   const el = $('#vessel-seg'); el.innerHTML = '';
