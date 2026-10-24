@@ -540,142 +540,117 @@ export function buildQinghuaGuan() {
    2. 磨砂玻璃锥形瓶 (frosted_cone)
    倒圆锥，高 24cm，底外径 3.6cm，口外径 6.3cm，厚底 1.2cm，冷蓝灰 #dfe8f0，带亮光抛光口沿
    ========================================================================= */
+/* 磨砂玻璃（无 transmission 方案，手机友好）：
+   - 外壳：自定义 fresnel —— 正视处乳白半透（α≈0.6），掠射边缘更亮更实（α→0.95），叠细噪声颗粒；
+   - 内部 2 层同轴“雾层”（极淡，不写深度）：越靠后的茎被越多层罩住 → 低对比、柔化，近似磨砂散射；
+   - 水：无顶面，只是一段淡青体色 + 玻璃上一条柔和的水位带（上下渐隐），不出白色水面。 */
+function frostedShellMat({ base = 0x8597ab, a0 = 0.55, a1 = 0.93, rimGain = 0.45, grain = 0.05 } = {}) {
+  const m = new THREE.MeshStandardMaterial({
+    color: base, roughness: 0.85, metalness: 0, transparent: true, depthWrite: false, side: THREE.FrontSide,
+  });
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uA0 = { value: a0 };
+    sh.uniforms.uA1 = { value: a1 };
+    sh.uniforms.uRim = { value: rimGain };
+    sh.uniforms.uGrain = { value: grain };
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vObjP;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvObjP = position;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+uniform float uA0; uniform float uA1; uniform float uRim; uniform float uGrain;
+varying vec3 vObjP;
+float fh(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,37.719))) * 43758.5453); }`)
+      .replace('#include <opaque_fragment>', `
+float fr = pow(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), 2.2);
+float gr = (fh(floor(vObjP * 24.0)) - 0.5) * uGrain;
+outgoingLight = outgoingLight * (1.0 + gr) + vec3(0.92, 0.95, 0.98) * fr * uRim;
+diffuseColor.a = mix(uA0, uA1, fr);
+#include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => `frost-${a0}-${a1}-${rimGain}`;
+  return m;
+}
+
 export function buildFrostedCone() {
   const H = 24.0;
-  const bottomY = 1.2; // 厚底 1.2cm
+  const bottomY = 1.5; // 实拍底厚明显：约 1.5cm 实心乳白底
   const mouthR = 5.95;
   const maxR = 6.3;
-  const baseR = 3.6;
+  const baseR = 4.5;
   const waterMax = 21.5;
 
+  // 实拍 cffb803d：口宽 ≈ 底宽 ×1.4，壁身是几乎直的锥，近底处略收圆
+  const outerP = [
+    [0.0, 0.0], [4.2, 0.0], [4.45, 0.15], [4.55, 0.5],
+    [4.65, 1.5], [5.0, 6.0], [5.35, 11.0], [5.7, 16.0], [6.05, 21.0], [6.3, 24.0],
+  ];
   const innerPts = [
-    [1.2, 3.25],
-    [5.0, 3.82],
-    [10.0, 4.53],
-    [15.0, 5.24],
-    [20.0, 5.95],
-    [24.0, 5.95],
+    [bottomY, 4.05], [6.0, 4.55], [11.0, 4.9], [16.0, 5.25], [21.0, 5.6], [23.7, 5.85], [24.0, 5.95],
   ];
   const innerR = interp(innerPts);
-
-  // 倒圆锥几何母线（厚底 1.2cm）
-  const outerP = [
-    [0.0, 0.0],
-    [3.4, 0.0],
-    [3.6, 0.3],
-    [3.7, 1.2],
-    [4.35, 6.0],
-    [4.95, 11.0],
-    [5.5, 16.0],
-    [6.05, 21.0],
-    [6.3, 23.6],
-    [6.3, 24.0],
-    [6.15, 24.0],
-    [5.95, 23.6],
-  ].map(([r, y]) => V2(r, y));
-
-  const innerP = [
-    [5.95, 23.6],
-    [5.7, 21.0],
-    [5.15, 16.0],
-    [4.6, 11.0],
-    [4.0, 6.0],
-    [3.5, 2.0],
-    [3.25, 1.2],
-    [0.0, 1.2],
-  ].map(([r, y]) => V2(r, y));
-
   const SEG = 64;
-  const pts = [...outerP, ...innerP];
-  const glassGeo = new THREE.LatheGeometry(pts, SEG);
-
-  // 磨砂玻璃：transmission 通道在部分 GPU（swiftshader 实测）会把亮茎采样成大白斑，
-  // 改用半透明乳白 + 不写深度：茎和水仍透出来，被乳白罩一层显得朦胧（实拍 cffb803d）。
-  const matGlass = new THREE.MeshPhysicalMaterial({
-    color: 0xcfdeec,
-    roughness: 0.55,
-    metalness: 0,
-    transparent: true,
-    opacity: 0.52,
-    depthWrite: false,
-    clearcoat: 0.2,
-    clearcoatRoughness: 0.6,
-  });
-  matGlass.userData.frosted = true;
-
-  const meshBody = new THREE.Mesh(glassGeo, matGlass);
-  meshBody.castShadow = false;
-  meshBody.receiveShadow = true;
-  meshBody.renderOrder = 3;
+  const v2 = a => a.map(([r, y]) => V2(r, y));
+  // 加厚口沿：外缘 6.3 → 内缘 5.85，顶部做圆角
+  const lip = [[6.32, 24.08], [6.2, 24.22], [6.0, 24.22], [5.88, 24.08]];
+  const shellPts = v2([...outerP, ...lip, ...innerPts.slice().reverse().map(([y, r]) => [r, y]), [0.0, bottomY]]);
+  const glassGeo = new THREE.LatheGeometry(shellPts, SEG);
 
   const g = new THREE.Group();
+  const meshBody = new THREE.Mesh(glassGeo, frostedShellMat());
+  meshBody.material.userData.frosted = true;
+  meshBody.renderOrder = 4;
+  meshBody.receiveShadow = true;
   g.add(meshBody);
 
-  // 口沿稍亮的高光抛光亮边（环圈）
-  const rimGeo = new THREE.TorusGeometry(6.12, 0.16, 16, 64);
-  rimGeo.rotateX(Math.PI / 2);
-  rimGeo.translate(0, 24.0, 0);
-  const rimMat = new THREE.MeshPhysicalMaterial({
-    color: 0xf0f6fa,
-    transmission: 0.95,
-    roughness: 0.06,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.04,
-    ior: 1.5,
-    transparent: true,
-    opacity: 0.98,
-  });
-  const rimMesh = new THREE.Mesh(rimGeo, rimMat);
-  rimMesh.renderOrder = 4;
-  g.add(rimMesh);
+  // 实心乳白厚底（略更实，底缘透亮）
+  const baseGeo = new THREE.CylinderGeometry(4.02, 4.55, bottomY - 0.02, SEG, 1, false);
+  baseGeo.translate(0, bottomY / 2, 0);
+  const baseMesh = new THREE.Mesh(baseGeo, frostedShellMat({ base: 0x8395a8, a0: 0.75, a1: 0.95, rimGain: 0.5 }));
+  baseMesh.renderOrder = 2;
+  g.add(baseMesh);
 
-  // 半透明水体与水面线圈
-  const waterMat = new THREE.MeshPhysicalMaterial({
-    color: 0xbcd8dc,
-    transparent: true,
-    opacity: 0.38,
-    roughness: 0.15,
-    depthWrite: false,
-  });
+  // 内部雾层：两层同轴锥面，极淡，后侧茎叶多穿过几层 → 更朦胧
+  for (const [k, op] of [[0.93, 0.2], [0.7, 0.16], [0.45, 0.12]]) {
+    const pts = innerPts.map(([y, r]) => V2(r * k, y));
+    const geo = new THREE.LatheGeometry(pts, 40);
+    const m = new THREE.MeshBasicMaterial({ color: 0x8a9db0, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(geo, m);
+    mesh.renderOrder = 3;
+    g.add(mesh);
+  }
+
+  // 水体：无顶面的淡青体色
+  const waterMat = new THREE.MeshBasicMaterial({ color: 0xb9d3da, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide });
   const waterMesh = new THREE.Mesh(new THREE.BufferGeometry(), waterMat);
-  waterMesh.renderOrder = 5;
-
-  const lineGeo = new THREE.BufferGeometry().setFromPoints(
-    Array.from({ length: 64 }, (_, i) => {
-      const a = (i / 64) * Math.PI * 2;
-      return new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
-    }),
-  );
-  const lineMat = new THREE.LineBasicMaterial({
-    color: 0x7fa9a0,
-    transparent: true,
-    opacity: 0.85,
+  waterMesh.renderOrder = 3;
+  // 水位带：贴在玻璃内壁的一圈上下渐隐带
+  const bandMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    uniforms: { uCol: { value: new THREE.Color(0xc7dde2) } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: 'uniform vec3 uCol; varying vec2 vUv; void main(){ float t = 1.0 - abs(vUv.y * 2.0 - 1.0); gl_FragColor = vec4(uCol, 0.34 * t * t); }',
   });
-  const line = new THREE.LineLoop(lineGeo, lineMat);
-  line.renderOrder = 6;
-
-  g.add(waterMesh, line);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 48, 1, true), bandMat);
+  band.renderOrder = 5;
+  g.add(waterMesh, band);
 
   const setWater = f => {
     const y = bottomY + 0.1 + f * (waterMax - bottomY - 0.1);
-    if (waterMesh.geometry) {
-      waterMesh.geometry.dispose();
-      waterMesh.geometry = new THREE.BufferGeometry();
-    }
+    waterMesh.geometry.dispose();
+    waterMesh.geometry = new THREE.BufferGeometry();
     const h = y - bottomY;
     if (h > 0.05 && f > 0.01) {
-      const rTop = innerR(y) - 0.03;
-      const rBot = innerR(bottomY) - 0.03;
-      waterMesh.geometry = new THREE.CylinderGeometry(rTop, rBot, h, 36);
+      const rTop = innerR(y) - 0.04;
+      waterMesh.geometry = new THREE.CylinderGeometry(rTop, innerR(bottomY) - 0.04, h, 36, 1, true);
       waterMesh.position.y = bottomY + h / 2;
       waterMesh.visible = true;
-
-      line.position.y = y;
-      line.scale.set(rTop, 1, rTop);
-      line.visible = true;
+      band.position.y = y;
+      band.scale.set(rTop + 0.02, 0.9, rTop + 0.02);
+      band.visible = true;
     } else {
       waterMesh.visible = false;
-      line.visible = false;
+      band.visible = false;
     }
     return y;
   };
