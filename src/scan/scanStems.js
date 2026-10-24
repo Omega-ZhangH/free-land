@@ -21,7 +21,10 @@ export const SCAN_SPECS = {
     url: 'scans/taiwan-lily.glb', slug: 'taiwan-lily', neckY: 16.9751, heightCm: 31.35, headD: 13.13,
     stemColor: 0x6f7c47, placeholderHead: 0xf3efe4,
     // 扫描花头 + 程序茎：保留花颈下 keepCm 的真茎（扫描茎在花颈下 3–9 cm 粗细均匀，半径约 0.29 cm）；colorTop = 接缝处扫描茎的渲染实测色，下面换成程序茎（枝长 / 弯度与精细建模花材一致）
-    procStem: { keepCm: 4, dirSpan: 3, overlap: 0.6, taper: 0.14, node: 0.3, nodeW: 0.22, minLeafY: 1.5, colorTop: 0x616221, colorBottom: 0x5c6a2c },
+    procStem: { keepCm: 4, dirSpan: 3, overlap: 0.6, taper: 0.14, node: 0.3, nodeW: 0.22, minLeafY: 1.5,
+      // 叶序（花艺师反馈）：窄线形叶互生螺旋、全茎分布，向上渐短渐稀，花下 bareCm 光秃；水线以下的叶由 solver.scanWaterStrip 摘除
+      leaves: { len: 10, minLen: 6, maxLen: 13, bareCm: 5, gap0: 1.5, gapGrow: 1.8, lenTaper: 0.6, maxN: 22, raise: 0.3 },
+      colorTop: 0x616221, colorBottom: 0x5c6a2c },
   },
   cindicum: {
     url: 'scans/c-indicum.glb', slug: 'c-indicum', neckY: 14.3221, heightCm: 15.56, headD: 2.6,
@@ -204,7 +207,7 @@ export function buildScanPlant(t, L, { cutY, stripCm = null, color = null, headS
   if (sp.procStem) {
     const r = buildProcStemPlant(t, L, sp, parts, accent, procMatOf(t));
     r.g.userData = { head: r.head, headR: r.headR, stemR: r.stemR, stemMat: stemMatOf(t), accent,
-      scan: { type: t, pending: false, procStem: true, cutY: null, stripCm: null, strippedHeads: [], stripped: r.droppedLeaves,
+      scan: { type: t, pending: false, procStem: true, cutY: null, stripCm: null, strippedHeads: [], stripped: [], replacedLeaves: r.droppedLeaves, leafTemplate: r.leafTemplate, leafTris: r.leafTris,
         seam: { cutH: r.cutH, stemTop: r.stemTop, rCut: r.rCut }, leaves: r.leaves, triangles: src.userData.triangles, tintMode: src.userData.tintMode } };
     return r.g;
   }
