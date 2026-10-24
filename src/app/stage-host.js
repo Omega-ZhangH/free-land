@@ -15,7 +15,7 @@ import { settings } from './settings.js';
 import { app, objects } from './store.js';
 import { isMobile, isMobileGpu } from './util.js';
 import { SCENES, DEFAULT_SCENE, LEGACY_SCENE, normalizeScene, parseScenePrefs, stageTierFor, stageCapsFor, heroPose, STAGE_TIMES, SCENE_PREF_KEY as PREF_KEY, stageFitScale, photoFrameBounds, studyFrameBounds, isPhotoScene } from './scene-prefs.js';
-import { directionalViewDepth, MING_KEY_SHADOW_PAD } from '../stage/photo-stages.js';
+import { directionalViewDepth, MING_KEY_SHADOW_PAD, MING_ROOM } from '../stage/photo-stages.js';
 
 export { STAGE_ID, STAGE_NAME, PLINTH_IDS, PLINTH_LABELS };
 export { SCENES, DEFAULT_SCENE, parseScenePrefs, stageTierFor, heroPose };
@@ -46,6 +46,11 @@ function create(q) {
 }
 /** 微缩展台用底座；木展台 / 中式几架用摄影棚造型。台面都对齐世界 y = 0。 */
 function measureFootprint() {
+  // 中式几架 stand 有 xz 平移，不能用包围盒（会把半深撑到后墙），用声明的台面半宽半深
+  if (photoScene(prefs.scene) && Number.isFinite(stage.halfW) && Number.isFinite(stage.halfD)) {
+    footprint = { hw: stage.halfW, hd: stage.halfD };
+    return;
+  }
   const box = new THREE.Box3();
   for (const c of stage.exhibit.children) if (c !== stage.anchor && c.isGroup && c.children.length) box.expandByObject(c);
   if (!box.isEmpty()) footprint = { hw: Math.max(box.max.x, -box.min.x), hd: Math.max(box.max.z, -box.min.z) };
@@ -120,7 +125,12 @@ export function fit() {
     const r = rootOf(), vr = vesselRadius();
     k = stageFitScale(vr, footprint.hw, footprint.hd);
     r.scale.setScalar(k);
-    r.position.set(0, -stage.plinthTopY * k, 0);
+    // 几架在房间里靠真后墙；根节点 xz 反向平移，让台面中心仍对齐世界原点上的器皿
+    if (prefs.scene === 'chinese_ming_table') {
+      r.position.set(-MING_ROOM.standX * k, -stage.plinthTopY * k, -MING_ROOM.standZ * k);
+    } else {
+      r.position.set(0, -stage.plinthTopY * k, 0);
+    }
     r.updateMatrixWorld(true);
     if (keyLight) {
       const { top, rad } = bouquetExtent();

@@ -467,17 +467,22 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     const spanR = Math.hypot(spanX * 0.65, spanY * 0.95) + 14;
     flowerSpot.angle = Math.max(L.keySpotAngle ?? 0.28, Math.min(0.42, Math.atan2(spanR, keyDist)));
 
+    // 真后墙世界 z：根节点把几架平移回原点后，墙在 stand 背后 standGap + halfD 处
+    const stageRoot = exhibit.parent;
+    const rootK = stageRoot?.scale?.x || 1;
+    const wallZ = (stageRoot?.position?.z || 0) + MING_ROOM.backZ * rootK;
+
     const sc = flowerSpot.shadow.camera;
     sc.near = Math.max(25, Math.floor(keyDist - Math.max(spanX, spanY) * 0.7 - 12));
-    sc.far = Math.ceil(keyDist + Math.max(75, (tz - (-18)) * 2.2 + 40));
+    const wallDist = Math.max(8, tz - wallZ);
+    sc.far = Math.ceil(keyDist + Math.max(75, wallDist * 2.2 + 40));
     flowerSpot.shadow.focus = 1;
     sc.updateProjectionMatrix();
     flowerSpot.shadow.needsUpdate = true;
 
-    // 轮廓光：花的侧后上方，位于墙（z = -18）和花之间，往前打向花头；强度约为主光的 36%
-    const wallZ = -18;
+    // 轮廓光：花的侧后上方，位于真后墙和花之间，往前打向花头；强度约为主光的 36%
     const minFlowerZ = b ? Math.min(tz, b.min.z) : tz;
-    const rimZ = Math.max(wallZ + 2.5, Math.min(tz - 9, minFlowerZ - 3, -7));
+    const rimZ = Math.max(wallZ + 2.5, Math.min(tz - 9, minFlowerZ - 3, wallZ + Math.max(6, wallDist * 0.4)));
     const rimX = tx + 8;
     const rimY = ty + 7;
     rim.position.set(rimX, rimY, rimZ);
@@ -542,11 +547,12 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
       latticeFloor.position.set(winX + 48, MING_ROOM.windowY - 36, MING_ROOM.windowZ + 48);
       latticeFloorTarget.position.set(-150, 2, 30);
       // 初始默认配置（随后由 syncFlowerLights 按实际插花 Box3 顶部中心动态更新）
+      // 花在世界原点（几架经 fit 抵消后中心在原点），不再对准已删除的 hero 墙
       flowerSpot.color.set(L.keySpotColor ?? 0xffc896);
       flowerSpot.intensity = (L.keySpotI ?? 2.2) * mul.key;
       flowerSpot.angle = L.keySpotAngle ?? 0.24;
       flowerSpot.penumbra = 0.5;
-      const flowerX = 8, flowerY = 138, flowerZ = 12;
+      const flowerX = 0, flowerY = 138, flowerZ = 0;
       flowerSpotTarget.position.set(flowerX, flowerY, flowerZ);
       const keyElevDeg = L.keySpotElev ?? 45;
       const keyElevRad = THREE.MathUtils.degToRad(keyElevDeg);
@@ -598,7 +604,7 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     if (photo?.cyc?.isMesh) photo.cyc.receiveShadow = true;
     else if (photo?.cyc) {
       photo.cyc.traverse((o) => {
-        if (o.isMesh && (o.name === 'ming-wall' || o.name === 'ming-hero-wall' || o.name === 'ming-wall-side')) {
+        if (o.isMesh && (o.name === 'ming-wall' || o.name === 'ming-wall-side')) {
           o.receiveShadow = true;
         }
       });
@@ -948,6 +954,8 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     exhibit,
     anchor,
     get plinthTopY() { return topY; },
+    get halfW() { return halfW; },
+    get halfD() { return halfD; },
     get mingFloorKey() { return floorKey; },
     get flowerSpot() { return flowerSpot; },
     get rimLight() { return rim; },

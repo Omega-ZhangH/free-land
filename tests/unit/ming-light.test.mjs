@@ -53,7 +53,7 @@ test('中式几架主光前上方俯角 ~45° 瞄准花朵 (key elevation ~45°)
   assert.ok(Math.abs(L.keySpotElev - 45) <= 2, `配置中 key elevation 需接近 45°，当前为 ${L.keySpotElev}°`);
 
   // 验证根据 index.js 中实际定位算法计算出的三维空间俯角
-  const flowerX = 8, flowerY = 138, flowerZ = 12;
+  const flowerX = 0, flowerY = 138, flowerZ = 0;
   const keyElevDeg = L.keySpotElev ?? 45;
   const keyElevRad = THREE.MathUtils.degToRad(keyElevDeg);
   const keyDistH = 80;

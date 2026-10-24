@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { buildMingRoom } from '../../src/stage/photo-stages.js';
+import { buildMingRoom, buildPhotoStage, MING_ROOM, STAGE_B } from '../../src/stage/photo-stages.js';
 
 test('default study furniture has no pairwise Box3 overlap', () => {
   const room = buildMingRoom();
@@ -23,4 +23,19 @@ test('default study furniture has no pairwise Box3 overlap', () => {
       assert.ok(!(overlapX > tolerance && overlapY > tolerance && overlapZ > tolerance), `${furniture[i].name}/${furniture[j].name} overlap`);
     }
   }
+});
+
+test('几架贴真后墙：无 hero 墙，台面后沿到 backZ 缝隙 8–20cm', () => {
+  const room = buildMingRoom();
+  let hero = null;
+  room.traverse((o) => { if (o.name === 'ming-hero-wall') hero = o; });
+  assert.equal(hero, null);
+
+  const photo = buildPhotoStage('chinese_ming_table');
+  assert.equal(photo.stand.group.position.x, MING_ROOM.standX);
+  assert.equal(photo.stand.group.position.z, MING_ROOM.standZ);
+  const backEdge = MING_ROOM.standZ - STAGE_B.topD / 2;
+  const gap = backEdge - MING_ROOM.backZ;
+  assert.ok(gap >= 8 && gap <= 20, `gap=${gap}`);
+  assert.equal(MING_ROOM.standGap, gap);
 });

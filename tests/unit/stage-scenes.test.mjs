@@ -221,9 +221,12 @@ test('场景 B：明式高香几，见方几面、细腿束腰、深色木', () 
   assert.ok(floor.material.roughness > 0.75 && floor.material.roughness < 0.9, floor.material.roughness);
   assert.ok(floor.material.envMapIntensity < 0.2);
   let wall = null;
+  let heroWall = null;
   room.traverse(o => {
     if (o.name === 'ming-wall') wall = o;
+    if (o.name === 'ming-hero-wall') heroWall = o;
   });
+  assert.equal(heroWall, null, '已删除 ming-hero-wall，花影应落在真后墙');
   assert.equal(floor.material.color.getHex(), 0x6a747a);
   assert.equal(wall.material.color.getHex(), 0xdde3ea);
   const wallBox = new THREE.Box3().setFromObject(room);
@@ -370,18 +373,26 @@ test('方案机位换到仓库坐标，焦距对应全画幅竖向视场', () =>
     const ndcY = (v[0] * yAxis[0] + v[1] * yAxis[1] + v[2] * yAxis[2]) / depth / tanV;
     return [ndcX, ndcY];
   };
+  // fit 后几架中心在世界原点；家具世界位 = 房间坐标 - (standX, standZ)
+  const ox = MING_ROOM.standX, oz = MING_ROOM.standZ;
+  const w = (x, y, z) => [x - ox, y, z - oz];
+  const wallWorldZ = MING_ROOM.backZ - oz;
   const vase = project([0, 31, 0]);
   assert.ok(vase[0] > 0.2 && vase[0] < 0.6, `香几在画面右半 ${vase[0]}`);
-  const floorLine = project([50, -98, MING_ROOM.backZ]);
-  assert.ok(floorLine[1] < -0.35 && floorLine[1] > -0.7, `地平线在下四分之一 ${floorLine[1]}`);
+  const floorLine = project([50, -98, wallWorldZ]);
+  assert.ok(floorLine[1] < -0.35 && floorLine[1] > -0.85, `地平线在下四分之一 ${floorLine[1]}`);
   const tip = project([68, 114, 12]);
   assert.ok(tip[1] > 0.55, `梅枝伸到画面上半 ${tip[1]}`);
-  const desk = project([MING_ROOM.deskX, MING_ROOM.deskH - 98, MING_ROOM.deskZ]);
+  const desk = project(w(MING_ROOM.deskX, MING_ROOM.deskH - 98, MING_ROOM.deskZ));
   assert.ok(desk[0] < -0.4 && desk[1] < -0.15, `书案在左下 ${desk}`);
-  const win = project([-MING_ROOM.halfW, MING_ROOM.windowY - 98, MING_ROOM.windowZ - 50]);
+  const win = project(w(-MING_ROOM.halfW, MING_ROOM.windowY - 98, MING_ROOM.windowZ - 50));
   assert.ok(win[0] < -0.55, `左窗在画面左侧 ${win[0]}`);
-  const scroll = project([MING_ROOM.scrollX, MING_ROOM.scrollY - 98, MING_ROOM.scrollZ]);
-  assert.ok(scroll[0] < -0.15 && scroll[0] > -0.6 && scroll[1] > 0.3, `立轴在左上 ${scroll}`);
-  const chairP = project([MING_ROOM.chairX, 50 - 98, MING_ROOM.chairZ]);
+  const scroll = project(w(MING_ROOM.scrollX, MING_ROOM.scrollY - 98, MING_ROOM.scrollZ));
+  assert.ok(scroll[0] < -0.15 && scroll[0] > -0.7 && scroll[1] > 0.3, `立轴在左上 ${scroll}`);
+  const chairP = project(w(MING_ROOM.chairX, 50 - 98, MING_ROOM.chairZ));
   assert.ok(chairP[0] > -0.4 && chairP[0] < 0.05, `圈椅在画面中间偏左 ${chairP}`);
+  // 几架贴真后墙：台面后沿到墙 8–20 cm
+  const gap = (MING_ROOM.standZ - STAGE_B.topD / 2) - MING_ROOM.backZ;
+  assert.ok(gap >= 8 && gap <= 20, `几架到真后墙缝隙 ${gap}`);
+  assert.equal(MING_ROOM.standGap, 12);
 });

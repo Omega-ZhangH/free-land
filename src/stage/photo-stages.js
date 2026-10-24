@@ -106,6 +106,7 @@ export const MING_SHOTS = Object.freeze([
  * eye / look 是世界坐标（厘米，Y 向上）。
  */
 export const MING_DELIVERY = Object.freeze([
+  // 世界坐标（fit 后几架中心在原点）；眼位与改前一致，花影落在身后真墙上
   { name: 'front', mm: 38, eye: [-66, 2, 380], look: [-66, -4, -170] },
   { name: 'a45', mm: 40, eye: [260, 10, 260], look: [-150, -6, -10] },
   { name: 'a60', mm: 42, eye: [300, 10, 175], look: [-175, -10, 10] },
@@ -983,13 +984,18 @@ export const MING_ROOM = Object.freeze({
   height: 340,
   backZ: -170,
   sideZ: 680,
-  deskX: -186,
-  deskZ: 235,
+  // 几架贴真后墙：缝隙 12 cm，台面半深 19 → 中心 z = backZ + gap + topD/2
+  standX: 8,
+  standZ: -139,
+  standGap: 12,
+  // 书案/圈椅在房间坐标里预偏 stand，fit 抵消后世界位与改前一致
+  deskX: -178,
+  deskZ: 96,
   deskL: 180,
   deskD: 56,
   deskH: 82,
-  chairX: -84,
-  chairZ: 100,
+  chairX: -76,
+  chairZ: -39,
   chairRot: -0.32,
   scrollX: -155,
   scrollZ: -168.5,
@@ -1220,13 +1226,6 @@ export function buildMingRoom() {
   back.position.set(0, height / 2, backZ);
   room.add(back);
 
-  // A shallow centered niche wall makes the flower stand read as the hero
-  // arrangement while keeping the room's full back wall and window context.
-  const heroWall = quietMesh(new THREE.PlaneGeometry(72, 280), plaster, 'ming-hero-wall');
-  heroWall.receiveShadow = true;
-  heroWall.position.set(12, 140, -18);
-  room.add(heroWall);
-
   const sideD = sideZ - backZ + 4;
   const sideGeo = new THREE.PlaneGeometry(sideD, height);
   const left = quietMesh(sideGeo, plaster, 'ming-wall-side');
@@ -1307,6 +1306,10 @@ export function buildPhotoStage(id, quality = 'high') {
   const key = id === 'chinese_ming_table' ? 'chinese_ming_table' : 'wood_plinth';
   const stand = key === 'chinese_ming_table' ? buildMingTable(STAGE_B) : buildWoodColumn(STAGE_A, quality);
   const cyc = key === 'chinese_ming_table' ? buildMingRoom() : buildCyclorama(key);
+  if (key === 'chinese_ming_table') {
+    // 几架挪到真后墙旁；器皿仍在世界原点，由 stage-host.fit 把根节点 xz 抵消回来
+    stand.group.position.set(MING_ROOM.standX, 0, MING_ROOM.standZ);
+  }
   return { id: key, stand, cyc, topY: stand.topY, halfW: stand.halfW, halfD: stand.halfD };
 }
 
