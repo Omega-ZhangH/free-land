@@ -842,7 +842,7 @@ Object.assign(PLANTS, LOTUS_BUD); // 真 3D 青荷花苞（src/models3d/lotusBud
 // defLen / 枝长范围按扫描的真实长度：枝长 = 入口到 head_0 花颈，剪口至少留在入口以下约 2 cm（见 solver.scanLenRange）。
 PLANTS.lily.tag = '程序建模';
 if (!PLANTS.lily.note) PLANTS.lily.note = '黄/粉/白分别用黄天霸、Tabledance、西伯利亚精细 3D 模型构建，可换色。';
-PLANTS.twlily = { name: '台湾百合', tag: '实物扫描', en: 'Lilium formosanum · scan', cat: 'main', defLen: 14, scan: true,
+PLANTS.twlily = { name: '台湾百合', tag: '实物扫描', en: 'Lilium formosanum · scan', cat: 'main', defLen: 32, scan: true,
   colors: ['#f3efe4', '#e87fa8', '#f2c230', '#f0802c', '#8f55c8'], colorNames: ['扫描原色', '粉色', '黄色', '橙色', '紫色'] };
 PLANTS.cindicum = { name: '小菊', tag: '实物扫描', en: 'Chrysanthemum indicum · scan', cat: 'filler', defLen: 10, scan: true,
   colors: ['#e9c23c', '#e87fa8', '#f4efe2', '#f0802c', '#8f55c8'], colorNames: ['扫描原色', '粉色', '白色', '橙色', '紫色'] };
@@ -862,7 +862,7 @@ Object.assign(PLANTS, CAMELLIA); // 真 3D 山茶（src/models3d/camellia.js）�
 Object.assign(PLANTS, EUCALYPTUS, ASPIDISTRA, ORCHIDLEAF); // K5 叶材精细建模，覆盖原来的程序叶
 PLANTS.twlily.thumb = 'scans/twlily.thumb.png'; // 静态缩略图（不为卡片提前下载模型）
 PLANTS.cindicum.thumb = 'scans/cindicum.thumb.png';
-PLANTS.twlily.note = '3D 扫描枝（台湾百合 Lilium formosanum，floraZia 扫描，按 Flora of China 花被片长 13 cm 换算成真实尺寸，全高约 31 cm）。插进器皿后水线以下的叶自动摘除；花头大小、着色可调。上市季节、瓶插天数、处理要点、价格、物理手感参数：待确认（暂无可靠来源，物理按通用默认值）。与程序建模的「百合」不是同一条数据。';
+PLANTS.twlily.note = '3D 扫描枝（台湾百合 Lilium formosanum，floraZia 扫描，按 Flora of China 花被片长 13 cm 换算成真实尺寸，全高约 31 cm）。保留扫描花头与花颈下 2.5 cm 真茎，下面换成程序生成的茎，枝长、弯度与精细建模花材一样可调；叶按台湾百合的叶序沿整枝重新分布（窄线形、互生螺旋，越往上越短越稀，花下约 5 cm 光秃），水线以下自动摘除；花头大小、着色可调。上市季节、瓶插天数、处理要点、价格、物理手感参数：待确认（暂无可靠来源，物理按通用默认值）。与程序建模的「百合」不是同一条数据。';
 PLANTS.cindicum.note = '3D 扫描枝（野菊 Chrysanthemum indicum，一段剪枝，9 个头状花序，按头状花序直径 2.5 cm 换算成真实尺寸，全高约 16 cm）。是否与花市「小菊」（多头小菊）同一商品：待确认（Codex 别名定稿里没有这一对），所以不共用「小菊」的数据。上市季节、瓶插天数、处理要点、价格、物理手感参数：待确认。';
 // 花材库第二、三批（batch23）：CC0 扫描整枝，只有扫描原色（colors 只有一项），说明里写明比例依据；季节、价格等见 flower-data.json（无来源 =「待确认」）。
 PLANTS.plum = { name: '梅枝', tag: '实物扫描', en: 'Prunus mume · scan', cat: 'line', defLen: 17, scan: true, batch23: true, colors: ['#f3ece2'], colorNames: ['扫描原色'],
