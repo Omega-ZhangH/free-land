@@ -113,6 +113,7 @@ function updateTotalPanel() {
 }
 export function select(id, { fromCanvas = false } = {}) {
   app.selectedId = id; app.sheetId = id; updatePanel();
+  invalidate(3); // 按需渲染：确保选中框/名称标签在下一帧刷新
   if (id == null) return;
   showGestureHint();
   if (fromCanvas && $('#stem-panel').dataset.sp !== 'adjust') setStemTab('adjust');
@@ -123,8 +124,10 @@ function updateStemPanel(s) {
   // 手机：从库里加花时只选中不弹底部面板（避免挡住花库）；点画布上的花枝 / 显式选中才弹出
   const mobile = matchMedia('(max-width: 760px)').matches;
   const open = !!s && (!mobile || app.sheetId === s.id);
+  const was = !sp.classList.contains('hidden');
   sp.classList.toggle('hidden', !open);
   document.body.classList.toggle('stem-open', open);
+  if (was !== open) requestAnimationFrame(() => { resize(); invalidate(3); });
   if (!open) return;
   const p = PLANTS[s.type];
   $('#sp-sub').textContent = [p.tag, `第 ${app.state.stems.indexOf(s) + 1} 枝`].filter(Boolean).join(' · ');
