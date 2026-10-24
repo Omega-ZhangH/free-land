@@ -206,7 +206,7 @@ hooks.onVesselChanged = onVesselChanged;
 
 /* ---------------- 选中提示 + 旋转手柄 ---------------- */
 export const selBox = new THREE.Box3Helper(new THREE.Box3(), 0xb0703c);
-selBox.material.transparent = true; selBox.material.opacity = 0.35; selBox.visible = false;
+selBox.material.transparent = true; selBox.material.opacity = 0.9; selBox.material.depthTest = false; selBox.renderOrder = 10; selBox.material.color.set(0xd2691e); selBox.visible = false;
 scene.add(selBox);
 export const gizmo = new THREE.Group(); gizmo.visible = false; scene.add(gizmo);
 const gzMat = c => new THREE.MeshBasicMaterial({ color: c, depthTest: false, transparent: true, opacity: 0.9 });

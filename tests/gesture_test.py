@@ -21,7 +21,7 @@ def find_on_stem(E, sid, fracs):
     return None
 
 def setup(pg, tap=False):
-    pg.goto(BASE+"?quality=low"); pg.wait_for_function("window.__ikebana", timeout=90000); pg.wait_for_timeout(800)
+    pg.goto(BASE+"?quality=low", wait_until="domcontentloaded", timeout=90000); pg.wait_for_function("window.__ikebana", timeout=90000); pg.wait_for_timeout(800)
     E=pg.evaluate
     E("localStorage.removeItem('fl.gestureHint.v1')")
     click_flower_card(pg,"rose",tap=tap); sid=E("__ikebana.selectedId")
@@ -70,9 +70,9 @@ with sync_playwright() as p:
     mid=find_on_stem(E,sid,[0.55,0.5,0.6,0.45,0.65]); cam0=E("JSON.stringify(__ikebana.cameraInfo())")
     pg.mouse.move(mid['x'],mid['y']); h0=E(f"__ikebana.tipHeight({sid})"); d0=E("__ikebana.undoDepth()")
     for _ in range(3): pg.mouse.wheel(0,100); pg.wait_for_timeout(40)
-    pg.wait_for_timeout(1500); h1=E(f"__ikebana.tipHeight({sid})")
+    pg.wait_for_timeout(2200); h1=E(f"__ikebana.tipHeight({sid})")
     ok("d_wheel_height", h1<h0-1, (h0,h1))
-    ok("d_wheel_one_undo", E("__ikebana.undoDepth()")==d0+1)
+    ok("d_wheel_one_undo", E("__ikebana.undoDepth()")==d0+1, (d0, E("__ikebana.undoDepth()")))
     b0=st().get('bend',0) or 0
     pg.keyboard.down("Alt")
     for _ in range(3): pg.mouse.wheel(0,-100); pg.wait_for_timeout(40)
@@ -109,6 +109,7 @@ with sync_playwright() as p:
     pg.click('#gesture-hint button'); ok("d_hint_dismiss", not E("!!document.querySelector('#gesture-hint')") and E("localStorage.getItem('fl.gestureHint.v1')")=='1')
     ok("d_no_page_errors", not errs, errs[:3])
     # ---------------- mobile 390 ----------------
+    pg.close()
     ctx=b.new_context(viewport={"width":390,"height":844}, device_scale_factor=2, is_mobile=True, has_touch=True)
     pg=ctx.new_page(); errs=[]; pg.on("pageerror", lambda e: errs.append(str(e)))
     E,sid=setup(pg, tap=True)

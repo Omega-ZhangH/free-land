@@ -732,3 +732,36 @@ body.no-prices .shop-table th:nth-child(3), body.no-prices .shop-table td:nth-ch
 @media (hover: none) { #gesture-hint small { display: none; } }
 #h-mode { margin-top: 8px; }
 #h-mode button.active { background: var(--teal, #2f7d6b); color: #fff; }
+
+/* ---------- 选中花枝：名称标签 + 右侧（手机底部）调整面板 ---------- */
+.sel-label { position: absolute; left: 0; top: 0; z-index: 4; pointer-events: none; white-space: nowrap;
+  background: #d2691e; color: #fff; font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+.sel-label::after { content: ''; position: absolute; left: 50%; bottom: -5px; margin-left: -5px; border: 5px solid transparent; border-bottom: 0; border-top-color: #d2691e; }
+.sel-label.hidden { display: none; }
+.stem-panel { width: 320px; flex: none; overflow-y: auto; background: var(--paper); border-left: 1px solid var(--line); padding: 0 14px 24px; overscroll-behavior: contain; }
+.stem-panel.hidden { display: none; }
+.sp-head { position: sticky; top: 0; z-index: 2; background: var(--paper); display: flex; align-items: center; gap: 10px; padding: 12px 0 8px; border-bottom: 2px solid #d2691e; }
+.sp-thumb { width: 48px; height: 48px; object-fit: cover; border-radius: 8px; background: #efe9de; flex: none; }
+.sp-thumb.hidden { display: none; }
+.sp-title { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.sp-title b { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-title small { color: #8a7d68; font-size: 12px; }
+.sp-close { font-size: 20px; line-height: 1; padding: 4px 10px; }
+.sp-nav { display: flex; gap: 4px; padding: 8px 0; position: sticky; top: 70px; z-index: 2; background: var(--paper); }
+.sp-nav button { flex: 1; border: 0; background: #efe9de; border-radius: 16px; padding: 6px 0; font-size: 13px; cursor: pointer; }
+.sp-nav button.active { background: var(--ink); color: #f5efe4; }
+.stem-panel .sp-sec { display: none; }
+.stem-panel[data-sp="adjust"] .sp-sec[data-sp="adjust"], .stem-panel[data-sp="insert"] .sp-sec[data-sp="insert"],
+.stem-panel[data-sp="head"] .sp-sec[data-sp="head"] { display: block; }
+@media (max-width: 760px) {
+  .stem-panel { position: absolute; left: 0; right: 0; bottom: 0; width: auto; z-index: 6; height: 42%; border-left: 0; border-top: 1px solid var(--line);
+    border-radius: 16px 16px 0 0; box-shadow: 0 -8px 24px rgba(60,45,20,.16); padding: 0 12px calc(16px + env(safe-area-inset-bottom)); }
+  body.stem-open .stage { bottom: calc(42% - 8px) !important; }
+  body.stem-open .panel { visibility: hidden; }
+  .sp-head { padding: 8px 0 6px; }
+  .sp-thumb { width: 40px; height: 40px; }
+  .sp-nav { top: 56px; }
+  .sp-nav button { min-height: 40px; }
+  .sel-label { font-size: 12px; }
+}

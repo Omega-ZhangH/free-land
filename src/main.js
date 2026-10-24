@@ -27,6 +27,7 @@ import { app, objects, analysis, stemById } from './app/store.js';
 import { keyLight, renderer, camera, controls, canvas, stageEl, LIGHTS, applyLight, activeLight, applyQuality, setView, view, resize, invalidate, renderNow, startLoop, frameHooks, loopStats } from './app/renderer.js';
 import { solveAll, tipOf, totalHeight, setStemHeight, settleTilt, stemGeomWorld, mouthLoad } from './app/solver.js';
 import { comBall, tipKnob, ringKnob, hKnob, bKnob, updateGizmo, midWorld, tplGroup } from './app/overlays.js';
+import './app/sel-label.js'; // 选中花枝名称标签
 import { record, undo, redo, undoStack } from './app/history.js';
 import { sync, afterChange } from './app/sync.js';
 import { select, addStem, switchVessel, renderVessels, renderCats, renderCards, settle, settleAll, nudgeHeight, raiseAll, scaleAll } from './app/panel.js';

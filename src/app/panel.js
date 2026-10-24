@@ -25,7 +25,8 @@ import { scanStatus } from '../scan/scanStems.js';
 export function updatePanel() {
   const s = selected(), v = app.vessel;
   for (const id of ['#s-height', '#h-minus', '#h-plus', '#s-tilt', '#s-rot', '#s-bend', '#btn-settle', '#btn-del', '#btn-dup', '#c-pick']) $(id).disabled = !s;
-  $('#sel-name').textContent = s ? `已选：${PLANTS[s.type].name}${PLANTS[s.type].tag ? `（${PLANTS[s.type].tag}）` : ''}` : '未选中花枝';
+  $('#sel-name').textContent = s ? PLANTS[s.type].name : '未选中花枝';
+  updateStemPanel(s);
   renderSelInfo(s);
   $('#sel-hint').classList.toggle('hidden', !!s);
   $('#height-card').classList.toggle('hidden', !s);
@@ -111,24 +112,32 @@ function updateTotalPanel() {
   if (!app.scaleBase) { $('#s-scale').value = 100; $('#v-scale').textContent = '100%'; }
 }
 export function select(id, { fromCanvas = false } = {}) {
-  app.selectedId = id; updatePanel();
+  app.selectedId = id; app.sheetId = id; updatePanel();
   if (id == null) return;
   showGestureHint();
-  if (isMobile) { if (['flowers', 'scene', 'works'].includes($('#panel').dataset.tab)) setPanelTab('adjust'); }
-  else if (fromCanvas) revealHeightControl();
+  if (fromCanvas && $('#stem-panel').dataset.sp !== 'adjust') setStemTab('adjust');
 }
-// 桌面端：调整区在花材卡片下方，点选花枝时把「高度」滚动到可见处
-function revealHeightControl() {
-  const panel = $('#panel'), card = $('#height-card');
-  const pr = panel.getBoundingClientRect(), cr = card.getBoundingClientRect();
-  if (cr.top >= pr.top + 4 && cr.bottom <= pr.bottom - 4) return;
-  // 自己做缓动（原生 smooth 滚动会被随后的指针捕获/抬起打断）
-  const from = panel.scrollTop, to = clamp(from + cr.top - pr.top - 60, 0, panel.scrollHeight - panel.clientHeight), t0 = performance.now();
-  const step = now => { const k = Math.min(1, (now - t0) / 260); panel.scrollTop = from + (to - from) * (1 - (1 - k) ** 3); if (k < 1) requestAnimationFrame(step); };
-  requestAnimationFrame(step);
-  // 帧率很低（后台标签 / 低端机）时 rAF 可能迟迟不触发：定时兜底直接到位
-  setTimeout(() => { if (Math.abs(panel.scrollTop - to) > 2 && app.selectedId != null) panel.scrollTop = to; }, 420);
+/* ---------------- 右侧（手机：底部）选中花枝面板 ---------------- */
+function updateStemPanel(s) {
+  const sp = $('#stem-panel'); if (!sp) return;
+  // 手机：从库里加花时只选中不弹底部面板（避免挡住花库）；点画布上的花枝 / 显式选中才弹出
+  const mobile = matchMedia('(max-width: 760px)').matches;
+  const open = !!s && (!mobile || app.sheetId === s.id);
+  sp.classList.toggle('hidden', !open);
+  document.body.classList.toggle('stem-open', open);
+  if (!open) return;
+  const p = PLANTS[s.type];
+  $('#sp-sub').textContent = [p.tag, `第 ${app.state.stems.indexOf(s) + 1} 枝`].filter(Boolean).join(' · ');
+  const src = thumbCache[s.type] || p.thumb || '';
+  const img = $('#sp-thumb'); if (img.getAttribute('src') !== src) img.src = src; img.classList.toggle('hidden', !src);
+  if (!sp.dataset.sp) setStemTab('adjust');
 }
+export function setStemTab(t) {
+  const sp = $('#stem-panel'); sp.dataset.sp = t;
+  $$('#sp-nav button').forEach(b => { const on = b.dataset.sp === t; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
+}
+$$('#sp-nav button').forEach(b => b.onclick = () => setStemTab(b.dataset.sp));
+$('#sp-close').onclick = () => select(null);
 function setColor(c) {
   const s = selected(); if (!s) return;
   record(); s.color = c; sync();

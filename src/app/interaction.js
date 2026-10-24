@@ -9,7 +9,7 @@ import { gizmo, gizmoHits, gizmoInfo, BEND_K } from './overlays.js';
 import { snapshot, pushUndo } from './history.js';
 import { sync, afterChange } from './sync.js';
 import { select, updatePanel } from './panel.js';
-import { beginPending, commitPending } from './history.js';
+import { beginPending, commitPending, reopenLast, undoDepthNow } from './history.js';
 import { afterHeightChange } from './raise-ui.js';
 import { stemT, classifyZone, tiltRotFromDir, pinchToBend, twistToRot, shiftDragToRot, wheelHeightStep, wheelToBend } from './gesture-map.js';
 
@@ -302,13 +302,15 @@ function pinchMove(drag, e) {
   solveAll(); afterChange(); updatePanel();
 }
 /* ---------- 桌面滚轮：悬停在选中花枝上滚动 = 高度；Alt / Option + 滚轮 = 弯度 ---------- */
-let wheelTimer = 0, wheelTarget = null;
+let wheelTimer = 0, wheelTarget = null, wheelLast = null; // wheelLast：上一段滚轮提交 {id, depth, t}
 stageEl.addEventListener('wheel', e => {
   const s = selected();
   if (!s || app.drag || e.target !== canvas) return;
   if (pickStem(e) !== s.id) return;
   e.preventDefault(); e.stopImmediatePropagation();
   const dy = e.deltaY || e.deltaX; // macOS 按住 Shift / Option 时滚动量可能落在 deltaX
+  // 慢设备上一帧可能超过空闲阈值：1.5 s 内同一枝的连续滚轮仍并成一步撤销
+  if (wheelLast && wheelLast.id === s.id && performance.now() - wheelLast.t < 1500) reopenLast(wheelLast.depth);
   beginPending();
   if (e.altKey) {
     const nb = wheelToBend(s.bend || 0, dy, BEND_MIN, BEND_MAX);
@@ -319,5 +321,5 @@ stageEl.addEventListener('wheel', e => {
   }
   clearTimeout(wheelTimer);
   const id = s.id, tgt = e.altKey ? null : wheelTarget;
-  wheelTimer = setTimeout(() => { commitPending(); updatePanel(); if (tgt != null) afterHeightChange(id, tgt); }, 400); // 一阵连续滚动 = 一步撤销
+  wheelTimer = setTimeout(() => { commitPending(); wheelLast = { id, depth: undoDepthNow(), t: performance.now() }; updatePanel(); if (tgt != null) afterHeightChange(id, tgt); }, 700); // 一阵连续滚动 = 一步撤销
 }, { capture: true, passive: false });
