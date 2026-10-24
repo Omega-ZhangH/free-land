@@ -7,20 +7,21 @@
 import * as THREE from 'three';
 import { loadPost } from '../stage/post-loader.js';
 import { createStage, STAGE_ID, STAGE_NAME, PLINTH_IDS, PLINTH_LABELS } from '../stage/index.js';
-import { renderer, scene, camera, controls, room, hostLights, sceneHook, frameHooks, invalidate, setView, view, applyLight, applyQuality, arrangementSphere, frameState } from './renderer.js';
+import { renderer, scene, camera, controls, room, hostLights, sceneHook, frameHooks, beforeRender, invalidate, setView, view, applyLight, applyQuality, arrangementSphere, frameState, hitMat } from './renderer.js';
+import { stemsRoot } from './solver.js';
 import { frameSpherePose } from './framing.js';
 import { $, $$, qs, toast } from './util.js';
 import { settings } from './settings.js';
 import { app, objects } from './store.js';
 import { isMobile, isMobileGpu } from './util.js';
-import { SCENES, DEFAULT_SCENE, parseScenePrefs, stageTierFor, stageCapsFor, heroPose, STAGE_TIMES, SCENE_PREF_KEY as PREF_KEY, stageFitScale, photoFrameBounds, studyFrameBounds, isPhotoScene } from './scene-prefs.js';
-import { directionalViewDepth, MING_KEY_SHADOW_PAD } from '../stage/photo-stages.js';
+import { SCENES, DEFAULT_SCENE, LEGACY_SCENE, normalizeScene, parseScenePrefs, stageTierFor, stageCapsFor, heroPose, STAGE_TIMES, SCENE_PREF_KEY as PREF_KEY, stageFitScale, photoFrameBounds, studyFrameBounds, isPhotoScene } from './scene-prefs.js';
+import { directionalViewDepth, MING_KEY_SHADOW_PAD, MING_ROOM } from '../stage/photo-stages.js';
 
 export { STAGE_ID, STAGE_NAME, PLINTH_IDS, PLINTH_LABELS };
 export { SCENES, DEFAULT_SCENE, parseScenePrefs, stageTierFor, heroPose };
 
 const prefs = (() => { let raw = null; try { raw = localStorage.getItem(PREF_KEY); } catch { /* ignore */ } return parseScenePrefs(raw); })();
-if (SCENES[qs.get('scene')]) prefs.scene = qs.get('scene');
+if (SCENES[normalizeScene(qs.get('scene'))]) prefs.scene = normalizeScene(qs.get('scene'));
 if (PLINTH_IDS.includes(qs.get('plinth'))) prefs.plinth = qs.get('plinth');
 if (STAGE_TIMES.includes(qs.get('light'))) prefs.time = qs.get('light');
 // v3.4：展台高档要用后处理 → 模块一加载就并行下载后处理 chunk（首帧前大多已就绪；手机默认的低档不下载）
@@ -45,6 +46,11 @@ function create(q) {
 }
 /** 微缩展台用底座；木展台 / 中式几架用摄影棚造型。台面都对齐世界 y = 0。 */
 function measureFootprint() {
+  // 中式几架 stand 有 xz 平移，不能用包围盒（会把半深撑到后墙），用声明的台面半宽半深
+  if (photoScene(prefs.scene) && Number.isFinite(stage.halfW) && Number.isFinite(stage.halfD)) {
+    footprint = { hw: stage.halfW, hd: stage.halfD };
+    return;
+  }
   const box = new THREE.Box3();
   for (const c of stage.exhibit.children) if (c !== stage.anchor && c.isGroup && c.children.length) box.expandByObject(c);
   if (!box.isEmpty()) footprint = { hw: Math.max(box.max.x, -box.min.x), hd: Math.max(box.max.z, -box.min.z) };
@@ -92,9 +98,21 @@ function vesselRadius() {
   return vrCache.r;
 }
 const _b = new THREE.Box3();
+const _flowerBox = new THREE.Box3();
 const _lightPos = new THREE.Vector3();
 const _targetPos = new THREE.Vector3();
 const _corner = new THREE.Vector3();
+
+function syncMingFlowerLights() {
+  if (!stage || prefs.scene !== 'chinese_ming_table') return;
+  stemsRoot.updateMatrixWorld(true);
+  _flowerBox.setFromObject(stemsRoot);
+  if (_flowerBox.isEmpty() && app.vessel?.group) {
+    app.vessel.group.updateMatrixWorld(true);
+    _flowerBox.setFromObject(app.vessel.group);
+  }
+  stage.syncFlowerLights?.(_flowerBox);
+}
 /** 整束花（含器皿）的最高点与最大半径（世界坐标，cm） */
 function bouquetExtent() {
   let top = app.vessel?.visualH || app.vessel?.height || 20, rad = vesselRadius();
@@ -107,7 +125,12 @@ export function fit() {
     const r = rootOf(), vr = vesselRadius();
     k = stageFitScale(vr, footprint.hw, footprint.hd);
     r.scale.setScalar(k);
-    r.position.set(0, -stage.plinthTopY * k, 0);
+    // 几架在房间里靠真后墙；根节点 xz 反向平移，让台面中心仍对齐世界原点上的器皿
+    if (prefs.scene === 'chinese_ming_table') {
+      r.position.set(-MING_ROOM.standX * k, -stage.plinthTopY * k, -MING_ROOM.standZ * k);
+    } else {
+      r.position.set(0, -stage.plinthTopY * k, 0);
+    }
     r.updateMatrixWorld(true);
     if (keyLight) {
       const { top, rad } = bouquetExtent();
@@ -136,6 +159,9 @@ export function fit() {
         }
       }
     }
+    armMingBouquet();
+    applyMingCeladon();
+    syncMingFlowerLights();
   }
   // 花束长高到超出当前取景时，用包围球再适配（工作室、展台都算；用户自己转过视角就不动）
   // 拖动花枝 / 高度手柄时不动镜头（否则手柄会从指针下面跑开），松手后再补拉远
@@ -274,6 +300,7 @@ function isPalePetal(mat) {
 }
 function armMingBouquet() {
   const ming = prefs.scene === 'chinese_ming_table';
+  const crowded = app.state.stems.length > 6;
   // 每朵花下留一簇暗绿叶。不要把茎上的叶子画出来，否则会沿瓶颈排成一列。
   let leafBudget = 12;
   const visit = (root) => {
@@ -281,6 +308,17 @@ function armMingBouquet() {
     let leafN = 0;
     let camellia = false;
     root.traverse((o) => {
+      if (o.isMesh) {
+        if (o.material === hitMat) {
+          o.castShadow = false;
+          o.receiveShadow = false;
+          return;
+        }
+        if (ming) {
+          o.castShadow = true;
+          if (!o.material?.userData?.submerged) o.receiveShadow = true;
+        }
+      }
       if (o.userData?.stats?.leaves) {
         leafN = o.userData.stats.leaves;
         camellia = true;
@@ -304,18 +342,35 @@ function armMingBouquet() {
             if (mat.clearcoat !== undefined) mat.clearcoat = 0.08;
             if (mat.roughness !== undefined) mat.roughness = 0.8;
           } else if (mat.userData.mingEmSaved < 0.2) {
-            // 只灭花头上很弱的自发光。叶片那档是用来托住叶背的，灭掉会变成一块黑。
-            // 花瓣的光泽和背光会在花周围留一圈红边，看起来像在发光。花头这档关掉，亮度交给聚光。
-            // 白花只留很少自发光。再高，花瓣层次会被抹平，看起来像两个发光的白球。
-            mat.emissiveIntensity = isWhitePetal(mat) ? 0.06 : (isPalePetal(mat) ? 0.035 : 0);
-            if (mat.sheen !== undefined) {
+            const origCol = mat.userData.mingColorSaved || mat.color;
+            const isGreenLeaf = (origCol && origCol.g > origCol.r * 1.05) || mat.name?.includes('leaf');
+            if (!isGreenLeaf && !isWhitePetal(mat) && !isPalePetal(mat) && mat.sheen !== undefined) {
+              if (!mat.userData.mingColorSaved) {
+                mat.userData.mingColorSaved = mat.color.clone();
+                if (mat.emissive) mat.userData.mingEmColorSaved = mat.emissive.clone();
+                if (mat.roughness !== undefined) mat.userData.mingRoughSaved = mat.roughness;
+              }
               if (mat.userData.mingSheenSaved === undefined) mat.userData.mingSheenSaved = mat.sheen;
-              mat.sheen = 0;
+              if (mat.sheenColor && !mat.userData.mingSheenColorSaved) {
+                mat.userData.mingSheenColorSaved = mat.sheenColor.clone();
+              }
+              mat.color.copy(mat.userData.mingColorSaved);
+              if (mat.emissive) mat.emissive.setHex(0x7a1020);
+              mat.emissiveIntensity = 0.12;
+              if (mat.roughness !== undefined) mat.roughness = 0.65;
+              mat.sheen = 0.35;
+              if (mat.sheenColor) mat.sheenColor.setHex(0xffb0b0);
+            } else if (!isGreenLeaf) {
+              mat.emissiveIntensity = isWhitePetal(mat) ? 0.14 : (isPalePetal(mat) ? 0.1 : 0.04);
+              if (mat.sheen !== undefined) {
+                if (mat.userData.mingSheenSaved === undefined) mat.userData.mingSheenSaved = mat.sheen;
+                mat.sheen = 0.45;
+              }
             }
-            if (mat.userData.backlightStrength !== undefined) {
+            if (!isGreenLeaf && mat.userData.backlightStrength !== undefined) {
               if (mat.userData.mingBackSaved === undefined) mat.userData.mingBackSaved = mat.userData.backlightStrength;
-              mat.userData.backlightStrength = 0;
-              if (mat.userData.backlightUniform) mat.userData.backlightUniform.value = 0;
+              mat.userData.backlightStrength = 0.25;
+              if (mat.userData.backlightUniform) mat.userData.backlightUniform.value = 0.25;
             }
           }
         } else if (mat.userData.mingEmSaved !== undefined) {
@@ -341,6 +396,10 @@ function armMingBouquet() {
             mat.sheen = mat.userData.mingSheenSaved;
             delete mat.userData.mingSheenSaved;
           }
+          if (mat.userData.mingSheenColorSaved && mat.sheenColor) {
+            mat.sheenColor.copy(mat.userData.mingSheenColorSaved);
+            delete mat.userData.mingSheenColorSaved;
+          }
           if (mat.userData.mingBackSaved !== undefined) {
             mat.userData.backlightStrength = mat.userData.mingBackSaved;
             if (mat.userData.backlightUniform) mat.userData.backlightUniform.value = mat.userData.mingBackSaved;
@@ -351,13 +410,15 @@ function armMingBouquet() {
       if (o.isMesh && o.geometry?.index && isCamelliaLeaf(o.material) && leafN > 1) {
         const total = o.geometry.index.count;
         if (o.userData.mingDrawFull === undefined) o.userData.mingDrawFull = total;
-        if (ming) {
+        if (ming && crowded) {
           const per = Math.floor(total / leafN);
           // 花下四片叶都留着。茎上的叶子在这段索引前面，不画，避免沿瓶颈排成一列。
           const ruff = Math.min(4, leafN);
           const keep = leafBudget > 0 ? ruff : 0;
           const start = Math.max(0, total - per * ruff);
           o.geometry.setDrawRange(start, keep ? per * keep : 0);
+        } else if (o.userData.mingDrawFull !== undefined) {
+          o.geometry.setDrawRange(0, o.userData.mingDrawFull);
         }
       } else if (!ming && o.isMesh && o.userData.mingDrawFull !== undefined) {
         o.geometry.setDrawRange(0, o.userData.mingDrawFull);
@@ -382,6 +443,7 @@ function stageView(v, aspect) {
         bouquetTop: ext.top,
         bouquetRadius: ext.rad,
         head: 8,
+        standH: stage.plinthTopY * k,
       })
       : photoFrameBounds({
         standH: stage.plinthTopY * k,
@@ -401,6 +463,7 @@ function stageView(v, aspect) {
 const realizedScene = () => (stage ? (stage.getState().look || 'miniature') : 'studio');
 export const currentScene = () => prefs.scene;
 export function setScene(name, { reframe = true, save = true } = {}) {
+  name = normalizeScene(name);
   if (!SCENES[name]) name = DEFAULT_SCENE;
   const same = name === realizedScene() && name === prefs.scene;
   prefs.scene = name;
@@ -411,21 +474,35 @@ export function setScene(name, { reframe = true, save = true } = {}) {
     else if (!wantStage && stage) destroy();
     else if (stage) applyLook();
     room.visible = !wantStage;
-    for (const l of hostLights) l.visible = !wantStage;
+    for (const l of hostLights) {
+      l.visible = !wantStage;
+      if (wantStage) l.castShadow = false;
+    }
     applyCameraLimit(name);
     applyLight(wantStage ? prefs.time : settings.light); // 展台用展台自己的光线预设（默认午后），工作室用原设置
     applyQuality(app.quality, { rebuild: false }); // 像素比 / 阴影开关按 app 画质设回（展台创建时改写过）
   }
   $$('#scene-seg button').forEach(b => { const a = b.dataset.scene === name; b.classList.toggle('active', a); b.setAttribute('aria-pressed', String(a)); });
-  $('#plinth-field')?.classList.toggle('hidden', name !== 'miniature');
+  $('#plinth-field')?.classList.toggle('hidden', name !== LEGACY_SCENE);
   paintPlinthButtons();
   if (reframe) setView(view.current, true);
+  armMingBouquet();
   applyMingCeladon();
+  syncMingFlowerLights();
   invalidate(2);
   return name;
 }
 export function setPlinth(id) {
-  if (!stage || photoScene(prefs.scene)) { prefs.plinth = PLINTH_IDS.includes(id) ? id : (prefs.plinth || 'wood'); savePrefs(); paintPlinthButtons(); return prefs.plinth; }
+  if (!PLINTH_IDS.includes(id)) id = prefs.plinth || 'wood';
+  // Plinths are hosted by the procedural stage. Keep the public API useful
+  // from photo scenes without changing the selected scene: mount that stage
+  // look in-place, then let the next scene change restore its photo look.
+  if (photoScene(prefs.scene)) {
+    if (!stage) create(app.quality);
+    stage.setSceneLook('miniature');
+    stage.setTimeOfDay(prefs.time);
+  }
+  if (!stage) { savePrefs(); paintPlinthButtons(); return prefs.plinth; }
   const got = applyPlinth(id);
   savePrefs(); paintPlinthButtons();
   setView(view.current, true);
@@ -441,11 +518,18 @@ sceneHook.view = stageView;
 sceneHook.time = () => prefs.time;
 sceneHook.base = () => (stage ? stage.plinthTopY * k : 0);
 sceneHook.label = () => (stage ? (SCENES[prefs.scene] || '微缩展台') : '');
+beforeRender.push(() => {
+  if (!stage) return;
+  armMingBouquet();
+  applyMingCeladon();
+  syncMingFlowerLights();
+});
 frameHooks.push((t, dt) => {
   if (!stage) return false;
   if (!!settings.wind !== windOn) { windOn = !!settings.wind; stage.setWind(windOn ? 0.18 : 0); }
   armMingBouquet();
   applyMingCeladon();
+  syncMingFlowerLights();
   return stage.update(dt, null);
 });
 

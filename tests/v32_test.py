@@ -46,7 +46,7 @@ with sync_playwright() as p:
     pg.goto(BASE+"?quality=low"); pg.wait_for_function("window.__ikebana", timeout=90000); pg.wait_for_timeout(1200)
     E=pg.evaluate
     st=E("__ikebana.stageInfo()")
-    ok("d_default_scene_miniature", E("__ikebana.scene")=="miniature" and st and st["plinth"]=="wood", st)
+    ok("d_default_scene_ming", E("__ikebana.scene")=="chinese_ming_table" and st and st["plinth"]=="chinese_ming_table", st)
     ci=E("__ikebana.cameraInfo()")
     ok("d_hero_camera", abs(ci["fov"]-HERO_FOV)<0.01 and abs(ci["elev"]-HERO_ELEV)<1 and abs(ci["az"]-HERO_AZ)<1, ci)
     vi=E("__ikebana.vesselInfo()"); base=st["plinthTopY"]*st["scale"]
@@ -54,7 +54,7 @@ with sync_playwright() as p:
     frac=(bot["y"]-top["y"])/top["h"]; cy=((bot["y"]+top["y"])/2-top["top"])/top["h"]
     ok("d_hero_vessel_large_low", frac>0.4 and cy>0.5, (round(frac,3), round(cy,3)))
     ok("d_stage_light_afternoon", st["time"]=="afternoon" and E("__ikebana.settings.light")=="morning", (st["time"], E("__ikebana.settings.light")))
-    ok("d_scene_seg_active", E("document.querySelector('#scene-seg .active')?.dataset.scene")=="miniature")
+    ok("d_scene_seg_active", E("document.querySelector('#scene-seg .active')?.dataset.scene")=="chinese_ming_table")
     ok("d_version_label", "v3.4" in E("document.title") and "v3.4" in E("document.querySelector('header small, .brand small, small')?.textContent || document.body.innerText.slice(0,400)"))
     ok("d_lazy_no_glb_before_use", not any(u.endswith(".glb") or "basis_transcoder" in u or "loadScanStem" in u for u in reqs), [u for u in reqs if "glb" in u or "basis" in u])
     ensure_flower_group(pg, "lily")
@@ -69,8 +69,8 @@ with sync_playwright() as p:
     # 场景切换
     E("__ikebana.setScene('studio')"); pg.wait_for_timeout(200)
     ok("d_switch_studio", E("__ikebana.scene")=="studio" and E("!document.querySelector('#plinth-field') || document.querySelector('#plinth-field').classList.contains('hidden')"))
-    E("document.querySelector('#scene-seg [data-scene=\"miniature\"]').click()"); pg.wait_for_timeout(200)
-    ok("d_switch_back_by_button", E("__ikebana.scene")=="miniature")
+    E("document.querySelector('#scene-seg [data-scene=\"chinese_ming_table\"]').click()"); pg.wait_for_timeout(200)
+    ok("d_switch_back_by_button", E("__ikebana.scene")=="chinese_ming_table")
     # 未知器皿
     vk=E("__ikebana.state.vessel"); d0=E("__ikebana.undoDepth()")
     r=E("__ikebana.setVessel('no-such-vessel')")
@@ -219,7 +219,7 @@ with sync_playwright() as p:
     pg.goto(BASE); pg.wait_for_function("window.__ikebana", timeout=90000); pg.wait_for_timeout(1200)
     E=pg.evaluate
     st=E("__ikebana.stageInfo()")
-    ok("m_default_scene_miniature", E("__ikebana.scene")=="miniature" and st["plinth"]=="wood", st)
+    ok("m_default_scene_ming", E("__ikebana.scene")=="chinese_ming_table" and st["plinth"]=="chinese_ming_table", st)
     ok("m_stage_low_tier", st["quality"]=="low" and E("__ikebana.quality")!="high", (st["quality"], E("__ikebana.quality")))
     E("__ikebana.applyQuality('low')"); pg.wait_for_timeout(300)
     ok("m_low_tier_after_low", E("__ikebana.stageInfo().quality")=="low")
@@ -237,12 +237,12 @@ with sync_playwright() as p:
     ok("p_scene_pref_persists", pg.evaluate("__ikebana.scene")=="studio")
     pg.evaluate("localStorage.setItem('zhujian.scene.v1','{broken')")
     pg.reload(); pg.wait_for_function("window.__ikebana", timeout=90000); pg.wait_for_timeout(500)
-    ok("p_broken_pref_defaults", pg.evaluate("__ikebana.scene")=="miniature" and not errs, errs[:3])
+    ok("p_broken_pref_defaults", pg.evaluate("__ikebana.scene")=="chinese_ming_table" and not errs, errs[:3])
     pg.goto(BASE+"?quality=low&scene=studio"); pg.wait_for_function("window.__ikebana", timeout=90000)
     ok("p_url_scene", pg.evaluate("__ikebana.scene")=="studio")
     # 展台反复创建 / 销毁（切场景、换画质档）不漏纹理 / 几何
     pg.goto(BASE+"?quality=medium"); pg.wait_for_function("window.__ikebana", timeout=90000); pg.wait_for_timeout(500)
-    TOG="(()=>{const k=__ikebana; k.setScene('studio'); k.renderNow(); k.setScene('miniature'); k.renderNow(); k.applyQuality('high'); k.renderNow(); k.applyQuality('medium'); return k.renderNow();})()"
+    TOG="(()=>{const k=__ikebana; k.setScene('studio'); k.renderNow(); k.setScene('chinese_ming_table'); k.renderNow(); k.applyQuality('high'); k.renderNow(); k.applyQuality('medium'); return k.renderNow();})()"
     m0=pg.evaluate(TOG); ms=[pg.evaluate(TOG) for _ in range(3)]
     ok("p_stage_recreate_no_leak", all(m["textures"]==m0["textures"] and m["geometries"]==m0["geometries"] for m in ms), (m0, ms))
     ctx.close(); b.close()

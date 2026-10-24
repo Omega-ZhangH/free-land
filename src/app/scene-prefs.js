@@ -1,15 +1,17 @@
-// v3.2 场景偏好（纯函数，Node 可测）：微缩展台是默认首屏。
+// 场景偏好（纯函数，Node 可测）。
 // 木展台 id = wood_plinth，中式几架 id = chinese_ming_table（与模板 stage 字段同一套 id）。
 // 模板的 stage 选中对应场景；没有该字段时，瓶花用默认场景 chinese_ming_table，其余不切换。
 export const WOOD_PLINTH = 'wood_plinth';
 export const CHINESE_MING_TABLE = 'chinese_ming_table';
 export const SCENES = {
-  miniature: '微缩展台',
   studio: '工作室木桌',
   [WOOD_PLINTH]: '木展台',
   [CHINESE_MING_TABLE]: '中式几架',
 };
-export const DEFAULT_SCENE = 'miniature';
+export const DEFAULT_SCENE = CHINESE_MING_TABLE;
+/** Legacy scene id (e.g. from saved preferences or old templates). */
+export const LEGACY_SCENE = 'miniature';
+export const normalizeScene = name => name === LEGACY_SCENE ? DEFAULT_SCENE : name;
 /** 瓶花模板没有 stage 字段时打开的场景（中式几架） */
 export const VASE_TEMPLATE_SCENE = CHINESE_MING_TABLE;
 /** 摄影棚场景（木展台 / 中式几架），不用微缩底座。 */
@@ -30,7 +32,7 @@ export function isPinghuaTemplate(tpl) {
  */
 export function sceneForTemplate(tpl) {
   if (!tpl || typeof tpl !== 'object') return null;
-  if (typeof tpl.stage === 'string' && Object.hasOwn(SCENES, tpl.stage)) return tpl.stage;
+  if (typeof tpl.stage === 'string' && Object.hasOwn(SCENES, normalizeScene(tpl.stage))) return normalizeScene(tpl.stage);
   return isPinghuaTemplate(tpl) ? VASE_TEMPLATE_SCENE : null;
 }
 /**
@@ -59,7 +61,7 @@ export function photoFrameBounds({ standH = 0, bouquetTop = 0, bouquetRadius = 0
  * 花顶上方留大约一个花头的空墙。几面留在画面下沿，不把 98 cm 的几腿全部装进来。
  * 木展台仍用 photoFrameBounds。
  */
-export function studyFrameBounds({ bouquetTop = 0, bouquetRadius = 0, head = 0 } = {}) {
+export function studyFrameBounds({ bouquetTop = 0, bouquetRadius = 0, head = 0, standH = 0 } = {}) {
   const crown = Math.max(24, +bouquetTop || 0);
   const rad = Math.max(8, +bouquetRadius || 0);
   const bloom = Math.max(7, Math.min(10, +head > 0 ? +head : Math.max(8, Math.min(10, rad * 0.5))));
@@ -69,7 +71,8 @@ export function studyFrameBounds({ bouquetTop = 0, bouquetRadius = 0, head = 0 }
   const top = crown + bloom;
   // frameSpherePose 的 margin 0.12 让包围球占画面高度的 88%。花高 / 球直径 × 0.88 要大于三分之一。
   const maxSpan = flowerH * (0.88 / 0.345);
-  const bottom = top - maxSpan;
+  const feet = -Math.max(0, +standH || 0);
+  const bottom = Math.min(feet, top - maxSpan);
   const halfH = (top - bottom) / 2;
   return {
     center: [0, (top + bottom) / 2, 0],
@@ -86,7 +89,7 @@ export const DEFAULT_STAGE_TIME = 'afternoon';
 /** 坏数据回退默认（微缩展台 + 原木 + 午后） */
 export function parseScenePrefs(raw) {
   const v = { scene: DEFAULT_SCENE, plinth: 'wood', time: DEFAULT_STAGE_TIME };
-  try { const d = raw ? JSON.parse(raw) : null; if (d && typeof d === 'object' && !Array.isArray(d)) { if (Object.hasOwn(SCENES, d.scene)) v.scene = d.scene; if (PLINTH_KEYS.includes(d.plinth)) v.plinth = d.plinth; if (STAGE_TIMES.includes(d.time)) v.time = d.time; } } catch { /* 默认 */ }
+  try { const d = raw ? JSON.parse(raw) : null; if (d && typeof d === 'object' && !Array.isArray(d)) { const scene = normalizeScene(d.scene); if (Object.hasOwn(SCENES, scene)) v.scene = scene; if (PLINTH_KEYS.includes(d.plinth)) v.plinth = d.plinth; if (STAGE_TIMES.includes(d.time)) v.time = d.time; } } catch { /* 默认 */ }
   return v;
 }
 /**

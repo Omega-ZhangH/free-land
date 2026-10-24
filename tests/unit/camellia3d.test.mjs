@@ -15,7 +15,7 @@ test('山茶沿用原 id 与原颜色，走真 3D 模型并登记画质分档', 
   assert.equal(p.name, '山茶');
   assert.equal(p.cat, 'main');
   assert.equal(p.defLen, 34);
-  assert.deepEqual(p.colors, ['#b3222f', '#e0566e', '#f3b3c0', '#f6f1e6']);
+  assert.deepEqual(p.colors, ['#7a1020', '#e0566e', '#f3b3c0', '#f6f1e6']);
   assert.ok(MODEL3D_TYPES.includes('camellia'));
   assert.ok(QUALITY_TYPES.has('camellia'));
 });

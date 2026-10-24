@@ -26,7 +26,7 @@ function petalMaterial(color) {
   const m = new THREE.MeshPhysicalMaterial({
     color,
     vertexColors: true,
-    roughness: 0.5,
+    roughness: 0.65,
     sheen: 0.2,
     sheenRoughness: 0.5,
     sheenColor: new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.3),
@@ -324,7 +324,7 @@ export const CAMELLIA = {
     en: 'Camellia · true 3D',
     cat: 'main',
     defLen: 34,
-    colors: ['#b3222f', '#e0566e', '#f3b3c0', '#f6f1e6'],
+    colors: ['#7a1020', '#e0566e', '#f3b3c0', '#f6f1e6'],
     note: '真 3D 山茶切枝（Camellia japonica，半重瓣）：1 朵开放花 + 花苞。品种、花期、价格 待确认。',
   },
 };

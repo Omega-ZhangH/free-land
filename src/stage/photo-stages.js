@@ -46,14 +46,18 @@ export const PHOTO_LIGHTS = Object.freeze({
     env: 0.12, exp: 1.02, shadow: 0.09, shadowRadius: 7,
   }),
   chinese_ming_table: Object.freeze({
-    // 主光是左侧格子窗的面光（约 5500K），在展台里另加，不进这里。
-    // 方向光只负责窗的方向和几面阴影。半球光的天地色很近，用来托住暗部。
-    bg: 0xd2c2ae,
-    hemiSky: 0xf7f0e6, hemiGround: 0xf1e7da, hemi: 0.44,
-    key: 0xffe4c4, keyI: 0.46, elev: 24, az: -58,
-    fill: 0xf6ecdf, fillI: 0.28, fillElev: 10, fillAz: 28,
-    rim: 0xffe4c4, rimI: 0, rimElev: 0, rimAz: 0,
-    env: 0.08, exp: 1.0, shadow: 0.55, shadowRadius: 7,
+    // 明亮书房：半球光 + 窗光托起墙地天花；flowerSpot 仍作主光投花影；rim 随主光比例。
+    // 不加粉色调光；山茶深红由材质保持。
+    bg: 0xdcd4c8,
+    hemiSky: 0xf4eee6, hemiGround: 0xeae2d6, hemi: 0.95,
+    key: 0xffe8d0, keyI: 0.9, elev: 24, az: -58,
+    fill: 0xfff4ea, fillI: 0.55, fillElev: 10, fillAz: 28,
+    rim: 0xffeada, rimI: 0.18, rimElev: 22, rimAz: 145,
+    keySpotColor: 0xfff2e0, keySpotI: 4.2, keySpotAngle: 0.28,
+    keySpotElev: 45, keyAimElev: 35, keyAimAz: -30,
+    rimRatio: 0.3, rimAngle: 0.35, rimPenumbra: 0.5,
+    windowColor: 0xffe8c8, windowI: 1.5,
+    env: 0.18, exp: 1.14, shadow: 0.5, shadowRadius: 2.2,
   }),
 });
 
@@ -102,6 +106,7 @@ export const MING_SHOTS = Object.freeze([
  * eye / look 是世界坐标（厘米，Y 向上）。
  */
 export const MING_DELIVERY = Object.freeze([
+  // 世界坐标（fit 后几架中心在原点）；眼位与改前一致，花影落在身后真墙上
   { name: 'front', mm: 38, eye: [-66, 2, 380], look: [-66, -4, -170] },
   { name: 'a45', mm: 40, eye: [260, 10, 260], look: [-150, -6, -10] },
   { name: 'a60', mm: 42, eye: [300, 10, 175], look: [-175, -10, 10] },
@@ -121,7 +126,7 @@ export const PHOTO_TIME = Object.freeze({
 
 const CYC = Object.freeze({
   wood_plinth: Object.freeze({ wall: 0xe7e8ea, floor: 0xe7e8ea, shade: 0xe7e8ea, mood: 'cool', cove: 12 }),
-  chinese_ming_table: Object.freeze({ wall: 0x7d8c90, floor: 0x6c7a7e, shade: 0x526064, mood: 'dusk', cove: 36 }),
+  chinese_ming_table: Object.freeze({ wall: 0xb0b8bc, floor: 0xa0a8ac, shade: 0x889094, mood: 'dusk', cove: 36 }),
 });
 
 /** 壸门下沿：两端落在牙板底，正中是一段明显的圆弧。 */
@@ -618,13 +623,13 @@ function paintFloorBricks() {
 
 function floorMat() {
   const mat = new THREE.MeshStandardMaterial({
-    color: 0x6a747a,
+    color: 0x8e989e,
     roughness: 0.84,
     metalness: 0,
-    envMapIntensity: 0.05,
-    // 近处地面落在窗光外面。用砖纹本身做暗青灰自发光，缝和砖心仍然接近。
-    emissive: 0xd5dbde,
-    emissiveIntensity: 0.3,
+    envMapIntensity: 0.12,
+    // 明亮室内：抬青灰自发光，砖缝仍可读，整体不再发闷。
+    emissive: 0xe2e7ea,
+    emissiveIntensity: 0.42,
   });
   const tex = paintFloorBricks();
   if (tex) {
@@ -739,13 +744,13 @@ export function buildCyclorama(id) {
 
 function plasterMaterial() {
   const mat = new THREE.MeshStandardMaterial({
-    color: 0xdde3ea,
-    roughness: 0.93,
+    color: 0xe8edf2,
+    roughness: 0.96,
     metalness: 0,
-    envMapIntensity: 0.04,
-    // 冷灰白托住照不到的墙。偏一点青，暖光打上去才不会发黄。
-    emissive: 0xd8d8d6,
-    emissiveIntensity: 0.21,
+    envMapIntensity: 0.08,
+    // 明亮粉墙：抬米灰底光，墙面整体亮起，仍让花头与花影可读。
+    emissive: 0xc4bbb0,
+    emissiveIntensity: 0.22,
   });
   // 细颗粒用世界坐标，不贴重复贴图。明暗只在 ±4%（峰峰值 8%）里，没有云朵状大块。
   mat.onBeforeCompile = (shader) => {
@@ -790,11 +795,11 @@ float plasterValue(vec3 p) {
 	float plasterStreak = plasterValue(vPlasterWorld * vec3(0.09, 0.012, 0.09) + 7.3);
 	float plasterGain = 1.0 + (plasterN - 0.5) * 0.2 + (plasterBig - 0.5) * 0.14 + (plasterStreak - 0.5) * 0.06;
 	plasterGain *= mix(1.0, 0.86, smoothstep(90.0, 240.0, vPlasterWorld.y));
-	diffuseColor.rgb *= plasterGain;
+	diffuseColor.rgb *= vec3(0.1, 0.094, 0.084) * plasterGain;
 	totalEmissiveRadiance *= plasterGain;`,
       );
   };
-  mat.customProgramCacheKey = () => 'ming-plaster-world-v3';
+  mat.customProgramCacheKey = () => 'ming-plaster-world-v6';
   return mat;
 }
 
@@ -979,13 +984,18 @@ export const MING_ROOM = Object.freeze({
   height: 340,
   backZ: -170,
   sideZ: 680,
-  deskX: -186,
-  deskZ: 235,
+  // 几架贴真后墙：缝隙 12 cm，台面半深 19 → 中心 z = backZ + gap + topD/2
+  standX: 8,
+  standZ: -139,
+  standGap: 12,
+  // 书案/圈椅在房间坐标里预偏 stand，fit 抵消后世界位与改前一致
+  deskX: -178,
+  deskZ: 96,
   deskL: 180,
   deskD: 56,
   deskH: 82,
-  chairX: -84,
-  chairZ: 100,
+  chairX: -76,
+  chairZ: -39,
   chairRot: -0.32,
   scrollX: -155,
   scrollZ: -168.5,
@@ -1212,16 +1222,19 @@ export function buildMingRoom() {
   const topMat = huanghualiMaterial('top');
 
   const back = quietMesh(mingBackWallGeometry(halfW, height), plaster, 'ming-wall');
+  back.receiveShadow = true;
   back.position.set(0, height / 2, backZ);
   room.add(back);
 
   const sideD = sideZ - backZ + 4;
   const sideGeo = new THREE.PlaneGeometry(sideD, height);
   const left = quietMesh(sideGeo, plaster, 'ming-wall-side');
+  left.receiveShadow = true;
   left.position.set(-halfW, height / 2, (sideZ + backZ) / 2);
   left.rotation.y = Math.PI / 2;
   room.add(left);
   const right = quietMesh(sideGeo, plaster, 'ming-wall-side');
+  right.receiveShadow = true;
   right.position.set(halfW, height / 2, (sideZ + backZ) / 2);
   right.rotation.y = -Math.PI / 2;
   room.add(right);
@@ -1293,6 +1306,10 @@ export function buildPhotoStage(id, quality = 'high') {
   const key = id === 'chinese_ming_table' ? 'chinese_ming_table' : 'wood_plinth';
   const stand = key === 'chinese_ming_table' ? buildMingTable(STAGE_B) : buildWoodColumn(STAGE_A, quality);
   const cyc = key === 'chinese_ming_table' ? buildMingRoom() : buildCyclorama(key);
+  if (key === 'chinese_ming_table') {
+    // 几架挪到真后墙旁；器皿仍在世界原点，由 stage-host.fit 把根节点 xz 抵消回来
+    stand.group.position.set(MING_ROOM.standX, 0, MING_ROOM.standZ);
+  }
   return { id: key, stand, cyc, topY: stand.topY, halfW: stand.halfW, halfD: stand.halfD };
 }
 

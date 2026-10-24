@@ -17,9 +17,8 @@ const read = f => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
 const rectOf = (b) => ({ x0: b.ox - b.w / 2, x1: b.ox + b.w / 2, z0: b.oz - b.d / 2, z1: b.oz + b.d / 2 });
 
 test('现有场景仍是可选项，默认首屏仍是微缩展台', () => {
-  assert.equal(DEFAULT_SCENE, 'miniature');
-  assert.equal(SCENES.miniature, '微缩展台');
-  assert.equal(SCENES.studio, '工作室木桌');
+  assert.equal(DEFAULT_SCENE, 'chinese_ming_table');
+    assert.equal(SCENES.studio, '工作室木桌');
   assert.equal(WOOD_PLINTH, 'wood_plinth');
   assert.equal(CHINESE_MING_TABLE, 'chinese_ming_table');
   assert.equal(SCENES.wood_plinth, '木展台');
@@ -29,15 +28,15 @@ test('现有场景仍是可选项，默认首屏仍是微缩展台', () => {
   assert.equal(VASE_TEMPLATE_SCENE, CHINESE_MING_TABLE);
   assert.deepEqual(parseScenePrefs('{"scene":"wood_plinth","plinth":"slate","time":"morning"}'), { scene: 'wood_plinth', plinth: 'slate', time: 'morning' });
   assert.deepEqual(parseScenePrefs('{"scene":"chinese_ming_table"}'), { scene: 'chinese_ming_table', plinth: 'wood', time: 'afternoon' });
-  assert.equal(parseScenePrefs('{"scene":"moon"}').scene, 'miniature');
-  assert.equal(parseScenePrefs('{"scene":"stageB"}').scene, 'miniature');
+  assert.equal(parseScenePrefs('{"scene":"moon"}').scene, 'chinese_ming_table');
+  assert.equal(parseScenePrefs('{"scene":"stageB"}').scene, 'chinese_ming_table');
   assert.ok(!PLINTH_IDS.includes('wood_plinth') && !PLINTH_KEYS.includes('chinese_ming_table'), '新场景不是底座 id，不改 MODEL 与四种底座');
 });
 
 test('index.html 可切换两套新场景，原按钮顺序保留', () => {
   const html = read('index.html');
-  assert.match(html, /id="scene-seg"><button data-scene="miniature" class="active">微缩展台<\/button><button data-scene="studio">/);
-  assert.match(html, /data-scene="wood_plinth">木展台<\/button><button data-scene="chinese_ming_table">中式几架<\/button>/);
+  assert.match(html, /id="scene-seg"><button data-scene="studio">工作室木桌<\/button><button data-scene="wood_plinth">木展台<\/button><button data-scene="chinese_ming_table" class="active">中式几架<\/button><\/div>/);
+  assert.ok(!/data-scene="miniature"/.test(html), '不再保留 miniature 场景按钮');
 });
 
 test('模板 stage 选中展台；没有该字段时瓶花用中式几架', () => {
@@ -48,7 +47,7 @@ test('模板 stage 选中展台；没有该字段时瓶花用中式几架', () =
   assert.equal(sceneForTemplate({ form: '盛花', vessel: 'meiping' }), null);
   assert.equal(sceneForTemplate({ stage: 'wood_plinth', form: '盛花', vessel: 'suiban' }), 'wood_plinth');
   assert.equal(sceneForTemplate({ stage: 'chinese_ming_table' }), 'chinese_ming_table');
-  assert.equal(sceneForTemplate({ stage: 'miniature', vessel: 'meiping' }), 'miniature');
+  assert.equal(sceneForTemplate({ stage: 'miniature', vessel: 'meiping' }), 'chinese_ming_table');
   assert.equal(sceneForTemplate({ stage: 'not_a_stage', vessel: 'meiping' }), 'chinese_ming_table');
   assert.equal(sceneForTemplate({ form: '瓶花' }), 'chinese_ming_table');
   assert.equal(sceneForTemplate({ vessel: 'meiping' }), 'chinese_ming_table');
@@ -222,11 +221,14 @@ test('场景 B：明式高香几，见方几面、细腿束腰、深色木', () 
   assert.ok(floor.material.roughness > 0.75 && floor.material.roughness < 0.9, floor.material.roughness);
   assert.ok(floor.material.envMapIntensity < 0.2);
   let wall = null;
+  let heroWall = null;
   room.traverse(o => {
     if (o.name === 'ming-wall') wall = o;
+    if (o.name === 'ming-hero-wall') heroWall = o;
   });
-  assert.equal(floor.material.color.getHex(), 0x6a747a);
-  assert.equal(wall.material.color.getHex(), 0xdde3ea);
+  assert.equal(heroWall, null, '已删除 ming-hero-wall，花影应落在真后墙');
+  assert.equal(floor.material.color.getHex(), 0x8e989e);
+  assert.equal(wall.material.color.getHex(), 0xe8edf2);
   const wallBox = new THREE.Box3().setFromObject(room);
   assert.ok(wallBox.max.x > 300, wallBox.max.x);
   assert.ok(wallBox.max.y > 300, wallBox.max.y);
@@ -306,20 +308,21 @@ test('木展台光线保持已通过的参数', () => {
 test('中式书房主光是左侧窗，约 5500K，环境光对比低', () => {
   const L = PHOTO_LIGHTS.chinese_ming_table;
   assert.ok(L.az <= -40 && L.az >= -90, L.az);
-  assert.equal(L.rimI, 0);
+  assert.ok(L.rimI > 0 && L.rimI <= 0.25, 'rimI 弱轮廓光');
   const sr = (L.key >> 16) & 255, sg = (L.key >> 8) & 255, sb = L.key & 255;
   assert.ok(sr > sg && sg > sb, `5500K 暖白 ${sr},${sg},${sb}`);
   assert.ok(sr > 245 && sb > 180 && sb < sr, `5500K ${sr},${sg},${sb}`);
   const sky = new THREE.Color(L.hemiSky);
   const ground = new THREE.Color(L.hemiGround);
   assert.ok(Math.abs(sky.r - ground.r) < 0.12 && Math.abs(sky.g - ground.g) < 0.12, '半球光天地色接近');
-  assert.ok(L.hemi > 0.3, '暗部有环境光托住');
+  assert.ok(L.hemi > 0.7, '明亮书房：环境光托住墙地');
   const src = read('src/stage/index.js');
   assert.match(src, /RectAreaLight/);
   assert.match(src, /ming-window-light/);
   assert.match(src, /ming-lattice-spot/);
   assert.match(src, /ming-lattice-floor/);
-  assert.match(src, /flowerSpot\.angle = 0\.2/);
+  assert.match(src, /flowerSpot\.angle = L\.keySpotAngle/);
+  assert.ok(L.keySpotAngle >= 0.2 && L.keySpotAngle <= 0.3, '窄束聚光角');
   assert.equal(MING_KEY_SHADOW_PAD, 6);
 });
 
@@ -370,18 +373,26 @@ test('方案机位换到仓库坐标，焦距对应全画幅竖向视场', () =>
     const ndcY = (v[0] * yAxis[0] + v[1] * yAxis[1] + v[2] * yAxis[2]) / depth / tanV;
     return [ndcX, ndcY];
   };
+  // fit 后几架中心在世界原点；家具世界位 = 房间坐标 - (standX, standZ)
+  const ox = MING_ROOM.standX, oz = MING_ROOM.standZ;
+  const w = (x, y, z) => [x - ox, y, z - oz];
+  const wallWorldZ = MING_ROOM.backZ - oz;
   const vase = project([0, 31, 0]);
   assert.ok(vase[0] > 0.2 && vase[0] < 0.6, `香几在画面右半 ${vase[0]}`);
-  const floorLine = project([50, -98, MING_ROOM.backZ]);
-  assert.ok(floorLine[1] < -0.35 && floorLine[1] > -0.7, `地平线在下四分之一 ${floorLine[1]}`);
+  const floorLine = project([50, -98, wallWorldZ]);
+  assert.ok(floorLine[1] < -0.35 && floorLine[1] > -0.85, `地平线在下四分之一 ${floorLine[1]}`);
   const tip = project([68, 114, 12]);
   assert.ok(tip[1] > 0.55, `梅枝伸到画面上半 ${tip[1]}`);
-  const desk = project([MING_ROOM.deskX, MING_ROOM.deskH - 98, MING_ROOM.deskZ]);
+  const desk = project(w(MING_ROOM.deskX, MING_ROOM.deskH - 98, MING_ROOM.deskZ));
   assert.ok(desk[0] < -0.4 && desk[1] < -0.15, `书案在左下 ${desk}`);
-  const win = project([-MING_ROOM.halfW, MING_ROOM.windowY - 98, MING_ROOM.windowZ - 50]);
+  const win = project(w(-MING_ROOM.halfW, MING_ROOM.windowY - 98, MING_ROOM.windowZ - 50));
   assert.ok(win[0] < -0.55, `左窗在画面左侧 ${win[0]}`);
-  const scroll = project([MING_ROOM.scrollX, MING_ROOM.scrollY - 98, MING_ROOM.scrollZ]);
-  assert.ok(scroll[0] < -0.15 && scroll[0] > -0.6 && scroll[1] > 0.3, `立轴在左上 ${scroll}`);
-  const chairP = project([MING_ROOM.chairX, 50 - 98, MING_ROOM.chairZ]);
+  const scroll = project(w(MING_ROOM.scrollX, MING_ROOM.scrollY - 98, MING_ROOM.scrollZ));
+  assert.ok(scroll[0] < -0.15 && scroll[0] > -0.7 && scroll[1] > 0.3, `立轴在左上 ${scroll}`);
+  const chairP = project(w(MING_ROOM.chairX, 50 - 98, MING_ROOM.chairZ));
   assert.ok(chairP[0] > -0.4 && chairP[0] < 0.05, `圈椅在画面中间偏左 ${chairP}`);
+  // 几架贴真后墙：台面后沿到墙 8–20 cm
+  const gap = (MING_ROOM.standZ - STAGE_B.topD / 2) - MING_ROOM.backZ;
+  assert.ok(gap >= 8 && gap <= 20, `几架到真后墙缝隙 ${gap}`);
+  assert.equal(MING_ROOM.standGap, 12);
 });
