@@ -43,7 +43,7 @@ import { headPanel } from './app/head-ui.js';
 import { setScene, setPlinth, initSceneUI, scenePrefs, currentScene, stageInfo, fit as fitStage } from './app/stage-host.js';
 import { initScanStems, onScanStart, onScanLoaded, ensureScan, scanStatus, isScanType } from './scan/scanStems.js';
 import { hooks } from './app/store.js';
-import { scanParams, lenRange } from './app/solver.js';
+import { scanParams, lenRange, planRaise } from './app/solver.js';
 import { openModal, closeModal } from './app/modal.js';
 
 /* ---------------- 微风（每帧）：只有开风或摆动回落时才要求渲染 ---------------- */
@@ -257,6 +257,7 @@ const hooksApi = {
   get state() { return app.state; }, get selectedId() { return app.selectedId; }, get practice() { return app.practice; }, get settings() { return settings; },
   get quality() { return app.quality; }, get fps() { return loopStats.fps; }, get overlaps() { return analysis.overlaps; }, get lastScore() { return analysis.lastScore; },
   get seed() { return SESSION_SEED; },
+  planRaise: (id, target) => { const s = app.state.stems.find(x => x.id === id); return s ? planRaise(s, target) : null; },
   get thumbsReady() { return thumbsDone && [...document.querySelectorAll('.card img')].every(i => i.complete && i.naturalWidth > 0); },
   PLANTS, TEMPLATES,
   // v3.1：插点 / 花头（测试与截图脚本用）

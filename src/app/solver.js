@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { VESSELS, waterMass, disposeVessel } from '../vessels.js';
 import { glazeOf } from '../porcelain.js';
+import { searchTilt } from './height-raise.js';
 import { PHYS, BEND_MIN, BEND_MAX, droopDeg, Spine, prepareDeform, applyDeform, deformPositions, spinePts, toWorld, segSeg, stabilityOf, insertSamples, TILT_MAX, maxTiltFor, cascadeBend } from '../physics.js';
 import { PLANTS, buildPlant, setPlantColor, isBuildColor } from '../plants.js';
 import { isScanType, scanReady, SCAN_SPECS } from '../scan/scanStems.js';
@@ -295,7 +296,7 @@ export function setStemHeight(s, target, { refine = true, maxDL = Infinity, tol 
   if (hit === 'flat' && Math.abs(tipOf(s) - target) < 0.5) hit = '';
   return hit;
 }
-export const limitMsg = (h, type) => isScanType(type) && (h === 'max' || h === 'min') ? (h === 'max' ? '扫描枝的真实长度有限（剪口要留在器皿里）：已到最长，减小倾斜或换矮一点的器皿' : '扫描枝的剪口已到瓶底 / 剑山：已到最短') : h === 'flat' ? '这枝接近水平、花头下垂：改枝长几乎不改变高度，减小倾斜更有效' : h === 'max' ? `已到最长（枝长 ${LEN_MAX} cm），减小倾斜可以更高` : h === 'min' ? `已到最短（露出入口 ${LEN_MIN} cm）` : '';
+export const limitMsg = (h, type) => isScanType(type) && (h === 'max' || h === 'min') ? (h === 'max' ? '扫描枝的真实长度有限（剪口要留在器皿里）：已到最长，减小倾斜或换矮一点的器皿' : '扫描枝的剪口已到瓶底 / 剑山：已到最短') : h === 'flat' ? '' : h === 'max' ? `已到最长（枝长 ${LEN_MAX} cm），减小倾斜可以更高` : h === 'min' ? `已到最短（露出入口 ${LEN_MIN} cm）` : '';
 
 /* ---------------- v3 物理姿态：两点支撑 + 互推/托住 + 弯曲下垂 ---------------- */
 export const pinnedVessel = () => !!(app.vessel.kenzan || app.vessel.pinned);
@@ -729,4 +730,20 @@ export function pickPlacement(type, length, tilt) {
     if (!best || sc > best.sc) best = { sc, x, z, rot };
   }
   return best;
+}
+
+/** 只改枝长够不到 target 时，算出「扶起」后的倾斜（朝向不变）。不改动 s（试算后还原）。 */
+export function planRaise(s, target, tol = 0.5) {
+  const keep = { length: s.length, tilt: s.tilt };
+  const memo = new Map();
+  const heightAt = t => {
+    if (memo.has(t)) return memo.get(t);
+    s.tilt = t; s.length = keep.length; rebuildStem(s);
+    setStemHeight(s, target, { tol });
+    const h = tipOf(s); memo.set(t, h); return h;
+  };
+  const r = searchTilt(heightAt, keep.tilt, target, tol);
+  if (r.reached || r.changed) { heightAt(r.tilt); r.length = s.length; }
+  s.length = keep.length; s.tilt = keep.tilt; rebuildStem(s);
+  return r;
 }

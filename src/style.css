@@ -724,3 +724,11 @@ body.no-prices .shop-table th:nth-child(3), body.no-prices .shop-table td:nth-ch
   .link.info-link { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; }
   .fi-src a { display: inline-block; padding: 10px 2px; min-height: 44px; box-sizing: border-box; }
 }
+/* 手势提示：只有关闭按钮接收指针，不挡画布手势 */
+#gesture-hint { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 6; max-width: min(92%, 560px); padding: 8px 34px 8px 12px; border-radius: 10px; background: rgba(32, 38, 30, .82); color: #f4f1e8; font-size: 13px; line-height: 1.45; pointer-events: none; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+#gesture-hint span, #gesture-hint small { display: block; }
+#gesture-hint small { opacity: .75; font-size: 11.5px; margin-top: 2px; }
+#gesture-hint button { pointer-events: auto; position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; color: inherit; font-size: 18px; line-height: 1; cursor: pointer; touch-action: manipulation; }
+@media (hover: none) { #gesture-hint small { display: none; } }
+#h-mode { margin-top: 8px; }
+#h-mode button.active { background: var(--teal, #2f7d6b); color: #fff; }

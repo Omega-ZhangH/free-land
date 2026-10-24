@@ -92,7 +92,7 @@ with sync_playwright() as p:
         E(f"__ikebana.update({sid},{json.dumps(pp)})"); E(f"__ikebana.select({sid})")
         info=E(f"__ikebana.stemInfo({sid})"); s0=stem(sid); a=tip(sid)
         for _ in range(3): pg.click('#h-plus')
-        b3=tip(sid); s1=stem(sid); flat_hint='接近水平' in (V('#toast') or '')
+        b3=tip(sid); s1=stem(sid); flat_hint=any(k in (V('#toast') or '') for k in ('接近水平','扶起到'))  # v3.5：近水平改为「保持角度只能到… · 扶起到 X cm」
         pg.click('#h-minus'); c1=tip(sid)
         wc=E(f"__ikebana.wallClearance({sid})")
         hv=num(V('#v-height'))
