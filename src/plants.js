@@ -33,6 +33,7 @@ import { CARNATION, buildCarnationPlant } from './models3d/carnation.js';
 import { RUIYUNDIAN, buildRuiyundianPlant } from './models3d/ruiyundian.js'; // 真 3D 瑞云殿（白 / 粉），新 id
 import { SPIDER_CHRYSANTHEMUM, buildSpiderChrysanthemumPlant } from './models3d/spiderChrysanthemum.js'; // 真 3D 黄蜘蛛菊，新 id
 import { LOTUS_BUD, buildLotusBudPlant } from './models3d/lotusBud.js'; // 真 3D 青荷花苞（新 id lotus_bud）
+import { XINZHONGSHI, buildXinzhongshiPlant } from './models3d/xinzhongshi.js'; // 真 3D 苋穗 / 龙胆
 import { CALLA, buildCallaPlant } from './models3d/calla.js'; // 真 3D 马蹄莲（替换 calla 的程序模型）
 import { EUCALYPTUS, buildEucalyptusPlant } from './models3d/eucalyptus.js';
 import { ASPIDISTRA, buildAspidistraPlant } from './models3d/aspidistra.js';
@@ -838,6 +839,7 @@ Object.assign(PLANTS, CARNATION); // 真 3D 康乃馨覆盖旧程序模型
 Object.assign(PLANTS, RUIYUNDIAN); // 真 3D 瑞云殿（src/models3d/ruiyundian.js），不覆盖小菊
 Object.assign(PLANTS, SPIDER_CHRYSANTHEMUM); // 真 3D 黄蜘蛛菊（src/models3d/spiderChrysanthemum.js），不覆盖小菊
 Object.assign(PLANTS, LOTUS_BUD); // 真 3D 青荷花苞（src/models3d/lotusBud.js）
+Object.assign(PLANTS, XINZHONGSHI); // 真 3D 苋穗 / 龙胆（src/models3d/xinzhongshi.js）
 // v3.2 扫描花材（ikebana-codex/scan-stems out-v2，真实尺寸 1 unit = 1 cm）。程序建模的「百合」保留，用 tag 区分。
 // colors[0] = 「扫描原色」（不着色）；其余是 scan-stems README 里用过的四种着色（natural 模式）。
 // defLen / 枝长范围按扫描的真实长度：枝长 = 入口到 head_0 花颈，剪口至少留在入口以下约 2 cm（见 solver.scanLenRange）。
@@ -1035,6 +1037,7 @@ export function buildPlant(type, length, seed, color, headScale = 1, opts = {}) 
   if (RUIYUNDIAN[type]) return applyHeadScale(tagModelDetail(buildRuiyundianPlant(type, length, seed, color, detail), detail), hs);
   if (SPIDER_CHRYSANTHEMUM[type]) return applyHeadScale(tagModelDetail(buildSpiderChrysanthemumPlant(type, length, seed, color, detail), detail), hs);
   if (LOTUS_BUD[type]) return applyHeadScale(tagModelDetail(buildLotusBudPlant(type, length, seed, color, detail), detail), hs);
+  if (XINZHONGSHI[type]) return applyHeadScale(tagModelDetail(buildXinzhongshiPlant(type, length, seed, color, detail), detail), hs);
   if (CALLA[type]) return flattenPlant(applyHeadScale(tagModelDetail(buildCallaPlant(type, length, seed, color, detail), detail), hs));
   if (ORCHID[type]) return applyHeadScale(tagModelDetail(buildOrchidPlant(type, length, seed, color, detail), detail), hs);
   if (CAMELLIA[type]) return applyHeadScale(tagModelDetail(buildCamelliaPlant(type, length, seed, color, detail), detail), hs);

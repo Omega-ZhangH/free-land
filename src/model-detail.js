@@ -28,6 +28,8 @@ export const MODEL3D_TYPES = Object.freeze([
   'needlesprig',
   'spider_chrysanthemum',
   'lotus_bud',
+  'amaranthus_green',
+  'gentian',
   'monstera_l',
   'monstera_m',
   'monstera_s',

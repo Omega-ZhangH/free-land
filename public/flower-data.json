@@ -2353,6 +2353,68 @@
         "note": "黄蜘蛛菊处理要点：待确认。"
       },
       "cardNote": "单列条目：细管瓣放射的单头蜘蛛菊，与「小菊」（多头小菊）不是同一商品，所以不共用数据。"
+    },
+    "amaranthus_green": {
+      "name": "苋穗（绿垂穗）",
+      "inApp": true,
+      "season": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "绿色垂穗苋切枝的上市季节：待确认。"
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "苋穗单枝价格：待确认。",
+        "perStemMin": null,
+        "perStemMax": null
+      },
+      "vaseLife": {
+        "value": "约 10 天",
+        "source": "https://bloomos.app/varieties/amaranth/viridis",
+        "accessed": "2026-10-24",
+        "note": "Bloomos 品种页（Amaranthus caudatus 'Viridis'）：瓶插约 10 天；另有来源写 7 天，按 7–10 天理解。"
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "苋穗处理要点：待确认。"
+      },
+      "cardNote": "单列条目：绿色垂穗苋（'Viridis'），切枝 60–90 cm，顶生主穗弯垂，叶腋侧穗一起下垂，绒线质感。"
+    },
+    "gentian": {
+      "name": "龙胆",
+      "inApp": true,
+      "season": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "切花龙胆上市季节：待确认。"
+      },
+      "price": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "龙胆单枝价格：待确认。",
+        "perStemMin": null,
+        "perStemMax": null
+      },
+      "vaseLife": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "龙胆瓶插天数：待确认。"
+      },
+      "care": {
+        "value": "待确认",
+        "source": null,
+        "accessed": null,
+        "note": "龙胆处理要点：待确认。"
+      },
+      "cardNote": "单列条目：花市蓝紫色切花龙胆，茎直立、叶对生，上部叶腋与枝顶簇生钟状筒花；具体种 / 品种待确认。"
     }
   }
 }

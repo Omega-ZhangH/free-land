@@ -54,18 +54,19 @@ test('多个种子：顶点有限、单头、外圈长于内圈、少量菊叶�
     assert.equal(s.heads, 1);
     assert.ok(s.whorls >= 8 && s.whorls <= 14, `whorls ${s.whorls}`);
     assert.ok(s.petals >= 140 && s.petals < 420, `petals ${s.petals}`);
-    assert.equal(s.outer, Math.round(s.inner * 1.5), `外两轮应更密 inner ${s.inner} outer ${s.outer}`);
+    assert.ok(s.outer < s.inner, `v4：外轮更稀 inner ${s.inner} outer ${s.outer}`);
+    assert.ok(s.flung >= 2 && s.flung <= 4, `甩出瓣 ${s.flung} 根应在 2–4`);
     const lenRatio = s.outerLen / s.innerLen;
-    assert.ok(lenRatio >= 2.8 && lenRatio <= 3.7, `外圈/内圈瓣长 ${lenRatio.toFixed(2)}，v2 外圈加长后应在 2.8–3.7`);
-    assert.ok(s.innerLen > 2.15 && s.innerLen < 3.0, `inner ${s.innerLen}`);
-    assert.ok(s.outerLen > 6.6 && s.outerLen < 8.4, `outer ${s.outerLen}`);
+    assert.ok(lenRatio >= 4.0 && lenRatio <= 5.8, `外圈/内圈瓣长 ${lenRatio.toFixed(2)}，v3 外圈更长、内圈更短，应在 4.0–5.8`);
+    assert.ok(s.innerLen > 1.5 && s.innerLen < 2.4, `inner ${s.innerLen}`);
+    assert.ok(s.outerLen > 8.4 && s.outerLen < 10.4, `outer ${s.outerLen}`);
     assert.equal(s.center, 1);
     assert.ok(s.leaves >= 3 && s.leaves <= 4, `leaves ${s.leaves}`);
     assert.ok(s.leafMin >= 6 && s.leafMax <= 8.2, `leaf ${s.leafMin}–${s.leafMax}`);
   }
 });
 
-test('侧面是连续偏高圆丘：高径比 0.6–0.7，三档质量和多个种子一致', () => {
+test('v3 侧面是上挺约 30° 的放射扇：高径比 0.30–0.52，三档质量和多个种子一致', () => {
   for (const quality of [1, 0.85, 0.6]) {
     setPlantQuality(quality);
     for (const seed of [3, 7, 11]) {
@@ -74,41 +75,40 @@ test('侧面是连续偏高圆丘：高径比 0.6–0.7，三档质量和多个�
     const size = box.getSize(new THREE.Vector3());
     const d = Math.max(size.x, size.z);
     const ratio = size.y / d;
-    assert.ok(d >= 12 && d <= 16, `seed ${seed} 花径 ${d.toFixed(2)}`);
-      assert.ok(ratio >= 0.6 && ratio <= 0.7, `q=${quality} seed ${seed} 高/径 ${ratio.toFixed(3)}，应在 0.6–0.7`);
+    assert.ok(d >= 17 && d <= 27, `seed ${seed} 花径 ${d.toFixed(2)}`);
+      assert.ok(ratio >= 0.3 && ratio <= 0.52, `q=${quality} seed ${seed} 高/径 ${ratio.toFixed(3)}，30° 上挺放射（含甩出瓣）应在 0.30–0.52`);
     }
     setPlantQuality(1);
   }
 });
 
-test('v2：细长管瓣整根成弧，瓣尖卷成钩，内外圈弧度不同', () => {
+test('v3：外圈长管瓣挺直上扬约 30°、不下垂，瓣尖小钩，内圈短而直立', () => {
   const still = () => 0.5;
   const deg = (r) => (r * 180) / Math.PI;
   const outer = rayRecipe(1, still, 'high', 1);
   const mid = rayRecipe(0.5, still, 'high', 1);
   const inner = rayRecipe(0, still, 'high', 1);
-  // 瓣身总转角：外圈先向外再下垂 ≥ 70°，内圈向花心扣 ≥ 60°，方向相反。
-  for (const [o, min, sign, name] of [[outer, 70, 1, '外圈'], [inner, 60, -1, '内圈'], [mid, 45, 1, '中间轮']]) {
+  // v3：外圈瓣身挺直（转角 < 15°），整体在水平上方约 30°（与花轴 50–70°），瓣尖高于瓣根；
+  // 内圈短而直立，向花心微扣；所有瓣尖卷一个小钩（120–215°）。
+  for (const o of [outer, mid, inner]) {
     const l = petalCenterline(o);
-    const bodyEnd = Math.round((l.bodyLen / o.len) * (l.a.length - 1)) - 3;
-    const turn = (l.a[bodyEnd] - l.a[0]) * sign;
-    assert.ok(deg(turn) >= min, `${name}瓣身转角 ${deg(turn).toFixed(1)}° 应 ≥ ${min}°`);
-    // 钩：末端 20% 长度内切线朝花轴回卷 ≥ 120°
     const n = l.a.length - 1;
     const k0 = Math.round(n * 0.8);
     const hook = l.a[k0] - l.a[n];
-    assert.ok(deg(hook) >= 120 && deg(hook) <= 215, `${name}瓣尖卷钩 ${deg(hook).toFixed(1)}° 应在 120–215°`);
+    assert.ok(deg(hook) >= 120 && deg(hook) <= 215, `瓣尖卷钩 ${deg(hook).toFixed(1)}° 应在 120–215°`);
   }
-  assert.ok(Math.abs(deg(outer.bodyTurn) - deg(inner.bodyTurn)) > 120, '内外圈弧度应明显不同');
-  // 外圈下垂瓣尖向上回卷：钩末端切线比钩起点更朝上
   const ol = petalCenterline(outer);
   const n = ol.a.length - 1;
-  assert.ok(ol.a[Math.round(n * 0.8)] > Math.PI / 2, '外圈瓣身末段应下垂');
-  assert.ok(ol.a[n] < ol.a[Math.round(n * 0.8)] - 2, '外圈瓣尖应向上向内卷回');
-  assert.ok(ol.y[n] < outer.y0, '外圈瓣尖低于瓣根');
-  // 内圈瓣尖朝花心：末端半径小于最大半径
+  const oBodyEnd = Math.round((ol.bodyLen / outer.len) * n) - 3;
+  assert.ok(Math.abs(deg(ol.a[oBodyEnd] - ol.a[0])) < 15, '外圈瓣身应挺直，不下垂');
+  const chord = deg(Math.atan2(ol.r[oBodyEnd] - ol.r[0], ol.y[oBodyEnd] - ol.y[0]));
+  assert.ok(chord >= 50 && chord <= 70, `外圈瓣身与花轴 ${chord.toFixed(1)}°，应在水平上方约 30°`);
+  for (let i = 0; i <= oBodyEnd; i++) assert.ok(ol.a[i] < Math.PI / 2, '外圈瓣身任何一段都不应下垂');
+  assert.ok(ol.y[n] > outer.y0 + 2, '外圈瓣尖高于瓣根');
   const il = petalCenterline(inner);
-  assert.ok(il.r.at(-1) < Math.max(...il.r) - 0.1, '内圈瓣尖应卷向花心');
+  const iChord = deg(Math.atan2(il.r.at(-1) - il.r[0], il.y.at(-1) - il.y[0]));
+  assert.ok(iChord < 30, `内圈应更直立，实测与花轴 ${iChord.toFixed(1)}°`);
+  assert.ok(inner.bodyTurn < 0 && outer.bodyTurn >= 0, '内圈向花心扣，外圈不回扣');
   // 细管：外圈管径/瓣长 1/28–1/22，内圈稍粗
   const ow = outer.width / outer.len;
   assert.ok(ow >= 1 / 28 && ow <= 1 / 22, `外圈管径/瓣长 ${(1 / ow).toFixed(1)} 应在 1/28–1/22`);
@@ -150,8 +150,8 @@ test('内圈更直立、外圈更长（配方），同一位置的瓣有明显�
     const out = rayRecipe(0.88 + 0.1 * (i / (n - 1)), random, 'high', 1);
     aIn += inn.a0;
     aOut += out.a0;
-    assert.ok(out.len > 6.4 && out.len < 8.6, `outer len ${out.len}`);
-    assert.ok(inn.len > 2.2 && inn.len < 4.2, `inner len ${inn.len}`);
+    assert.ok(out.len > 8.2 && out.len < 10.8, `outer len ${out.len}`);
+    assert.ok(inn.len > 1.5 && inn.len < 3.2, `inner len ${inn.len}`);
     assert.ok(out.len > inn.len);
   }
   assert.ok(aOut / n > aIn / n + 0.22, '外圈更平展');
@@ -169,8 +169,8 @@ test('内圈更直立、外圈更长（配方），同一位置的瓣有明显�
   assert.ok(rel(lens) >= 0.25, `长度相对极差 ${rel(lens).toFixed(2)}，轮廓应参差`);
   assert.ok(rel(angs) > 0.12 && rel(angs) < 0.35, `角度相对极差 ${rel(angs).toFixed(2)}，要有参差但不能拧成束`);
     const stats = buildPlant(ID, 60, 3, '#ffd21a').userData.stats;
-    assert.ok(stats.lenJitter.min >= 0.9 && stats.lenJitter.max <= 1.1);
-    assert.ok(stats.lenJitter.max - stats.lenJitter.min >= 0.15);
+    assert.ok(stats.lenJitter.min >= 0.7 && stats.lenJitter.min < 0.8, `最短 ${stats.lenJitter.min}`);
+    assert.ok(stats.lenJitter.max >= 1.55 && stats.lenJitter.max <= 1.7, `甩出瓣 ${stats.lenJitter.max}`);
     assert.ok(Math.abs(stats.angJitterDeg.min) <= 8 && Math.abs(stats.angJitterDeg.max) <= 8);
     assert.ok(stats.angJitterDeg.max - stats.angJitterDeg.min >= 10);
   // 弯曲只留小差：大的弯曲差会把相邻瓣拧成一束。均匀放射优先。
