@@ -5,6 +5,7 @@
 // 茎叶材质与 KTX2 贴图在实例之间共用（不随单枝释放）。
 import * as THREE from 'three';
 import { deinterleaveGeometry } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { buildProcStemPlant } from './scanProcStem.js';
 // 加载器（GLTFLoader + KTX2Loader + meshopt）也懒加载：单独打包成一个 chunk，第一次用扫描花时才下载
 let LS = null; // loadScanStem.js 模块
 const loadLoader = () => LS ? Promise.resolve(LS) : import('./loadScanStem.js').then(m => (LS = m));
@@ -19,6 +20,8 @@ export const SCAN_SPECS = {
   twlily: {
     url: 'scans/taiwan-lily.glb', slug: 'taiwan-lily', neckY: 16.9751, heightCm: 31.35, headD: 13.13,
     stemColor: 0x6f7c47, placeholderHead: 0xf3efe4,
+    // 扫描花头 + 程序茎：保留花颈下 keepCm 的真茎（扫描茎在花颈下 3–9 cm 粗细均匀，半径约 0.29 cm）；colorTop = 接缝处扫描茎的渲染实测色，下面换成程序茎（枝长 / 弯度与精细建模花材一致）
+    procStem: { keepCm: 4, dirSpan: 3, overlap: 0.6, taper: 0.14, node: 0.3, nodeW: 0.22, minLeafY: 1.5, colorTop: 0x616221, colorBottom: 0x5c6a2c },
   },
   cindicum: {
     url: 'scans/c-indicum.glb', slug: 'c-indicum', neckY: 14.3221, heightCm: 15.56, headD: 2.6,
@@ -60,6 +63,8 @@ export const SCAN_SPECS = {
   },
 };
 export const isScanType = t => !!SCAN_SPECS[t];
+/** 扫描花头 + 程序茎：枝长按普通花材（4–110 cm），没有「真实剪口」 */
+export const isProcStemScan = t => !!SCAN_SPECS[t]?.procStem;
 const urlOf = t => BASE + SCAN_SPECS[t].url;
 
 /* ---------------- 加载 ---------------- */
@@ -100,6 +105,12 @@ export function ensureScan(t) {
 /* ---------------- 构建 ---------------- */
 const stemMats = new Map();
 /** 入水段 / 占位茎用的共享材质（不在单枝释放时 dispose） */
+const procMats = new Map();
+/** 程序茎（顶点色）用的共享材质 */
+function procMatOf(t) {
+  if (!procMats.has(t)) procMats.set(t, new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.82 }));
+  return procMats.get(t);
+}
 function stemMatOf(t) {
   if (!stemMats.has(t)) stemMats.set(t, new THREE.MeshStandardMaterial({ color: SCAN_SPECS[t].stemColor, roughness: 0.8 }));
   return stemMats.get(t);
@@ -190,6 +201,13 @@ export function buildScanPlant(t, L, { cutY, stripCm = null, color = null, headS
     parts.all.push({ m: o, role, idx, name });
     if (role === 'trunk') parts.trunk.push(o);
   });
+  if (sp.procStem) {
+    const r = buildProcStemPlant(t, L, sp, parts, accent, procMatOf(t));
+    r.g.userData = { head: r.head, headR: r.headR, stemR: r.stemR, stemMat: stemMatOf(t), accent,
+      scan: { type: t, pending: false, procStem: true, cutY: null, stripCm: null, strippedHeads: [], stripped: r.droppedLeaves,
+        seam: { cutH: r.cutH, stemTop: r.stemTop, rCut: r.rCut }, leaves: r.leaves, triangles: src.userData.triangles, tintMode: src.userData.tintMode } };
+    return r.g;
+  }
   // 插入段对齐：剪口 → 入口那一点的弦转到 +Y、入口那一点放到原点（百合茎在花颈下最多偏离轴线约 4.2 cm，
   // 不对齐的话插进窄口器皿时瓶内那段会穿出瓶壁）
   const center = trunkCenterline(parts.trunk);
