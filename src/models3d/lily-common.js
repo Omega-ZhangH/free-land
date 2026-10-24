@@ -36,18 +36,18 @@ function dblTepalMat(color) {
   return cached(`dbl-tepal-${color}`, () => {
     const c = new THREE.Color(color);
     const x = new THREE.MeshPhysicalMaterial({
-      color: c.clone().multiply(new THREE.Color(0xfff8ec)),
+      color: c.clone().multiply(new THREE.Color(0xfff6e6)),
       vertexColors: true,
       roughness: 0.44,
       sheen: 0.8,
       sheenRoughness: 0.42,
-      sheenColor: new THREE.Color(0xfff6e6),
+      sheenColor: new THREE.Color(0xfbf6e2),
       clearcoat: 0.12,
       clearcoatRoughness: 0.55,
       specularIntensity: 0.55,
       specularColor: new THREE.Color(0xfff4e4),
       emissive: new THREE.Color(0xfff3e2),
-      emissiveIntensity: 0.012,
+      emissiveIntensity: 0.006,
     });
     applyOrganMaps(x, 'petal', 0.22);
     addBacklight(x, 0.5);
@@ -134,16 +134,24 @@ function tepal({
         const s = 2 * u - 1, edge = Math.abs(s);
         const throat = 1 - smooth(0.02, 0.3, v);
         if (pattern === 'dbl') {
-          // 重瓣白：暖象牙白底，花喉淡黄绿，中脉中段一抹极淡的粉晕，瓣缘与外轮略提白；瓣基小乳突带淡玫红
-          const mid = 1 - smooth(0.0, 0.35, edge);
-          const blush = mid * smooth(0.15, 0.4, v) * (1 - smooth(0.55, 0.85, v));
-          const g = (1 - smooth(0.02, 0.48, v)) * (outer < 0 ? 0.6 : 1);
-          let c = [0.95 - 0.24 * g, 0.92 - 0.02 * g - 0.07 * blush, 0.82 - 0.42 * g - 0.03 * blush];
-          if (outer < 0) c = [c[0] * 0.99, c[1] * 0.96, c[2] * 0.76]; // 瓣化雄蕊：奶黄
-          let pale = Math.max(Math.max(0, outer) * 0.12, 0.18 * smooth(0.75, 1, edge) * smooth(0.3, 0.8, v));
-          if (spots && bump(s, v) > 0.45) { c = [0.78, 0.5, 0.48]; pale = 0; }
-          const sh = (0.86 + 0.14 * smooth(0.0, 0.4, edge)) * (0.8 + 0.2 * smooth(0.03, 0.4, v));
-          return paleColor(c.map(q => q * sh * (back ? 0.93 : 1)), back ? pale * 0.5 : pale);
+          // 重瓣白（对照 'Polar Star' 实拍）：不是纯白——瓣尖暖白，向花心渐变奶油→淡黄→黄绿，中脉一道青柠绿带；
+          // 瓣基与相邻瓣重叠处（瓣缘下半段）用顶点色压暗，模拟上层花被片的投影，让层次读得出来。
+          const mid = 1 - smooth(0.0, 0.3, edge);
+          const cream = 1 - smooth(0.25, 0.85, v); // 奶油 / 淡黄：中下段
+          const g = 1 - smooth(0.02, 0.5, v); // 花喉黄绿
+          const stripe = mid * (1 - smooth(0.2, 0.85, v)) * (outer < 0 ? 0 : 1); // 中脉青柠绿带
+          let c = [0.945 - 0.06 * cream - 0.36 * g - 0.26 * stripe, 0.94 - 0.03 * cream - 0.06 * g - 0.03 * stripe, 0.87 - 0.2 * cream - 0.5 * g - 0.5 * stripe];
+          if (outer < 0) c = [0.58, 0.72, 0.32]; // 瓣化雄蕊：比外轮更深、更绿
+          if (outer < 0) c = c.map((q, k) => q + [0.12, 0.08, 0.2][k] * smooth(0.5, 1, v)); // 卷尖略提亮
+          let pale = Math.max(0, outer) * 0.03 + 0.08 * smooth(0.75, 1, edge) * smooth(0.4, 0.9, v);
+          if (spots && bump(s, v) > 0.45) { c = [0.8, 0.62, 0.5]; pale = 0; }
+          // 重叠投影：越外轮被盖得越多，阴影带越长；瓣缘下半段被相邻瓣压住
+          const reach = outer < 0 ? 0.25 : 0.28 + 0.2 * outer;
+          const baseOcc = 1 - smooth(0.02, reach, v);
+          const edgeOcc = smooth(0.55, 1, edge) * (1 - smooth(0.2, reach + 0.25, v));
+          const occ = 1 - 0.48 * baseOcc - 0.3 * edgeOcc;
+          const sh = occ * (0.88 + 0.12 * smooth(0.0, 0.4, edge));
+          return paleColor(c.map(q => q * sh * (back ? 0.92 : 1)), back ? pale * 0.5 : pale);
         }
         let c = [0.98, 0.98, 0.97];
         let pale = 0;
