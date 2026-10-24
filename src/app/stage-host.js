@@ -16,7 +16,7 @@ import { app, objects } from './store.js';
 import { isMobile, isMobileGpu } from './util.js';
 import { SCENES, DEFAULT_SCENE, LEGACY_SCENE, normalizeScene, parseScenePrefs, stageTierFor, stageCapsFor, heroPose, STAGE_TIMES, SCENE_PREF_KEY as PREF_KEY, stageFitScale, photoFrameBounds, studyFrameBounds, isPhotoScene } from './scene-prefs.js';
 import { directionalViewDepth, MING_KEY_SHADOW_PAD, MING_ROOM } from '../stage/photo-stages.js';
-import { xinzhongshiFrameBounds } from '../stage/xinzhongshi.js';
+import { xinzhongshiFrameBounds, xinzhongshiPose } from '../stage/xinzhongshi.js';
 
 export { STAGE_ID, STAGE_NAME, PLINTH_IDS, PLINTH_LABELS };
 export { SCENES, DEFAULT_SCENE, parseScenePrefs, stageTierFor, heroPose };
@@ -449,16 +449,10 @@ function stageView(v, aspect) {
         bouquetRadius: ext.rad,
         tableHalfW: footprint.hw * k,
         tableHalfD: footprint.hd * k,
+        groundFraction: 0.16,
       });
-      const p = frameSpherePose(v, {
-        center: b.center, radius: b.radius, aspect,
-        margin: aspect < 0.9 ? 0.1 : 0.09,
-        fov: 28,
-        az: v === 'side' ? 90 : 18,
-        elev: 7,
-      });
-      // 轻微俯视；正面、适配作品和直达场景共享这套构图。
-      return { pos: new THREE.Vector3(...p.pos), target: new THREE.Vector3(...b.center), fov: 28 };
+      const p = xinzhongshiPose(v, b, aspect);
+      return { pos: new THREE.Vector3(...p.pos), target: new THREE.Vector3(...p.target), fov: p.fov };
     }
     const ming = prefs.scene === 'chinese_ming_table';
     const b = ming

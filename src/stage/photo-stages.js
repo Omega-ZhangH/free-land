@@ -39,7 +39,7 @@ export const STAGE_B = Object.freeze({
 /** 左前侧光的暖灰白棚 / 上侧光的深灰偏青棚。下午是验收用的基准，晨光与夜灯只做轻微偏移。 */
 export const PHOTO_LIGHTS = Object.freeze({
   xinzhongshi: Object.freeze({
-    bg: 0x303437, hemiSky: 0x68727a, hemiGround: 0x202326, hemi: 0.18,
+    bg: 0x1e2022, hemiSky: 0x68727a, hemiGround: 0x202326, hemi: 0.18,
     key: 0xffeee0, keyI: 2.2, elev: 52, az: -38,
     fill: 0x9aa9bd, fillI: 0.14, fillElev: 18, fillAz: 140,
     rim: 0xb9c8d4, rimI: 0.08, rimElev: 32, rimAz: 160,
