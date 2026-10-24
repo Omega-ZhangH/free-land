@@ -37,3 +37,16 @@ with sync_playwright() as p:
         a = pg.locator("#cards").screenshot(); pg.wait_for_timeout(1500); bb = pg.locator("#cards").screenshot()
         res[f"scan_moving_{w}"] = md5(a) != md5(bb)
         res[f"toasts_{w}"] = pg.evaluate("(()=>{const t=document.querySelector('#toast');return t&&!t.classList.contains('hidden')?t.textContent:''})()")
+        res[f"errors_{w}"] = errs
+        if not mob:
+            # 墙色采样（第一张动态卡左上 / 右上 / 左中），应接近缩略图底色 #f1ece2
+            res["wall_rgb"] = pg.evaluate("""(()=>{const c=document.querySelector('#cards .lib-motion-canvas');const g=document.createElement('canvas');g.width=c.width;g.height=c.height;const x=g.getContext('2d');x.drawImage(c,0,0);
+              const px=(u,v)=>[...x.getImageData(Math.round(u*c.width),Math.round(v*c.height),1,1).data].slice(0,3);return {top_left:px(.06,.06),top_right:px(.94,.06),mid_left:px(.06,.45)}})()""")
+        vid = pg.video; ctx.close()
+        os.replace(vid.path(), f"{OUT}/library-motion-v2-{w}.webm")
+        os.rmdir(f"{OUT}/_v{w}")
+    b.close()
+print(json.dumps(res, ensure_ascii=False, indent=1))
+ok = all(x["canvas"] for k in ("group_1440", "group_390") for x in res[k]) and res["scan_loaded_1440"] is True and res["scan_loaded_390"] is True \
+    and res["scan_moving_1440"] and res["scan_moving_390"] and not res["toasts_1440"] and not res["toasts_390"] and not res["errors_1440"] and not res["errors_390"]
+print("PASS" if ok else "FAIL")

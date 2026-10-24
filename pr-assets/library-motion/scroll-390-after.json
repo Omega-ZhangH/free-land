@@ -1,0 +1,274 @@
+{
+ "?libprof=1#0": {
+  "scroll": {
+   "frames": 440,
+   "median_ms": 16.7,
+   "p95_ms": 33.4,
+   "max_ms": 316.6,
+   "over50ms": 3,
+   "longtasks": 1,
+   "longtask_max_ms": 51,
+   "over200": 0
+  },
+  "scroll_after_load": {
+   "frames": 558,
+   "median_ms": 16.7,
+   "p95_ms": 33.4,
+   "max_ms": 83.4,
+   "over50ms": 4,
+   "longtasks": 0,
+   "longtask_max_ms": 0,
+   "over200": 0
+  },
+  "canvases_after_stop": [
+   "reed",
+   "rattan",
+   "bamboo",
+   "branch",
+   "bird",
+   "snowwillow",
+   "foxtail",
+   "plumtwig"
+  ],
+  "longtask_attr": [
+   {
+    "dur": 51,
+    "ours": {
+     "render": 49.6
+    },
+    "unattributed": 1,
+    "during_scan_load": []
+   }
+  ],
+  "phase_totals": {
+   "build-proc": {
+    "n": 17,
+    "total": 395.2,
+    "max": 72.3
+   },
+   "clone": {
+    "n": 19,
+    "total": 1223.7,
+    "max": 543.8
+   },
+   "render": {
+    "n": 510,
+    "total": 1458.0,
+    "max": 613.7
+   },
+   "build-scan": {
+    "n": 2,
+    "total": 59.3,
+    "max": 39.8
+   },
+   "scan-card-setup": {
+    "n": 2,
+    "total": 0.9,
+    "max": 0.7
+   },
+   "render-scan": {
+    "n": 292,
+    "total": 88.6,
+    "max": 42.9
+   }
+  },
+  "scan_loads": [
+   {
+    "type": "snowwillow",
+    "dur": 194
+   },
+   {
+    "type": "foxtail",
+    "dur": 59
+   }
+  ],
+  "errors": [],
+  "max": 1026,
+  "horiz": true,
+  "loaf": [
+   {
+    "start": 12531.800000011921,
+    "dur": 289.29999999701977,
+    "block": 0,
+    "render": 0.4000000059604645,
+    "scripts": []
+   },
+   {
+    "start": 13382.40000000596,
+    "dur": 116.90000000596046,
+    "block": 0,
+    "render": 0.4000000059604645,
+    "scripts": []
+   },
+   {
+    "start": 13280.70000000298,
+    "dur": 50.5,
+    "block": 0.4,
+    "render": 50.5,
+    "scripts": [
+     {
+      "fn": "o0",
+      "src": "index-Ds-mJS4Y.js",
+      "inv": "FrameRequestCallback",
+      "dur": 50
+     }
+    ]
+   }
+  ]
+ },
+ "?libprof=1#1": {
+  "scroll": {
+   "frames": 481,
+   "median_ms": 16.7,
+   "p95_ms": 33.4,
+   "max_ms": 116.7,
+   "over50ms": 1,
+   "longtasks": 0,
+   "longtask_max_ms": 0,
+   "over200": 0
+  },
+  "scroll_after_load": {
+   "frames": 502,
+   "median_ms": 16.7,
+   "p95_ms": 50,
+   "max_ms": 83.4,
+   "over50ms": 17,
+   "longtasks": 0,
+   "longtask_max_ms": 0,
+   "over200": 0
+  },
+  "canvases_after_stop": [
+   "reed",
+   "rattan",
+   "bamboo",
+   "branch",
+   "bird",
+   "snowwillow",
+   "foxtail",
+   "plumtwig"
+  ],
+  "longtask_attr": [],
+  "phase_totals": {
+   "build-proc": {
+    "n": 17,
+    "total": 317.4,
+    "max": 48.7
+   },
+   "clone": {
+    "n": 19,
+    "total": 762.1,
+    "max": 359.8
+   },
+   "render": {
+    "n": 531,
+    "total": 1246.8,
+    "max": 479.5
+   },
+   "build-scan": {
+    "n": 2,
+    "total": 59.4,
+    "max": 37.3
+   },
+   "scan-card-setup": {
+    "n": 2,
+    "total": 0.8,
+    "max": 0.5
+   },
+   "render-scan": {
+    "n": 268,
+    "total": 199.3,
+    "max": 150.8
+   }
+  },
+  "scan_loads": [
+   {
+    "type": "snowwillow",
+    "dur": 166
+   },
+   {
+    "type": "foxtail",
+    "dur": 58
+   }
+  ],
+  "errors": [],
+  "max": 1026,
+  "horiz": true,
+  "loaf": []
+ },
+ "?libmotion=0#0": {
+  "scroll": {
+   "frames": 508,
+   "median_ms": 16.7,
+   "p95_ms": 33.3,
+   "max_ms": 33.4,
+   "over50ms": 0,
+   "longtasks": 0,
+   "longtask_max_ms": 0,
+   "over200": 0
+  },
+  "scroll_after_load": {
+   "frames": 454,
+   "median_ms": 16.7,
+   "p95_ms": 66.7,
+   "max_ms": 216.7,
+   "over50ms": 40,
+   "longtasks": 0,
+   "longtask_max_ms": 0,
+   "over200": 0
+  },
+  "canvases_after_stop": [],
+  "longtask_attr": [],
+  "phase_totals": {},
+  "scan_loads": [],
+  "errors": [],
+  "max": 1026,
+  "horiz": true,
+  "loaf": [
+   {
+    "start": 9833.90000000596,
+    "dur": 115.59999999403954,
+    "block": 0,
+    "render": 0.5999999940395355,
+    "scripts": []
+   }
+  ]
+ },
+ "?libmotion=0#1": {
+  "scroll": {
+   "frames": 493,
+   "median_ms": 16.7,
+   "p95_ms": 33.3,
+   "max_ms": 33.5,
+   "over50ms": 0,
+   "longtasks": 0,
+   "longtask_max_ms": 0,
+   "over200": 0
+  },
+  "scroll_after_load": {
+   "frames": 392,
+   "median_ms": 16.7,
+   "p95_ms": 83.3,
+   "max_ms": 266.6,
+   "over50ms": 37,
+   "longtasks": 0,
+   "longtask_max_ms": 0,
+   "over200": 0
+  },
+  "canvases_after_stop": [],
+  "longtask_attr": [],
+  "phase_totals": {},
+  "scan_loads": [],
+  "errors": [],
+  "max": 1026,
+  "horiz": true,
+  "loaf": [
+   {
+    "start": 10121.70000000298,
+    "dur": 123.70000000298023,
+    "block": 0,
+    "render": 0.5999999940395355,
+    "scripts": []
+   }
+  ]
+ }
+}

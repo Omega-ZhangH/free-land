@@ -79,18 +79,19 @@ const status = new Map(); // type → 'loading' | 'ready' | 'error'
 export function initScanStems(renderer) { rendererRef = renderer; }
 /** 某种扫描花材开始下载时回调 (type) */
 export function onScanStart(fn) { startListeners.add(fn); return () => startListeners.delete(fn); }
-/** 某种扫描花材下载完成（或失败）时回调 (type, ok) */
+/** 某种扫描花材下载完成（或失败）时回调 (type, ok, { silent }) */
 export function onScanLoaded(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 export const scanStatus = t => status.get(t) || 'idle';
 export function scanReady(t) { return !!(isScanType(t) && scanStemGltf(urlOf(t))); }
 /** 开始下载（幂等）；返回 Promise<boolean> */
 const inflight = new Map();
+const silentOf = new Map(); // type → 这次加载是否静默（花材库后台预载）；有非静默请求加入则变 false
 export function ensureScan(t, { silent = false } = {}) {
   if (!isScanType(t)) return Promise.resolve(false);
   if (scanReady(t)) return Promise.resolve(true);
-  if (inflight.has(t)) return inflight.get(t);
+  if (inflight.has(t)) { if (!silent) silentOf.set(t, false); return inflight.get(t); }
   if (!rendererRef) return Promise.resolve(false);
-  status.set(t, 'loading');
+  status.set(t, 'loading'); silentOf.set(t, silent);
   for (const f of startListeners) {
     try { f(t, { silent }); } catch (err) { console.error(err); }
   }
@@ -98,8 +99,8 @@ export function ensureScan(t, { silent = false } = {}) {
     if (!m.scanLoaderConfigured()) m.configureScanStemLoader({ renderer: rendererRef, transcoderPath: BASE + 'basis/' });
     return m.preloadScanStem(urlOf(t));
   }).then(
-    () => { status.set(t, 'ready'); inflight.delete(t); for (const f of listeners) f(t, true); return true; },
-    e => { status.set(t, 'error'); inflight.delete(t); console.warn(`扫描花枝 ${t} 加载失败：`, e?.message || e); for (const f of listeners) f(t, false); return false; },
+    () => { status.set(t, 'ready'); inflight.delete(t); for (const f of listeners) f(t, true, { silent: !!silentOf.get(t) }); return true; },
+    e => { status.set(t, 'error'); inflight.delete(t); console.warn(`扫描花枝 ${t} 加载失败：`, e?.message || e); for (const f of listeners) f(t, false, { silent: !!silentOf.get(t) }); return false; },
   );
   inflight.set(t, p);
   return p;

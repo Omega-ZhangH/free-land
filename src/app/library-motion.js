@@ -90,21 +90,63 @@ export function initLibraryMotion() {
   const nowSec = () => performance.now() / 1000;
 
   const st = { reduced: !!media?.matches, held: false, lastActive: -Infinity, paused: false, amp: 1, clock: forced ?? 0, visibleCount: 0, staticDone: false };
+  let lastScroll = -Infinity;
   const cards = new Map(), protos = new Map();
-  const scanQueue = []; let scanBusy = false;
-  const pumpScans = () => {
-    if (scanBusy || !scanQueue.length) return;
-    const type = scanQueue.shift(); scanBusy = true;
-    ensureScan(type, { silent: true }).finally(() => { scanBusy = false; pumpScans(); });
+  // ?libprof=1：记录各阶段耗时，用来给长任务归因（默认关闭，零开销）
+  const prof = q.has('libprof') ? (window.__libMotionProf = []) : null;
+  const timed = (kind, fn) => { if (!prof) return fn(); const t0 = performance.now(); try { return fn(); } finally { prof.push({ kind, start: t0, dur: performance.now() - t0 }); } };
+  // 实物扫描卡：下载 / 建模都只在「滚动停 ≥500 ms + 浏览器空闲」时做，并且分片：
+  // 一次空闲只做一步（下载一种 → 建一个原型 → 装一张卡），做完再等下一次空闲。
+  const SCAN_IDLE_MS = 500;
+  const scanCap = () => coarse() ? 2 : Infinity; // 手机同一时间最多 2 张扫描卡在动
+  const scanQueue = [], setupQueue = []; let scanBusy = false, idleArmed = false, capped = false;
+  const scrollIdle = () => performance.now() - lastScroll >= SCAN_IDLE_MS;
+  const ric = window.requestIdleCallback ? (fn => window.requestIdleCallback(fn, { timeout: 1500 })) : (fn => setTimeout(() => fn({ timeRemaining: () => 8, didTimeout: true }), 50));
+  const liveScans = () => [...cards.values()].filter(x => x.scan && x.root && x.visible).length;
+  const armIdle = () => {
+    if (idleArmed || disabled || capped || (!scanQueue.length && !setupQueue.length)) return;
+    idleArmed = true;
+    const wait = () => {
+      const left = SCAN_IDLE_MS - (performance.now() - lastScroll);
+      if (left > 0) { setTimeout(wait, left + 16); return; }
+      ric(dl => { idleArmed = false; if (!scrollIdle()) { armIdle(); return; } scanStep(dl); armIdle(); });
+    };
+    wait();
   };
-  const queueScan = type => { if (scanStatus(type) === 'error' || scanStatus(type) === 'ready' || scanQueue.includes(type) || scanBusy && scanQueue.includes(type)) return; scanQueue.push(type); pumpScans(); };
-  onScanLoaded((type, ok) => {
-    for (const [card, x] of cards) if (x.type === type && ok && !x.root) {
-      // 扫描模型到了：换成动态画布，保留原来的可见状态
-      cards.delete(card); io.unobserve(card); build(card);
-      const y = cards.get(card); if (y) y.visible = x.visible;
+  function scanStep(dl) {
+    // 先装已下载好的卡（每次空闲最多一张），装满上限就不再装
+    while (setupQueue.length) {
+      const card = setupQueue.shift(), x = cards.get(card);
+      if (!x || x.root || !card.isConnected || !x.visible) continue;
+      if (liveScans() >= scanCap()) { setupQueue.unshift(card); capped = true; return; }
+      const p = PLANTS[x.type];
+      if (!protos.has(x.type)) { // 这一步只建原型，装卡留到下一次空闲
+        protos.set(x.type, timed('build-scan', () => buildScanPlant(x.type, p.defLen, { cutY: -2, stripCm: null })));
+        setupQueue.unshift(card); return;
+      }
+      cards.delete(card); io.unobserve(card); timed('scan-card-setup', () => build(card));
+      const y = cards.get(card); if (y) y.visible = true;
+      schedule(); return;
     }
-    schedule();
+    if (scanBusy || !scanQueue.length) return;
+    if (liveScans() >= scanCap()) { capped = true; return; }
+    // 只下载此刻还在视口里的扫描卡；滑走了的等它再进来时重新排队
+    const wanted = t => [...cards.values()].some(x => x.type === t && x.scan && !x.root && x.visible);
+    while (scanQueue.length && !wanted(scanQueue[0])) scanQueue.shift();
+    if (!scanQueue.length) return;
+    const type = scanQueue.shift();
+    if (scanStatus(type) === 'ready' || scanStatus(type) === 'error') return;
+    scanBusy = true; const t0 = performance.now();
+    ensureScan(type, { silent: true }).finally(() => { prof?.push({ kind: 'scan-inflight', type, start: t0, dur: performance.now() - t0 }); scanBusy = false; armIdle(); });
+  }
+  const queueScan = type => {
+    if (disabled) return;
+    if (scanStatus(type) === 'ready') { for (const [card, x] of cards) if (x.type === type && !x.root && x.visible && !setupQueue.includes(card)) setupQueue.push(card); armIdle(); return; }
+    if (scanStatus(type) === 'error' || scanQueue.includes(type)) return;
+    scanQueue.push(type); armIdle();
+  };
+  onScanLoaded((type, ok) => {
+    if (ok) queueScan(type); // 下载好了也不立即建模：排进空闲队列
   });
   let renderer, scene, camera, light, wallTex, raf = 0, last = 0, round = 0;
 
@@ -135,15 +177,15 @@ export function initLibraryMotion() {
     const type = resolveMotionType(card), p = PLANTS[type];
     const thumb = card.querySelector('.thumb');
     if (!p || !thumb) return;
-    if (p.scan && scanStatus(type) !== 'ready') {
+    if (p.scan && (scanStatus(type) !== 'ready' || !protos.has(type))) {
       const entry = { type, root: null, visible: false, scan: true }; cards.set(card, entry);
       io.observe(card);
       return;
     }
     ensure(); if (!renderer) return;
     let proto = protos.get(type);
-    if (!proto) { proto = p.scan ? buildScanPlant(type, p.defLen, { cutY: -2, stripCm: null }) : buildPlant(type, p.defLen, 7, p.colors[0], 1); protos.set(type, proto); }
-    const plant = proto.clone(true);
+    if (!proto) { proto = timed(p.scan ? 'build-scan' : 'build-proc', () => p.scan ? buildScanPlant(type, p.defLen, { cutY: -2, stripCm: null }) : buildPlant(type, p.defLen, 7, p.colors[0], 1)); protos.set(type, proto); }
+    const plant = timed('clone', () => proto.clone(true));
     if (plant.userData.faceAxis) plant.rotation.y = Math.PI / 2;
     const root = new THREE.Group();
     root.add(plant);
@@ -180,7 +222,7 @@ export function initLibraryMotion() {
     canvas.className = 'lib-motion-canvas';
     canvas.width = Math.round(160 * dpr()); canvas.height = Math.round(200 * dpr());
     thumb.appendChild(canvas);
-    cards.set(card, { type, root, plant, plantBase: plant.rotation.clone(), leaves, center, H, R, dist, wallMat: wall.material, canvas, phase: cards.size * 1.73, visible: false });
+    cards.set(card, { type, root, plant, plantBase: plant.rotation.clone(), leaves, center, H, R, dist, wallMat: wall.material, canvas, phase: cards.size * 1.73, visible: false, scan: !!p.scan });
     io.observe(card);
   }
 
@@ -202,12 +244,15 @@ export function initLibraryMotion() {
     const sc = light.shadow.camera, e = Math.max(x.H, x.R) * 1.8;
     sc.left = -e; sc.right = e; sc.top = e; sc.bottom = -e; sc.near = 0.5; sc.far = s * 5; sc.updateProjectionMatrix();
     wallTex.offset.x = r ? 0 : windowOffset(t);
-    st.renders = (st.renders || 0) + 1; renderer.render(scene, camera);
+    st.renders = (st.renders || 0) + 1; timed(x.scan ? 'render-scan' : 'render', () => renderer.render(scene, camera));
     const ctx = x.canvas.getContext('2d');
     ctx.drawImage(renderer.domElement, 0, 0, x.canvas.width, x.canvas.height);
   }
 
-  function visibleList() { return [...cards.values()].filter(x => x.visible && x.root?.parent); }
+  function visibleList() {
+    let n = 0; const cap = scanCap();
+    return [...cards.values()].filter(x => x.visible && x.root?.parent && (!x.scan || n++ < cap));
+  }
 
   function tick(now) {
     raf = 0;
@@ -244,8 +289,9 @@ export function initLibraryMotion() {
   const schedule = () => { if (!raf && !disabled && !document.hidden) { last = 0; raf = requestAnimationFrame(tick); } };
 
   const io = new IntersectionObserver(es => {
-    for (const e of es) { const x = cards.get(e.target); if (x) { x.visible = e.isIntersecting; if (e.isIntersecting && x.scan) queueScan(x.type); } }
+    for (const e of es) { const x = cards.get(e.target); if (x) { x.visible = e.isIntersecting; if (e.isIntersecting && x.scan && !x.root) queueScan(x.type); } }
     st.drawnOnce = false; st.staticDone = false;
+    capped = false; armIdle();
     schedule();
   });
   const scan = () => {
@@ -264,7 +310,6 @@ export function initLibraryMotion() {
 
   const down = () => { st.held = true; st.lastActive = nowSec(); schedule(); };
   const up = () => { st.held = false; st.lastActive = nowSec(); schedule(); };
-  let lastScroll = -Infinity;
   document.addEventListener('scroll', () => { lastScroll = performance.now(); }, { capture: true, passive: true });
   const poke = () => { st.lastActive = nowSec(); schedule(); };
   ['pointerdown', 'touchstart'].forEach(ev => document.addEventListener(ev, down, true));
