@@ -297,7 +297,10 @@ const hooksApi = {
       if (m.userData.scanRole === 'head') heads++;
       for (const a of Object.values(g.attributes)) { if (a.isInterleavedBufferAttribute) interleaved++; const arr = a.array; for (let i = 0; i < arr.length; i++) if (!Number.isFinite(arr[i])) { nan++; break; } } });
     const tint = o.plant.userData.accent?.find(m => m.userData?.tint)?.userData.tint;
-    return { pending: !!sc?.pending, cutY: sc?.cutY, stripCm: sc?.stripCm ?? null, strippedHeads: sc?.strippedHeads || [], stripped: sc?.stripped || [], waterHidden: sc?.waterHidden || [], nanAttrs: nan, interleaved, leafMeshes: leaves, headMeshes: heads, triangles: Math.round(tris),
+    // 扫描花头 + 程序茎：接缝（程序茎顶圈中心）的世界坐标
+    let seamWorld = null; const ps = o.plant.getObjectByName('proc_stem');
+    if (ps) { const p = ps.geometry.attributes.position, c = new THREE.Vector3(), n = 13; for (let i = p.count - n; i < p.count; i++) c.add(v.fromBufferAttribute(p, i)); seamWorld = c.multiplyScalar(1 / n).applyMatrix4(ps.matrixWorld).toArray(); }
+    return { procStem: !!sc?.procStem, seam: sc?.seam || null, seamWorld, keptLeaves: sc?.leaves || null, leafTemplate: sc?.leafTemplate || null, leafTris: sc?.leafTris ?? null, pending: !!sc?.pending, cutY: sc?.cutY, stripCm: sc?.stripCm ?? null, strippedHeads: sc?.strippedHeads || [], stripped: sc?.stripped || [], waterHidden: sc?.waterHidden || [], nanAttrs: nan, interleaved, leafMeshes: leaves, headMeshes: heads, triangles: Math.round(tris),
       minLeafWorldY: isFinite(minLeafY) ? minLeafY : null, waterY: app.vessel.waterY, insertVisible: o.insert.visible, headScale: s.headScale || 1, tintStrength: tint ? tint.uTintStrength.value : null, tint: tint ? '#' + tint.uTint.value.getHexString() : null, params: scanParams({ ...s }, o), length: s.length };
   },
   update: (id, patch) => { const s = stemById(id); Object.assign(s, patch); sync(); return { ...s }; },
