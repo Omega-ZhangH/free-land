@@ -16,6 +16,7 @@ import { app, objects } from './store.js';
 import { isMobile, isMobileGpu } from './util.js';
 import { SCENES, DEFAULT_SCENE, LEGACY_SCENE, normalizeScene, parseScenePrefs, stageTierFor, stageCapsFor, heroPose, STAGE_TIMES, SCENE_PREF_KEY as PREF_KEY, stageFitScale, photoFrameBounds, studyFrameBounds, isPhotoScene } from './scene-prefs.js';
 import { directionalViewDepth, MING_KEY_SHADOW_PAD, MING_ROOM } from '../stage/photo-stages.js';
+import { xinzhongshiFrameBounds } from '../stage/xinzhongshi.js';
 
 export { STAGE_ID, STAGE_NAME, PLINTH_IDS, PLINTH_LABELS };
 export { SCENES, DEFAULT_SCENE, parseScenePrefs, stageTierFor, heroPose };
@@ -437,6 +438,28 @@ function stageView(v, aspect) {
   frameState.bouquetTop = sph.maxY;
   if (photoScene(prefs.scene)) {
     const ext = bouquetExtent();
+    if (prefs.scene === 'xinzhongshi') {
+      // 台面在世界 y=0；按真实台面、花束与腿脚的世界范围取景。
+      const groundY = -stage.plinthTopY * k;
+      const b = xinzhongshiFrameBounds({
+        tabletopY: 0,
+        groundY,
+        vesselTop: app.vessel?.visualH || app.vessel?.height || 36,
+        bouquetTop: ext.top,
+        bouquetRadius: ext.rad,
+        tableHalfW: footprint.hw * k,
+        tableHalfD: footprint.hd * k,
+      });
+      const p = frameSpherePose(v, {
+        center: b.center, radius: b.radius, aspect,
+        margin: aspect < 0.9 ? 0.1 : 0.09,
+        fov: 28,
+        az: v === 'side' ? 90 : 18,
+        elev: 7,
+      });
+      // 轻微俯视；正面、适配作品和直达场景共享这套构图。
+      return { pos: new THREE.Vector3(...p.pos), target: new THREE.Vector3(...b.center), fov: 28 };
+    }
     const ming = prefs.scene === 'chinese_ming_table';
     const b = ming
       ? studyFrameBounds({

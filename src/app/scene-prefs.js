@@ -3,10 +3,12 @@
 // 模板的 stage 选中对应场景；没有该字段时，瓶花用默认场景 chinese_ming_table，其余不切换。
 export const WOOD_PLINTH = 'wood_plinth';
 export const CHINESE_MING_TABLE = 'chinese_ming_table';
+export const XINZHONGSHI = 'xinzhongshi';
 export const SCENES = {
   studio: '工作室木桌',
   [WOOD_PLINTH]: '木展台',
   [CHINESE_MING_TABLE]: '中式几架',
+  [XINZHONGSHI]: '新中式',
 };
 export const DEFAULT_SCENE = CHINESE_MING_TABLE;
 /** Legacy scene id (e.g. from saved preferences or old templates). */
@@ -15,7 +17,7 @@ export const normalizeScene = name => name === LEGACY_SCENE ? DEFAULT_SCENE : na
 /** 瓶花模板没有 stage 字段时打开的场景（中式几架） */
 export const VASE_TEMPLATE_SCENE = CHINESE_MING_TABLE;
 /** 摄影棚场景（木展台 / 中式几架），不用微缩底座。 */
-export const isPhotoScene = name => name === WOOD_PLINTH || name === CHINESE_MING_TABLE;
+export const isPhotoScene = name => name === WOOD_PLINTH || name === CHINESE_MING_TABLE || name === XINZHONGSHI;
 const BASIN_VESSELS = new Set(['suiban', 'basket']);
 /** 瓶花：显式 form，或建议器皿是瓶。盛花、水盘、藤篮不是。 */
 export function isPinghuaTemplate(tpl) {

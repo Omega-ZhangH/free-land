@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { buildQuanYi, buildHangingScroll, buildLatticeDoors } from './ming-study.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { buildXinzhongshiStage, buildXinzhongshiCyclorama, disposeXinzhongshiStage } from './xinzhongshi.js';
 
 // 两个竖长方盒并排立在地上：左前较矮，底部一条横槽；右后较高，花器放在两盒交界的顶面上。
 // 较高盒顶面宽 38 cm，约是梅瓶腹径（19.3 cm）的 2 倍。
@@ -37,6 +38,13 @@ export const STAGE_B = Object.freeze({
 
 /** 左前侧光的暖灰白棚 / 上侧光的深灰偏青棚。下午是验收用的基准，晨光与夜灯只做轻微偏移。 */
 export const PHOTO_LIGHTS = Object.freeze({
+  xinzhongshi: Object.freeze({
+    bg: 0x303437, hemiSky: 0x68727a, hemiGround: 0x202326, hemi: 0.18,
+    key: 0xffeee0, keyI: 2.2, elev: 52, az: -38,
+    fill: 0x9aa9bd, fillI: 0.14, fillElev: 18, fillAz: 140,
+    rim: 0xb9c8d4, rimI: 0.08, rimElev: 32, rimAz: 160,
+    env: 0.08, exp: 0.82, shadow: 0.78, shadowRadius: 4,
+  }),
   wood_plinth: Object.freeze({
     bg: 0xe6e8ea,
     hemiSky: 0xf3f4f6, hemiGround: 0xd4d6d8, hemi: 0.62,
@@ -125,6 +133,7 @@ export const PHOTO_TIME = Object.freeze({
 });
 
 const CYC = Object.freeze({
+  xinzhongshi: Object.freeze({ wall: 0x34383b, floor: 0x303437, shade: 0x25282a, mood: 'dusk', cove: 28 }),
   wood_plinth: Object.freeze({ wall: 0xe7e8ea, floor: 0xe7e8ea, shade: 0xe7e8ea, mood: 'cool', cove: 12 }),
   chinese_ming_table: Object.freeze({ wall: 0xb0b8bc, floor: 0xa0a8ac, shade: 0x889094, mood: 'dusk', cove: 36 }),
 });
@@ -1277,8 +1286,9 @@ export function buildEnvScene(id) {
   const env = new THREE.Scene();
   const geo = new THREE.BoxGeometry();
   const study = id === 'chinese_ming_table';
+  const xin = id === 'xinzhongshi';
   const room = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
-    color: study ? 0xd4d0c8 : 0xe4e6e8,
+    color: xin ? 0x303437 : (study ? 0xd4d0c8 : 0xe4e6e8),
     roughness: 1,
     metalness: 0,
     side: THREE.BackSide,
@@ -1292,7 +1302,9 @@ export function buildEnvScene(id) {
     m.scale.set(sx, sy, sz);
     env.add(m);
   };
-  if (study) {
+  if (xin) {
+    panel(0x3a3d40, 0, 10, 12, 12, 8, 0.2);
+  } else if (study) {
     room.material.color.set(0xd8dce0);
     panel(0xfff0e4, -11, 12, 2, 0.5, 6, 3.2);
     panel(0xdde3ea, 6, 8, 12, 6, 3, 0.2);
@@ -1304,6 +1316,11 @@ export function buildEnvScene(id) {
 }
 
 export function buildPhotoStage(id, quality = 'high') {
+  if (id === 'xinzhongshi') {
+    const stand = buildXinzhongshiStage();
+    const cyc = buildXinzhongshiCyclorama();
+    return { id, stand, cyc, topY: stand.topY, halfW: stand.halfW, halfD: stand.halfD };
+  }
   const key = id === 'chinese_ming_table' ? 'chinese_ming_table' : 'wood_plinth';
   const stand = key === 'chinese_ming_table' ? buildMingTable(STAGE_B) : buildWoodColumn(STAGE_A, quality);
   const cyc = key === 'chinese_ming_table' ? buildMingRoom() : buildCyclorama(key);

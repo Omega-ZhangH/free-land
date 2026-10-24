@@ -515,7 +515,21 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     key.shadow.intensity = L.shadow;
     key.shadow.radius = q === 'low' ? Math.max(L.shadowRadius, 3) : L.shadowRadius;
     const az = L.az + lightAngle;
-    if (id === 'chinese_ming_table') {
+    if (id === 'xinzhongshi') {
+      // 新中式只保留一盏侧前方主光和极淡补光，彻底关闭明式书房的窗格灯、地面灯与花影灯。
+      key.castShadow = true;
+      windowLight.intensity = 0;
+      latticeSpot.intensity = 0;
+      latticeFloor.intensity = 0;
+      flowerSpot.intensity = 0;
+      flowerSpot.castShadow = false;
+      rim.intensity = 0;
+      keyTarget.set(0, 58, 0);
+      placeDirectional(key, L.elev, L.az + lightAngle, 190, keyTarget);
+      placeDirectional(fill, L.fillElev, L.fillAz, 210, keyTarget);
+      fill.castShadow = false;
+      rim.castShadow = false;
+    } else if (id === 'chinese_ming_table') {
       // 明亮书房：hemi/窗光/柔和方向光托起室内；仅 flowerSpot 投花影到真墙
       key.castShadow = false;
       key.intensity = L.keyI * mul.key;
