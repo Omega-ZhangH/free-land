@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { VESSELS, waterMass, disposeVessel } from '../vessels.js';
 import { glazeOf } from '../porcelain.js';
+import { searchTilt } from './height-raise.js';
 import { PHYS, BEND_MIN, BEND_MAX, droopDeg, Spine, prepareDeform, applyDeform, deformPositions, spinePts, toWorld, segSeg, stabilityOf, insertSamples, TILT_MAX, maxTiltFor, cascadeBend } from '../physics.js';
 import { PLANTS, buildPlant, setPlantColor, isBuildColor } from '../plants.js';
 import { isScanType, isProcStemScan, scanReady, SCAN_SPECS } from '../scan/scanStems.js';
@@ -730,4 +731,20 @@ export function pickPlacement(type, length, tilt) {
     if (!best || sc > best.sc) best = { sc, x, z, rot };
   }
   return best;
+}
+
+/** 只改枝长够不到 target 时，算出「扶起」后的倾斜（朝向不变）。不改动 s（试算后还原）。 */
+export function planRaise(s, target, tol = 0.5) {
+  const keep = { length: s.length, tilt: s.tilt };
+  const memo = new Map();
+  const heightAt = t => {
+    if (memo.has(t)) return memo.get(t);
+    s.tilt = t; s.length = keep.length; rebuildStem(s);
+    setStemHeight(s, target, { tol });
+    const h = tipOf(s); memo.set(t, h); return h;
+  };
+  const r = searchTilt(heightAt, keep.tilt, target, tol);
+  if (r.reached || r.changed) { heightAt(r.tilt); r.length = s.length; }
+  s.length = keep.length; s.tilt = keep.tilt; rebuildStem(s);
+  return r;
 }

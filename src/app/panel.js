@@ -1,5 +1,7 @@
 // 侧边面板 / 手机抽屉：选中花枝的调整控件、高度控件、花材卡片、器皿、场景设置、快捷键
 import { VESSELS } from '../vessels.js';
+import { showGestureHint } from './gesture-hint.js';
+import { afterHeightChange } from './raise-ui.js';
 import { GLAZES } from '../porcelain.js';
 import { PHYS, maxTiltFor, TILT_MAX } from '../physics.js';
 import { FEATURES } from '../features.js';
@@ -23,7 +25,8 @@ import { scanStatus } from '../scan/scanStems.js';
 export function updatePanel() {
   const s = selected(), v = app.vessel;
   for (const id of ['#s-height', '#h-minus', '#h-plus', '#s-tilt', '#s-rot', '#s-bend', '#btn-settle', '#btn-del', '#btn-dup', '#c-pick']) $(id).disabled = !s;
-  $('#sel-name').textContent = s ? `已选：${PLANTS[s.type].name}${PLANTS[s.type].tag ? `（${PLANTS[s.type].tag}）` : ''}` : '未选中花枝';
+  $('#sel-name').textContent = s ? PLANTS[s.type].name : '未选中花枝';
+  updateStemPanel(s);
   renderSelInfo(s);
   $('#sel-hint').classList.toggle('hidden', !!s);
   $('#height-card').classList.toggle('hidden', !s);
@@ -49,7 +52,9 @@ export function updatePanel() {
       // 滑块单位 = 高度 cm；范围按当前倾斜下枝长 4–110 cm 估算
       const a = slopeOf(s, o);
       const lo = Math.max(Math.ceil(v.height + 0.5), Math.floor(tip + (LR.min - s.length) * a));
-      const hi = Math.max(lo + 1, Math.ceil(tip + (LR.max - s.length) * a));
+      let hi = Math.max(lo + 1, Math.ceil(tip + (LR.max - s.length) * a));
+      // 有倾斜时允许拖到「扶起后」可达的高度：够不到时由 afterHeightChange 给扶起预览 / 自动扶起
+      if (s.tilt > 0) hi = Math.max(hi, Math.ceil(tip + (LR.max - s.length)), Math.ceil(v.height + LR.max * 0.9));
       const el = $('#s-height'); el.min = lo; el.max = hi; el.value = Math.round(tip);
     }
     $('#s-tilt').max = maxTiltFor(s.type); $('#s-tilt').value = s.tilt; const po = objects.get(s.id)?.pose; $('#v-tilt').textContent = s.tilt > TILT_MAX ? (po?.cascadeLimited ? `${s.tilt}° · 垂枝（受器皿/桌面限制，实际 ${Math.round(po.chordTilt)}°）` : `${s.tilt}° · 垂枝`) : `${s.tilt}°`;
@@ -107,23 +112,35 @@ function updateTotalPanel() {
   if (!app.scaleBase) { $('#s-scale').value = 100; $('#v-scale').textContent = '100%'; }
 }
 export function select(id, { fromCanvas = false } = {}) {
-  app.selectedId = id; updatePanel();
+  app.selectedId = id; app.sheetId = id; updatePanel();
+  invalidate(3); // 按需渲染：确保选中框/名称标签在下一帧刷新
   if (id == null) return;
-  if (isMobile) { if (['flowers', 'scene', 'works'].includes($('#panel').dataset.tab)) setPanelTab('adjust'); }
-  else if (fromCanvas) revealHeightControl();
+  showGestureHint();
+  if (fromCanvas && $('#stem-panel').dataset.sp !== 'adjust') setStemTab('adjust');
 }
-// 桌面端：调整区在花材卡片下方，点选花枝时把「高度」滚动到可见处
-function revealHeightControl() {
-  const panel = $('#panel'), card = $('#height-card');
-  const pr = panel.getBoundingClientRect(), cr = card.getBoundingClientRect();
-  if (cr.top >= pr.top + 4 && cr.bottom <= pr.bottom - 4) return;
-  // 自己做缓动（原生 smooth 滚动会被随后的指针捕获/抬起打断）
-  const from = panel.scrollTop, to = clamp(from + cr.top - pr.top - 60, 0, panel.scrollHeight - panel.clientHeight), t0 = performance.now();
-  const step = now => { const k = Math.min(1, (now - t0) / 260); panel.scrollTop = from + (to - from) * (1 - (1 - k) ** 3); if (k < 1) requestAnimationFrame(step); };
-  requestAnimationFrame(step);
-  // 帧率很低（后台标签 / 低端机）时 rAF 可能迟迟不触发：定时兜底直接到位
-  setTimeout(() => { if (Math.abs(panel.scrollTop - to) > 2 && app.selectedId != null) panel.scrollTop = to; }, 420);
+/* ---------------- 右侧（手机：底部）选中花枝面板 ---------------- */
+function updateStemPanel(s) {
+  const sp = $('#stem-panel'); if (!sp) return;
+  // 手机：从库里加花时只选中不弹底部面板（避免挡住花库）；点画布上的花枝 / 显式选中才弹出
+  const mobile = matchMedia('(max-width: 760px)').matches;
+  const open = !!s && (!mobile || app.sheetId === s.id);
+  const was = !sp.classList.contains('hidden');
+  sp.classList.toggle('hidden', !open);
+  document.body.classList.toggle('stem-open', open);
+  if (was !== open) requestAnimationFrame(() => { resize(); invalidate(3); });
+  if (!open) return;
+  const p = PLANTS[s.type];
+  $('#sp-sub').textContent = [p.tag, `第 ${app.state.stems.indexOf(s) + 1} 枝`].filter(Boolean).join(' · ');
+  const src = thumbCache[s.type] || p.thumb || '';
+  const img = $('#sp-thumb'); if (img.getAttribute('src') !== src) img.src = src; img.classList.toggle('hidden', !src);
+  if (!sp.dataset.sp) setStemTab('adjust');
 }
+export function setStemTab(t) {
+  const sp = $('#stem-panel'); sp.dataset.sp = t;
+  $$('#sp-nav button').forEach(b => { const on = b.dataset.sp === t; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
+}
+$$('#sp-nav button').forEach(b => b.onclick = () => setStemTab(b.dataset.sp));
+$('#sp-close').onclick = () => select(null);
 function setColor(c) {
   const s = selected(); if (!s) return;
   record(); s.color = c; sync();
@@ -370,19 +387,21 @@ $('#s-height').addEventListener('input', e => {
   sync();
 });
 $('#s-height').addEventListener('change', e => {
-  const s = selected();
-  if (s) { beginPending(); showLimit(setStemHeight(s, +e.target.value)); }
+  const s = selected(), target = +e.target.value; // sync() 会把滑块值重置为实际高度，先记下目标
+  let hit = '';
+  if (s) { beginPending(); hit = setStemHeight(s, target); }
   app.heightSliding = false;
   sync(); commitPending();
+  if (s && !afterHeightChange(s.id, target)) showLimit(hit);
 });
 /** 单枝 ±d cm（一次撤销） */
 export function nudgeHeight(d, id = app.selectedId) {
   const s = stemById(id); if (!s) return;
   record();
-  const before = tipOf(s), hit = setStemHeight(s, Math.round(before) + d, { maxDL: 12 * Math.abs(d), tol: 0.35 });
+  const before = tipOf(s), target = Math.round(before) + d, hit = setStemHeight(s, target, { maxDL: 12 * Math.abs(d), tol: 0.35 });
   sync();
+  if (d > 0 && afterHeightChange(s.id, target, { tol: 0.35 })) return tipOf(s);
   if (hit) showLimit(hit);
-  else if (s.tilt >= 60 && Math.abs(tipOf(s) - before) < Math.abs(d) * 0.5) toast('这枝接近水平：加长只略微升高，减小倾斜更有效');
   return tipOf(s);
 }
 $('#h-minus').onclick = () => nudgeHeight(-1); $('#h-plus').onclick = () => nudgeHeight(1);
@@ -402,7 +421,7 @@ export function raiseAll(d) {
   for (const s of app.state.stems) { const h = setStemHeight(s, tipOf(s) + d, { maxDL: 12 * Math.abs(d) }); if (h === 'flat') flat++; else if (h) lim++; }
   sync();
   if (lim) toast(`${lim} 枝已到${d > 0 ? '最长' : '最短'}，其余已${d > 0 ? '升高' : '降低'}`);
-  else if (flat) toast(`${flat} 枝接近水平，改枝长几乎不改变高度`);
+  else if (flat) toast(`${flat} 枝接近水平：只改枝长升不高，可单独选中后「扶起」`);
   return totalHeight();
 }
 /** 整体等比缩放：所有花枝露出入口的长度 × pct%（base 为起始长度，一次撤销由调用方处理） */

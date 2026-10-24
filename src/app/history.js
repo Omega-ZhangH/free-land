@@ -28,3 +28,6 @@ export function updateHistoryButtons() {
   $('#btn-redo').disabled = !redoStack.length;
   $('#btn-clear').disabled = !app.state.stems.length;
 }
+/** 把最近一步撤销重新打开为进行中的操作（连续滚轮在慢设备上被拆成多段时合并为一步） */
+export function reopenLast(depth) { if (pending || undoStack.length !== depth || !depth) return false; pending = undoStack.pop(); return true; }
+export const undoDepthNow = () => undoStack.length;

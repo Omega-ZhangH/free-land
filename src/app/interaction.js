@@ -9,6 +9,9 @@ import { gizmo, gizmoHits, gizmoInfo, BEND_K } from './overlays.js';
 import { snapshot, pushUndo } from './history.js';
 import { sync, afterChange } from './sync.js';
 import { select, updatePanel } from './panel.js';
+import { beginPending, commitPending, reopenLast, undoDepthNow } from './history.js';
+import { afterHeightChange } from './raise-ui.js';
+import { stemT, classifyZone, tiltRotFromDir, pinchToBend, twistToRot, shiftDragToRot, wheelHeightStep, wheelToBend } from './gesture-map.js';
 
 const raycaster = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
@@ -22,11 +25,20 @@ function setNdc(e) {
   raycaster.setFromCamera(ndc, camera);
 }
 /** 屏幕坐标（clientX/Y）处拾取到的花枝 id（测试也用） */
-export function pickStem(e) {
+export function pickStem(e, out = null) {
   setNdc(e);
   const hits = raycaster.intersectObjects(stemsRoot.children, true);
-  for (const h of hits) { let o = h.object; while (o && o.userData.stemId === undefined) o = o.parent; if (o) return o.userData.stemId; }
+  for (const h of hits) { let o = h.object; while (o && o.userData.stemId === undefined) o = o.parent; if (o) { if (out) out.copy(h.point); return o.userData.stemId; } }
   return null;
+}
+/** 选中花枝的入口点与花头（世界坐标），供手势分区 */
+function stemEnds(s) {
+  const o = objects.get(s.id), pose = o?.pose || s;
+  const base = new THREE.Vector3(pose.x, app.vessel.height, pose.z);
+  if (!o?.plant) return { base, head: base.clone() };
+  o.root.updateMatrixWorld(true);
+  const head = (o.headLocal || o.plant.userData.head).clone().applyMatrix4(o.root.matrixWorld);
+  return { base, head };
 }
 function pickGizmo(e) {
   if (!gizmo.visible) return null;
@@ -70,8 +82,9 @@ function gizmoDrag(e) {
     const hit = drag.plane && raycaster.ray.intersectPlane(drag.plane, _hit);
     if (hit) dy = hit.y - drag.y0;
     else dy = -(e.clientY - drag.py) * drag.pxScale;
-    const hitLim = setStemHeight(s, drag.startTip + dy, { refine: false });
-    if (hitLim && !drag.warned) { toast(limitMsg(hitLim, s.type)); drag.warned = true; }
+    drag.target = drag.startTip + dy;
+    const hitLim = setStemHeight(s, drag.target, { refine: false });
+    if (hitLim && hitLim !== 'flat' && !drag.warned) { toast(limitMsg(hitLim, s.type)); drag.warned = true; }
     drag.moved = true;
     sync();
     return;
@@ -81,8 +94,10 @@ function gizmoDrag(e) {
     const oc = _oc.copy(o).sub(P), b = oc.dot(d), c = oc.dot(oc) - Rh * Rh, disc = b * b - c;
     const hit = _hit.copy(o).addScaledVector(d, disc >= 0 ? -b - Math.sqrt(disc) : -b);
     const dir = hit.sub(P).normalize();
-    s.tilt = clamp(Math.round(Math.acos(clamp(dir.y, -1, 1)) / D2R), 0, maxTiltFor(s.type));
-    if (s.tilt > 0) s.rot = Math.round(((Math.atan2(dir.x, dir.z) / D2R) + 360) % 360);
+    const tr = tiltRotFromDir([dir.x, dir.y, dir.z], maxTiltFor(s.type), s.rot);
+    s.tilt = tr.tilt; s.rot = tr.rot;
+  } else if (drag.kind === 'twist') {
+    s.rot = shiftDragToRot(drag.rot0, e.clientX - drag.px);
   } else {
     _hPlane.constant = -app.vessel.height;
     const hit = raycaster.ray.intersectPlane(_hPlane, _hit);
@@ -137,7 +152,13 @@ stageEl.addEventListener('pointerdown', e => {
     e.preventDefault();
   }
   if (isTouch) activeTouches.add(e.pointerId);
-  if (app.drag) { if (isTouch) { e.stopImmediatePropagation(); } return; } // 拖动中：其它手指既不拾取、也不交给相机
+  if (app.drag) {
+    if (isTouch) {
+      e.stopImmediatePropagation();
+      if (app.drag.gesture && !app.drag.pinch && app.drag.p1) startPinch(app.drag, e);
+    }
+    return;
+  } // 拖动中：其它手指既不拾取、也不交给相机（选中花枝上的手势：第二指进入捏合 / 旋转）
   if (others > 0) return; // 已经在用手指转 / 缩放视角：交给 OrbitControls（双指缩放），不开始拖花枝
   downPos = { x: e.clientX, y: e.clientY, touch: isTouch };
   const gz = pickGizmo(e);
@@ -177,20 +198,45 @@ stageEl.addEventListener('pointerdown', e => {
   drag0(e, isTouch);
 }, { capture: true });
 function drag0(e, isTouch) {
-  const id = pickStem(e);
+  const hitP = new THREE.Vector3();
+  const id = pickStem(e, hitP);
   if (id == null) return;
   view.tween = null;
+  // 手势只作用于已选中的花枝：点未选中的花枝只选中（不拖动）
+  if (id !== app.selectedId) {
+    select(id, { fromCanvas: true });
+    controls.enabled = false;
+    app.drag = { kind: 'select', id, before: null, moved: false, pid: e.pointerId };
+    return;
+  }
   select(id, { fromCanvas: true });
   const s = selected(), o = objects.get(id);
+  const { base, head } = stemEnds(s);
+  const zone = classifyZone(stemT(hitP.toArray(), base.toArray(), head.toArray()), { shift: e.shiftKey });
+  if (zone !== 'move') {
+    const drag = app.drag = { kind: zone, gesture: true, id, before: snapshot(), moved: false, pid: e.pointerId, px: e.clientX, py: e.clientY, rot0: s.rot || 0,
+      L: Math.max(base.distanceTo(head), 4), slop: isTouch ? TOUCH_SLOP : MOUSE_SLOP, p1: isTouch ? { x: e.clientX, y: e.clientY } : null };
+    if (zone === 'height') {
+      drag.startTip = tipOf(s);
+      drag.pxScale = (2 * camera.position.distanceTo(head) * Math.tan(camera.fov * D2R / 2)) / canvas.clientHeight;
+    }
+    controls.enabled = false;
+    try { canvas.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+    return;
+  }
   const dist = camera.position.distanceTo(_P.set(s.x, app.vessel.height, s.z));
   const scale = (2 * dist * Math.tan(camera.fov * D2R / 2)) / canvas.clientHeight;
-  app.drag = { kind: 'move', id, x0: s.ins ? +s.ins.x : s.x, z0: s.ins ? +s.ins.z : s.z, px: e.clientX, py: e.clientY, scale: scale * 1.2, basis: dragBasis(), before: snapshot(), moved: false, pid: e.pointerId, o, slop: isTouch ? TOUCH_SLOP : MOUSE_SLOP };
+  app.drag = { kind: 'move', gesture: true, p1: isTouch ? { x: e.clientX, y: e.clientY } : null, id, x0: s.ins ? +s.ins.x : s.x, z0: s.ins ? +s.ins.z : s.z, px: e.clientX, py: e.clientY, scale: scale * 1.2, basis: dragBasis(), before: snapshot(), moved: false, pid: e.pointerId, o, slop: isTouch ? TOUCH_SLOP : MOUSE_SLOP };
   controls.enabled = false;
   try { canvas.setPointerCapture(e.pointerId); } catch { /* ignore */ }
 }
 stageEl.addEventListener('pointermove', e => {
   const drag = app.drag;
-  if (!drag || e.pointerId !== drag.pid) return;
+  if (drag?.pinch) return pinchMove(drag, e);
+  if (!drag || e.pointerId !== drag.pid || drag.kind === 'select') return;
+  if (drag.p1) { drag.p1.x = e.clientX; drag.p1.y = e.clientY; }
+  if (drag.gesture && drag.kind !== 'move' && !drag.moved && Math.hypot(e.clientX - drag.px, e.clientY - drag.py) < drag.slop) return;
+  if (drag.kind === 'height' && drag.gesture) drag.plane = null; // 花枝上竖拖：按屏幕像素换算
   if (drag.kind !== 'move') return gizmoDrag(e);
   if (!drag.moved && Math.hypot(e.clientX - drag.px, e.clientY - drag.py) < (drag.slop || MOUSE_SLOP)) return;
   const dx = (e.clientX - drag.px) * drag.scale, dy = -(e.clientY - drag.py) * drag.scale * drag.basis.k;
@@ -205,20 +251,17 @@ stageEl.addEventListener('pointermove', e => {
 });
 function endDrag(e) {
   const drag = app.drag;
+  if (drag?.pinch && (e.pointerId === drag.pid || e.pointerId === drag.pinch.pid2)) return finishDrag(drag);
   if (drag && e.pointerId !== drag.pid) return; // 拖动中松开的是别的手指：继续拖
   if (suppressClick) setTimeout(() => { suppressClick = false; }, 0);
-  if (drag) {
-    if (drag.moved) { pushUndo(drag.before); updatePanel(); }
-    app.drag = null; controls.enabled = true; downPos = null;
-    invalidate(2);
-    return;
-  }
+  if (drag) return finishDrag(drag);
   if (downPos && Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) < (downPos.touch ? 10 : 5) && pickStem(e) == null) select(null);
   downPos = null;
 }
 stageEl.addEventListener('pointerup', endDrag);
 stageEl.addEventListener('pointercancel', e => {
   const drag = app.drag;
+  if (drag?.pinch && (e.pointerId === drag.pid || e.pointerId === drag.pinch.pid2)) return finishDrag(drag);
   if (drag && e.pointerId !== drag.pid) return;
   if (suppressClick) setTimeout(() => { suppressClick = false; }, 0);
   // 系统打断手势（来电、切后台等）：已经挪动过的保留并记入撤销
@@ -227,3 +270,56 @@ stageEl.addEventListener('pointercancel', e => {
 });
 /** v3.4 测试钩子：当前按在画布上的触点数 */
 export const touchCount = () => activeTouches.size;
+
+/** 拖动 / 手势结束：整段手势记为一步撤销 */
+function finishDrag(drag) {
+  if (drag.moved && drag.before) { pushUndo(drag.before); updatePanel(); }
+  if (drag.moved && drag.kind === 'height' && drag.target != null) afterHeightChange(drag.id, drag.target);
+  app.drag = null; controls.enabled = true; downPos = null;
+  invalidate(2);
+}
+/* ---------- 选中花枝上的双指手势：捏合 = 弯度，旋转 = 朝向 ---------- */
+function startPinch(drag, e) {
+  const s = stemById(drag.id); if (!s) return;
+  // 第二指落下时起算：捏合比例与转角都相对此刻两指的位置
+  const p1 = drag.p1, dx = e.clientX - p1.x, dy = e.clientY - p1.y;
+  drag.pinch = { pid2: e.pointerId, p2: { x: e.clientX, y: e.clientY }, d0: Math.hypot(dx, dy), a0: Math.atan2(dy, dx), bend0: s.bend || 0, rot0: s.rot || 0 };
+  drag.kind = 'pinch';
+  try { canvas.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+}
+function pinchMove(drag, e) {
+  const pc = drag.pinch;
+  if (e.pointerId === drag.pid) { drag.p1.x = e.clientX; drag.p1.y = e.clientY; }
+  else if (e.pointerId === pc.pid2) { pc.p2.x = e.clientX; pc.p2.y = e.clientY; }
+  else return;
+  e.preventDefault();
+  const s = stemById(drag.id); if (!s) return;
+  const dx = pc.p2.x - drag.p1.x, dy = pc.p2.y - drag.p1.y;
+  const nb = pinchToBend(pc.bend0, pc.d0, Math.hypot(dx, dy), BEND_MIN, BEND_MAX);
+  const nr = twistToRot(pc.rot0, pc.a0, Math.atan2(dy, dx));
+  if (nb === (s.bend || 0) && nr === s.rot) return;
+  s.bend = nb; s.rot = nr; drag.moved = true;
+  solveAll(); afterChange(); updatePanel();
+}
+/* ---------- 桌面滚轮：悬停在选中花枝上滚动 = 高度；Alt / Option + 滚轮 = 弯度 ---------- */
+let wheelTimer = 0, wheelTarget = null, wheelLast = null; // wheelLast：上一段滚轮提交 {id, depth, t}
+stageEl.addEventListener('wheel', e => {
+  const s = selected();
+  if (!s || app.drag || e.target !== canvas) return;
+  if (pickStem(e) !== s.id) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const dy = e.deltaY || e.deltaX; // macOS 按住 Shift / Option 时滚动量可能落在 deltaX
+  // 慢设备上一帧可能超过空闲阈值：1.5 s 内同一枝的连续滚轮仍并成一步撤销
+  if (wheelLast && wheelLast.id === s.id && performance.now() - wheelLast.t < 1500) reopenLast(wheelLast.depth);
+  beginPending();
+  if (e.altKey) {
+    const nb = wheelToBend(s.bend || 0, dy, BEND_MIN, BEND_MAX);
+    if (nb !== (s.bend || 0)) { s.bend = nb; solveAll(); afterChange(); updatePanel(); }
+  } else {
+    const step = wheelHeightStep(dy);
+    if (step) { wheelTarget = Math.round(tipOf(s)) + step; const lim = setStemHeight(s, wheelTarget, { refine: false }); if (lim && lim !== 'flat') toast(limitMsg(lim, s.type)); sync(); }
+  }
+  clearTimeout(wheelTimer);
+  const id = s.id, tgt = e.altKey ? null : wheelTarget;
+  wheelTimer = setTimeout(() => { commitPending(); wheelLast = { id, depth: undoDepthNow(), t: performance.now() }; updatePanel(); if (tgt != null) afterHeightChange(id, tgt); }, 700); // 一阵连续滚动 = 一步撤销
+}, { capture: true, passive: false });

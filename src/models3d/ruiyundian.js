@@ -248,7 +248,8 @@ function buildRuiyundian(length, random, color, detail, variant) {
   const vary = VARIANT[variant];
   const B = new Builder();
   // 花头最高点约在茎顶上 6 cm，与 defLen 同口径
-  const stemLen = Math.max(24, length - 6);
+  // 修复：原先下限 24（即枝长 < 30 时茎长不变），摆进矮器皿后默认枝长 ~21，导致加减高度都无效、误报「接近水平」
+  const stemLen = Math.max(4, length - 6);
   const stem = stemCurve(stemLen, random);
   B.add(
     taperTube(stem, (t) => 0.28 - 0.06 * t, Math.max(16, Math.round(30 * ps)), 8, {
