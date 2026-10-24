@@ -2,9 +2,15 @@
 // 数学部分都是纯函数（无 DOM / WebGL），方便 node 测试；渲染共用一个离屏 WebGLRenderer。
 import * as THREE from 'three';
 import { PLANTS, buildPlant } from '../plants.js';
+import { ensureScan, scanStatus, onScanLoaded, buildScanPlant } from '../scan/scanStems.js';
 
 const TAU = Math.PI * 2;
 const D2R = Math.PI / 180;
+
+/** 卡片的动态花材类型：扫描 / 家族卡优先使用 motionType。 */
+export function resolveMotionType(card) {
+  return card?.dataset?.motionType || card?.dataset?.type || '';
+}
 
 export const params = Object.freeze({
   yawAmplitude: 12 * D2R, // 相机左右摆 ±12°，不转整圈
@@ -59,7 +65,7 @@ function wallTexture() {
   c.width = W; c.height = H;
   const x = c.getContext('2d');
   const g = x.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#fbf3e6'); g.addColorStop(1, '#e6d8c3');
+  g.addColorStop(0, '#f4efe6'); g.addColorStop(1, '#ece5d8');
   x.fillStyle = g; x.fillRect(0, 0, W, H);
   x.filter = 'blur(6px)';
   x.fillStyle = 'rgba(255,250,236,0.10)';
@@ -85,6 +91,21 @@ export function initLibraryMotion() {
 
   const st = { reduced: !!media?.matches, held: false, lastActive: -Infinity, paused: false, amp: 1, clock: forced ?? 0, visibleCount: 0, staticDone: false };
   const cards = new Map(), protos = new Map();
+  const scanQueue = []; let scanBusy = false;
+  const pumpScans = () => {
+    if (scanBusy || !scanQueue.length) return;
+    const type = scanQueue.shift(); scanBusy = true;
+    ensureScan(type, { silent: true }).finally(() => { scanBusy = false; pumpScans(); });
+  };
+  const queueScan = type => { if (scanStatus(type) === 'error' || scanStatus(type) === 'ready' || scanQueue.includes(type) || scanBusy && scanQueue.includes(type)) return; scanQueue.push(type); pumpScans(); };
+  onScanLoaded((type, ok) => {
+    for (const [card, x] of cards) if (x.type === type && ok && !x.root) {
+      // 扫描模型到了：换成动态画布，保留原来的可见状态
+      cards.delete(card); io.unobserve(card); build(card);
+      const y = cards.get(card); if (y) y.visible = x.visible;
+    }
+    schedule();
+  });
   let renderer, scene, camera, light, wallTex, raf = 0, last = 0, round = 0;
 
   function ensure() {
@@ -111,12 +132,17 @@ export function initLibraryMotion() {
   // 每张卡一个小场景组：花 + 地面 + 墙（墙地都接阴影）
   function build(card) {
     if (cards.has(card)) return;
-    const type = card.dataset.type, p = PLANTS[type];
+    const type = resolveMotionType(card), p = PLANTS[type];
     const thumb = card.querySelector('.thumb');
-    if (!p || p.scan || !thumb) return;
+    if (!p || !thumb) return;
+    if (p.scan && scanStatus(type) !== 'ready') {
+      const entry = { type, root: null, visible: false, scan: true }; cards.set(card, entry);
+      io.observe(card);
+      return;
+    }
     ensure(); if (!renderer) return;
     let proto = protos.get(type);
-    if (!proto) { proto = buildPlant(type, p.defLen, 7, p.colors[0]); protos.set(type, proto); }
+    if (!proto) { proto = p.scan ? buildScanPlant(type, p.defLen, { cutY: -2, stripCm: null }) : buildPlant(type, p.defLen, 7, p.colors[0], 1); protos.set(type, proto); }
     const plant = proto.clone(true);
     if (plant.userData.faceAxis) plant.rotation.y = Math.PI / 2;
     const root = new THREE.Group();
@@ -136,11 +162,16 @@ export function initLibraryMotion() {
         leaves.push({ o, base: o.rotation.clone(), phase: (idx++) * 0.9 });
       }
     });
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(R * 8, R * 8), new THREE.MeshStandardMaterial({ color: 0xefe7da, roughness: 1 }));
-    ground.rotation.x = -Math.PI / 2; ground.position.set(center.x, box.min.y - 0.05, center.z); ground.receiveShadow = true;
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(R * 8, H * 3), new THREE.MeshStandardMaterial({ map: wallTex, roughness: 1 }));
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(R * 8, R * 8), new THREE.MeshBasicMaterial({ color: 0xf1ece2, toneMapped: false }));
+    ground.rotation.x = -Math.PI / 2; ground.position.set(center.x, box.min.y - 0.05, center.z);
+    const shadow = new THREE.Mesh(new THREE.PlaneGeometry(R * 8, R * 8), new THREE.ShadowMaterial({ opacity: 0.16 }));
+    shadow.rotation.x = -Math.PI / 2; shadow.position.set(center.x, box.min.y - 0.045, center.z); shadow.receiveShadow = true;
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(R * 8, H * 3), new THREE.MeshBasicMaterial({ map: wallTex, toneMapped: false }));
     wall.position.set(center.x, box.min.y + H * 1.2, box.min.z - R * 0.6); wall.receiveShadow = true;
-    root.add(ground, wall);
+    // 墙面也叠一层只接阴影的透明面：花影投在墙上，随窗光移动
+    const wallShadow = new THREE.Mesh(new THREE.PlaneGeometry(R * 8, H * 3), new THREE.ShadowMaterial({ opacity: 0.14 }));
+    wallShadow.position.copy(wall.position); wallShadow.position.z += 0.02; wallShadow.receiveShadow = true;
+    root.add(ground, shadow, wall, wallShadow);
     root.visible = false;
     scene.add(root);
     const t15 = Math.tan(15 * D2R);
@@ -149,13 +180,13 @@ export function initLibraryMotion() {
     canvas.className = 'lib-motion-canvas';
     canvas.width = Math.round(160 * dpr()); canvas.height = Math.round(200 * dpr());
     thumb.appendChild(canvas);
-    cards.set(card, { root, plant, plantBase: plant.rotation.clone(), leaves, center, H, R, dist, wallMat: wall.material, canvas, phase: cards.size * 1.73, visible: false });
+    cards.set(card, { type, root, plant, plantBase: plant.rotation.clone(), leaves, center, H, R, dist, wallMat: wall.material, canvas, phase: cards.size * 1.73, visible: false });
     io.observe(card);
   }
 
   function renderOne(x, t) {
     const a = st.amp, r = st.reduced;
-    for (const y of cards.values()) y.root.visible = y === x;
+    for (const y of cards.values()) if (y.root) y.root.visible = y === x;
     // 整枝随风轻摆（花头幅度），叶子在原有姿态上再加更大的摆
     x.plant.rotation.set(x.plantBase.x + sway(t, x.phase, false, r) * a * 0.5, x.plantBase.y, x.plantBase.z + sway(t, x.phase + 0.6, false, r) * a);
     for (const l of x.leaves) l.o.rotation.set(l.base.x, l.base.y, l.base.z + sway(t, x.phase + l.phase, true, r) * a);
@@ -167,16 +198,16 @@ export function initLibraryMotion() {
     // 窗光缓移，阴影跟着走
     const L = lightPosition(r ? 0 : t), s = Math.max(x.H, x.R) * 1.6;
     light.position.set(x.center.x + L.x * s, x.center.y + L.y * s, x.center.z + L.z * s);
-    light.target.position.copy(x.center);
+    light.target.position.copy(x.center); light.target.updateMatrixWorld(); light.updateMatrixWorld();
     const sc = light.shadow.camera, e = Math.max(x.H, x.R) * 1.8;
     sc.left = -e; sc.right = e; sc.top = e; sc.bottom = -e; sc.near = 0.5; sc.far = s * 5; sc.updateProjectionMatrix();
     wallTex.offset.x = r ? 0 : windowOffset(t);
-    renderer.render(scene, camera);
+    st.renders = (st.renders || 0) + 1; renderer.render(scene, camera);
     const ctx = x.canvas.getContext('2d');
     ctx.drawImage(renderer.domElement, 0, 0, x.canvas.width, x.canvas.height);
   }
 
-  function visibleList() { return [...cards.values()].filter(x => x.visible && x.root.parent); }
+  function visibleList() { return [...cards.values()].filter(x => x.visible && x.root?.parent); }
 
   function tick(now) {
     raf = 0;
@@ -184,6 +215,8 @@ export function initLibraryMotion() {
     const vis = visibleList();
     st.visibleCount = vis.length;
     if (!vis.length) return;
+    // 滚动中先不画（滚动停 150 ms 后再画），保证手机滚动不掉帧
+    if (performance.now() - lastScroll < 150) { raf = requestAnimationFrame(tick); return; }
     const fps = coarse() ? params.fpsCoarse : params.fps;
     if (now - last < 1000 / fps - 1) { raf = requestAnimationFrame(tick); return; }
     const dt = Math.min(0.1, (now - last) / 1000 || 0);
@@ -193,7 +226,9 @@ export function initLibraryMotion() {
     document.body.classList.toggle('lib-motion-paused', st.paused);
     if (st.reduced) {
       // 减少动态：每张可见卡只画一帧静态，然后停
-      if (!st.staticDone) { vis.forEach(x => renderOne(x, 0)); st.staticDone = true; }
+      // 按卡记录：之后新出现/重建的卡也只补画一次
+      vis.forEach(x => { if (x.staticDrawn !== x.root) { renderOne(x, 0); x.staticDrawn = x.root; } });
+      st.staticDone = true;
       return;
     }
     if (forced != null) st.clock = forced;
@@ -209,28 +244,37 @@ export function initLibraryMotion() {
   const schedule = () => { if (!raf && !disabled && !document.hidden) { last = 0; raf = requestAnimationFrame(tick); } };
 
   const io = new IntersectionObserver(es => {
-    for (const e of es) { const x = cards.get(e.target); if (x) x.visible = e.isIntersecting; }
+    for (const e of es) { const x = cards.get(e.target); if (x) { x.visible = e.isIntersecting; if (e.isIntersecting && x.scan) queueScan(x.type); } }
     st.drawnOnce = false; st.staticDone = false;
     schedule();
   });
   const scan = () => {
     // 换分类后旧卡片被移除：把它们的场景组摘掉
     for (const [card, x] of cards) if (!card.isConnected) { io.unobserve(card); scene?.remove(x.root); cards.delete(card); }
-    document.querySelectorAll('#cards .card[data-type]').forEach(build);
+    document.querySelectorAll('#cards .card[data-type], #cards .card[data-motion-type]').forEach(card => {
+      const type = resolveMotionType(card), old = cards.get(card);
+      if (old && old.type !== type) {
+        io.unobserve(card); if (old.root) scene?.remove(old.root);
+        old.canvas?.remove(); cards.delete(card);
+      }
+      build(card);
+    });
     schedule();
   };
 
   const down = () => { st.held = true; st.lastActive = nowSec(); schedule(); };
   const up = () => { st.held = false; st.lastActive = nowSec(); schedule(); };
+  let lastScroll = -Infinity;
+  document.addEventListener('scroll', () => { lastScroll = performance.now(); }, { capture: true, passive: true });
   const poke = () => { st.lastActive = nowSec(); schedule(); };
   ['pointerdown', 'touchstart'].forEach(ev => document.addEventListener(ev, down, true));
   ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach(ev => document.addEventListener(ev, up, true));
   ['wheel', 'keydown'].forEach(ev => document.addEventListener(ev, poke, { capture: true, passive: true }));
   document.addEventListener('visibilitychange', schedule);
-  media?.addEventListener?.('change', e => { st.reduced = e.matches; st.staticDone = false; st.drawnOnce = false; schedule(); });
+  media?.addEventListener?.('change', e => { st.reduced = e.matches; st.staticDone = false; cards.forEach(x => { x.staticDrawn = null; }); st.drawnOnce = false; schedule(); });
   document.body.classList.toggle('lib-motion-reduced', st.reduced);
   const host = document.querySelector('#cards');
-  if (host) new MutationObserver(scan).observe(host, { childList: true });
+  if (host) new MutationObserver(scan).observe(host, { childList: true, subtree: true });
   scan();
 
   manager = {
@@ -238,7 +282,7 @@ export function initLibraryMotion() {
     setTime(sec) { st.clock = Number(sec) || 0; st.drawnOnce = false; schedule(); },
     pauseNow() { down(); },
     release() { up(); },
-    state: () => ({ clock: st.clock, amp: st.amp, paused: st.paused, reduced: st.reduced, running: !!raf, visibleCount: st.visibleCount, cards: cards.size }),
+    state: () => ({ renders: st.renders || 0, clock: st.clock, amp: st.amp, paused: st.paused, reduced: st.reduced, running: !!raf, visibleCount: st.visibleCount, cards: cards.size }),
   };
   window.__libMotion = manager;
   return manager;

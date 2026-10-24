@@ -46,7 +46,7 @@ with sync_playwright() as p:
     os.rmdir(f"{OUT}/_video")
     # 减少动态：两张间隔 3 s 截图应完全一致
     ctx = b.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
-    pg = ctx.new_page(); pg.goto(BASE, wait_until="load"); wait_ready(pg)
+    pg = ctx.new_page(); pg.goto(BASE, wait_until="load"); wait_ready(pg); lib(pg).screenshot(); pg.wait_for_timeout(1500)  # 元素截图会让更多卡进入可见区，先预热一次
     r1 = lib(pg).screenshot(path=f"{OUT}/reduced-a.png"); pg.wait_for_timeout(3000)
     r2 = lib(pg).screenshot(path=f"{OUT}/reduced-b.png")
     res["reduced_identical"] = h(r1) == h(r2); res["reduced_state"] = pg.evaluate("window.__libMotion.state()")

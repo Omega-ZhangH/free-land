@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { yaw, dolly, sway, lightPosition, windowOffset, pauseState, easeRamp, params } from '../../src/app/library-motion.js';
+import { yaw, dolly, sway, lightPosition, windowOffset, pauseState, easeRamp, params, resolveMotionType } from '../../src/app/library-motion.js';
 
 const D = Math.PI / 180;
 test('相机只左右摆 10–15°，一个来回 20–30 秒，不转整圈', () => {
@@ -37,4 +37,9 @@ test('按住即停，松手 3 秒后 1 秒内缓入', () => {
 test('减少动态：完全不动', () => {
   assert.equal(yaw(6, true), 0); assert.equal(dolly(6, true), 1); assert.equal(sway(6, 1, true, true), 0);
   assert.equal(pauseState(999, { reduced: true }).amp, 0);
+});
+
+test('动态卡片类型优先使用 motionType', () => {
+  assert.equal(resolveMotionType({ dataset: { motionType: 'twlily', type: 'rose' } }), 'twlily');
+  assert.equal(resolveMotionType({ dataset: { type: 'rose' } }), 'rose');
 });

@@ -85,14 +85,14 @@ export const scanStatus = t => status.get(t) || 'idle';
 export function scanReady(t) { return !!(isScanType(t) && scanStemGltf(urlOf(t))); }
 /** 开始下载（幂等）；返回 Promise<boolean> */
 const inflight = new Map();
-export function ensureScan(t) {
+export function ensureScan(t, { silent = false } = {}) {
   if (!isScanType(t)) return Promise.resolve(false);
   if (scanReady(t)) return Promise.resolve(true);
   if (inflight.has(t)) return inflight.get(t);
   if (!rendererRef) return Promise.resolve(false);
   status.set(t, 'loading');
   for (const f of startListeners) {
-    try { f(t); } catch (err) { console.error(err); }
+    try { f(t, { silent }); } catch (err) { console.error(err); }
   }
   const p = loadLoader().then(m => {
     if (!m.scanLoaderConfigured()) m.configureScanStemLoader({ renderer: rendererRef, transcoderPath: BASE + 'basis/' });

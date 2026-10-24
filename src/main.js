@@ -136,10 +136,10 @@ function updateScanCards() {
     card.classList.toggle('loading', activeScanLoads.has(card.dataset.type));
   });
 }
-onScanStart((type) => {
+onScanStart((type, meta = {}) => {
   activeScanLoads.add(type);
   updateScanCards();
-  toast('加载扫描模型…', 60000);
+  if (!meta.silent) toast('加载扫描模型…', 60000);
 });
 onScanLoaded((type, ok) => {
   activeScanLoads.delete(type);
