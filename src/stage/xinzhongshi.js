@@ -1,5 +1,8 @@
 // 新中式摄影场景：深灰无缝弧墙与黑色明式小几。
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { HorizontalBlurShader } from 'three/examples/jsm/shaders/HorizontalBlurShader.js';
+import { VerticalBlurShader } from 'three/examples/jsm/shaders/VerticalBlurShader.js';
 
 export const XINZHONGSHI = Object.freeze({ id: 'xinzhongshi', topY: 70, topW: 66, topD: 52, height: 70 });
 
@@ -86,29 +89,37 @@ export function apronShape(width, height, depth) {
 // 小几尺寸（cm）：比上一版加大，台面宽约为常见瓶身最大直径的 2.3 倍
 export const XZS_TABLE = Object.freeze({ topY: 70, topW: 66, topD: 52, topT: 2.6, waistH: 3.4, inset: 3.2, apronH: 15, leg: 3.6 });
 
+/** 圆角方料：倒圆的棱才能把环境里的长条柔光箱反成一道沿边的细长高光。 */
+function rbox(w, h, d, r, seg = 3) {
+  return new RoundedBoxGeometry(w, h, d, seg, Math.min(r, w / 2 - 0.01, h / 2 - 0.01, d / 2 - 0.01));
+}
+
+/** 蓝灰清漆：底色是带蓝的深灰（不是黑），清漆层几乎镜面，掠射角把环境里的蓝灰墙和长条灯反出来。 */
+export const XZS_LACQUER = Object.freeze({ base: 0x1d2129, edge: 0x20252e, roughness: 0.4, clearcoatRoughness: 0.04, env: 2.2 });
+
 export function buildXinzhongshiStage() {
-  const T = XZS_TABLE;
+  const T = XZS_TABLE, L = XZS_LACQUER;
   const root = new THREE.Group(); root.name = 'xinzhongshi-stage';
-  // 蓝灰底漆 + 清漆层：底色偏冷，清漆低粗糙度，反射环境里的柔光箱和冷色条
-  const lacquer = (color, roughness) => new THREE.MeshPhysicalMaterial({
-    color, roughness, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.8,
+  const lacquer = (color) => new THREE.MeshPhysicalMaterial({
+    color, roughness: L.roughness, metalness: 0, clearcoat: 1, clearcoatRoughness: L.clearcoatRoughness,
+    envMapIntensity: L.env, specularIntensity: 0.6, specularColor: new THREE.Color(0xc4ccd6),
   });
-  const black = lacquer(0x2b3440, 0.42);
-  const edge = lacquer(0x323c49, 0.34);
-  // 台面：冰盘沿，上沿直、下沿内收
-  const topG = new THREE.BoxGeometry(T.topW, T.topT, T.topD);
-  const top = new THREE.Mesh(topG, edge);
+  const black = lacquer(L.base);
+  const edge = lacquer(L.edge);
+  black.name = 'xinzhongshi-lacquer'; edge.name = 'xinzhongshi-lacquer-edge';
+  // 台面：冰盘沿，上沿直、下沿内收；四边倒圆，前沿接住顶上长条柔光箱的反光
+  const top = new THREE.Mesh(rbox(T.topW, T.topT, T.topD, 1.2, 5), edge);
   top.position.y = T.topY - T.topT / 2; top.name = 'xinzhongshi-tabletop'; top.castShadow = top.receiveShadow = true; root.add(top);
-  const lip = new THREE.Mesh(new THREE.BoxGeometry(T.topW - 1.6, 1.2, T.topD - 1.6), black);
+  const lip = new THREE.Mesh(rbox(T.topW - 1.6, 1.2, T.topD - 1.6, 0.45), black);
   lip.position.y = T.topY - T.topT - 0.6; lip.name = 'xinzhongshi-lip'; root.add(lip);
   // 束腰：明显内收
   const waistW = T.topW - 2 * T.inset - 2, waistD = T.topD - 2 * T.inset - 2;
   const waistY = T.topY - T.topT - 1.2 - T.waistH / 2;
-  const waist = new THREE.Mesh(new THREE.BoxGeometry(waistW, T.waistH, waistD), black);
+  const waist = new THREE.Mesh(rbox(waistW, T.waistH, waistD, 0.4), black);
   waist.position.y = waistY; waist.name = 'xinzhongshi-waist'; waist.castShadow = waist.receiveShadow = true; root.add(waist);
   // 托腮（束腰下一道略出的线脚）
   const aw = T.topW - 2 * T.inset, ad = T.topD - 2 * T.inset;
-  const tuo = new THREE.Mesh(new THREE.BoxGeometry(aw + 0.6, 1, ad + 0.6), edge);
+  const tuo = new THREE.Mesh(rbox(aw + 0.6, 1, ad + 0.6, 0.42), edge);
   const tuoY = waistY - T.waistH / 2 - 0.5;
   tuo.position.y = tuoY; tuo.name = 'xinzhongshi-tuosai'; root.add(tuo);
   // 牙板：四面，下沿是卷云壸门
@@ -122,19 +133,97 @@ export function buildXinzhongshiStage() {
       m.name = 'xinzhongshi-apron'; m.castShadow = m.receiveShadow = true; root.add(m);
     }
   }
-  // 方腿直落，足端内翻马蹄
+  // 方腿直落（倒圆棱，竖向细高光），足端内翻马蹄
   const legH = apronTop - 2.4;
   for (const x of [-1, 1]) for (const z of [-1, 1]) {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(T.leg, legH, T.leg), black);
+    const leg = new THREE.Mesh(rbox(T.leg, legH, T.leg, 0.7), edge);
     leg.position.set(x * legX, 2.4 + legH / 2, z * legZ); leg.name = 'xinzhongshi-leg'; leg.castShadow = leg.receiveShadow = true; root.add(leg);
-    const foot = new THREE.Mesh(new THREE.BoxGeometry(T.leg + 0.6, 2.4, T.leg + 0.6), black);
+    const foot = new THREE.Mesh(rbox(T.leg + 0.6, 2.4, T.leg + 0.6, 0.6), black);
     foot.position.set(x * (legX - 0.5), 1.2, z * (legZ - 0.5)); foot.name = 'xinzhongshi-hoof'; foot.castShadow = foot.receiveShadow = true; root.add(foot);
   }
-  return { group: root, topY: T.topY, halfW: T.topW / 2, halfD: T.topD / 2 };
+  // 一盏大柔光箱（RectAreaLight 只照不投影）：左前上方、斜向花束，宽 150 高 110 cm
+  const softbox = new THREE.RectAreaLight(0xfff6ec, 0, 150, 110);
+  softbox.name = 'xinzhongshi-softbox';
+  softbox.position.set(-70, T.topY + 120, 150);
+  softbox.lookAt(0, T.topY + 30, 0);
+  root.add(softbox);
+  // 台面上的柔和接触阴影（向上正交深度图 + 两遍模糊），代替方向光阴影
+  const contact = createXzsContactShadow({ width: T.topW - 0.4, depth: T.topD - 0.4 });
+  contact.group.position.y = T.topY + 0.04;
+  root.add(contact.group);
+  return { group: root, topY: T.topY, halfW: T.topW / 2, halfD: T.topD / 2, softbox, contact };
+}
+
+/**
+ * 接触阴影：正交相机从台面往上看，把台面上方 height 内的物体按距离写成黑度，再横竖模糊两遍，
+ * 贴回台面。离台面越近越黑、越远越淡越虚，像大柔光箱下的真实阴影。
+ * 手机友好：贴图 256²（低档 128²），低档每 3 帧更新一次。
+ */
+export function createXzsContactShadow({ width = 64, depth = 50, height = 46, res = 256, blur = 2.4, darkness = 1.25, opacity = 0.78 } = {}) {
+  const group = new THREE.Group(); group.name = 'xinzhongshi-contact';
+  const rt = new THREE.WebGLRenderTarget(res, res); rt.texture.generateMipmaps = false;
+  const rtBlur = new THREE.WebGLRenderTarget(res, res); rtBlur.texture.generateMipmaps = false;
+  const planeMat = new THREE.MeshBasicMaterial({ map: rt.texture, transparent: true, opacity, depthWrite: false, toneMapped: false, color: 0x060a12 });
+  planeMat.onBeforeCompile = (sh) => {
+    // 贴图只存黑度（alpha），颜色用材质色
+    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\n  diffuseColor.a *= texture2D( map, vMapUv ).a;\n#endif');
+  };
+  planeMat.customProgramCacheKey = () => 'xzs-contact-v2';
+  // 朝上的平面；相机朝上看时图像上方是 +z，所以把 v 翻过来对齐
+  const pg = new THREE.PlaneGeometry(width, depth).rotateX(-Math.PI / 2);
+  const uv = pg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
+  const plane = new THREE.Mesh(pg, planeMat);
+  plane.renderOrder = 2; plane.name = 'xinzhongshi-contact-plane';
+  group.add(plane);
+  const blurPlane = new THREE.Mesh(new THREE.PlaneGeometry(width, depth).rotateX(Math.PI / 2));
+  blurPlane.position.y = height * 0.5; blurPlane.visible = false; group.add(blurPlane);
+  const cam = new THREE.OrthographicCamera(-width / 2, width / 2, depth / 2, -depth / 2, 0, height);
+  cam.rotation.x = Math.PI / 2; group.add(cam);
+  const depthMat = new THREE.MeshDepthMaterial();
+  depthMat.userData.darkness = { value: darkness };
+  depthMat.onBeforeCompile = (sh) => {
+    sh.uniforms.darkness = depthMat.userData.darkness;
+    sh.fragmentShader = 'uniform float darkness;\n' + sh.fragmentShader.replace(
+      'gl_FragColor = vec4( vec3( 1.0 - fragCoordZ ), opacity );',
+      'gl_FragColor = vec4( vec3( 0.0 ), pow( 1.0 - fragCoordZ, 1.6 ) * darkness );',
+    );
+  };
+  depthMat.depthTest = depthMat.depthWrite = false;
+  depthMat.side = THREE.DoubleSide;
+  const hb = new THREE.ShaderMaterial({ ...HorizontalBlurShader, uniforms: THREE.UniformsUtils.clone(HorizontalBlurShader.uniforms), depthTest: false });
+  const vb = new THREE.ShaderMaterial({ ...VerticalBlurShader, uniforms: THREE.UniformsUtils.clone(VerticalBlurShader.uniforms), depthTest: false });
+  let frame = 0, every = 1;
+  function blurPass(renderer, render, amount) {
+    blurPlane.visible = true;
+    blurPlane.material = hb; hb.uniforms.tDiffuse.value = rt.texture; hb.uniforms.h.value = amount / 256;
+    renderer.setRenderTarget(rtBlur); render(blurPlane, cam);
+    blurPlane.material = vb; vb.uniforms.tDiffuse.value = rtBlur.texture; vb.uniforms.v.value = amount / 256;
+    renderer.setRenderTarget(rt); render(blurPlane, cam);
+    blurPlane.visible = false;
+  }
+  /** hide：拍深度图时要藏起来的物体（小几本身、背景）。render 是未被后处理接管的原始 renderer.render。 */
+  function update(renderer, scene, hide = [], render = renderer.render.bind(renderer)) {
+    if (frame++ % every) return;
+    const bg = scene.background, ov = scene.overrideMaterial, prevRT = renderer.getRenderTarget();
+    const vis = hide.map(o => o.visible); hide.forEach(o => { o.visible = false; });
+    plane.visible = false;
+    scene.background = null; scene.overrideMaterial = depthMat;
+    const clear = renderer.getClearAlpha(); renderer.setClearAlpha(0);
+    renderer.setRenderTarget(rt); renderer.clear(); render(scene, cam);
+    scene.overrideMaterial = null;
+    blurPass(renderer, render, blur);
+    blurPass(renderer, render, blur * 0.45);
+    renderer.setRenderTarget(prevRT); renderer.setClearAlpha(clear);
+    hide.forEach((o, i) => { o.visible = vis[i]; });
+    plane.visible = true; scene.background = bg; scene.overrideMaterial = ov;
+  }
+  function setQuality(q) { every = q === 'low' ? 3 : 1; const r = q === 'low' ? 128 : res; rt.setSize(r, r); rtBlur.setSize(r, r); }
+  function dispose() { rt.dispose(); rtBlur.dispose(); planeMat.dispose(); depthMat.dispose(); hb.dispose(); vb.dispose(); plane.geometry.dispose(); blurPlane.geometry.dispose(); }
+  return { group, plane, update, setQuality, dispose };
 }
 
 /** 背景：中心亮、四周暗；最外圈等于 scene.background，任何方向都看不出边。 */
-export const XZS_BG = Object.freeze({ center: 0x555b60, mid: 0x2e3236, edge: 0x16181b, glow: [0, 115, -105], reach: 200 });
+export const XZS_BG = Object.freeze({ center: 0x3d4647, mid: 0x272d2f, edge: 0x121415, glow: [26, 108, -105], reach: 175 });
 
 /**
  * 无缝弧形背景（cyclorama）：前方地面 → 四分之一圆弧 → 后墙，一整块连续网格，墙在机位对面（-z）。
@@ -181,6 +270,7 @@ export function buildXinzhongshiCyclorama() {
 }
 
 export function disposeXinzhongshiStage(built) {
+  built?.contact?.dispose?.();
   const roots = [built?.group, built?.cyc]; const gs = new Set(); const ms = new Set();
   roots.forEach(r => r?.traverse(o => { if (o.geometry) gs.add(o.geometry); if (o.material) ms.add(o.material); }));
   gs.forEach(g => g.dispose?.()); ms.forEach(m => m.dispose?.());

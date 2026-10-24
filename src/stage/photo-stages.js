@@ -40,11 +40,12 @@ export const STAGE_B = Object.freeze({
 export const PHOTO_LIGHTS = Object.freeze({
   xinzhongshi: Object.freeze({
     // 一盏大柔光箱从左前上方打（主光 + 环境图里的大面光负责高光），冷色补光托出蓝灰漆面。
-    bg: 0x16181b, hemiSky: 0x8a96a2, hemiGround: 0x23272b, hemi: 0.42,
-    key: 0xfff3e6, keyI: 2.6, elev: 48, az: -40,
-    fill: 0xa8b8cc, fillI: 0.32, fillElev: 20, fillAz: 130,
-    rim: 0xc4d2de, rimI: 0.14, rimElev: 34, rimAz: 165,
-    env: 0.55, exp: 1.0, shadow: 0.55, shadowRadius: 12,
+    bg: 0x15181c, hemiSky: 0xc4ccd6, hemiGround: 0x2a3038, hemi: 0.32,
+    key: 0xfff3e6, keyI: 0.9, elev: 48, az: -40,
+    fill: 0xb4c4d8, fillI: 0.35, fillElev: 18, fillAz: 120,
+    rim: 0xc4d2de, rimI: 0, rimElev: 34, rimAz: 165,
+    softboxI: 7, softbox: 0xfff6ec,
+    env: 0.85, exp: 1.12, shadow: 0, shadowRadius: 4,
   }),
   wood_plinth: Object.freeze({
     bg: 0xe6e8ea,
@@ -1297,18 +1298,28 @@ export function buildEnvScene(id) {
   room.scale.set(30, 18, 30);
   room.position.y = 6;
   env.add(room);
-  const panel = (color, x, y, z, sx, sy, sz) => {
+  const panel = (color, x, y, z, sx, sy, sz, hdr = 1) => {
     const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color }));
+    if (hdr !== 1) m.material.color.multiplyScalar(hdr);
     m.position.set(x, y, z);
     m.scale.set(sx, sy, sz);
     env.add(m);
   };
   if (xin) {
-    // 冷灰蓝房间 + 左前上方大柔光箱 + 右侧冷色窄条：给清漆和瓷釉做出原图那样的面状高光
-    room.material.color.set(0x4a5663);
-    panel(0xfff6ec, -9, 13, 9, 9, 7, 0.2);
-    panel(0xfff6ec, -9, 13, 9, 0.2, 7, 9);
-    panel(0x9fb4c8, 13, 9, 2, 0.2, 9, 3);
+    // 冷灰蓝摄影棚：一块左前上方的大柔光箱 + 头顶一条横向长灯条（台面前沿和瓶肩的长条高光）
+    // + 两侧竖灯条（几腿的竖向细高光）+ 背后低处一大片蓝灰亮墙（掠射角下台面反出蓝灰）。
+    room.material.color.set(0x1b2128);
+    panel(0xfff4ea, -10, 9, 10, 0.2, 9, 12, 5);   // 左前大柔光箱（主光，HDR）
+    panel(0xfff4ea, -6, 9, 15, 10, 9, 0.2, 5);
+    panel(0xeef3fa, 0, 14.9, 5, 26, 0.2, 1.6, 26);  // 头顶横向长灯条：台面前沿的长条高光
+    panel(0xdde6f0, 0, 14.9, -2, 26, 0.2, 0.8, 8);
+    panel(0x8693a3, 0, 4.5, -14.9, 30, 4, 0.2, 2.0); // 背后低处蓝灰亮墙：掠射角下台面反出蓝灰，往上渐暗
+    panel(0x6a7888, 0, 8, -14.9, 30, 3, 0.2, 1.1);
+    panel(0x4c5866, 0, 11, -14.9, 30, 3, 0.2, 0.55);
+    panel(0xd0dae6, 11, 6, 13, 1.0, 14, 0.2, 7);  // 前方两侧竖灯条：几腿正面棱上的细高光
+    panel(0xfff0e2, -12, 6, 13, 1.0, 14, 0.2, 5);
+    panel(0xc8d6e6, 14.9, 6, 6, 0.2, 14, 1.0, 9);  // 右侧竖灯条（冷）：几腿的竖向细高光
+    panel(0xfff0e2, -14.9, 6, 4, 0.2, 14, 1.0, 9); // 左侧竖灯条
   } else if (study) {
     room.material.color.set(0xd8dce0);
     panel(0xfff0e4, -11, 12, 2, 0.5, 6, 3.2);
@@ -1356,6 +1367,7 @@ function disposeObject3D(root) {
 
 export function disposePhotoStage(built) {
   if (!built) return;
+  built.stand?.contact?.dispose?.();
   disposeObject3D(built.stand?.group);
   disposeObject3D(built.cyc);
   built.stand?.group?.removeFromParent();

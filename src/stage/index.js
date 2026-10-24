@@ -516,8 +516,13 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     key.shadow.radius = q === 'low' ? Math.max(L.shadowRadius, 3) : L.shadowRadius;
     const az = L.az + lightAngle;
     if (id === 'xinzhongshi') {
-      // 新中式只保留一盏侧前方主光和极淡补光，彻底关闭明式书房的窗格灯、地面灯与花影灯。
-      key.castShadow = true;
+      // 新中式：一盏大柔光箱（RectAreaLight）+ 环境图里的柔光箱/灯条负责照明与高光；
+      // 方向光只留很弱的方向感、不投影，阴影交给台面上的接触阴影。关闭明式书房的窗格灯、地面灯与花影灯。
+      key.castShadow = false;
+      renderer.toneMapping = THREE.NeutralToneMapping;
+      const sb = photo?.stand?.softbox;
+      if (sb) { sb.color.set(L.softbox ?? 0xfff6ec); sb.intensity = (L.softboxI ?? 6) * mul.key; }
+      photo?.stand?.contact?.setQuality?.(q);
       windowLight.intensity = 0;
       latticeSpot.intensity = 0;
       latticeFloor.intensity = 0;
@@ -530,6 +535,7 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
       fill.castShadow = false;
       rim.castShadow = false;
     } else if (id === 'chinese_ming_table') {
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
       // 明亮书房：hemi/窗光/柔和方向光托起室内；仅 flowerSpot 投花影到真墙
       key.castShadow = false;
       key.intensity = L.keyI * mul.key;
@@ -590,6 +596,7 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
       rim.target.position.set(flowerX, flowerY, flowerZ);
       syncFlowerLights();
     } else {
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
       key.castShadow = true;
       windowLight.intensity = 0;
       latticeSpot.intensity = 0;
@@ -683,6 +690,7 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
 
   function applyTime(name) {
     const L = TIMES[name] || TIMES.afternoon;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
     timeName = TIMES[name] ? name : 'afternoon';
     scene.background.set(L.bg);
     hemi.color.set(L.hemiSky);
@@ -751,6 +759,18 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
   let postState = usePost ? 'pending' : 'off';
   const originalRender = renderer.render.bind(renderer);
   let insideRender = false;
+  // 新中式接触阴影：主画面渲染前先更新台面阴影贴图（用未被后处理接管的原始 render）
+  let contactBusy = false;
+  function contactPass(s, c) {
+    const cs = photo?.stand?.contact;
+    if (contactBusy || !cs || look !== 'xinzhongshi' || s !== scene || c !== camera) return;
+    contactBusy = true;
+    try {
+      const hide = [photo.cyc, caustics.mesh, ...photo.stand.group.children.filter(o => o !== cs.group)];
+      cs.update(renderer, scene, hide, originalRender);
+    } finally { contactBusy = false; }
+  }
+  renderer.render = function withContact(s, c) { contactPass(s, c); return originalRender(s, c); };
   function attachPost(mod) {
     if (disposed || composer) return;
     const size = renderer.getSize(new THREE.Vector2());
@@ -761,6 +781,7 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     lastW = lastH = lastPr = 0;
     renderer.render = function patched(s, c) {
       if (!insideRender && s === scene && c === camera) {
+        contactPass(s, c);
         insideRender = true;
         try { composer.render(); }
         finally { insideRender = false; }
@@ -916,7 +937,7 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     if (disposed) return;
     disposed = true;
     reducedQuery?.removeEventListener?.('change', onReduce);
-    if (composer) renderer.render = prev.render;
+    renderer.render = prev.render;
     scene.remove(root, flowerSpot, flowerSpotTarget, rim, rim.target);
     flowerSpot.shadow?.dispose();
     clearPhoto();
