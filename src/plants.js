@@ -36,6 +36,7 @@ import { LOTUS_BUD, buildLotusBudPlant } from './models3d/lotusBud.js'; // 真 3
 import { CALLA, buildCallaPlant } from './models3d/calla.js'; // 真 3D 马蹄莲（替换 calla 的程序模型）
 import { EUCALYPTUS, buildEucalyptusPlant } from './models3d/eucalyptus.js';
 import { ASPIDISTRA, buildAspidistraPlant } from './models3d/aspidistra.js';
+import { MONSTERA, buildMonsteraPlant } from './models3d/monstera.js'; // 真 3D 龟背叶切叶（新 id monstera_l / monstera_m / monstera_s）
 import { ORCHIDLEAF, buildOrchidLeafPlant } from './models3d/orchidleaf.js';
 import { modelDetail, MODEL3D_TYPES } from './model-detail.js';
 /* ---------------- 材质 ---------------- */
@@ -860,6 +861,7 @@ PLANTS.calla = { ...PLANTS.calla, ...CALLA.calla }; // 马蹄莲沿用原 id / �
 Object.assign(PLANTS, ORCHID); // 真 3D 蝴蝶兰：沿用原 id orchid 与原颜色
 Object.assign(PLANTS, CAMELLIA); // 真 3D 山茶（src/models3d/camellia.js）：沿用原 id camellia 与原颜色
 Object.assign(PLANTS, EUCALYPTUS, ASPIDISTRA, ORCHIDLEAF); // K5 叶材精细建模，覆盖原来的程序叶
+Object.assign(PLANTS, MONSTERA); // 真 3D 龟背叶（src/models3d/monstera.js），大 / 中 / 小三档叶龄
 PLANTS.twlily.thumb = 'scans/twlily.thumb.png'; // 静态缩略图（不为卡片提前下载模型）
 PLANTS.cindicum.thumb = 'scans/cindicum.thumb.png';
 PLANTS.twlily.note = '3D 扫描枝（台湾百合 Lilium formosanum，floraZia 扫描，按 Flora of China 花被片长 13 cm 换算成真实尺寸，全高约 31 cm）。保留扫描花头与花颈下 2.5 cm 真茎，下面换成程序生成的茎，枝长、弯度与精细建模花材一样可调；叶按台湾百合的叶序沿整枝重新分布（窄线形、互生螺旋，越往上越短越稀，花下约 5 cm 光秃），水线以下自动摘除；花头大小、着色可调。上市季节、瓶插天数、处理要点、价格、物理手感参数：待确认（暂无可靠来源，物理按通用默认值）。与程序建模的「百合」不是同一条数据。';
@@ -1037,6 +1039,7 @@ export function buildPlant(type, length, seed, color, headScale = 1, opts = {}) 
   if (ORCHID[type]) return applyHeadScale(tagModelDetail(buildOrchidPlant(type, length, seed, color, detail), detail), hs);
   if (CAMELLIA[type]) return applyHeadScale(tagModelDetail(buildCamelliaPlant(type, length, seed, color, detail), detail), hs);
   if (EUCALYPTUS[type]) return applyHeadScale(tagModelDetail(buildEucalyptusPlant(type, length, seed, color, detail), detail), hs);
+  if (MONSTERA[type]) return applyHeadScale(tagModelDetail(buildMonsteraPlant(type, length, seed, color, detail), detail), hs);
   if (ASPIDISTRA[type]) return applyHeadScale(tagModelDetail(buildAspidistraPlant(type, length, seed, color, detail), detail), hs);
   if (ORCHIDLEAF[type]) return applyHeadScale(tagModelDetail(buildOrchidLeafPlant(type, length, seed, color, detail), detail), hs);
   if (isScanType(type)) {
