@@ -54,7 +54,8 @@ test('多个种子：顶点有限、单头、外圈长于内圈、少量菊叶�
     assert.equal(s.heads, 1);
     assert.ok(s.whorls >= 8 && s.whorls <= 14, `whorls ${s.whorls}`);
     assert.ok(s.petals >= 140 && s.petals < 420, `petals ${s.petals}`);
-    assert.equal(s.outer, Math.round(s.inner * 1.5), `外两轮应更密 inner ${s.inner} outer ${s.outer}`);
+    assert.ok(s.outer < s.inner, `v4：外轮更稀 inner ${s.inner} outer ${s.outer}`);
+    assert.ok(s.flung >= 2 && s.flung <= 4, `甩出瓣 ${s.flung} 根应在 2–4`);
     const lenRatio = s.outerLen / s.innerLen;
     assert.ok(lenRatio >= 4.0 && lenRatio <= 5.8, `外圈/内圈瓣长 ${lenRatio.toFixed(2)}，v3 外圈更长、内圈更短，应在 4.0–5.8`);
     assert.ok(s.innerLen > 1.5 && s.innerLen < 2.4, `inner ${s.innerLen}`);
@@ -65,7 +66,7 @@ test('多个种子：顶点有限、单头、外圈长于内圈、少量菊叶�
   }
 });
 
-test('v3 侧面是上挺约 30° 的放射扇：高径比 0.33–0.46，三档质量和多个种子一致', () => {
+test('v3 侧面是上挺约 30° 的放射扇：高径比 0.30–0.52，三档质量和多个种子一致', () => {
   for (const quality of [1, 0.85, 0.6]) {
     setPlantQuality(quality);
     for (const seed of [3, 7, 11]) {
@@ -74,8 +75,8 @@ test('v3 侧面是上挺约 30° 的放射扇：高径比 0.33–0.46，三档�
     const size = box.getSize(new THREE.Vector3());
     const d = Math.max(size.x, size.z);
     const ratio = size.y / d;
-    assert.ok(d >= 15.5 && d <= 20.5, `seed ${seed} 花径 ${d.toFixed(2)}`);
-      assert.ok(ratio >= 0.33 && ratio <= 0.46, `q=${quality} seed ${seed} 高/径 ${ratio.toFixed(3)}，30° 上挺放射应在 0.33–0.46`);
+    assert.ok(d >= 17 && d <= 27, `seed ${seed} 花径 ${d.toFixed(2)}`);
+      assert.ok(ratio >= 0.3 && ratio <= 0.52, `q=${quality} seed ${seed} 高/径 ${ratio.toFixed(3)}，30° 上挺放射（含甩出瓣）应在 0.30–0.52`);
     }
     setPlantQuality(1);
   }
@@ -168,8 +169,8 @@ test('内圈更直立、外圈更长（配方），同一位置的瓣有明显�
   assert.ok(rel(lens) >= 0.25, `长度相对极差 ${rel(lens).toFixed(2)}，轮廓应参差`);
   assert.ok(rel(angs) > 0.12 && rel(angs) < 0.35, `角度相对极差 ${rel(angs).toFixed(2)}，要有参差但不能拧成束`);
     const stats = buildPlant(ID, 60, 3, '#ffd21a').userData.stats;
-    assert.ok(stats.lenJitter.min >= 0.9 && stats.lenJitter.max <= 1.1);
-    assert.ok(stats.lenJitter.max - stats.lenJitter.min >= 0.15);
+    assert.ok(stats.lenJitter.min >= 0.7 && stats.lenJitter.min < 0.8, `最短 ${stats.lenJitter.min}`);
+    assert.ok(stats.lenJitter.max >= 1.55 && stats.lenJitter.max <= 1.7, `甩出瓣 ${stats.lenJitter.max}`);
     assert.ok(Math.abs(stats.angJitterDeg.min) <= 8 && Math.abs(stats.angJitterDeg.max) <= 8);
     assert.ok(stats.angJitterDeg.max - stats.angJitterDeg.min >= 10);
   // 弯曲只留小差：大的弯曲差会把相邻瓣拧成一束。均匀放射优先。

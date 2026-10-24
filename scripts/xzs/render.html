@@ -19,7 +19,16 @@ s.add(g);
 const box = new THREE.Box3().setFromObject(g), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
 const crop = q.get('crop'); // 'head'：只框花头
 let tgt = c, h = Math.max(sz.y, sz.x * 1.33, sz.z * 1.33) * 1.08;
-if (crop === 'head') { tgt = g.userData.head.clone(); h = g.userData.headR * 3.2; }
+if (crop === 'head') {
+  // 只取花头附近的顶点（花头中心上下 headR 以内、离轴 1.6·headR 以内）算包围盒，整头含甩出瓣都进画面
+  const hc = g.userData.head, R = g.userData.headR, hb = new THREE.Box3(), v = new THREE.Vector3();
+  g.updateMatrixWorld(true);
+  g.traverse(o => { if (!o.isMesh || !o.visible) return; const pa = o.geometry.attributes.position;
+    for (let k = 0; k < pa.count; k++) { v.fromBufferAttribute(pa, k).applyMatrix4(o.matrixWorld);
+      if (Math.abs(v.y - hc.y) < R && Math.hypot(v.x - hc.x, v.z - hc.z) < R * 1.6) hb.expandByPoint(v); } });
+  tgt = hb.getCenter(new THREE.Vector3()); const hs = hb.getSize(new THREE.Vector3());
+  h = Math.max(hs.y, hs.x * 1.33, hs.z * 1.33) * 1.12;
+}
 const cam = new THREE.PerspectiveCamera(30, 600 / 800, 1, 2000);
 const dist = h / 2 / Math.tan(15 * Math.PI / 180);
 const dir = view === 'side' ? new THREE.Vector3(1, 0.12, 0) : new THREE.Vector3(0, 0.12, 1);
