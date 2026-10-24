@@ -44,587 +44,340 @@ function createSafeCanvas(w, h) {
   }
 }
 
-/**
- * 青花将军罐：暖白地 + 青绿偏蓝满绘（2048x1024）
- * 颈部回纹/卷草带、肩部如意云头纹带、腹部 4 朵大缠枝牡丹满绘、近足莲瓣纹带
- */
-function getQinghuaTexture() {
-  if (TEX_CACHE.qinghua) return TEX_CACHE.qinghua;
-  const canvas = createSafeCanvas(2048, 1024);
-  if (!canvas) return null;
-  const ctx = canvas.getContext ? canvas.getContext('2d') : null;
-  if (!ctx) return null;
 
-  const W = 2048, H = 1024;
-  // 瓷胎底色：微暖温润白瓷
-  ctx.fillStyle = '#f6f3eb';
-  ctx.fillRect(0, 0, W, H);
+/** 外壁：先用样条把稀疏母线点加密成平滑轮廓，再按弧长重排 uv.v（纹样不再被少数长段拉伸） */
+function latheSmooth(pts, seg, n = 72) {
+  const sp = new THREE.SplineCurve(pts).getSpacedPoints(n);
+  const geo = new THREE.LatheGeometry(sp, seg);
+  const acc = [0];
+  for (let i = 1; i < sp.length; i++) acc.push(acc[i - 1] + sp[i].distanceTo(sp[i - 1]));
+  const uv = geo.attributes.uv, total = acc[acc.length - 1];
+  for (let k = 0; k < uv.count; k++) uv.setY(k, acc[k % sp.length] / total);
+  uv.needsUpdate = true;
+  return geo;
+}
 
-  if (typeof ctx.beginPath === 'function') {
-    // 微妙瓷釉垂釉与自然光影渐变
-    const grad = ctx.createLinearGradient(0, 0, 0, H);
-    grad.addColorStop(0, '#f2ece0');
-    grad.addColorStop(0.12, '#f8f5ee');
-    grad.addColorStop(0.5, '#fcfaf5');
-    grad.addColorStop(0.85, '#f5efe4');
-    grad.addColorStop(1, '#ebe3d3');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, W, H);
+/* 纹样随机数：固定种子，保证每次生成同一张贴图 */
+function texRng(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
+/** 横向无缝：同一笔在 x-W / x / x+W 各画一次 */
+function wrapDraw(ctx, W, fn) {
+  for (const ox of [-W, 0, W]) {
     ctx.save();
-    // 调色板：青绿偏蓝色系
-    const primary = '#2f8f7f';     // 主青绿色
-    const secondary = '#4fa898';   // 浅青绿染水
-    const darkLine = '#1f6f62';    // 勾线青绿
-    const deepAccent = '#134e45';  // 聚青暗部
-    const softWash = 'rgba(79, 168, 152, 0.28)';
-
-    // --- 1. 颈部带（回纹带，y ≈ 75~115） ---
-    ctx.strokeStyle = darkLine;
-    ctx.lineWidth = 2.8;
-    ctx.beginPath();
-    ctx.moveTo(0, 72); ctx.lineTo(W, 72);
-    ctx.moveTo(0, 118); ctx.lineTo(W, 118);
-    ctx.stroke();
-
-    ctx.fillStyle = softWash;
-    ctx.fillRect(0, 72, W, 46);
-
-    // 连续回纹
-    const meanderCount = 48;
-    const mw = W / meanderCount;
-    ctx.strokeStyle = primary;
-    ctx.lineWidth = 2.2;
-    for (let i = 0; i < meanderCount; i++) {
-      const mx = i * mw;
-      ctx.beginPath();
-      ctx.moveTo(mx + 4, 110);
-      ctx.lineTo(mx + mw - 4, 110);
-      ctx.lineTo(mx + mw - 4, 80);
-      ctx.lineTo(mx + mw * 0.35, 80);
-      ctx.lineTo(mx + mw * 0.35, 98);
-      ctx.lineTo(mx + mw * 0.72, 98);
-      ctx.stroke();
-    }
-
-    // --- 2. 肩部带（如意云头纹带，y ≈ 180~270） ---
-    ctx.strokeStyle = darkLine;
-    ctx.lineWidth = 3.0;
-    ctx.beginPath();
-    ctx.moveTo(0, 178); ctx.lineTo(W, 178);
-    ctx.stroke();
-
-    const ruyiCount = 16;
-    const rw = W / ruyiCount;
-    for (let i = 0; i < ruyiCount; i++) {
-      const rx = i * rw;
-      ctx.save();
-      ctx.translate(rx, 178);
-
-      // 云头外廓
-      ctx.fillStyle = secondary;
-      ctx.strokeStyle = darkLine;
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.bezierCurveTo(rw * 0.15, 45, rw * 0.32, 78, rw * 0.5, 78);
-      ctx.bezierCurveTo(rw * 0.68, 78, rw * 0.85, 45, rw, 0);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // 内层云纹留白与青线
-      ctx.fillStyle = '#f6f3eb';
-      ctx.beginPath();
-      ctx.arc(rw * 0.36, 36, 12, 0, Math.PI * 2);
-      ctx.arc(rw * 0.64, 36, 12, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = primary;
-      ctx.lineWidth = 1.8;
-      ctx.stroke();
-
-      // 云心水滴坠
-      ctx.fillStyle = primary;
-      ctx.beginPath();
-      ctx.arc(rw * 0.5, 52, 6, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.restore();
-    }
-
-    // --- 3. 近足带（莲瓣纹带，y ≈ 880~980） ---
-    ctx.strokeStyle = darkLine;
-    ctx.lineWidth = 3.0;
-    ctx.beginPath();
-    ctx.moveTo(0, 878); ctx.lineTo(W, 878);
-    ctx.moveTo(0, 982); ctx.lineTo(W, 982);
-    ctx.stroke();
-
-    const petalCount = 20;
-    const pw = W / petalCount;
-    for (let i = 0; i < petalCount; i++) {
-      const px = i * pw;
-      ctx.save();
-      ctx.translate(px, 982);
-
-      // 仰莲瓣外框
-      ctx.fillStyle = softWash;
-      ctx.strokeStyle = darkLine;
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.moveTo(pw * 0.1, 0);
-      ctx.lineTo(pw * 0.1, -65);
-      ctx.quadraticCurveTo(pw * 0.5, -100, pw * 0.9, -65);
-      ctx.lineTo(pw * 0.9, 0);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // 莲瓣内层装饰尖拱与聚青花心
-      ctx.fillStyle = primary;
-      ctx.beginPath();
-      ctx.moveTo(pw * 0.25, -10);
-      ctx.lineTo(pw * 0.25, -55);
-      ctx.quadraticCurveTo(pw * 0.5, -82, pw * 0.75, -55);
-      ctx.lineTo(pw * 0.75, -10);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.strokeStyle = deepAccent;
-      ctx.lineWidth = 2.0;
-      ctx.beginPath();
-      ctx.moveTo(pw * 0.5, -15);
-      ctx.lineTo(pw * 0.5, -74);
-      ctx.stroke();
-
-      ctx.restore();
-    }
-
-    // --- 4. 腹部满绘 4 朵大缠枝牡丹与密集卷叶藤蔓（y ≈ 300~860） ---
-    const cycles = 4;
-    const cw = W / cycles;
-
-    // 主藤蔓（连续高振幅 S 弯，连接四大花头）
-    ctx.strokeStyle = darkLine;
-    ctx.lineWidth = 7.5;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    for (let x = 0; x <= W; x += 6) {
-      const u = (x / cw) * Math.PI * 2;
-      const y = 570 + Math.sin(u) * 160 + Math.cos(u * 2) * 35;
-      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-
-    // 次级藤蔓（互相缠绕闭合）
-    ctx.strokeStyle = primary;
-    ctx.lineWidth = 4.2;
-    ctx.beginPath();
-    for (let x = 0; x <= W; x += 8) {
-      const u = (x / cw) * Math.PI * 2 + 1.4;
-      const y = 560 + Math.cos(u) * 140 - Math.sin(u * 2) * 25;
-      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-
-    // 绘制层层勾勒与晕染的大牡丹花（直径约占罐高 1/4 ≈ 240px）
-    function drawLargePeony(cx, cy, scale, rot) {
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(rot);
-
-      // 外层波浪深裂花瓣（浅青绿晕染底 + 深青绿勾勒）
-      const outerR = 115 * scale;
-      const nOuter = 11;
-      for (let i = 0; i < nOuter; i++) {
-        const a = (i / nOuter) * Math.PI * 2;
-        ctx.save();
-        ctx.rotate(a);
-
-        ctx.fillStyle = softWash;
-        ctx.strokeStyle = darkLine;
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.moveTo(outerR * 0.45, -18 * scale);
-        ctx.bezierCurveTo(outerR * 0.75, -42 * scale, outerR * 1.05, -30 * scale, outerR, 0);
-        ctx.bezierCurveTo(outerR * 1.05, 30 * scale, outerR * 0.75, 42 * scale, outerR * 0.45, 18 * scale);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-
-        // 瓣尖波浪分叉细勾
-        ctx.strokeStyle = primary;
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(outerR * 0.7, 0);
-        ctx.lineTo(outerR * 0.98, 0);
-        ctx.stroke();
-
-        ctx.restore();
-      }
-
-      // 中层饱满翻卷花瓣（双色分染）
-      const midR = 75 * scale;
-      const nMid = 9;
-      for (let i = 0; i < nMid; i++) {
-        const a = (i / nMid) * Math.PI * 2 + 0.35;
-        ctx.save();
-        ctx.rotate(a);
-
-        ctx.fillStyle = secondary;
-        ctx.strokeStyle = deepAccent;
-        ctx.lineWidth = 2.0;
-        ctx.beginPath();
-        ctx.arc(midR * 0.6, 0, 32 * scale, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = primary;
-        ctx.beginPath();
-        ctx.arc(midR * 0.68, 0, 18 * scale, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.restore();
-      }
-
-      // 内层包心叠瓣
-      const innerR = 40 * scale;
-      const nInner = 7;
-      for (let i = 0; i < nInner; i++) {
-        const a = (i / nInner) * Math.PI * 2 + 0.7;
-        ctx.save();
-        ctx.rotate(a);
-        ctx.fillStyle = primary;
-        ctx.strokeStyle = deepAccent;
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.arc(innerR * 0.5, 0, 16 * scale, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // 花心聚青与点蕊
-      ctx.fillStyle = deepAccent;
-      ctx.beginPath();
-      ctx.arc(0, 0, 18 * scale, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#f6f3eb';
-      for (let i = 0; i < 10; i++) {
-        const a = (i / 10) * Math.PI * 2;
-        ctx.beginPath();
-        ctx.arc(Math.cos(a) * 11 * scale, Math.sin(a) * 11 * scale, 2.2 * scale, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-    }
-
-    // 牡丹三叉掌状卷叶
-    function drawPeonyLeaf(lx, ly, rot, scale) {
-      ctx.save();
-      ctx.translate(lx, ly);
-      ctx.rotate(rot);
-      ctx.scale(scale, scale);
-
-      ctx.fillStyle = primary;
-      ctx.strokeStyle = darkLine;
-      ctx.lineWidth = 2.2;
-
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      // 主裂片与左右两副裂片
-      ctx.bezierCurveTo(25, -20, 55, -35, 80, -22);
-      ctx.lineTo(72, -5);
-      ctx.lineTo(95, 0);
-      ctx.lineTo(72, 8);
-      ctx.bezierCurveTo(55, 35, 25, 25, 0, 0);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // 叶脉细勾
-      ctx.strokeStyle = deepAccent;
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(4, 0); ctx.lineTo(88, 0);
-      ctx.moveTo(28, 0); ctx.lineTo(48, -16);
-      ctx.moveTo(28, 0); ctx.lineTo(48, 16);
-      ctx.moveTo(52, 0); ctx.lineTo(70, -10);
-      ctx.moveTo(52, 0); ctx.lineTo(70, 10);
-      ctx.stroke();
-
-      ctx.restore();
-    }
-
-    // 细碎卷草嫩叶填空
-    function drawSmallSprout(sx, sy, rot, scale) {
-      ctx.save();
-      ctx.translate(sx, sy);
-      ctx.rotate(rot);
-      ctx.scale(scale, scale);
-
-      ctx.fillStyle = secondary;
-      ctx.strokeStyle = darkLine;
-      ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.arc(15, -10, 12, 0, Math.PI * 2);
-      ctx.arc(28, 5, 10, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.quadraticCurveTo(15, 2, 38, 8);
-      ctx.stroke();
-
-      ctx.restore();
-    }
-
-    // 铺设 4 朵大牡丹（高低错落）与繁密枝叶
-    for (let c = 0; c < cycles; c++) {
-      const bx = c * cw;
-      // 上部大牡丹
-      drawLargePeony(bx + cw * 0.28, 430, 1.05, 0.2);
-      // 下部大牡丹
-      drawLargePeony(bx + cw * 0.78, 670, 1.0, -0.4);
-
-      // 主叶丛围裹
-      drawPeonyLeaf(bx + cw * 0.12, 490, 0.6, 1.1);
-      drawPeonyLeaf(bx + cw * 0.44, 360, -0.7, 1.0);
-      drawPeonyLeaf(bx + cw * 0.62, 750, 0.8, 1.15);
-      drawPeonyLeaf(bx + cw * 0.94, 590, -0.5, 1.0);
-
-      // 缝隙补充次级叶与回卷小叶
-      drawPeonyLeaf(bx + cw * 0.24, 600, 2.2, 0.9);
-      drawPeonyLeaf(bx + cw * 0.82, 480, -1.8, 0.95);
-      drawPeonyLeaf(bx + cw * 0.48, 680, 0.3, 0.85);
-      drawPeonyLeaf(bx + cw * 0.05, 340, -0.3, 0.8);
-
-      // 细卷草填补空白
-      drawSmallSprout(bx + cw * 0.35, 310, 0.5, 1.0);
-      drawSmallSprout(bx + cw * 0.68, 330, -0.8, 1.0);
-      drawSmallSprout(bx + cw * 0.15, 780, 1.2, 0.9);
-      drawSmallSprout(bx + cw * 0.88, 800, -1.4, 0.9);
-    }
-
+    ctx.translate(ox, 0);
+    fn();
     ctx.restore();
   }
+}
 
+function finishTex(canvas, key) {
   const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace; // 不设的话 canvas 颜色按线性读，整体发灰发白
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.ClampToEdgeWrapping;
-  TEX_CACHE.qinghua = tex;
+  tex.anisotropy = 4;
+  TEX_CACHE[key] = tex;
+  return tex;
+}
+
+
+/** 磨砂玻璃粗糙度贴图：0.3~0.6 的细颗粒噪声 */
+function getFrostTexture() {
+  if (TEX_CACHE.frost) return TEX_CACHE.frost;
+  const N = 256;
+  const canvas = createSafeCanvas(N, N);
+  const ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
+  if (!ctx || typeof ctx.createImageData !== 'function') return null;
+  const img = ctx.createImageData(N, N), R = texRng(9);
+  for (let i = 0; i < N * N; i++) {
+    const v = 150 + Math.floor(R() * 90);
+    img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v;
+    img.data[i * 4 + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(6, 4);
+  TEX_CACHE.frost = tex;
   return tex;
 }
 
 /**
- * 绿地青花大圆罐：饱和苹果绿/翠绿底（#5ea832 ~ #7cbc3c，积釉 #4a8c28）
- * 满布白色梅花/小团花折枝 + 腹部一圈较大团花开光
+ * 青花瓶（f88b91a0）：冷白瓷地 + 满绘。实拍里的「青」是偏灰的青绿（发色样本约 #4f7d5c ~ #6f9c84），
+ * 不是钴蓝；要改钴蓝只改 QH_INK / QH_FILL 两个常量。
+ * 纹样按实拍：大片实心叶、勾线小花攒成的绣球团、勾线牡丹、折枝梅、细茎卷须，铺满腹部；口、足各两道弦纹。
+ */
+const QH_INK = '#3f6e52';
+const QH_FILL = '#5f8f6f';
+function getQinghuaTexture() {
+  if (TEX_CACHE.qinghua) return TEX_CACHE.qinghua;
+  const W = 2048, H = 1024;
+  const canvas = createSafeCanvas(W, H);
+  if (!canvas) return null;
+  const ctx = canvas.getContext ? canvas.getContext('2d') : null;
+  if (!ctx || typeof ctx.beginPath !== 'function') return null;
+  let R = texRng(20261020);
+  ctx.fillStyle = '#eef3ef';
+  ctx.fillRect(0, 0, W, H);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  const flower5 = (x, y, r, rot, filled) => {
+    ctx.beginPath();
+    for (let i = 0; i < 5; i++) {
+      const a = rot + (i / 5) * Math.PI * 2;
+      ctx.moveTo(x, y);
+      ctx.arc(x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.55, r * 0.48, a - 1.9, a + 1.9);
+      ctx.closePath();
+    }
+    ctx.fillStyle = filled ? QH_FILL : '#eef3ef';
+    ctx.fill();
+    ctx.strokeStyle = QH_INK;
+    ctx.lineWidth = Math.max(1.6, r * 0.09);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.18, 0, Math.PI * 2);
+    ctx.fillStyle = QH_INK;
+    ctx.fill();
+    for (let i = 0; i < 8; i++) { // 花蕊短线
+      const a = rot + i * 0.785;
+      ctx.moveTo(x + Math.cos(a) * r * 0.2, y + Math.sin(a) * r * 0.2);
+      ctx.lineTo(x + Math.cos(a) * r * 0.36, y + Math.sin(a) * r * 0.36);
+    }
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+  };
+  const leaf = (x, y, len, ang, wid, filled = true) => {
+    const c = Math.cos(ang), s = Math.sin(ang);
+    const P = (u, v) => [x + c * u - s * v, y + s * u + c * v];
+    ctx.beginPath();
+    ctx.moveTo(...P(0, 0));
+    ctx.bezierCurveTo(...P(len * 0.3, -wid), ...P(len * 0.75, -wid * 0.8), ...P(len, 0));
+    ctx.bezierCurveTo(...P(len * 0.75, wid * 0.8), ...P(len * 0.3, wid), ...P(0, 0));
+    ctx.fillStyle = filled ? QH_FILL : '#eef3ef';
+    ctx.fill();
+    ctx.strokeStyle = QH_INK;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.beginPath(); // 叶脉留白
+    ctx.moveTo(...P(len * 0.08, 0));
+    ctx.lineTo(...P(len * 0.85, 0));
+    ctx.strokeStyle = filled ? '#dfe9e2' : QH_INK;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+  };
+  const stem = (pts, w) => {
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length - 1; i++) {
+      const mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2;
+      ctx.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
+    }
+    const L = pts[pts.length - 1];
+    ctx.lineTo(L[0], L[1]);
+    ctx.strokeStyle = QH_INK;
+    ctx.lineWidth = w;
+    ctx.stroke();
+  };
+  const hydrangea = (cx, cy, rad) => { // 勾线小花攒成的团
+    const n = Math.round(rad * rad / 260);
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.39996, rr = rad * Math.sqrt((i + 0.5) / n);
+      flower5(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.92, 15 + R() * 4, R() * 6, false);
+    }
+  };
+  const peony = (cx, cy, rad) => { // 勾线牡丹：三层波边花瓣
+    for (let layer = 0; layer < 3; layer++) {
+      const rr = rad * (1 - layer * 0.28), n = 7 + layer;
+      ctx.beginPath();
+      for (let i = 0; i <= n * 8; i++) {
+        const a = (i / (n * 8)) * Math.PI * 2;
+        const w = rr * (0.82 + 0.18 * Math.abs(Math.sin(a * n / 2)));
+        const x = cx + Math.cos(a) * w, y = cy + Math.sin(a) * w * 0.8;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = layer === 1 ? '#d9e6dd' : '#eef3ef';
+      ctx.fill();
+      ctx.strokeStyle = QH_INK;
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+      for (let i = 0; i < n; i++) { // 瓣上细纹
+        const a = (i / n) * Math.PI * 2 + layer;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * rr * 0.55, cy + Math.sin(a) * rr * 0.44);
+        ctx.lineTo(cx + Math.cos(a) * rr * 0.8, cy + Math.sin(a) * rr * 0.64);
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+    }
+    ctx.beginPath();
+    ctx.arc(cx, cy, rad * 0.16, 0, Math.PI * 2);
+    ctx.fillStyle = QH_FILL;
+    ctx.fill();
+  };
+
+  // 口沿、颈、足的弦纹带（v=0 在足，v=1 在口；canvas y 向下所以足在下）
+  ctx.fillStyle = QH_FILL;
+  for (const [y, h] of [[8, 14], [34, 6], [H - 70, 8], [H - 52, 18], [H - 24, 6]]) ctx.fillRect(0, y, W, h);
+  // 颈部一圈小叶卷草
+  for (let i = 0; i < 48; i++) {
+    const x = (i / 48) * W;
+    leaf(x, 66, 30, -0.5 + (i % 2) * 1.0 + 0.0, 9);
+  }
+
+  // 腹部满绘：8 组主题横向排开，彼此用茎叶连起来
+  const motifs = [];
+  for (let i = 0; i < 8; i++) {
+    motifs.push({ x: (i + 0.5) * (W / 8) + (R() - 0.5) * 60, y: 260 + (i % 2) * 300 + (R() - 0.5) * 60, kind: i % 4 });
+  }
+  wrapDraw(ctx, W, () => {
+    R = texRng(77); // 每次 wrap 重置，三份完全相同 → 横向无缝
+    // 先画茎和大叶（底层），再画花
+    for (const m of motifs) {
+      const pts = [[m.x - 120, H - 110], [m.x - 40 + R() * 80, m.y + 200], [m.x + (R() - 0.5) * 60, m.y + 60], [m.x, m.y]];
+      stem(pts, 7);
+      for (let k = 0; k < 9; k++) {
+        const t = 0.1 + k * 0.1;
+        const px = pts[0][0] + (m.x - pts[0][0]) * t + (R() - 0.5) * 40;
+        const py = pts[0][1] + (m.y - pts[0][1]) * t;
+        leaf(px, py, 110 + R() * 80, (k % 2 ? -0.6 : -2.5) + (R() - 0.5) * 0.8, 30 + R() * 18, R() < 0.8);
+      }
+      // 卷须与小折枝梅
+      for (let k = 0; k < 3; k++) {
+        const bx = m.x + (R() - 0.5) * 200, by = m.y + (R() - 0.5) * 200;
+        stem([[m.x, m.y + 40], [bx, by + 40], [bx + 30, by]], 3);
+        flower5(bx + 30, by, 20 + R() * 8, R() * 6, false);
+        flower5(bx + 60, by - 26, 13, R() * 6, false);
+        ctx.beginPath();
+        ctx.arc(bx + 6, by - 30, 6, 0, Math.PI * 2);
+        ctx.strokeStyle = QH_INK; ctx.lineWidth = 2; ctx.stroke();
+      }
+    }
+    for (const m of motifs) {
+      if (m.kind === 0 || m.kind === 2) hydrangea(m.x, m.y, 150 + R() * 30);
+      else peony(m.x, m.y, 125 + R() * 25);
+    }
+    // 空隙里补小花小叶，保证满绘
+    for (let i = 0; i < 160; i++) {
+      const x = R() * W, y = 120 + R() * (H - 230);
+      if (R() < 0.5) flower5(x, y, 16 + R() * 10, R() * 6, R() < 0.25);
+      else leaf(x, y, 50 + R() * 40, R() * 6.28, 15, true);
+    }
+  });
+  return finishTex(canvas, 'qinghua');
+}
+
+/**
+ * 绿地青花大圆罐（4effc36d）：饱和苹果绿釉地（实拍样本约 #6aa23a）+ 满布白梅：
+ * 深灰蓝老干横斜穿过罐身，白梅五瓣带浅蓝勾边与蓝蕊，大小错落，约占 40% 面积。
  */
 function getGreenQinghuaTexture() {
   if (TEX_CACHE.green_qinghua) return TEX_CACHE.green_qinghua;
-  const canvas = createSafeCanvas(2048, 1024);
+  const W = 2048, H = 1024;
+  const canvas = createSafeCanvas(W, H);
   if (!canvas) return null;
   const ctx = canvas.getContext ? canvas.getContext('2d') : null;
-  if (!ctx) return null;
-
-  const W = 2048, H = 1024;
-  // 饱和翠绿/苹果绿釉色底
-  ctx.fillStyle = '#65aa36';
+  if (!ctx || typeof ctx.beginPath !== 'function') return null;
+  let R = texRng(4);
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, '#4f8a24');
+  grad.addColorStop(0.15, '#64a032');
+  grad.addColorStop(0.5, '#78b43e');
+  grad.addColorStop(0.85, '#5e9a2e');
+  grad.addColorStop(1, '#3f7a1e');
+  ctx.fillStyle = grad;
   ctx.fillRect(0, 0, W, H);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  // 口沿 / 足：白圈 + 蓝弦纹
+  ctx.fillStyle = '#e8eef2';
+  ctx.fillRect(0, 0, W, 16);
+  ctx.fillRect(0, H - 26, W, 26);
+  ctx.fillStyle = '#3d5878';
+  ctx.fillRect(0, 16, W, 5);
+  ctx.fillRect(0, H - 32, W, 5);
 
-  if (typeof ctx.beginPath === 'function') {
-    // 积釉层次渐变（上下积釉浓深 #4a8c28，腹部饱满苹果绿 #7cbc3c）
-    const grad = ctx.createLinearGradient(0, 0, 0, H);
-    grad.addColorStop(0, '#4a8c28');
-    grad.addColorStop(0.12, '#5ea832');
-    grad.addColorStop(0.45, '#7cbc3c');
-    grad.addColorStop(0.65, '#68b237');
-    grad.addColorStop(0.9, '#4a8c28');
-    grad.addColorStop(1, '#3e7820');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, W, H);
-
-    ctx.save();
-    const branchColor = '#2f5f8a'; // 深青兰细枝勾线
-    const darkBlue = '#1c4566';    // 浓深青蓝
-    const petalWhite = '#ffffff';
-
-    // 上下口足弦纹带
-    ctx.strokeStyle = darkBlue;
-    ctx.lineWidth = 4.0;
+  const branch = (x0, y0, ang, len, w, depth) => {
+    let x = x0, y = y0, a = ang;
+    const seg = 10;
+    const pts = [[x, y]];
+    for (let i = 0; i < seg; i++) {
+      a += (R() - 0.5) * 0.7;
+      x += Math.cos(a) * len / seg;
+      y += Math.sin(a) * len / seg;
+      pts.push([x, y]);
+    }
+    for (let i = 1; i < pts.length; i++) { // 老干：灰蓝，越往梢越细
+      const t = i / pts.length;
+      ctx.beginPath();
+      ctx.moveTo(...pts[i - 1]);
+      ctx.lineTo(...pts[i]);
+      ctx.strokeStyle = '#34465e';
+      ctx.lineWidth = w * (1 - 0.6 * t);
+      ctx.stroke();
+      ctx.strokeStyle = '#8fa2b8'; // 枝上浅色皴线
+      ctx.lineWidth = Math.max(1, w * 0.18 * (1 - 0.6 * t));
+      ctx.stroke();
+    }
+    const out = [];
+    for (let i = 2; i < pts.length; i++) {
+      if (depth > 0 && R() < 0.3) out.push(() => branch(pts[i][0], pts[i][1], a + (R() < 0.5 ? -1 : 1) * (0.6 + R() * 0.6), len * 0.5, w * 0.55, depth - 1));
+      if (R() < 0.45) blossoms.push([pts[i][0] + (R() - 0.5) * 70, pts[i][1] + (R() - 0.5) * 70, w]);
+    }
+    blossoms.push([x, y, w]);
+    out.forEach(f => f());
+  };
+  const plum = (x, y, r, rot) => {
     ctx.beginPath();
-    ctx.moveTo(0, 50); ctx.lineTo(W, 50);
-    ctx.moveTo(0, 65); ctx.lineTo(W, 65);
-    ctx.moveTo(0, 960); ctx.lineTo(W, 960);
-    ctx.moveTo(0, 975); ctx.lineTo(W, 975);
+    for (let i = 0; i < 5; i++) {
+      const a = rot + (i / 5) * Math.PI * 2;
+      ctx.moveTo(x + Math.cos(a) * r * 0.25, y + Math.sin(a) * r * 0.25);
+      ctx.arc(x + Math.cos(a) * r * 0.58, y + Math.sin(a) * r * 0.58, r * 0.44, 0, Math.PI * 2);
+    }
+    ctx.fillStyle = '#f7fafc';
+    ctx.fill();
+    ctx.strokeStyle = '#7d97b8';
+    ctx.lineWidth = Math.max(1.4, r * 0.07);
     ctx.stroke();
-
-    // 1. 腹部 4 个圆形团花开光（大团花直径约 180px）
-    const numMedallions = 4;
-    const medW = W / numMedallions;
-    for (let m = 0; m < numMedallions; m++) {
-      const cx = m * medW + medW * 0.5;
-      const cy = 512;
-      const rad = 105;
-
-      ctx.save();
-      // 开光外框（双道青花如意纹弦圈）
-      ctx.strokeStyle = darkBlue;
-      ctx.lineWidth = 5.0;
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.2, 0, Math.PI * 2);
+    ctx.fillStyle = '#5a76a0';
+    ctx.fill();
+    for (let i = 0; i < 7; i++) { // 蓝点蕊
+      const a = rot + i * 0.9;
       ctx.beginPath();
-      ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-      ctx.stroke();
-
-      ctx.strokeStyle = branchColor;
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.arc(cx, cy, rad - 9, 0, Math.PI * 2);
-      ctx.stroke();
-
-      // 开光内微微泛浅绿白玉底
-      ctx.fillStyle = 'rgba(235, 252, 235, 0.28)';
-      ctx.beginPath();
-      ctx.arc(cx, cy, rad - 10, 0, Math.PI * 2);
+      ctx.arc(x + Math.cos(a) * r * 0.36, y + Math.sin(a) * r * 0.36, r * 0.05, 0, Math.PI * 2);
       ctx.fill();
-
-      // 开光中心团花（大五瓣白梅团聚与放射花蕊）
-      ctx.translate(cx, cy);
-      for (let p = 0; p < 5; p++) {
-        const pa = (p / 5) * Math.PI * 2 - Math.PI / 2;
-        const px = Math.cos(pa) * 36;
-        const py = Math.sin(pa) * 36;
-
-        ctx.fillStyle = petalWhite;
-        ctx.strokeStyle = darkBlue;
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.arc(px, py, 32, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      }
-
-      // 团花花心青蓝晕染与花蕊
-      ctx.fillStyle = branchColor;
-      ctx.beginPath();
-      ctx.arc(0, 0, 18, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.strokeStyle = darkBlue;
-      ctx.lineWidth = 1.8;
-      for (let s = 0; s < 12; s++) {
-        const sa = (s / 12) * Math.PI * 2;
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(Math.cos(sa) * 26, Math.sin(sa) * 26);
-        ctx.stroke();
-      }
-      ctx.restore();
     }
-
-    // 2. 满布白色五瓣小梅花与青蓝折枝（约每 10cm² 一朵，全图密布）
-    function drawSmallPlum(x, y, r, angle) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(angle);
-
-      // 五瓣白花瓣
-      for (let i = 0; i < 5; i++) {
-        const th = (i / 5) * Math.PI * 2 - Math.PI / 2;
-        const px = Math.cos(th) * r * 0.72;
-        const py = Math.sin(th) * r * 0.72;
-
-        ctx.fillStyle = petalWhite;
-        ctx.strokeStyle = branchColor;
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.arc(px, py, r * 0.65, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      }
-
-      // 青蓝色花心
-      ctx.fillStyle = branchColor;
-      ctx.beginPath();
-      ctx.arc(0, 0, r * 0.38, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 深青蓝点蕊
-      ctx.fillStyle = darkBlue;
-      for (let i = 0; i < 6; i++) {
-        const th = (i / 6) * Math.PI * 2;
-        ctx.beginPath();
-        ctx.arc(Math.cos(th) * r * 0.28, Math.sin(th) * r * 0.28, 1.4, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
+  };
+  const blossoms = [];
+  wrapDraw(ctx, W, () => {
+    blossoms.length = 0;
+    R = texRng(4); // 每次 wrap 重置，三份完全相同 → 横向无缝
+    const R0 = R;
+    // 5 株老梅：从下部斜向上横穿
+    for (let i = 0; i < 6; i++) {
+      const x = (i / 6) * W + R0() * 80;
+      branch(x, H - 40 - R0() * 260, -0.75 - R0() * 0.5, 700 + R0() * 260, 26 + R0() * 8, 2);
     }
-
-    function drawBranchTwig(x0, y0, x1, y1) {
-      ctx.strokeStyle = branchColor;
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      const mx = (x0 + x1) * 0.5 + (Math.sin(x0 * 0.1) * 12);
-      const my = (y0 + y1) * 0.5 + (Math.cos(y0 * 0.1) * 12);
-      ctx.moveTo(x0, y0);
-      ctx.quadraticCurveTo(mx, my, x1, y1);
-      ctx.stroke();
+    for (const [x, y, w] of blossoms) plum(x, y, 28 + R() * 24 + w * 0.3, R() * 6);
+    for (let i = 0; i < 90; i++) { // 散落小梅、花苞
+      const x = R() * W, y = 60 + R() * (H - 140);
+      if (R() < 0.7) plum(x, y, 12 + R() * 14, R() * 6);
+      else { ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fillStyle = '#f7fafc'; ctx.fill(); ctx.strokeStyle = '#7d97b8'; ctx.lineWidth = 1.5; ctx.stroke(); }
     }
-
-    // 网格化密布铺设折枝梅（避免覆盖开光正中心）
-    const cols = 16;
-    const rows = 8;
-    const stepX = W / cols;
-    const stepY = (H - 200) / rows;
-
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const jx = (Math.sin(c * 3.7 + r * 1.5) * 0.35 + 0.5) * stepX;
-        const jy = (Math.cos(c * 1.9 + r * 4.2) * 0.35 + 0.5) * stepY;
-        const fx = c * stepX + jx;
-        const fy = 100 + r * stepY + jy;
-
-        // 检查开光遮挡区域
-        let inMedallion = false;
-        for (let m = 0; m < numMedallions; m++) {
-          const cx = m * medW + medW * 0.5;
-          const dist = Math.hypot(fx - cx, fy - 512);
-          if (dist < 125) {
-            inMedallion = true;
-            break;
-          }
-        }
-        if (inMedallion) continue;
-
-        // 花朵大小在 15~22px
-        const flowerR = 15 + ((c + r) % 3) * 3;
-        drawSmallPlum(fx, fy, flowerR, (c * 1.3 + r * 0.8));
-
-        // 连带的折枝细枝条与含苞小花
-        const tx = fx + (Math.sin(c + r) * 35);
-        const ty = fy + (Math.cos(c - r) * 35);
-        drawBranchTwig(fx, fy, tx, ty);
-
-        // 枝头含苞白小苞
-        ctx.fillStyle = petalWhite;
-        ctx.strokeStyle = branchColor;
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.arc(tx, ty, 5.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      }
-    }
-
-    ctx.restore();
-  }
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.ClampToEdgeWrapping;
-  TEX_CACHE.green_qinghua = tex;
-  return tex;
+  });
+  return finishTex(canvas, 'green_qinghua');
 }
 
 /* =========================================================================
@@ -703,20 +456,17 @@ export function buildQinghuaGuan() {
     [5.2, 0.4],
   ].map(([r, y]) => V2(r, y));
 
-  const SEG = 72;
-  const outerGeo = new THREE.LatheGeometry(outerP, SEG);
-  outerGeo.computeVertexNormals();
+  const SEG = 96;
+  const outerGeo = latheSmooth(outerP, SEG);
 
   const innerGeo = new THREE.LatheGeometry(innerP, SEG);
-  innerGeo.computeVertexNormals();
 
   const footGeo = new THREE.LatheGeometry(footP, SEG);
-  footGeo.computeVertexNormals();
 
   const tex = getQinghuaTexture();
   const matOuter = new THREE.MeshPhysicalMaterial({
     map: tex,
-    color: 0xfbf9f5,
+    color: 0xe8f0ee, // 实拍瓷地偏冷的青白
     roughness: 0.22,
     metalness: 0.02,
     clearcoat: 0.92,
@@ -835,22 +585,23 @@ export function buildFrostedCone() {
     [0.0, 1.2],
   ].map(([r, y]) => V2(r, y));
 
-  const SEG = 72;
+  const SEG = 64;
   const pts = [...outerP, ...innerP];
   const glassGeo = new THREE.LatheGeometry(pts, SEG);
-  glassGeo.computeVertexNormals();
 
-  // 冷蓝灰透亮磨砂玻璃（#dfe8f0，更高透射）
+  // 磨砂玻璃：transmission 通道在部分 GPU（swiftshader 实测）会把亮茎采样成大白斑，
+  // 改用半透明乳白 + 不写深度：茎和水仍透出来，被乳白罩一层显得朦胧（实拍 cffb803d）。
   const matGlass = new THREE.MeshPhysicalMaterial({
-    color: 0xdfe8f0,
-    transmission: 0.88,
-    roughness: 0.46,
-    thickness: 1.2,
-    ior: 1.51,
+    color: 0xcfdeec,
+    roughness: 0.55,
+    metalness: 0,
     transparent: true,
-    opacity: 0.95,
-    depthWrite: true,
+    opacity: 0.52,
+    depthWrite: false,
+    clearcoat: 0.2,
+    clearcoatRoughness: 0.6,
   });
+  matGlass.userData.frosted = true;
 
   const meshBody = new THREE.Mesh(glassGeo, matGlass);
   meshBody.castShadow = false;
@@ -880,14 +631,14 @@ export function buildFrostedCone() {
 
   // 半透明水体与水面线圈
   const waterMat = new THREE.MeshPhysicalMaterial({
-    color: 0xcfe6dc,
+    color: 0xbcd8dc,
     transparent: true,
-    opacity: 0.22,
-    roughness: 0.08,
+    opacity: 0.38,
+    roughness: 0.15,
     depthWrite: false,
   });
-  const waterMesh = new THREE.Mesh(undefined, waterMat);
-  waterMesh.renderOrder = 2;
+  const waterMesh = new THREE.Mesh(new THREE.BufferGeometry(), waterMat);
+  waterMesh.renderOrder = 5;
 
   const lineGeo = new THREE.BufferGeometry().setFromPoints(
     Array.from({ length: 64 }, (_, i) => {
@@ -901,7 +652,7 @@ export function buildFrostedCone() {
     opacity: 0.85,
   });
   const line = new THREE.LineLoop(lineGeo, lineMat);
-  line.renderOrder = 4;
+  line.renderOrder = 6;
 
   g.add(waterMesh, line);
 
@@ -909,7 +660,7 @@ export function buildFrostedCone() {
     const y = bottomY + 0.1 + f * (waterMax - bottomY - 0.1);
     if (waterMesh.geometry) {
       waterMesh.geometry.dispose();
-      waterMesh.geometry = null;
+      waterMesh.geometry = new THREE.BufferGeometry();
     }
     const h = y - bottomY;
     if (h > 0.05 && f > 0.01) {
@@ -1021,15 +772,12 @@ export function buildGreenQinghuaGuan() {
     [7.5, 0.4],
   ].map(([r, y]) => V2(r, y));
 
-  const SEG = 72;
-  const outerGeo = new THREE.LatheGeometry(outerP, SEG);
-  outerGeo.computeVertexNormals();
+  const SEG = 96;
+  const outerGeo = latheSmooth(outerP, SEG);
 
   const innerGeo = new THREE.LatheGeometry(innerP, SEG);
-  innerGeo.computeVertexNormals();
 
   const footGeo = new THREE.LatheGeometry(footP, SEG);
-  footGeo.computeVertexNormals();
 
   const tex = getGreenQinghuaTexture();
   // 关键：color 严格设为纯白 0xffffff，防止相乘洗白饱和翠绿底色

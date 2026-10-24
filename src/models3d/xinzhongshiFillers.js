@@ -30,53 +30,64 @@ function getPerpAxes(T) {
 
 /* =========================================================================
    1. 蓝盆花果球（白）(scabiosa_pod)
-   直径约 3cm 的白色蓬松果球，星形苞片小几何（三角面严格控制在 ≤ 25000），
-   球外沿细长灰绿色芒刺，一枝 3~5 球，分枝开张 25~45°，茎粗 0.18，2 对细长披针叶
+   参照实拍 cffb803d：直径约 4cm 的蓬松星状果球——灰绿球心向外放射细梗，梗端是白色星形小杯；
+   一枝 5~7 球，主茎上部错落分枝（部分侧枝再二分叉），整枝三角面 ≤ 20k
    ========================================================================= */
 function scabiosaCupGeo() {
-  // 单个星状小纸质苞片小杯：低面数（5段x2段，仅20个三角面），极速高效
+  // 星形纸质小杯（5 角，20 三角面）
   return paramSurface(
     (u, v, out) => {
       const phi = u * TAU;
-      const star = 1.0 + 0.32 * Math.cos(5 * phi);
-      const r = (0.05 + 0.42 * v) * star;
-      const h = v * 0.44;
-      out.set(r * Math.cos(phi), h, r * Math.sin(phi));
+      const star = 1.0 + 0.45 * Math.cos(5 * phi);
+      const r = (0.04 + 0.30 * v) * star;
+      out.set(r * Math.cos(phi), v * 0.16, r * Math.sin(phi));
     },
-    5,
-    2,
-    {
-      color: (u, v) => {
-        const k = smooth(0.0, 1.0, v);
-        return [0.90 + 0.10 * k, 0.94 + 0.06 * k, 0.88 + 0.12 * k];
-      },
-    },
+    5, 1,
+    { color: (u, v) => [0.92 + 0.08 * v, 0.94 + 0.06 * v, 0.88 + 0.12 * v] },
   );
 }
 
-function scabiosaAwnGeo() {
-  // 细长刚毛芒刺几何
-  return paramSurface(
-    (u, v, out) => {
-      const s = 2 * u - 1;
-      const w = 0.02 * (1.0 - v);
-      out.set(s * w, v * 0.55, 0);
-    },
-    2,
-    2,
-    { color: () => [0.72, 0.82, 0.68] },
-  );
+function scabiosaRayGeo() {
+  // 放射细梗：十字两片窄条（4 三角面），长 1
+  const a = paramSurface((u, v, out) => { out.set((2 * u - 1) * 0.025, v, 0); }, 1, 1, { color: () => [0.70, 0.80, 0.66] });
+  const b = paramSurface((u, v, out) => { out.set(0, v, (2 * u - 1) * 0.025); }, 1, 1, { color: () => [0.70, 0.80, 0.66] });
+  void b;
+  return a;
+}
+
+function mergeGeos(list) {
+  const pos = [], col = [], nrm = [], uv = [], idx = [];
+  let off = 0;
+  for (const g0 of list) {
+    const g = g0.index ? g0 : g0;
+    const P = g.attributes.position, C = g.attributes.color, N = g.attributes.normal, U = g.attributes.uv;
+    for (let i = 0; i < P.count; i++) {
+      pos.push(P.getX(i), P.getY(i), P.getZ(i));
+      col.push(C ? C.getX(i) : 1, C ? C.getY(i) : 1, C ? C.getZ(i) : 1);
+      if (N) nrm.push(N.getX(i), N.getY(i), N.getZ(i)); else nrm.push(0, 0, 1);
+      uv.push(U ? U.getX(i) : 0, U ? U.getY(i) : 0);
+    }
+    const I = g.index;
+    if (I) for (let i = 0; i < I.count; i++) idx.push(I.getX(i) + off);
+    else for (let i = 0; i < P.count; i++) idx.push(i + off);
+    off += P.count;
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  out.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  out.setIndex(idx);
+  return out;
 }
 
 function scabiosaBractGeo() {
   return paramSurface(
     (u, v, out) => {
       const s = 2 * u - 1;
-      const w = 0.07 * Math.sin(Math.PI * v);
-      out.set(s * w, v * 0.85, -0.12 * v * v);
+      out.set(s * 0.08 * Math.sin(Math.PI * v), v * 0.9, -0.14 * v * v);
     },
-    3,
-    3,
+    2, 3,
     { color: () => [0.82, 0.92, 0.78] },
   );
 }
@@ -85,15 +96,11 @@ function buildScabiosaPod(length, random, color, detail) {
   const tier = detail?.tier || 'high';
   const B = new Builder();
   const stemLen = Math.max(24, length);
-  const stemR = 0.18; // 茎粗 0.15~0.2
+  const stemR = 0.18;
 
   const petalMat = new THREE.MeshPhysicalMaterial({
-    color,
-    vertexColors: true,
-    roughness: 0.42,
-    sheen: 0.35,
-    sheenRoughness: 0.4,
-    sheenColor: new THREE.Color(color),
+    color, vertexColors: true, roughness: 0.5,
+    sheen: 0.3, sheenRoughness: 0.5, sheenColor: new THREE.Color(color),
     side: THREE.DoubleSide,
   });
   petalMat.userData.role = 'petal';
@@ -101,361 +108,242 @@ function buildScabiosaPod(length, random, color, detail) {
   applyOrganMaps(petalMat, 'petal', 0.25);
   addBacklight(petalMat, 0.35);
 
-  // 主茎：轻微挺拔自然弧度
   const yaw = random() * TAU;
   const dx = Math.cos(yaw), dz = Math.sin(yaw);
   const mainPts = [];
-  const numPts = 6;
-  for (let i = 0; i <= numPts; i++) {
-    const t = i / numPts;
-    const off = 0.06 * stemLen * (t * t) + 0.35 * Math.sin(t * 3.5);
+  for (let i = 0; i <= 6; i++) {
+    const t = i / 6;
+    const off = 0.05 * stemLen * t * t + 0.3 * Math.sin(t * 3.5);
     mainPts.push(V3(dx * off, -0.4 + t * (stemLen + 0.4), dz * off));
   }
   const mainStem = new THREE.CatmullRomCurve3(mainPts, false, 'centripetal');
-  B.add(
-    taperTube(mainStem, t => stemR * (1 - 0.35 * t), tier === 'low' ? 20 : 30, 6, {
-      color: t => [0.88 + 0.12 * t, 0.95 + 0.05 * t, 0.86],
-    }),
-    scabiosaStemMat,
-  );
+  const tubeSeg = tier === 'low' ? 16 : 26;
+  B.add(taperTube(mainStem, t => stemR * (1 - 0.35 * t), tubeSeg, 6, {
+    color: t => [0.88 + 0.12 * t, 0.95 + 0.05 * t, 0.86],
+  }), scabiosaStemMat);
 
-  // 一枝 3~5 个球（1 个主球 + 2~4 个更开张侧枝，夹角 25~45°）
-  const numSideBranches = tier === 'low' ? 2 : 2 + Math.floor(random() * 3);
-  const headsList = [];
+  const heads = [{ pos: mainStem.getPointAt(1), dir: mainStem.getTangentAt(1), radius: 2.0 }];
 
-  // 主球顶头（球直径 3.0cm -> 半径 1.5cm）
-  headsList.push({
-    pos: mainStem.getPointAt(1),
-    dir: mainStem.getTangentAt(1),
-    radius: 1.5,
-  });
-
-  // 生成开张侧枝（夹角 25~45°，即 0.44~0.78 弧度）
-  for (let b = 0; b < numSideBranches; b++) {
-    const t0 = 0.42 + (b / numSideBranches) * 0.36 + (random() - 0.5) * 0.05;
-    const p0 = mainStem.getPointAt(t0);
-    const mainTan = mainStem.getTangentAt(t0);
-    const [e1, e2] = getPerpAxes(mainTan);
-
-    const bAzimuth = yaw + (b + 1) * 2.3 + (random() - 0.5) * 0.3;
-    const radialDir = e1.clone().multiplyScalar(Math.cos(bAzimuth)).addScaledVector(e2, Math.sin(bAzimuth)).normalize();
-
-    // 夹角 25°~45° 开张
-    const spreadAngle = 0.45 + random() * 0.32;
-    const initBranchDir = mainTan.clone().multiplyScalar(Math.cos(spreadAngle))
-      .addScaledVector(radialDir, Math.sin(spreadAngle)).normalize();
-
-    const bLen = stemLen * (0.32 + (1 - t0) * 0.42);
-    const bPts = [
+  const addBranch = (curve, t0, az, spread, len, depth) => {
+    const p0 = curve.getPointAt(t0);
+    const tan = curve.getTangentAt(t0);
+    const [e1, e2] = getPerpAxes(tan);
+    const rad = e1.clone().multiplyScalar(Math.cos(az)).addScaledVector(e2, Math.sin(az)).normalize();
+    const d = tan.clone().multiplyScalar(Math.cos(spread)).addScaledVector(rad, Math.sin(spread)).normalize();
+    const bc = new THREE.CatmullRomCurve3([
       p0,
-      p0.clone().addScaledVector(initBranchDir, bLen * 0.4),
-      p0.clone().addScaledVector(initBranchDir, bLen * 0.75).add(V3(0, bLen * 0.15, 0)),
-      p0.clone().addScaledVector(initBranchDir, bLen).add(V3(0, bLen * 0.28, 0)),
-    ];
-    const bCurve = new THREE.CatmullRomCurve3(bPts, false, 'centripetal');
-    B.add(
-      taperTube(bCurve, s => (stemR * 0.75) * (1 - 0.35 * s), tier === 'low' ? 14 : 20, 5, {
-        color: () => [0.90, 0.96, 0.88],
-      }),
-      scabiosaStemMat,
-    );
+      p0.clone().addScaledVector(d, len * 0.45),
+      p0.clone().addScaledVector(d, len * 0.8).add(V3(0, len * 0.14, 0)),
+      p0.clone().addScaledVector(d, len).add(V3(0, len * 0.3, 0)),
+    ], false, 'centripetal');
+    B.add(taperTube(bc, s => stemR * (depth ? 0.5 : 0.72) * (1 - 0.3 * s), tier === 'low' ? 10 : 16, 5, {
+      color: () => [0.9, 0.96, 0.88],
+    }), scabiosaStemMat);
+    heads.push({ pos: bc.getPointAt(1), dir: bc.getTangentAt(1), radius: (depth ? 1.6 : 1.85) + (random() - 0.5) * 0.25 });
+    return bc;
+  };
 
-    headsList.push({
-      pos: bCurve.getPointAt(1),
-      dir: bCurve.getTangentAt(1),
-      radius: 1.45 + (random() - 0.5) * 0.1,
-    });
+  const nSide = tier === 'low' ? 3 : 4 + Math.floor(random() * 2);
+  for (let b = 0; b < nSide; b++) {
+    const t0 = 0.45 + (b / nSide) * 0.4 + (random() - 0.5) * 0.05;
+    const az = yaw + b * 2.4 + (random() - 0.5) * 0.4;
+    const bLen = stemLen * (0.22 + (1 - t0) * 0.35);
+    const bc = addBranch(mainStem, t0, az, 0.42 + random() * 0.3, bLen, 0);
+    if (tier !== 'low' && b % 2 === 0) addBranch(bc, 0.55, az + 1.6, 0.5, bLen * 0.45, 1);
   }
 
-  // 构筑直径 3cm 的果球（低面数高效几何：总三角面远低于 25000）
   const cupGeo = scabiosaCupGeo();
-  const awnGeo = scabiosaAwnGeo();
+  const rayGeo = scabiosaRayGeo();
   const bractGeo = scabiosaBractGeo();
+  const golden = Math.PI * (3 - Math.sqrt(5));
+  const nRays = tier === 'high' ? 40 : tier === 'medium' ? 50 : 26;
   let totalCups = 0;
 
-  for (let hIdx = 0; hIdx < headsList.length; hIdx++) {
-    const headInfo = headsList[hIdx];
-    const HMat = matAlong(headInfo.pos, headInfo.dir, random() * TAU);
-    const R_pod = headInfo.radius;
-
-    // 灰绿球心（低面数球体）
-    const coreR = R_pod * 0.7;
-    const coreGeo = new THREE.SphereGeometry(coreR, tier === 'low' ? 8 : 10, tier === 'low' ? 6 : 8);
-    B.add(coreGeo, scabiosaCoreMat, HMat);
-
-    // 底部细窄总苞片（一圈 7 片）
-    const numBracts = 7;
-    for (let i = 0; i < numBracts; i++) {
-      const ba = (i / numBracts) * TAU + (random() - 0.5) * 0.15;
-      const bMat = HMat.clone().multiply(
-        new THREE.Matrix4().makeRotationY(ba)
-          .multiply(new THREE.Matrix4().makeRotationZ(1.25))
-          .multiply(new THREE.Matrix4().makeTranslation(0, 0, -coreR * 0.8)),
-      );
-      B.add(bractGeo, scabiosaBractMat, bMat);
+  for (const h of heads) {
+    const HM = matAlong(h.pos, h.dir, random() * TAU);
+    const R = h.radius;
+    const coreR = R * 0.38;
+    B.add(new THREE.SphereGeometry(coreR, tier === 'low' ? 7 : 8, tier === 'low' ? 5 : 6), scabiosaCoreMat, HM);
+    for (let i = 0; i < 6; i++) {
+      const bm = HM.clone().multiply(new THREE.Matrix4().makeRotationY((i / 6) * TAU)
+        .multiply(new THREE.Matrix4().makeTranslation(0, -coreR * 0.5, coreR * 0.7))
+        .multiply(new THREE.Matrix4().makeRotationX(1.9)));
+      B.add(bractGeo, scabiosaBractMat, bm);
     }
-
-    // 球面 Fibonacci 分布的小星形苞片（high 档整枝约 120 个）
-    const nCupsPerHead = tier === 'high' ? Math.round(120 / headsList.length) : tier === 'medium' ? 18 : 12;
-    const goldenRatio = (1 + Math.sqrt(5)) / 2;
-
-    for (let i = 0; i < nCupsPerHead; i++) {
-      const phi = (i / nCupsPerHead) * Math.PI * 0.72;
-      const theta = 2 * Math.PI * i / goldenRatio;
-
-      const sinP = Math.sin(phi);
-      const cosP = Math.cos(phi);
-      const normal = new THREE.Vector3(sinP * Math.cos(theta), cosP, sinP * Math.sin(theta)).normalize();
-
-      const cupPos = normal.clone().multiplyScalar(coreR * 0.96);
-      const cupM = HMat.clone().multiply(matAlong(cupPos, normal, random() * TAU, (R_pod / 1.5) * 0.95));
-      B.add(cupGeo, petalMat, cupM);
+    // Fibonacci 全球面（底部略空出接茎）放射细梗 + 星杯
+    for (let i = 0; i < nRays; i++) {
+      const y = 1 - (i + 0.5) / nRays * 1.75; // 1 → -0.75
+      const rr = Math.sqrt(Math.max(0, 1 - y * y));
+      const th = i * golden;
+      const n = V3(rr * Math.cos(th), y, rr * Math.sin(th)).normalize();
+      const L = (R - coreR) * (0.82 + 0.3 * random());
+      const base = n.clone().multiplyScalar(coreR * 0.9);
+      B.add(rayGeo, scabiosaAwnMat, HM.clone().multiply(matAlong(base, n, 0, V3(1, L, 1))));
+      const tip = n.clone().multiplyScalar(coreR * 0.9 + L);
+      B.add(cupGeo, petalMat, HM.clone().multiply(matAlong(tip, n, random() * TAU, 0.9 + 0.35 * random())));
       totalCups++;
     }
-
-    // 球外沿一圈细长刚毛（芒刺），让轮廓格外蓬松
-    const nAwns = tier === 'low' ? 10 : 16;
-    for (let a = 0; a < nAwns; a++) {
-      const aa = (a / nAwns) * TAU + (random() - 0.5) * 0.2;
-      const awnDir = new THREE.Vector3(Math.cos(aa), 0.15 + (random() - 0.5) * 0.2, Math.sin(aa)).normalize();
-      const awnPos = awnDir.clone().multiplyScalar(coreR * 0.98);
-      const awnM = HMat.clone().multiply(matAlong(awnPos, awnDir, 0, 1.15));
-      B.add(awnGeo, scabiosaAwnMat, awnM);
-    }
   }
 
-  // 茎上 2 对细长披针叶
-  const leafGeo = paramSurface(
-    (u, v, out) => {
-      const s = 2 * u - 1;
-      const w = 0.14 * Math.sin(Math.PI * Math.pow(v, 0.7));
-      out.set(s * w, v * 3.4, -0.05 * v * v);
-    },
-    3,
-    3,
-    { color: () => [0.86, 0.94, 0.82] },
-  );
-
+  const leafGeo = paramSurface((u, v, out) => {
+    const s = 2 * u - 1;
+    out.set(s * 0.16 * Math.sin(Math.PI * Math.pow(v, 0.7)), v * 4.2, -0.3 * v * v);
+  }, 2, 5, { color: () => [0.86, 0.94, 0.82] });
   for (let l = 0; l < 2; l++) {
-    const lt = 0.18 + l * 0.16;
+    const lt = 0.16 + l * 0.15;
     const lp = mainStem.getPointAt(lt);
-    const [e1] = getPerpAxes(mainStem.getTangentAt(lt));
-    const lm1 = matAlong(lp, e1, 0.2, 1.0);
-    const lm2 = matAlong(lp, e1.clone().negate(), -0.2, 1.0);
-    B.add(leafGeo, scabiosaBractMat, lm1);
-    B.add(leafGeo, scabiosaBractMat, lm2);
+    const a = yaw + l * 1.57;
+    B.add(leafGeo, scabiosaBractMat, matYawPitch(lp, a, 0.7, 0, 1));
+    B.add(leafGeo, scabiosaBractMat, matYawPitch(lp, a + Math.PI, 0.7, 0, 1));
   }
-
-  const primaryHead = headsList[0].pos;
 
   return {
-    B,
-    head: primaryHead,
-    headR: 1.5,
-    stemR,
-    stemMat: scabiosaStemMat,
-    accent: [petalMat],
-    smallMats: [scabiosaAwnMat, scabiosaBractMat],
-    stats: { heads: headsList.length, cups: totalCups },
+    B, head: heads[0].pos, headR: 2.0, stemR, stemMat: scabiosaStemMat,
+    accent: [petalMat], smallMats: [scabiosaAwnMat, scabiosaBractMat],
+    stats: { heads: heads.length, cups: totalCups },
   };
 }
 
 /* =========================================================================
    2. 细叶垂枝 (weeping_sprig)
-   主茎从原点先向上约 length*0.35，向局部 +X 拱出并下垂，末端低于起点约 length*0.2；
-   强平面性（主要在 XY 平面），互生小披针叶长 1.5~2.2cm 宽 0.35cm，每 0.8cm 一片向外向下展开；
-   4~6 根下垂侧枝，翠绿 #4f8f3a
+   参照实拍 cffb803d：枝从瓶口先略上扬，再向外拱出、一路下垂越过瓶身；
+   真 3D：主茎在下垂同时向侧面扭转，叶按 137.5° 螺旋互生（不在同一平面），侧枝朝不同方位下垂
    ========================================================================= */
 function weepingLeafGeo() {
+  // 椭圆披针叶，长 2cm 宽 0.6cm，中脉微折 + 叶尖下弯
   return paramSurface(
     (u, v, out) => {
       const s = 2 * u - 1;
-      // 长 1.8cm 宽 0.35cm，向外向下舒展微弧
-      const w = 0.175 * Math.sin(Math.PI * Math.pow(v, 0.65));
-      const r = s * w;
-      const sag = 0.22 * v * v;
-      out.set(r, v * 1.85, -sag);
+      const w = 0.3 * Math.sin(Math.PI * Math.pow(v, 0.8));
+      out.set(s * w, v * 2.0, -0.25 * v * v + 0.08 * Math.abs(s) * w * 3);
     },
-    3,
-    3,
-    {
-      color: (u, v) => [0.84 + 0.16 * v, 0.94 + 0.06 * v, 0.78],
-    },
+    4, 4,
+    { color: (u, v) => [0.80 + 0.2 * v, 0.92 + 0.08 * v, 0.74 + 0.1 * Math.abs(2 * u - 1)] },
   );
 }
 
 function buildWeepingSprig(length, random, color, detail) {
   const tier = detail?.tier || 'high';
   const B = new Builder();
-  const stemR = 0.16;
+  const L = Math.max(20, length);
+  const stemR = 0.12;
 
-  // 翠绿色 #4f8f3a
-  const foliageColor = color || '#4f8f3a';
-  const leafMat = new THREE.MeshPhysicalMaterial({
-    color: foliageColor,
-    vertexColors: true,
-    roughness: 0.42,
-    sheen: 0.25,
-    sheenRoughness: 0.35,
-    sheenColor: new THREE.Color(foliageColor),
-    side: THREE.DoubleSide,
-  });
-  leafMat.userData.role = 'petal';
+  const leafMat = new THREE.MeshStandardMaterial({ color: color || 0x4f8f3a, roughness: 0.45, vertexColors: true, side: THREE.DoubleSide });
   leafMat.userData.owned = true;
-  applyOrganMaps(leafMat, 'petal', 0.25);
-  addBacklight(leafMat, 0.35);
 
-  const L = length;
-  // 主茎：原点向上约 length*0.35，向局部 +X 拱出下垂，末端低于起点约 length*0.2
-  // 弯曲主要在 XY 平面，Z 仅有轻微摆动（强平面性）
+  // 局部框架：外拱方向 a，侧扭方向 b
+  const yaw = random() * TAU;
+  const a = V3(Math.cos(yaw), 0, Math.sin(yaw));
+  const b = V3(-Math.sin(yaw), 0, Math.cos(yaw));
+  const P = (out, up, side) => V3(0, up, 0).addScaledVector(a, out).addScaledVector(b, side);
   const pts = [
-    V3(0, -0.4, 0),
-    V3(0.04 * L, 0.20 * L, 0.01 * L),
-    V3(0.16 * L, 0.35 * L, -0.02 * L),  // 达到 0.35*L 高度
-    V3(0.38 * L, 0.46 * L, 0.03 * L),   // 拱顶向 +X
-    V3(0.62 * L, 0.30 * L, -0.01 * L),  // 开始明显下垂
-    V3(0.82 * L, 0.05 * L, 0.02 * L),
-    V3(0.96 * L, -0.20 * L, -0.01 * L), // 末端低于起点约 0.2*L
+    P(0, -0.4, 0),
+    P(L * 0.04, L * 0.22, 0),
+    P(L * 0.16, L * 0.36, L * 0.04),
+    P(L * 0.32, L * 0.34, L * 0.10),
+    P(L * 0.44, L * 0.18, L * 0.17),
+    P(L * 0.50, -L * 0.02, L * 0.22),
+    P(L * 0.52, -L * 0.22, L * 0.24),
   ];
-
   const mainCurve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
-  B.add(
-    taperTube(mainCurve, t => stemR * (1 - 0.5 * t), tier === 'low' ? 28 : 42, 6, {
-      color: t => [0.86 + 0.14 * t, 0.94 + 0.06 * t, 0.82],
-    }),
-    weepingStemMat,
-  );
+  B.add(taperTube(mainCurve, t => stemR * (1 - 0.55 * t), tier === 'low' ? 24 : 48, 5, {
+    color: () => [0.82, 0.88, 0.8],
+  }), weepingStemMat);
 
-  const singleLeaf = weepingLeafGeo();
+  const leaf = weepingLeafGeo();
+  const golden = 2.39996;
   let leafCount = 0;
+  const gravity = V3(0, -1, 0);
 
-  // 主茎互生小披针叶：每 0.8cm 一片，向外向下展开
-  const mainCurveLen = L * 1.35;
-  const numMainLeaves = tier === 'low' ? 35 : Math.round(mainCurveLen / 0.8);
-
-  for (let i = 0; i < numMainLeaves; i++) {
-    const t = 0.08 + (i / numMainLeaves) * 0.91;
-    const p = mainCurve.getPointAt(t);
-    const T = mainCurve.getTangentAt(t);
-    const [e1, e2] = getPerpAxes(T);
-
-    // 互生左右展开，朝向外下
-    const side = (i % 2 === 0 ? 1 : -1);
-    const leafDir = e1.clone().multiplyScalar(side * 0.85).addScaledVector(T, 0.35).add(V3(0, -0.45, 0)).normalize();
-    const lScale = (0.85 + random() * 0.3) * (1.0 - 0.25 * t);
-
-    B.add(singleLeaf, leafMat, matAlong(p, leafDir, (random() - 0.5) * 0.4, lScale));
-    leafCount++;
-  }
-
-  // 4~6 根下垂侧枝
-  const numSideBranches = tier === 'low' ? 3 : 4 + Math.floor(random() * 3);
-  for (let b = 0; b < numSideBranches; b++) {
-    const bt = 0.32 + (b / numSideBranches) * 0.52;
-    const bp0 = mainCurve.getPointAt(bt);
-    const bTan = mainCurve.getTangentAt(bt);
-    const [be1] = getPerpAxes(bTan);
-
-    const sideSign = (b % 2 === 0 ? 1 : -0.7);
-    const subLen = L * (0.24 + random() * 0.12);
-
-    // 侧枝顺着 +X 同样自然下垂
-    const subPts = [
-      bp0,
-      bp0.clone().add(V3(subLen * 0.4, -subLen * 0.15, be1.z * 0.8)),
-      bp0.clone().add(V3(subLen * 0.75, -subLen * 0.55, be1.z * 1.2)),
-      bp0.clone().add(V3(subLen * 0.95, -subLen * 0.95, be1.z * 0.6)),
-    ];
-    const subCurve = new THREE.CatmullRomCurve3(subPts, false, 'centripetal');
-    B.add(
-      taperTube(subCurve, s => (stemR * 0.65) * (1 - 0.4 * s), tier === 'low' ? 14 : 18, 5, {
-        color: () => [0.88, 0.95, 0.85],
-      }),
-      weepingStemMat,
-    );
-
-    // 侧枝小披针叶
-    const numSubLeaves = tier === 'low' ? 8 : Math.round(subLen / 0.8);
-    for (let j = 0; j < numSubLeaves; j++) {
-      const st = 0.1 + (j / numSubLeaves) * 0.88;
-      const sp = subCurve.getPointAt(st);
-      const sT = subCurve.getTangentAt(st);
-      const [se1] = getPerpAxes(sT);
-
-      const sSide = (j % 2 === 0 ? 1 : -1);
-      const sDir = se1.clone().multiplyScalar(sSide * 0.85).addScaledVector(sT, 0.35).add(V3(0, -0.4, 0)).normalize();
-      const sScale = (0.75 + random() * 0.25) * (1.0 - 0.25 * st);
-
-      B.add(singleLeaf, leafMat, matAlong(sp, sDir, 0, sScale));
+  const leafAlong = (curve, t0, t1, spacing, scale0) => {
+    const len = curve.getLength() * (t1 - t0);
+    const n = tier === 'low' ? Math.round(len / (spacing * 2)) : Math.round(len / spacing);
+    for (let i = 0; i < n; i++) {
+      const t = t0 + (i + 0.5) / n * (t1 - t0);
+      const p = curve.getPointAt(t);
+      const T = curve.getTangentAt(t);
+      const [e1, e2] = getPerpAxes(T);
+      const ph = i * golden + random() * 0.3;
+      const rad = e1.clone().multiplyScalar(Math.cos(ph)).addScaledVector(e2, Math.sin(ph));
+      // 叶向外张 + 顺枝前伸 + 轻微下坠（真实垂枝叶片会翻向下）
+      const d = rad.multiplyScalar(0.9).addScaledVector(T, 0.75).addScaledVector(gravity, 0.35).normalize();
+      const sc = scale0 * (0.8 + 0.35 * random()) * (1 - 0.35 * Math.max(0, (t - t0) / (t1 - t0) - 0.6));
+      B.add(leaf, leafMat, matAlong(p, d, ph + (random() - 0.5) * 0.6, sc));
       leafCount++;
     }
+  };
+  leafAlong(mainCurve, 0.12, 1.0, 0.9, 1.0);
+
+  const nSide = tier === 'low' ? 3 : 4 + Math.floor(random() * 3);
+  for (let k = 0; k < nSide; k++) {
+    const bt = 0.3 + (k / nSide) * 0.55 + (random() - 0.5) * 0.05;
+    const p0 = mainCurve.getPointAt(bt);
+    const T = mainCurve.getTangentAt(bt);
+    const [e1, e2] = getPerpAxes(T);
+    const az = k * 2.2 + random();
+    const rad = e1.clone().multiplyScalar(Math.cos(az)).addScaledVector(e2, Math.sin(az));
+    const subLen = L * (0.18 + random() * 0.14) * (1 - 0.3 * bt);
+    const d0 = T.clone().addScaledVector(rad, 0.9).normalize();
+    const sc = new THREE.CatmullRomCurve3([
+      p0,
+      p0.clone().addScaledVector(d0, subLen * 0.35).add(V3(0, subLen * 0.05, 0)),
+      p0.clone().addScaledVector(d0, subLen * 0.6).add(V3(0, -subLen * 0.25, 0)),
+      p0.clone().addScaledVector(d0, subLen * 0.7).add(V3(0, -subLen * 0.7, 0)),
+    ], false, 'centripetal');
+    B.add(taperTube(sc, s => stemR * 0.6 * (1 - 0.5 * s), tier === 'low' ? 10 : 18, 4, {
+      color: () => [0.84, 0.9, 0.82],
+    }), weepingStemMat);
+    leafAlong(sc, 0.1, 1.0, 0.85, 0.85);
   }
 
-  const apexPos = pts[3];
-
   return {
-    B,
-    head: apexPos,
-    headR: 8.5,
-    stemR,
-    stemMat: weepingStemMat,
-    accent: [leafMat],
-    smallMats: [weepingLeafMat],
-    stats: { leaves: leafCount, branches: numSideBranches },
+    B, head: pts[3], headR: 8.5, stemR, stemMat: weepingStemMat,
+    accent: [leafMat], smallMats: [weepingLeafMat],
+    stats: { leaves: leafCount, branches: nSide },
   };
 }
 
 /* =========================================================================
    3. 白色小花簇 (white_spray)
-   白色小雏菊型多头切枝：花径 2.5~3.2cm（14~18 舌状花，浅碟形），黄绿凸起半球花心；
-   复伞房分枝（主茎上部 3~4 级分叉，花梗长 3~10cm 各异，高低错落），3~5 个小花苞，4~6 片羽状细裂叶
+   参照实拍 f88b91a0 左侧白色雏菊：花径约 5cm，两轮 ~24 片白色舌状瓣，鼓起的黄绿花心；
+   分枝从主茎上部不同高度错落伸出（部分再分叉），花头朝向各异，枝上互生锯齿披针叶
    ========================================================================= */
 function sprayPetalGeo() {
-  // 单片纯白色舌状小花瓣（长 1.0cm 宽 0.35cm，略向上翘成浅碟形）
+  // 舌状瓣：长 2.2cm 宽 0.55cm，瓣端圆钝带一点凹口，整体浅碟上翘
   return paramSurface(
     (u, v, out) => {
       const s = 2 * u - 1;
-      const w = 0.175 * Math.sin(Math.PI * Math.pow(v, 0.55));
-      const r = s * w;
-      // 瓣端微内凹成碟形浅勺状
-      const lift = 0.14 * Math.pow(v, 1.4);
-      out.set(r, v * 1.05, lift);
+      const w = 0.28 * Math.pow(Math.sin(Math.PI * Math.min(1, v * 0.62 + 0.05)), 0.6) * (v < 0.1 ? 0.5 + 5 * v : 1);
+      const notch = v > 0.9 ? -0.06 * (1 - Math.abs(s)) * (v - 0.9) * 10 : 0;
+      out.set(s * w, v * 2.2 + notch, 0.18 * v * v - 0.04 * s * s);
     },
-    3,
-    3,
-    {
-      color: (u, v) => [0.97 + 0.03 * v, 0.99 + 0.01 * v, 0.96],
-    },
+    3, 5,
+    { color: (u, v) => [0.93 + 0.07 * v, 0.96 + 0.04 * v, 0.9 + 0.1 * v] },
   );
 }
 
 function sprayLeafGeo() {
-  // 羽状细裂叶
+  // 锯齿披针叶 长 4cm
   return paramSurface(
     (u, v, out) => {
       const s = 2 * u - 1;
-      const lobes = 1.0 + 0.42 * Math.cos(s * Math.PI * 4);
-      const w = 0.36 * Math.sin(Math.PI * v) * lobes;
-      out.set(s * w, v * 3.2, -0.16 * v * v);
+      const teeth = 1.0 + 0.18 * Math.abs(Math.sin(v * Math.PI * 7));
+      const w = 0.5 * Math.sin(Math.PI * Math.pow(v, 0.75)) * teeth;
+      out.set(s * w, v * 4.0, -0.35 * v * v + 0.1 * s * s);
     },
-    4,
-    4,
-    { color: () => [0.85, 0.95, 0.80] },
+    4, 6,
+    { color: (u, v) => [0.84 + 0.1 * v, 0.95, 0.80] },
   );
 }
 
 function buildWhiteSpray(length, random, color, detail) {
   const tier = detail?.tier || 'high';
   const B = new Builder();
-  const stemR = 0.18;
+  const stemR = 0.2;
 
   const petalMat = new THREE.MeshPhysicalMaterial({
-    color: color || 0xffffff,
-    vertexColors: true,
-    roughness: 0.38,
-    sheen: 0.4,
-    sheenRoughness: 0.35,
-    sheenColor: new THREE.Color(0xffffff),
+    color: color || 0xffffff, vertexColors: true, roughness: 0.45,
+    sheen: 0.3, sheenRoughness: 0.4, sheenColor: new THREE.Color(0xffffff),
     side: THREE.DoubleSide,
   });
   petalMat.userData.role = 'petal';
@@ -463,146 +351,97 @@ function buildWhiteSpray(length, random, color, detail) {
   applyOrganMaps(petalMat, 'petal', 0.25);
   addBacklight(petalMat, 0.35);
 
-  // 主茎下半段挺拔微曲
   const yaw = random() * TAU;
   const dx = Math.cos(yaw), dz = Math.sin(yaw);
+  const mainLen = length * 0.86;
   const mainPts = [];
-  const mSteps = 5;
-  const mainStemLen = length * 0.52;
-
-  for (let i = 0; i <= mSteps; i++) {
-    const t = i / mSteps;
-    const off = 0.03 * mainStemLen * (t * t) + 0.25 * Math.sin(t * 3);
-    mainPts.push(V3(dx * off, -0.4 + t * (mainStemLen + 0.4), dz * off));
+  for (let i = 0; i <= 6; i++) {
+    const t = i / 6;
+    const off = 0.04 * mainLen * t * t + 0.25 * Math.sin(t * 3);
+    mainPts.push(V3(dx * off, -0.4 + t * (mainLen + 0.4), dz * off));
   }
   const mainStem = new THREE.CatmullRomCurve3(mainPts, false, 'centripetal');
-  B.add(
-    taperTube(mainStem, t => stemR * (1 - 0.22 * t), tier === 'low' ? 18 : 26, 6, {
-      color: () => [0.88, 0.95, 0.85],
-    }),
-    sprayStemMat,
-  );
+  B.add(taperTube(mainStem, t => stemR * (1 - 0.3 * t), tier === 'low' ? 18 : 30, 6, {
+    color: () => [0.88, 0.95, 0.85],
+  }), sprayStemMat);
 
-  // 主茎互生 5 片羽状细裂叶
+  const petal = sprayPetalGeo();
   const sLeaf = sprayLeafGeo();
-  for (let l = 0; l < 5; l++) {
-    const lt = 0.15 + l * 0.15;
-    const lp = mainStem.getPointAt(lt);
-    const la = yaw + l * 2.2;
-    const lMat = matYawPitch(lp, la, 0.82, 0, 0.85 + random() * 0.25);
-    B.add(sLeaf, sprayLeafMat, lMat);
-  }
+  const disc = new THREE.SphereGeometry(0.75, tier === 'low' ? 10 : 16, 8, 0, TAU, 0, Math.PI * 0.5);
+  disc.scale(1, 0.55, 1);
+  const ring = new THREE.TorusGeometry(0.72, 0.12, 6, tier === 'low' ? 12 : 20);
+  ring.rotateX(Math.PI / 2);
+  const budGeo = new THREE.SphereGeometry(0.45, 8, 6);
 
-  // 复伞房花序（3~4 级不等长分叉，花梗长 3~10cm，高低错落朝向各异）
-  const splitPos0 = mainStem.getPointAt(1);
-  const flowerPositions = [];
-  const singlePetal = sprayPetalGeo();
-
-  // 直径约 0.8cm 的黄绿色凸起半球花心（高 0.28cm）
-  const discGeo = new THREE.CylinderGeometry(0.40, 0.28, 0.26, tier === 'low' ? 8 : 12);
-  discGeo.translate(0, 0.13, 0);
-
+  const heads = [];
   let totalPetals = 0;
+  const addHead = (pos, dir, scale) => {
+    const M = matAlong(pos, dir, random() * TAU, scale);
+    B.add(disc, sprayCenterMat, M);
+    B.add(ring, sprayBudMat, M);
+    const rows = tier === 'low' ? [12] : [13, 11];
+    rows.forEach((n, r) => {
+      for (let p = 0; p < n; p++) {
+        const pa = (p + r * 0.5) / n * TAU + (random() - 0.5) * 0.12;
+        const pitch = (r ? 1.25 : 1.42) + (random() - 0.5) * 0.15;
+        const pm = M.clone().multiply(new THREE.Matrix4().makeRotationY(pa)
+          .multiply(new THREE.Matrix4().makeTranslation(0, 0.05 + r * 0.06, 0.55))
+          .multiply(new THREE.Matrix4().makeRotationX(pitch))
+          .multiply(new THREE.Matrix4().makeScale(1, r ? 0.85 : 1, 1)));
+        B.add(petal, petalMat, pm);
+        totalPetals++;
+      }
+    });
+    heads.push(pos);
+  };
 
-  // 3~4 级分枝节点生成花梗
-  const branchLevels = [
-    { heightFrac: 0.58, pLen: 9.2, angleOff: 0.3 },
-    { heightFrac: 0.70, pLen: 7.5, angleOff: 2.1 },
-    { heightFrac: 0.82, pLen: 5.4, angleOff: 4.2 },
-    { heightFrac: 0.94, pLen: 3.6, angleOff: 1.2 },
-  ];
+  const branch = (curve, t0, az, spread, len, depth) => {
+    const p0 = curve.getPointAt(t0);
+    const T = curve.getTangentAt(t0);
+    const [e1, e2] = getPerpAxes(T);
+    const rad = e1.clone().multiplyScalar(Math.cos(az)).addScaledVector(e2, Math.sin(az)).normalize();
+    const d = T.clone().multiplyScalar(Math.cos(spread)).addScaledVector(rad, Math.sin(spread)).normalize();
+    const c = new THREE.CatmullRomCurve3([
+      p0,
+      p0.clone().addScaledVector(d, len * 0.5),
+      p0.clone().addScaledVector(d, len * 0.85).add(V3(0, len * 0.2, 0)),
+      p0.clone().addScaledVector(d, len).add(V3(0, len * 0.38, 0)),
+    ], false, 'centripetal');
+    B.add(taperTube(c, s => stemR * (depth ? 0.45 : 0.62) * (1 - 0.3 * s), tier === 'low' ? 8 : 14, 5, {
+      color: () => [0.9, 0.96, 0.88],
+    }), sprayStemMat);
+    return c;
+  };
 
-  const flowerNodes = [];
-  for (let lv = 0; lv < branchLevels.length; lv++) {
-    const bInfo = branchLevels[lv];
-    const subCount = tier === 'low' ? 2 : 2 + Math.floor(random() * 2);
-
-    for (let sc = 0; sc < subCount; sc++) {
-      const fa = bInfo.angleOff + (sc / subCount) * TAU * 0.7 + (random() - 0.5) * 0.4;
-      const actualPedLen = Math.max(3.0, Math.min(10.0, bInfo.pLen + (random() - 0.5) * 3.0));
-      const spread = actualPedLen * 0.72;
-      const targetY = length * (0.68 + lv * 0.08) + (random() - 0.5) * 3.5;
-
-      const fPos = V3(
-        splitPos0.x + Math.cos(fa) * spread,
-        targetY,
-        splitPos0.z + Math.sin(fa) * spread,
-      );
-
-      // 花梗平滑曲线
-      const midP = splitPos0.clone().lerp(fPos, 0.5).add(V3(
-        (random() - 0.5) * 1.5,
-        (random() - 0.5) * 1.2,
-        (random() - 0.5) * 1.5,
-      ));
-      const pCurve = new THREE.CatmullRomCurve3([splitPos0, midP, fPos], false, 'centripetal');
-      B.add(
-        taperTube(pCurve, () => stemR * 0.42, tier === 'low' ? 10 : 14, 5, {
-          color: () => [0.90, 0.96, 0.88],
-        }),
-        sprayStemMat,
-      );
-
-      flowerNodes.push(fPos);
+  // 顶花
+  addHead(mainStem.getPointAt(1), mainStem.getTangentAt(1).clone().add(V3(dx * 0.3, 0, dz * 0.3)).normalize(), 1.0);
+  const nBr = tier === 'low' ? 3 : 5;
+  for (let k = 0; k < nBr; k++) {
+    const t0 = 0.5 + (k / nBr) * 0.42 + (random() - 0.5) * 0.04;
+    const az = k * 2.4 + random() * 0.5;
+    const len = length * (0.16 + 0.12 * (1 - (t0 - 0.5) / 0.42)) * (0.85 + 0.3 * random());
+    const c = branch(mainStem, t0, az, 0.55 + random() * 0.3, len, 0);
+    const end = c.getPointAt(1);
+    const outDir = c.getTangentAt(1).clone().addScaledVector(end.clone().sub(V3(0, end.y, 0)).normalize(), 0.5).normalize();
+    if (k === 1 || k === 3) {
+      const bt = branch(c, 0.6, az + 1.5, 0.6, len * 0.35, 1);
+      B.add(budGeo, sprayBudMat, matAlong(bt.getPointAt(1), bt.getTangentAt(1), 0, V3(1, 1.3, 1)));
     }
+    addHead(end, outDir, 0.82 + 0.25 * random());
+    // 分枝处一片叶
+    const lp = mainStem.getPointAt(t0 - 0.02);
+    B.add(sLeaf, sprayLeafMat, matYawPitch(lp, az + yaw + 0.8, 0.85, 0, 0.8 + 0.3 * random()));
   }
-
-  // 为每个花梗末梢生成雏菊花头（花径 2.5~3.2cm，14~18 舌状花）
-  for (let f = 0; f < flowerNodes.length; f++) {
-    const targetPos = flowerNodes[f];
-    flowerPositions.push(targetPos);
-
-    // 各异朝向（微向上自然倾侧）
-    const flowerDir = V3(
-      (random() - 0.5) * 0.45,
-      1.0,
-      (random() - 0.5) * 0.45,
-    ).normalize();
-    const flowerM = matAlong(targetPos, flowerDir, random() * TAU);
-
-    // 黄绿花心凸起
-    B.add(discGeo, sprayCenterMat, flowerM);
-
-    // 14~18 片白色舌状花瓣（花径达 2.8cm）
-    const nPetals = tier === 'low' ? 14 : 16;
-    for (let p = 0; p < nPetals; p++) {
-      const pa = (p / nPetals) * TAU + (random() - 0.5) * 0.06;
-      const petM = flowerM.clone().multiply(
-        new THREE.Matrix4().makeRotationY(pa)
-          .multiply(new THREE.Matrix4().makeTranslation(0, 0.08, 0.38))
-          .multiply(new THREE.Matrix4().makeRotationX(1.44 + (random() - 0.5) * 0.08)),
-      );
-      B.add(singlePetal, petalMat, petM);
-      totalPetals++;
-    }
+  // 主茎下部互生叶
+  for (let l = 0; l < (tier === 'low' ? 3 : 6); l++) {
+    const lt = 0.12 + l * 0.065;
+    B.add(sLeaf, sprayLeafMat, matYawPitch(mainStem.getPointAt(lt), yaw + l * 2.4, 0.8, 0, 0.9 + 0.3 * random()));
   }
-
-  // 3~5 个绿色小花苞
-  const numBuds = tier === 'low' ? 3 : 4;
-  const budGeo = new THREE.SphereGeometry(0.25, 7, 6);
-  for (let b = 0; b < numBuds; b++) {
-    const ba = (b / numBuds) * TAU + 0.6;
-    const bPos = V3(
-      splitPos0.x + Math.cos(ba) * 4.2,
-      length * 0.74 + b * 2.0,
-      splitPos0.z + Math.sin(ba) * 4.2,
-    );
-    const bCurve = new THREE.CatmullRomCurve3([splitPos0, bPos], false);
-    B.add(taperTube(bCurve, () => stemR * 0.32, 8, 4), sprayStemMat);
-    B.add(budGeo, sprayBudMat, matAlong(bPos, V3(0, 1, 0)));
-  }
-
-  const primaryHead = flowerPositions[0] || splitPos0;
 
   return {
-    B,
-    head: primaryHead,
-    headR: 7.0,
-    stemR,
-    stemMat: sprayStemMat,
-    accent: [petalMat],
-    smallMats: [sprayCenterMat, sprayBudMat, sprayLeafMat],
-    stats: { heads: flowerNodes.length, petals: totalPetals, buds: numBuds },
+    B, head: heads[0], headR: 7.0, stemR, stemMat: sprayStemMat,
+    accent: [petalMat], smallMats: [sprayCenterMat, sprayBudMat, sprayLeafMat],
+    stats: { heads: heads.length, petals: totalPetals, buds: 2 },
   };
 }
 
@@ -616,7 +455,7 @@ export const XZS_FILLERS = {
     defLen: 50,
     colors: ['#f4f1e8', '#e9e4d6', '#ded9cb'],
     colorNames: ['米白色', '原麻白', '灰绿白'],
-    note: '蓝盆花果球：直径约 3cm 白色果球，密布星形小苞片与外缘刚毛芒刺，分枝开张挺拔。',
+    note: '蓝盆花果球：直径约 4cm 蓬松星状果球：灰绿球心放射细梗、梗端白色星杯，一枝 5~7 球错落分枝。',
   },
   weeping_sprig: {
     name: '细叶垂枝',
@@ -636,7 +475,7 @@ export const XZS_FILLERS = {
     defLen: 48,
     colors: ['#ffffff', '#faf6ee', '#f2ece0'],
     colorNames: ['纯白色', '乳白色', '浅奶白'],
-    note: '多头白色小雏菊切枝：花径约 3cm，14~18 浅碟形花瓣配黄绿半球花心，复伞房高低错落。',
+    note: '多头白色小雏菊切枝：花径约 5cm，两轮约 24 片白色舌状瓣配鼓起的黄绿花心，分枝错落、花头朝向各异。',
   },
 };
 

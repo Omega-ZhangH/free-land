@@ -1,0 +1,39 @@
+<!doctype html><html><body style="margin:0;background:#2e3236">
+<canvas id="c" width="600" height="800"></canvas>
+<script type="module">
+// 新中式花器 / 配花截图台：?id=…&view=front|side（只给 PR 截图用，不进应用）
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { buildPlant, PLANTS } from '/src/plants.js';
+import { VESSELS } from '/src/vessels.js';
+import '/src/xinzhongshi-vessels.js';
+const q = new URLSearchParams(location.search);
+const id = q.get('id'), view = q.get('view') || 'front', seed = +(q.get('seed') || 3);
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true;
+const s = new THREE.Scene(); s.background = new THREE.Color(0x2e3236);
+const pm = new THREE.PMREMGenerator(r); s.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; s.environmentIntensity = 0.5;
+s.add(new THREE.HemisphereLight(0xf4f6ff, 0x404040, 1.2));
+const d = new THREE.DirectionalLight(0xffffff, 2.2); d.position.set(30, 80, 60); s.add(d);
+const d2 = new THREE.DirectionalLight(0xdfe8ff, 0.8); d2.position.set(-50, 30, -20); s.add(d2);
+let g, tris = 0, extra = {}, frameBox = null;
+if (VESSELS[id]) {
+  const v = VESSELS[id].build(); g = v.group; v.setWater && v.setWater(0.6);
+  extra = { height: v.height, openR: v.openR, waterMax: v.waterMax, maxR: v.maxR, mouthR: v.mouthR };
+  frameBox = new THREE.Box3().setFromObject(g);
+  if (q.get('stems')) { // 瓶里插几枝，看透出的茎和水
+    for (const [k, a] of [['weeping_sprig', 0.3], ['white_spray', 2.4], ['scabiosa_pod', 4.2]]) {
+      const p = buildPlant(k, 34, 5, PLANTS[k].colors[0]); p.rotation.y = a; p.rotation.z = 0.12; p.position.y = v.bottomY + 0.3; g.add(p);
+    }
+  }
+} else g = buildPlant(id, PLANTS[id].defLen, seed, PLANTS[id].colors[0]);
+s.add(g);
+if (!frameBox) g.traverse(o => { if (o.isMesh && o.geometry.index) tris += o.geometry.index.count / 3; else if (o.isMesh) tris += o.geometry.attributes.position.count / 3; });
+const box = frameBox || new THREE.Box3().setFromObject(g), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
+const h = Math.max(sz.y, sz.x * 1.33, sz.z * 1.33) * 1.08;
+const cam = new THREE.PerspectiveCamera(30, 600 / 800, 1, 2000);
+const dist = h / 2 / Math.tan(15 * Math.PI / 180);
+const dir = view === 'side' ? new THREE.Vector3(1, 0.12, 0) : new THREE.Vector3(0, 0.12, 1);
+cam.position.copy(c).addScaledVector(dir.normalize(), dist); cam.lookAt(c);
+setTimeout(() => { r.render(s, cam); window.__done = { tris, stats: g.userData.stats, ...extra }; }, 300);
+</script></body></html>
