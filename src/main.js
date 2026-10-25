@@ -39,6 +39,7 @@ import { FEATURES } from './features.js';
 import { openInfo, openShop, currentList, shopText, shopPNG, flowerData, fieldOf, setOverride, updateShopMini } from './app/shop-ui.js';
 import { VESSELS } from './vessels.js';
 import { XZS_ARRANGEMENTS, XZS_DEMO_VESSELS } from './xzs-arrangements.js';
+import './xinzhongshi-vessels.js'; // 新中式花器：青花将军罐 / 绿地青花大圆罐
 import './porcelain.js'; // v3.3：注册观音瓶 / 梅瓶（追加进 VESSELS）
 import { setInsertion, clearInsertion, setMechanic } from './app/insert-ui.js';
 import { headPanel } from './app/head-ui.js';

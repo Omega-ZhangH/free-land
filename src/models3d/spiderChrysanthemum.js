@@ -37,9 +37,9 @@ const centerMat = new THREE.MeshStandardMaterial({
 
 // 轮数加到 12–14，总瓣数仍约 280。最外轮瓣数是最内轮的 1.5 倍，中间按轮序平滑加密。
 const LAYOUT = {
-  high: { whorls: 14, innerRays: 16, outerRays: 24 },
-  medium: { whorls: 10, innerRays: 11, outerRays: 17 },
-  low: { whorls: 8, innerRays: 8, outerRays: 12 },
+  high: { whorls: 14, innerRays: 16, outerRays: 13 },
+  medium: { whorls: 10, innerRays: 11, outerRays: 9 },
+  low: { whorls: 8, innerRays: 8, outerRays: 7 },
 };
 /** 黄金角，瓣根绕茎一圈圈错开，不排成对齐的环。 */
 export const GOLDEN_ANGLE = 137.5 * Math.PI / 180;
@@ -327,10 +327,12 @@ function shapeAt(q) {
 // v2 曲线配方（弧度）。内圈瓣身向花心扣约 75°，外圈先向外再下垂约 90°，
 // 中间轮约 55–65°；所有瓣尖都朝花轴回卷约 150–165°（外圈下垂的瓣尖向上向内卷成钩）。
 const V2 = {
-  a0: (q) => lerp(0.8, 1.2, smooth(0, 1, q)),
-  body: (q) => lerp(-1.3, 1.0, smooth(0.12, 0.34, q)) + 0.86 * smooth(0.5, 1, q),
-  hook: (q) => -lerp(2.8, 2.9, q),
-  lenK: (q) => lerp(1.0, 1.25, smooth(0.3, 0.9, q)),
+  // v3（Will 2026-10-24 对照绿罐实拍）：外圈长管瓣挺直放射，瓣身整体约在水平上方 30°（与花轴约 60°），
+  // 不再下垂；瓣身只微微外弯，末端卷一个小钩。内圈更短、更直立，向花心微扣。
+  a0: (q) => lerp(0.3, 1.02, q ** 0.55),
+  body: (q) => lerp(-0.45, 0.12, smooth(0.05, 0.45, q)),
+  hook: (q) => -lerp(2.25, 2.2, q),
+  lenK: (q) => lerp(0.82, 1.55, smooth(0.25, 0.9, q)),
 };
 
 /**
@@ -357,7 +359,7 @@ export function rayRecipe(f, random, tier, petalScale = 1, reach = 1) {
     // v2：整根弧线 + 末端卷钩（基准值，抖动在 buildSpider 里乘上）
     bodyTurn: V2.body(q),
     hookTurn: V2.hook(q),
-    hookR: lerp(0.16, 0.4, smooth(0, 0.6, q)), // 内圈短瓣钩更小
+    hookR: lerp(0.11, 0.21, smooth(0, 0.6, q)), // v4：钩再小一号
     spoonAt: 0.86,
     bend: shape.bend + (random() - 0.5) * (q < 0.7 ? 0.016 : 0.012),
     curl: shape.curl,
@@ -425,6 +427,14 @@ function buildSpider(length, random, color, detail) {
   const curlJ = [];
   const whorls = layout.whorls;
   let petalIndex = 0;
+  // 甩出瓣位置：外三轮的瓣序号里随机取 3 个，互相隔开
+  let firstOuter = 0;
+  for (let w = 0; w < whorls - 3; w++) firstOuter += Math.round(lerp(layout.innerRays, layout.outerRays, whorls <= 1 ? 0 : w / (whorls - 1)));
+  let outerTotal = 0;
+  for (let w = whorls - 3; w < whorls; w++) outerTotal += Math.round(lerp(layout.innerRays, layout.outerRays, w / (whorls - 1)));
+  const flingAt = new Set();
+  for (let k = 0; k < 3; k++) flingAt.add(firstOuter + Math.floor(((k + random() * 0.8) / 3) * outerTotal));
+  let flung = 0;
   for (let w = 0; w < whorls; w++) {
     const f = whorls <= 1 ? 0 : w / (whorls - 1);
     const nRays = Math.round(lerp(layout.innerRays, layout.outerRays, f));
@@ -432,7 +442,10 @@ function buildSpider(length, random, color, detail) {
       const o = rayRecipe(f, random, tier, ps, 1);
       const widthRatio = o.width / o.len;
       const recipeLen = o.len;
-      const lenRatio = 0.9 + 0.2 * random();
+      // v4：外半圈瓣长参差更大（0.7–1.3）；外三轮里挑 3 根“甩出瓣”单独拉长约 1.6 倍，像实拍里甩出去的几根。
+      let lenRatio = f > 0.5 ? 0.7 + 0.6 * random() : 0.9 + 0.2 * random();
+      const fling = flingAt.has(petalIndex);
+      if (fling) { lenRatio = 1.55 + 0.15 * random(); flung++; }
       o.len *= lenRatio;
       lenJitters.push(lenRatio);
       o.width = o.len * widthRatio;
@@ -453,7 +466,7 @@ function buildSpider(length, random, color, detail) {
       B.add(tubePetal(o), petalMat, H);
       petals++;
       if (w === 0) { inner++; innerLen += o.len; }
-      else if (w === whorls - 1) { outer++; outerLen += o.len; }
+      else if (w === whorls - 1 && !fling) { outer++; outerLen += o.len; }
     }
   }
   // 小圆花托跨过茎的可见顶端（花心以下约 0.7 cm），不再用方托。
@@ -485,9 +498,9 @@ function buildSpider(length, random, color, detail) {
 
   return {
     B,
-    head: V3(0, 1.6, 0).applyMatrix4(H),
+    head: V3(0, 3.2, 0).applyMatrix4(H),
     receptacle: V3(0, 0.2, 0).applyMatrix4(H),
-    headR: 5.8,
+    headR: 10, // v4：含甩出瓣的整头半径，花头特写按它取景
     stemR: 0.36,
     accent: [petalMat],
     smallMats: [leafMat],
@@ -501,6 +514,7 @@ function buildSpider(length, random, color, detail) {
       leaves,
       leafMin,
       leafMax,
+      flung,
       innerLen: inner ? innerLen / inner : 0,
       outerLen: outer ? outerLen / outer : 0,
       lenJitter: { min: Math.min(...lenJitters), max: Math.max(...lenJitters) },

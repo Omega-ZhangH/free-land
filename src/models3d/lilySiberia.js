@@ -44,7 +44,7 @@ export const SIBERIA = {
     note: "白百合「西伯利亚」：一枝 5 朵开放花 + 3 个花苞。建模参照 Oriental 百合 'Siberia'（花朝侧面、无斑点、花被片边缘波浪、花药橙红）；花市「西伯利亚」是否就是 Siberia：待确认。实物茎长约 120–130 cm，app 枝长上限 110 cm。",
   },
   siberia_double: {
-    name: '重瓣白百合（西伯利亚重瓣型）', tag: '精细建模', en: 'double Oriental lily (roselily style) · true 3D', cat: 'main', defLen: 110, colors: ['#fbfaf4'], colorNames: ['白'],
+    name: '重瓣白百合（西伯利亚重瓣型）', tag: '精细建模', en: 'double Oriental lily (roselily style) · true 3D', cat: 'main', defLen: 110, colors: ['#fbfaf4', '#eef3da'], colorNames: ['白', '白绿'],
     multiHead: true,
     headCount: DOUBLE.open.length + DOUBLE.buds.length,
     fixedColor: true,

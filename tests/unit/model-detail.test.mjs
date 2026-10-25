@@ -28,7 +28,7 @@ test('不传参数等于全细节', () => {
 });
 
 test('buildPlant 把当前画质的 detail 交给四个新模型，并记在 userData 上', () => {
-  assert.deepEqual([...MODEL3D_TYPES], ['rose_cut', 'manissa', 'tabledance', 'siberia', 'siberia_double', 'reed', 'rattan', 'bamboo', 'branch', 'plumtwig', 'lotus', 'driedreed', 'bunnytail', 'carnation', 'camellia', 'orchid', 'ruiyundian_white', 'ruiyundian_pink', 'eucalyptus', 'aspidistra', 'orchidleaf', 'needlesprig', 'spider_chrysanthemum', 'lotus_bud', 'monstera_l', 'monstera_m', 'monstera_s']);
+  assert.deepEqual([...MODEL3D_TYPES], ['rose_cut', 'manissa', 'tabledance', 'siberia', 'siberia_double', 'reed', 'rattan', 'bamboo', 'branch', 'plumtwig', 'lotus', 'driedreed', 'bunnytail', 'carnation', 'camellia', 'orchid', 'ruiyundian_white', 'ruiyundian_pink', 'eucalyptus', 'aspidistra', 'orchidleaf', 'needlesprig', 'spider_chrysanthemum', 'lotus_bud', 'amaranthus_green', 'gentian', 'scabiosa_pod', 'weeping_sprig', 'white_spray', 'monstera_l', 'monstera_m', 'monstera_s']);
   for (const t of MODEL3D_TYPES) assert.ok(QUALITY_TYPES.has(t), t);
   setPlantQuality(1);
   for (const t of MODEL3D_TYPES) {

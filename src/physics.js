@@ -38,7 +38,12 @@ export const PHYS = {
   ruiyundian_white: { w: 0.5, rho: 0.35, head: 20 },
   ruiyundian_pink: { w: 0.5, rho: 0.35, head: 20 },
   spider_chrysanthemum: { w: 0.38, rho: 0.32, head: 14, est: true }, // 估计值，非实测（单头管瓣菊，轻于瑞云殿实心球）
+  amaranthus_green: { w: 0.7, rho: 0.45, head: 60, est: true }, // 估计值，非实测（垂穗苋，穗重）
+  gentian: { w: 0.35, rho: 0.4, head: 18, est: true }, // 估计值，非实测（龙胆，多朵筒花）
   lotus_bud: { w: 0.45, rho: 0.5, head: 22, est: true }, // 估计值，非实测（花苞约 8 cm、花梗粗约 0.85 cm）
+  scabiosa_pod: { w: 0.12, rho: 0.12, head: 5, est: true }, // 估计值：果球约 2.5 cm × 2~4 个
+  weeping_sprig: { w: 0.3, rho: 0.08, head: 6, est: true }, // 估计值：细叶垂枝
+  white_spray: { w: 0.15, rho: 0.15, head: 7, est: true }, // 估计值：白色多头小花
   monstera_l: { w: 0.5, rho: 0.9, head: 60, est: true }, // 估计值，非实测（叶身约 40 × 39 cm 厚革质，叶柄粗约 1.4 cm）
   monstera_m: { w: 0.4, rho: 0.65, head: 32, est: true }, // 估计值，非实测
   monstera_s: { w: 0.28, rho: 0.4, head: 12, est: true }, // 估计值，非实测
