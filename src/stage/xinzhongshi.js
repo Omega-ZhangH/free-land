@@ -4,13 +4,21 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { HorizontalBlurShader } from 'three/examples/jsm/shaders/HorizontalBlurShader.js';
 import { VerticalBlurShader } from 'three/examples/jsm/shaders/VerticalBlurShader.js';
 
-export const XINZHONGSHI = Object.freeze({ id: 'xinzhongshi', topY: 70, topW: 66, topD: 52, height: 70 });
+/** 几架缩放：Will 反馈旧几（66×52×70）相对花器太大。按实拍比例整体缩到 0.6，再由 stage-host 按器皿直径微调。 */
+export const XZS_STAND_SCALE = 0.6;
+export const XINZHONGSHI = Object.freeze({ id: 'xinzhongshi', topY: 42, topW: 39.6, topD: 31.2, height: 42 });
+/** 台面宽 ≈ 器皿最大直径的倍数（实拍约 1.6–2×，取 1.8）；台面深按 topD/topW 同比，且至少比器皿每边多 1.6 cm。 */
+export const XZS_TOP_PER_DIAM = 1.8;
+export function xinzhongshiFitScale(vesselRadius, { topW = XINZHONGSHI.topW, topD = XINZHONGSHI.topD, perDiam = XZS_TOP_PER_DIAM } = {}) {
+  const r = Math.max(+vesselRadius || 0, 3);
+  return Math.min(2.2, Math.max(0.35, (perDiam * 2 * r) / topW, (r + 1.6) / (topD / 2)));
+}
 
 /**
  * 新中式摄影场景的取景包围盒（世界坐标，台面高度为 0）。
  * groundFraction 只保留台面到地面的一小段，让腿脚落在画面外。
  */
-export function xinzhongshiFrameBounds({ tabletopY = 0, groundY = -62, vesselTop = 36, bouquetTop = vesselTop, bouquetRadius = 12, tableHalfW = 29, tableHalfD = 23, groundFraction = 0.35 } = {}) {
+export function xinzhongshiFrameBounds({ tabletopY = 0, groundY = -62, vesselTop = 36, bouquetTop = vesselTop, bouquetRadius = 12, tableHalfW = 17.4, tableHalfD = 13.7, groundFraction = 0.35 } = {}) {
   const top = Math.max(tabletopY, vesselTop, bouquetTop);
   const bottom = tabletopY + (groundY - tabletopY) * groundFraction;
   const halfW = Math.max(Math.abs(tableHalfW), Math.abs(bouquetRadius));
@@ -86,7 +94,7 @@ export function apronShape(width, height, depth) {
   return g;
 }
 
-// 小几尺寸（cm）：比上一版加大，台面宽约为常见瓶身最大直径的 2.3 倍
+// 小几造型尺寸（cm，未缩放的“设计稿”）；实际几架 = 这些值 × XZS_STAND_SCALE（台面 39.6×31.2，高 42）
 export const XZS_TABLE = Object.freeze({ topY: 70, topW: 66, topD: 52, topT: 2.6, waistH: 3.4, inset: 3.2, apronH: 15, leg: 3.6 });
 
 /** 圆角方料：倒圆的棱才能把环境里的长条柔光箱反成一道沿边的细长高光。 */
@@ -98,8 +106,9 @@ function rbox(w, h, d, r, seg = 3) {
 export const XZS_LACQUER = Object.freeze({ base: 0x1d2129, edge: 0x20252e, roughness: 0.4, clearcoatRoughness: 0.04, env: 2.2 });
 
 export function buildXinzhongshiStage() {
-  const T = XZS_TABLE, L = XZS_LACQUER;
-  const root = new THREE.Group(); root.name = 'xinzhongshi-stage';
+  const T = XZS_TABLE, L = XZS_LACQUER, S = XZS_STAND_SCALE;
+  const outer = new THREE.Group(); outer.name = 'xinzhongshi-stage';
+  const root = new THREE.Group(); root.name = 'xinzhongshi-stand-body'; root.scale.setScalar(S); outer.add(root);
   const lacquer = (color) => new THREE.MeshPhysicalMaterial({
     color, roughness: L.roughness, metalness: 0, clearcoat: 1, clearcoatRoughness: L.clearcoatRoughness,
     envMapIntensity: L.env, specularIntensity: 0.6, specularColor: new THREE.Color(0xc4ccd6),
@@ -141,17 +150,30 @@ export function buildXinzhongshiStage() {
     const foot = new THREE.Mesh(rbox(T.leg + 0.6, 2.4, T.leg + 0.6, 0.6), black);
     foot.position.set(x * (legX - 0.5), 1.2, z * (legZ - 0.5)); foot.name = 'xinzhongshi-hoof'; foot.castShadow = foot.receiveShadow = true; root.add(foot);
   }
-  // 一盏大柔光箱（RectAreaLight 只照不投影）：左前上方、斜向花束，宽 150 高 110 cm
+  // 一盏大柔光箱（RectAreaLight 只照不投影）：左前上方、斜向花束，宽 150 高 110 cm。
+  // 位置按“台面 y=0 的世界坐标”给出，stage-host 按几架缩放 k 反算回本地坐标（灯不随几架变小）。
+  const topY = T.topY * S;
   const softbox = new THREE.RectAreaLight(0xfff6ec, 0, 150, 110);
   softbox.name = 'xinzhongshi-softbox';
-  softbox.position.set(-70, T.topY + 120, 150);
-  softbox.lookAt(0, T.topY + 30, 0);
-  root.add(softbox);
+  softbox.userData.worldOffset = [-70, 120, 150]; softbox.userData.aim = [0, 30, 0];
+  placeXzsSoftbox(softbox, topY, 1);
+  outer.add(softbox);
   // 台面上的柔和接触阴影（向上正交深度图 + 两遍模糊），代替方向光阴影
-  const contact = createXzsContactShadow({ width: T.topW - 0.4, depth: T.topD - 0.4 });
-  contact.group.position.y = T.topY + 0.04;
-  root.add(contact.group);
-  return { group: root, topY: T.topY, halfW: T.topW / 2, halfD: T.topD / 2, softbox, contact };
+  const contact = createXzsContactShadow({ width: (T.topW - 0.4) * S, depth: (T.topD - 0.4) * S, height: 40 });
+  contact.group.position.y = topY + 0.04;
+  outer.add(contact.group);
+  return { group: outer, topY, halfW: T.topW * S / 2, halfD: T.topD * S / 2, softbox, contact };
+}
+
+/** 柔光箱放回固定的世界位置：父节点缩放 k、台面在本地 topY。 */
+export function placeXzsSoftbox(softbox, topY, k = 1) {
+  const [x, y, z] = softbox.userData.worldOffset, [ax, ay, az] = softbox.userData.aim;
+  softbox.position.set(x / k, topY + y / k, z / k);
+  softbox.updateMatrixWorld();
+  const p = new THREE.Vector3(ax / k, topY + ay / k, az / k);
+  softbox.parent?.updateMatrixWorld?.(true);
+  if (softbox.parent) softbox.parent.localToWorld(p);
+  softbox.lookAt(p);
 }
 
 /**

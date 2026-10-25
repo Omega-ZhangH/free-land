@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { SCENES, isPhotoScene, parseScenePrefs } from '../../src/app/scene-prefs.js';
-import { buildXinzhongshiStage, buildXinzhongshiCyclorama, xinzhongshiFrameBounds, xinzhongshiPose, apronShape } from '../../src/stage/xinzhongshi.js';
+import { xinzhongshiFitScale, buildXinzhongshiStage, buildXinzhongshiCyclorama, xinzhongshiFrameBounds, xinzhongshiPose, apronShape } from '../../src/stage/xinzhongshi.js';
 
 test('新中式场景已注册并可解析偏好', () => {
   assert.equal(SCENES.xinzhongshi, '新中式');
@@ -16,8 +16,10 @@ test('新中式小几包含台面、壸门牙板和四条腿', () => {
   s.group.traverse(o => { if (o.name) names.push(o.name); });
   assert.equal(names.filter(n => n === 'xinzhongshi-leg').length, 4);
   assert.equal(names.filter(n => n === 'xinzhongshi-apron').length, 4);
-  assert.equal(s.topY, 70);
-  assert.ok(new THREE.Box3().setFromObject(s.group).max.y >= 69.9);
+  assert.equal(s.topY, 42);
+  const body = new THREE.Box3().setFromObject(s.group.getObjectByName('xinzhongshi-stand-body'));
+  assert.ok(Math.abs(body.max.y - 42) < 0.2);
+  assert.ok(Math.abs(body.max.x - body.min.x - 39.6) < 0.5, '台面宽 39.6 cm（旧版 66）');
   const cyc = buildXinzhongshiCyclorama();
   assert.ok(cyc.getObjectByName('xinzhongshi-wall'));
 });
@@ -57,4 +59,13 @@ test('无缝背景：一整块网格，墙在机位对面', () => {
   cyc.geometry.computeBoundingBox();
   assert.ok(cyc.geometry.boundingBox.min.z < -100 && cyc.geometry.boundingBox.max.y > 300);
   assert.equal(cyc.material.toneMapped, false);
+});
+
+test('新中式几架按器皿缩放：台面宽约 1.8× 器皿最大直径，深度每边至少留 1.6 cm', () => {
+  for (const r of [5, 9.5, 12.5]) {
+    const k = xinzhongshiFitScale(r);
+    const w = 39.6 * k, d = 31.2 * k;
+    assert.ok(w >= 1.75 * 2 * r && w <= 2.05 * 2 * r, `r=${r} w=${w}`);
+    assert.ok(d / 2 >= r + 1.59, `r=${r} d=${d}`);
+  }
 });

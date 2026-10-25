@@ -16,7 +16,7 @@ import { app, objects } from './store.js';
 import { isMobile, isMobileGpu } from './util.js';
 import { SCENES, DEFAULT_SCENE, LEGACY_SCENE, normalizeScene, parseScenePrefs, stageTierFor, stageCapsFor, heroPose, STAGE_TIMES, SCENE_PREF_KEY as PREF_KEY, stageFitScale, photoFrameBounds, studyFrameBounds, isPhotoScene } from './scene-prefs.js';
 import { directionalViewDepth, MING_KEY_SHADOW_PAD, MING_ROOM } from '../stage/photo-stages.js';
-import { xinzhongshiFrameBounds, xinzhongshiPose } from '../stage/xinzhongshi.js';
+import { xinzhongshiFrameBounds, xinzhongshiPose, xinzhongshiFitScale, placeXzsSoftbox } from '../stage/xinzhongshi.js';
 
 export { STAGE_ID, STAGE_NAME, PLINTH_IDS, PLINTH_LABELS };
 export { SCENES, DEFAULT_SCENE, parseScenePrefs, stageTierFor, heroPose };
@@ -124,7 +124,10 @@ function bouquetExtent() {
 export function fit() {
   if (stage) {
     const r = rootOf(), vr = vesselRadius();
-    k = stageFitScale(vr, footprint.hw, footprint.hd);
+    // 新中式：几架按器皿直径缩放（台面宽 ≈ 1.8× 最大直径），可放大也可缩小；其他场景只放大。
+    k = prefs.scene === 'xinzhongshi'
+      ? xinzhongshiFitScale(vr, { topW: footprint.hw * 2, topD: footprint.hd * 2 })
+      : stageFitScale(vr, footprint.hw, footprint.hd);
     r.scale.setScalar(k);
     // 几架在房间里靠真后墙；根节点 xz 反向平移，让台面中心仍对齐世界原点上的器皿
     if (prefs.scene === 'chinese_ming_table') {
@@ -133,6 +136,10 @@ export function fit() {
       r.position.set(0, -stage.plinthTopY * k, 0);
     }
     r.updateMatrixWorld(true);
+    if (prefs.scene === 'xinzhongshi') {
+      const sb = r.getObjectByName('xinzhongshi-softbox');
+      if (sb?.userData.worldOffset) placeXzsSoftbox(sb, stage.plinthTopY, k);
+    }
     if (keyLight) {
       const { top, rad } = bouquetExtent();
       const photo = photoScene(prefs.scene);
