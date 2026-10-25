@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'pr-assets' / 'xinzhongshi-vessels'; RAW = Path('/tmp/xzv-raw'); RAW.mkdir(exist_ok=True)
 A = os.environ.get('XZV_REF', '/home/box/sand-data/agents/080553ce-0326-4954-bdb2-d89f8f72daaf/attachments/')
 Q, G, J = [A + n for n in ['f88b91a0b0ea5556bd3020941186bb797dd796d3466b1881a3c3963169176c63.png', 'cffb803d33782aec7e3287c50b99ae423d4ce27b5f70859e3056004780f5be44.png', '4effc36dc64dbccd3b0766c004016bbaa1316c704dac229f7e147f9a5083ae9f.png']]
-CROPS = {'qinghua_guan': (Q, (1220, 1340, 1620, 1840)), 'frosted_cone': (G, (1240, 1380, 1500, 1740)), 'green_qinghua_guan': (J, (1260, 1380, 1620, 1660)),
+CROPS = {'qinghua_guan': (Q, (1220, 1340, 1620, 1840)), 'green_qinghua_guan': (J, (1260, 1380, 1620, 1660)),
          'scabiosa_pod': (G, (1560, 1110, 1740, 1290)), 'weeping_sprig': (G, (1090, 1240, 1420, 1720)), 'white_spray': (G, (1020, 940, 1380, 1320))}
 BASE = os.environ.get('XZV_BASE', 'http://localhost:5198/scripts/xzv/render.html')
 ARGS = ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]
@@ -19,7 +19,7 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={"width": 600, "height": 800})
     for i in IDS:
         for v in ['front', 'side']:
-            pg.goto(f"{BASE}?id={i}&view={v}" + ('&stems=1' if i == 'frosted_cone' else ''), timeout=120000)
+            pg.goto(f"{BASE}?id={i}&view={v}", timeout=120000)
             pg.wait_for_function("window.__done", timeout=180000)
             info[i] = pg.evaluate("window.__done")
             pg.locator('#c').screenshot(path=str(RAW / f"{i}_{v}.png"))

@@ -1,4 +1,4 @@
-// 新中式花器：青花将军罐、磨砂玻璃锥形瓶、绿地青花大圆罐
+// 新中式花器：青花将军罐、绿地青花大圆罐
 // 遵循与 vessels.js 完全一致的物理/求解器契约，单位：厘米，+Y 向上
 import * as THREE from 'three';
 import { VESSELS } from './vessels.js';
@@ -90,26 +90,6 @@ function finishTex(canvas, key) {
 }
 
 
-/** 磨砂玻璃粗糙度贴图：0.3~0.6 的细颗粒噪声 */
-function getFrostTexture() {
-  if (TEX_CACHE.frost) return TEX_CACHE.frost;
-  const N = 256;
-  const canvas = createSafeCanvas(N, N);
-  const ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
-  if (!ctx || typeof ctx.createImageData !== 'function') return null;
-  const img = ctx.createImageData(N, N), R = texRng(9);
-  for (let i = 0; i < N * N; i++) {
-    const v = 150 + Math.floor(R() * 90);
-    img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v;
-    img.data[i * 4 + 3] = 255;
-  }
-  ctx.putImageData(img, 0, 0);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(6, 4);
-  TEX_CACHE.frost = tex;
-  return tex;
-}
 
 /**
  * 青花瓶（f88b91a0）：冷白瓷地 + 满绘。实拍里的「青」是偏灰的青绿（发色样本约 #4f7d5c ~ #6f9c84），
@@ -536,145 +516,6 @@ export function buildQinghuaGuan() {
   };
 }
 
-/* =========================================================================
-   2. 磨砂玻璃锥形瓶 (frosted_cone)
-   倒圆锥，高 24cm，底外径 3.6cm，口外径 6.3cm，厚底 1.2cm，冷蓝灰 #dfe8f0，带亮光抛光口沿
-   ========================================================================= */
-/* 磨砂玻璃（无 transmission 方案，手机友好）：
-   - 外壳：自定义 fresnel —— 正视处乳白半透（α≈0.6），掠射边缘更亮更实（α→0.95），叠细噪声颗粒；
-   - 内部 2 层同轴“雾层”（极淡，不写深度）：越靠后的茎被越多层罩住 → 低对比、柔化，近似磨砂散射；
-   - 水：无顶面，只是一段淡青体色 + 玻璃上一条柔和的水位带（上下渐隐），不出白色水面。 */
-function frostedShellMat({ base = 0x8597ab, a0 = 0.55, a1 = 0.93, rimGain = 0.45, grain = 0.05 } = {}) {
-  const m = new THREE.MeshStandardMaterial({
-    color: base, roughness: 0.85, metalness: 0, transparent: true, depthWrite: false, side: THREE.FrontSide,
-  });
-  m.onBeforeCompile = sh => {
-    sh.uniforms.uA0 = { value: a0 };
-    sh.uniforms.uA1 = { value: a1 };
-    sh.uniforms.uRim = { value: rimGain };
-    sh.uniforms.uGrain = { value: grain };
-    sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vObjP;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvObjP = position;');
-    sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>
-uniform float uA0; uniform float uA1; uniform float uRim; uniform float uGrain;
-varying vec3 vObjP;
-float fh(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,37.719))) * 43758.5453); }`)
-      .replace('#include <opaque_fragment>', `
-float fr = pow(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), 2.2);
-float gr = (fh(floor(vObjP * 24.0)) - 0.5) * uGrain;
-outgoingLight = outgoingLight * (1.0 + gr) + vec3(0.92, 0.95, 0.98) * fr * uRim;
-diffuseColor.a = mix(uA0, uA1, fr);
-#include <opaque_fragment>`);
-  };
-  m.customProgramCacheKey = () => `frost-${a0}-${a1}-${rimGain}`;
-  return m;
-}
-
-export function buildFrostedCone() {
-  const H = 24.0;
-  const bottomY = 1.5; // 实拍底厚明显：约 1.5cm 实心乳白底
-  const mouthR = 5.95;
-  const maxR = 6.3;
-  const baseR = 4.5;
-  const waterMax = 21.5;
-
-  // 实拍 cffb803d：口宽 ≈ 底宽 ×1.4，壁身是几乎直的锥，近底处略收圆
-  const outerP = [
-    [0.0, 0.0], [4.2, 0.0], [4.45, 0.15], [4.55, 0.5],
-    [4.65, 1.5], [5.0, 6.0], [5.35, 11.0], [5.7, 16.0], [6.05, 21.0], [6.3, 24.0],
-  ];
-  const innerPts = [
-    [bottomY, 4.05], [6.0, 4.55], [11.0, 4.9], [16.0, 5.25], [21.0, 5.6], [23.7, 5.85], [24.0, 5.95],
-  ];
-  const innerR = interp(innerPts);
-  const SEG = 64;
-  const v2 = a => a.map(([r, y]) => V2(r, y));
-  // 加厚口沿：外缘 6.3 → 内缘 5.85，顶部做圆角
-  const lip = [[6.32, 24.08], [6.2, 24.22], [6.0, 24.22], [5.88, 24.08]];
-  const shellPts = v2([...outerP, ...lip, ...innerPts.slice().reverse().map(([y, r]) => [r, y]), [0.0, bottomY]]);
-  const glassGeo = new THREE.LatheGeometry(shellPts, SEG);
-
-  const g = new THREE.Group();
-  const meshBody = new THREE.Mesh(glassGeo, frostedShellMat());
-  meshBody.material.userData.frosted = true;
-  meshBody.renderOrder = 4;
-  meshBody.receiveShadow = true;
-  g.add(meshBody);
-
-  // 实心乳白厚底（略更实，底缘透亮）
-  const baseGeo = new THREE.CylinderGeometry(4.02, 4.55, bottomY - 0.02, SEG, 1, false);
-  baseGeo.translate(0, bottomY / 2, 0);
-  const baseMesh = new THREE.Mesh(baseGeo, frostedShellMat({ base: 0x8395a8, a0: 0.75, a1: 0.95, rimGain: 0.5 }));
-  baseMesh.renderOrder = 2;
-  g.add(baseMesh);
-
-  // 内部雾层：两层同轴锥面，极淡，后侧茎叶多穿过几层 → 更朦胧
-  for (const [k, op] of [[0.93, 0.2], [0.7, 0.16], [0.45, 0.12]]) {
-    const pts = innerPts.map(([y, r]) => V2(r * k, y));
-    const geo = new THREE.LatheGeometry(pts, 40);
-    const m = new THREE.MeshBasicMaterial({ color: 0x8a9db0, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide });
-    const mesh = new THREE.Mesh(geo, m);
-    mesh.renderOrder = 3;
-    g.add(mesh);
-  }
-
-  // 水体：无顶面的淡青体色
-  const waterMat = new THREE.MeshBasicMaterial({ color: 0xb9d3da, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide });
-  const waterMesh = new THREE.Mesh(new THREE.BufferGeometry(), waterMat);
-  waterMesh.renderOrder = 3;
-  // 水位带：贴在玻璃内壁的一圈上下渐隐带
-  const bandMat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, side: THREE.DoubleSide,
-    uniforms: { uCol: { value: new THREE.Color(0xc7dde2) } },
-    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-    fragmentShader: 'uniform vec3 uCol; varying vec2 vUv; void main(){ float t = 1.0 - abs(vUv.y * 2.0 - 1.0); gl_FragColor = vec4(uCol, 0.34 * t * t); }',
-  });
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 48, 1, true), bandMat);
-  band.renderOrder = 5;
-  g.add(waterMesh, band);
-
-  const setWater = f => {
-    const y = bottomY + 0.1 + f * (waterMax - bottomY - 0.1);
-    waterMesh.geometry.dispose();
-    waterMesh.geometry = new THREE.BufferGeometry();
-    const h = y - bottomY;
-    if (h > 0.05 && f > 0.01) {
-      const rTop = innerR(y) - 0.04;
-      waterMesh.geometry = new THREE.CylinderGeometry(rTop, innerR(bottomY) - 0.04, h, 36, 1, true);
-      waterMesh.position.y = bottomY + h / 2;
-      waterMesh.visible = true;
-      band.position.y = y;
-      band.scale.set(rTop + 0.02, 0.9, rTop + 0.02);
-      band.visible = true;
-    } else {
-      waterMesh.visible = false;
-      band.visible = false;
-    }
-    return y;
-  };
-
-  return {
-    group: g,
-    height: H,
-    visualH: Math.round(H),
-    openR: +(mouthR - 0.3).toFixed(2),
-    innerR,
-    bottomY,
-    insertLen: +(H - bottomY).toFixed(1),
-    kenzan: null,
-    size: Math.round(H + 2 * maxR),
-    name: '磨砂玻璃锥形瓶',
-    mass: 760,
-    baseR,
-    waterMax,
-    setWater,
-    mouthR,
-    maxR,
-    glass: true,
-  };
-}
 
 /* =========================================================================
    3. 绿地青花大圆罐 (green_qinghua_guan)
@@ -827,7 +668,7 @@ export function buildGreenQinghuaGuan() {
 }
 
 /* ---------------- 物理字段纯函数（供测试与插花求解） ---------------- */
-export const XZS_VESSEL_IDS = ['qinghua_guan', 'frosted_cone', 'green_qinghua_guan'];
+export const XZS_VESSEL_IDS = ['qinghua_guan', 'green_qinghua_guan'];
 
 export function xzsVesselFields(id) {
   if (id === 'qinghua_guan') {
@@ -852,28 +693,6 @@ export function xzsVesselFields(id) {
       mouthR: 5.0,
       maxR: 9.5,
       porcelain: true,
-    };
-  }
-  if (id === 'frosted_cone') {
-    const innerR = interp([
-      [1.2, 3.25], [5.0, 3.82], [10.0, 4.53], [15.0, 5.24], [20.0, 5.95], [24.0, 5.95],
-    ]);
-    return {
-      height: 24.0,
-      visualH: 24,
-      openR: 5.65,
-      innerR,
-      bottomY: 1.2,
-      insertLen: 22.8,
-      kenzan: null,
-      size: 37,
-      name: '磨砂玻璃锥形瓶',
-      mass: 760,
-      baseR: 3.6,
-      waterMax: 21.5,
-      mouthR: 5.95,
-      maxR: 6.3,
-      glass: true,
     };
   }
   if (id === 'green_qinghua_guan') {
@@ -909,13 +728,6 @@ Object.assign(VESSELS, {
     name: '青花将军罐',
     sub: '约 30 cm',
     build: buildQinghuaGuan,
-    price: '待确认',
-    dims: '待确认',
-  },
-  frosted_cone: {
-    name: '磨砂玻璃锥形瓶',
-    sub: '约 24 cm',
-    build: buildFrostedCone,
     price: '待确认',
     dims: '待确认',
   },
