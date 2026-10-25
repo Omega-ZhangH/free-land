@@ -38,6 +38,7 @@ import { renderImage, screenshot, postcard } from './app/exporter.js';
 import { FEATURES } from './features.js';
 import { openInfo, openShop, currentList, shopText, shopPNG, flowerData, fieldOf, setOverride, updateShopMini } from './app/shop-ui.js';
 import { VESSELS } from './vessels.js';
+import { XZS_ARRANGEMENTS, XZS_DEMO_VESSELS } from './xzs-arrangements.js';
 import './porcelain.js'; // v3.3：注册观音瓶 / 梅瓶（追加进 VESSELS）
 import { setInsertion, clearInsertion, setMechanic } from './app/insert-ui.js';
 import { headPanel } from './app/head-ui.js';
@@ -211,12 +212,16 @@ const DEMOS = {
     ['camellia', 0.3, 0.1, 26, 24, 60, '#f3b3c0', 0.7],
     ['plumtwig', -0.5, 0.5, 30, 118, 275, '#6e5640'],
   ],
+  ...XZS_ARRANGEMENTS,
   closeup2: [['camellia', 0, 0.4, 24, 18, 20, '#b3222f'], ['orchid', -0.6, -0.4, 30, 22, 300, '#f2b6cf'], ['chrysanthemum', 1.0, 0.0, 22, 40, 80, '#f4efe2'], ['lotus', -1.0, 0.8, 26, 36, 230], ['reed', 0.5, -1.0, 44, 15, 160]],
 };
 function loadDemo(name = 'bamboo') {
   const list = DEMOS[name] || DEMOS.bamboo;
   if (name === 'study' && VESSELS.guanyin) switchVessel('guanyin');
-  app.state.stems = list.map(([type, x, z, length, tilt, rot, color, headScale], i) => ({ id: app.nextId++, type, seed: 1000 + i * 77, x, z, length, tilt, rot, color: color || PLANTS[type].colors[0], ...(headScale ? { headScale } : {}) }));
+  const xzsVessel = XZS_DEMO_VESSELS[name];
+  // 先清空再换器皿：否则旧作品塞不进小口瓶时 switchVessel 会拒绝（梅瓶 / 观音瓶）
+  if (xzsVessel && VESSELS[xzsVessel] && app.state.vessel !== xzsVessel) { app.state.stems = []; switchVessel(xzsVessel); }
+  app.state.stems = list.filter(([type]) => PLANTS[type]).map(([type, x, z, length, tilt, rot, color, headScale, bend], i) => ({ id: app.nextId++, type, seed: 1000 + i * 77, x, z, length, tilt, rot, color: color || PLANTS[type].colors[0], ...(headScale ? { headScale } : {}), ...(bend != null ? { bend } : {}) }));
   sync();
 }
 if (qs.has('demo')) loadDemo(qs.get('demo') === '1' ? 'bamboo' : qs.get('demo'));
@@ -394,6 +399,12 @@ const hooksApi = {
   // v3.0-C′：资源 / 渲染统计（泄漏回归测试）
   renderNow() { renderNow(); return { ...renderer.info.memory }; },
   triangles() { renderNow(); return renderer.info.render.triangles; },
+  /** 花枝几何三角形数（遍历每枝的可见网格，实例化按实例数计；不含器皿 / 展台） */
+  stemTriangles() {
+    let n = 0;
+    for (const o of objects.values()) o.root?.traverseVisible(m => { if (!m.isMesh || !m.geometry) return; const g = m.geometry; const c = (g.index ? g.index.count : g.attributes.position.count) / 3; n += c * (m.isInstancedMesh ? m.count : 1); });
+    return Math.round(n);
+  },
   memory: () => ({ ...renderer.info.memory, programs: renderer.info.programs?.length ?? 0 }),
   loopStats: () => ({ ...loopStats }),
   objectCount: () => objects.size,
