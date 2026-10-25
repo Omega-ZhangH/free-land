@@ -61,11 +61,11 @@ test('无缝背景：一整块网格，墙在机位对面', () => {
   assert.equal(cyc.material.toneMapped, false);
 });
 
-test('新中式几架按器皿缩放：台面宽约 1.8× 器皿最大直径，深度每边至少留 1.6 cm', () => {
+test('新中式几架按器皿缩放：台面只比罐身略宽（1.3–1.6× 最大直径），深度每边至少留 1.6 cm', () => {
   for (const r of [5, 9.5, 12.5]) {
     const k = xinzhongshiFitScale(r);
     const w = 39.6 * k, d = 31.2 * k;
-    assert.ok(w >= 1.75 * 2 * r && w <= 2.05 * 2 * r, `r=${r} w=${w}`);
+    assert.ok(w >= 1.29 * 2 * r && w <= 1.7 * 2 * r, `r=${r} w=${w}`);
     assert.ok(d / 2 >= r + 1.59, `r=${r} d=${d}`);
   }
 });

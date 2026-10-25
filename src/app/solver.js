@@ -195,6 +195,8 @@ export function ensureObject(s) {
 /** 扫描花枝长范围（纯计算见 scan/scanMath.js） */
 export function scanLenRange(type, v = app.vessel, entryY = v?.height, tiltDeg = 0) {
   const sp = SCAN_SPECS[type]; if (!sp || !v || sp.procStem) return { min: LEN_MIN, max: LEN_MAX };
+  // pick：短扫描枝接一段延长茎（花艺里的接枝 / 铁丝延长），枝长可到普通花材的范围
+  if (sp.pick) return { min: Math.max(LEN_MIN, Math.ceil(sp.neckY * 0.5)), max: LEN_MAX };
   return scanLenRangeFor(sp.neckY, v, entryY, tiltDeg);
 }
 /** 每枝的枝长上下限（普通花材 4–110 cm；扫描花见 scanLenRange） */
@@ -204,6 +206,11 @@ export function scanParams(s, o = objects.get(s.id)) {
   const v = app.vessel, sp = SCAN_SPECS[s.type];
   if (sp.procStem) return { cutY: null, stripCm: null, ready: scanReady(s.type) ? 1 : 0 };
   const entryY = o?.pose?.y ?? v.height;
+  if (sp.pick) {
+    s.length = clamp(Math.round(+s.length || sp.neckY), Math.max(LEN_MIN, Math.ceil(sp.neckY * 0.5)), LEN_MAX);
+    // 剪口最低在入口以下 2 cm；更长的枝由延长茎补到瓶内
+    return { cutY: Math.max(-2, +(s.length - sp.neckY).toFixed(2)), stripCm: null, pick: true, ready: scanReady(s.type) ? 1 : 0 };
+  }
   const r = scanLenRangeFor(sp.neckY, v, entryY, s.tilt);
   s.length = clamp(Math.round(+s.length || sp.neckY), r.min, r.max);
   return { ...scanCutAndStrip(sp.neckY, s.length, v, entryY, s.tilt), ready: scanReady(s.type) ? 1 : 0 };

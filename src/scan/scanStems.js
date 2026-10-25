@@ -38,7 +38,7 @@ export const SCAN_SPECS = {
   },
   pine: {
     url: 'scans/pine.glb', slug: 'pine', neckY: 16.41, heightCm: 16.41, headD: 4,
-    stemColor: 0x6b5136, placeholderHead: 0x3f5a2c, batch23: true,
+    stemColor: 0x6b5136, placeholderHead: 0x3f5a2c, batch23: true, pick: true,
   },
   snowwillow: {
     url: 'scans/snowwillow.glb', slug: 'snowwillow', neckY: 36.27, heightCm: 36.27, headD: 1.5,
@@ -54,7 +54,7 @@ export const SCAN_SPECS = {
   },
   pompon: {
     url: 'scans/pompon.glb', slug: 'pompon', neckY: 35.22, heightCm: 35.22, headD: 4,
-    stemColor: 0x4e6a34, placeholderHead: 0xece4e8, batch23: true,
+    stemColor: 0x4e6a34, placeholderHead: 0xece4e8, batch23: true, pick: true,
   },
   statice_scan: {
     url: 'scans/statice_scan.glb', slug: 'statice_scan', neckY: 20.69, heightCm: 20.69, headD: 3,
@@ -62,7 +62,7 @@ export const SCAN_SPECS = {
   },
   foxtail: {
     url: 'scans/foxtail.glb', slug: 'foxtail', neckY: 30.86, heightCm: 30.86, headD: 2,
-    stemColor: 0x7a8a40, placeholderHead: 0xb8b860, batch23: true,
+    stemColor: 0x7a8a40, placeholderHead: 0xb8b860, batch23: true, pick: true,
   },
 };
 export const isScanType = t => !!SCAN_SPECS[t];
@@ -215,11 +215,11 @@ export function buildScanPlant(t, L, { cutY, stripCm = null, color = null, headS
   // 不对齐的话插进窄口器皿时瓶内那段会穿出瓶壁）
   const center = trunkCenterline(parts.trunk);
   // 弦至少取 5 cm 长：插得很浅（剑山 / 水盘）时 0.x cm 的弦方向全是噪声，会把整枝转歪
-  const c0 = center(0.25), depth = Math.max(0.5, -cutY), cr = center(Math.min(depth, sp.neckY - 0.5));
+  const c0 = center(0.25), lift = sp.pick ? cutY + Math.min(2, sp.neckY * 0.3) : 0, depth = sp.pick ? Math.min(2, sp.neckY * 0.3) : Math.max(0.5, -cutY), cr = center(Math.min(depth, sp.neckY - 0.5));
   const chord = center(Math.min(Math.max(depth, 5), sp.neckY - 0.5)).sub(c0); if (chord.lengthSq() < 1e-6) chord.set(0, 1, 0);
   const q = new THREE.Quaternion().setFromUnitVectors(chord.clone().normalize(), new THREE.Vector3(0, 1, 0));
   // 入口那一点 → (0, 0, 0)；剪口落在 y ≈ −|弦| ≈ cutY；head_0 花颈落在 y ≈ 枝长
-  const M = new THREE.Matrix4().makeRotationFromQuaternion(q).multiply(new THREE.Matrix4().makeTranslation(-cr.x, -cr.y, -cr.z));
+  const M = new THREE.Matrix4().makeTranslation(0, lift, 0).multiply(new THREE.Matrix4().makeRotationFromQuaternion(q)).multiply(new THREE.Matrix4().makeTranslation(-cr.x, -cr.y, -cr.z));
   // 压平：每个网格的世界矩阵烤进克隆出的几何（app 的弯曲变形只认植株根下、单位矩阵的网格）
   const g = new THREE.Group(), rel = new THREE.Matrix4();
   const headBox = new THREE.Box3(), tmp = new THREE.Box3();
@@ -240,6 +240,14 @@ export function buildScanPlant(t, L, { cutY, stripCm = null, color = null, headS
       if (idx === 0) { geo.computeBoundingBox(); headBox.union(tmp.copy(geo.boundingBox)); headMeshes++; }
     }
     g.add(mesh);
+  }
+  // pick：延长茎从扫描剪口一直接到入口以下 12 cm（瓶内段），与扫描茎同色
+  if (sp.pick && lift > 0.05) {
+    const top = lift - Math.min(2, sp.neckY * 0.3) + 0.6, bot = -12, r0 = 0.32;
+    const eg = new THREE.CylinderGeometry(r0 * 0.9, r0, top - bot, 6, Math.max(2, Math.round((top - bot) / 4)), true);
+    eg.translate(0, (top + bot) / 2, 0);
+    const em = new THREE.Mesh(eg, stemMatOf(t)); em.castShadow = true; em.name = 'pick_stem'; em.userData.scanRole = 'trunk';
+    g.add(em);
   }
   // 瓶内段（剪口 → 入口）主茎离枝轴的最大半径：求解器按它算贴壁与最大倾斜，保证瓶口以下不穿壁
   let wallR = 0;

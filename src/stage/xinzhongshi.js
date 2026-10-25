@@ -7,8 +7,8 @@ import { VerticalBlurShader } from 'three/examples/jsm/shaders/VerticalBlurShade
 /** 几架缩放：Will 反馈旧几（66×52×70）相对花器太大。按实拍比例整体缩到 0.6，再由 stage-host 按器皿直径微调。 */
 export const XZS_STAND_SCALE = 0.6;
 export const XINZHONGSHI = Object.freeze({ id: 'xinzhongshi', topY: 42, topW: 39.6, topD: 31.2, height: 42 });
-/** 台面宽 ≈ 器皿最大直径的倍数（实拍约 1.6–2×，取 1.8）；台面深按 topD/topW 同比，且至少比器皿每边多 1.6 cm。 */
-export const XZS_TOP_PER_DIAM = 1.8;
+/** 台面宽 ≈ 器皿最大直径的倍数。Round 2（Will）：台面只比罐身略宽 → 1.3×；台面深按 topD/topW 同比，且至少比器皿每边多 1.6 cm。 */
+export const XZS_TOP_PER_DIAM = 1.3;
 export function xinzhongshiFitScale(vesselRadius, { topW = XINZHONGSHI.topW, topD = XINZHONGSHI.topD, perDiam = XZS_TOP_PER_DIAM } = {}) {
   const r = Math.max(+vesselRadius || 0, 3);
   return Math.min(2.2, Math.max(0.35, (perDiam * 2 * r) / topW, (r + 1.6) / (topD / 2)));

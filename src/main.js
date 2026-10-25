@@ -24,9 +24,9 @@ import { texTimes, texturesReady, texturesPending, leafTextures, petalTextures, 
 import { D2R, clamp, qs, SESSION_SEED, toast, download, stamp, isMobile, isMobileGpu, withButtonLoading } from './app/util.js';
 import { settings } from './app/settings.js';
 import { app, objects, analysis, stemById } from './app/store.js';
-import { keyLight, renderer, camera, controls, canvas, stageEl, LIGHTS, applyLight, activeLight, applyQuality, setView, view, resize, invalidate, renderNow, startLoop, frameHooks, loopStats } from './app/renderer.js';
+import { scene as mainScene, keyLight, renderer, camera, controls, canvas, stageEl, LIGHTS, applyLight, activeLight, applyQuality, setView, view, resize, invalidate, renderNow, startLoop, frameHooks, loopStats } from './app/renderer.js';
 import { solveAll, tipOf, totalHeight, setStemHeight, settleTilt, stemGeomWorld, mouthLoad } from './app/solver.js';
-import { comBall, tipKnob, ringKnob, hKnob, bKnob, updateGizmo, midWorld, tplGroup } from './app/overlays.js';
+import { comBall, tipKnob, ringKnob, hKnob, bKnob, updateGizmo, midWorld, tplGroup, setCleanRender } from './app/overlays.js';
 import './app/sel-label.js'; // 选中花枝名称标签
 import { record, undo, redo, undoStack } from './app/history.js';
 import { sync, afterChange } from './app/sync.js';
@@ -401,6 +401,14 @@ const hooksApi = {
   renderNow() { renderNow(); return { ...renderer.info.memory }; },
   triangles() { renderNow(); return renderer.info.render.triangles; },
   /** 花枝几何三角形数（遍历每枝的可见网格，实例化按实例数计；不含器皿 / 展台） */
+  /** 干净出图：clean(true) 隐藏重叠红圈 / 调试 UI（也可用 URL ?clean） */
+  clean(on = true) { return setCleanRender(on); },
+  /** 整个场景（花枝 + 器皿 + 展台 + 背景，可见网格，每个几何只算一次绘制）的三角形数；不含阴影 pass 的重复绘制 */
+  sceneTriangles() {
+    let n = 0;
+    mainScene.traverseVisible(m => { if (!m.isMesh || !m.geometry) return; const g = m.geometry; const c = (g.index ? g.index.count : g.attributes.position.count) / 3; n += c * (m.isInstancedMesh ? m.count : 1); });
+    return Math.round(n);
+  },
   stemTriangles() {
     let n = 0;
     for (const o of objects.values()) o.root?.traverseVisible(m => { if (!m.isMesh || !m.geometry) return; const g = m.geometry; const c = (g.index ? g.index.count : g.attributes.position.count) / 3; n += c * (m.isInstancedMesh ? m.count : 1); });
@@ -428,3 +436,4 @@ for (const k of Object.keys(hooksApi)) {
   }
 }
 window.__ikebana = hooksApi;
+if (new URLSearchParams(location.search).has('clean')) setCleanRender(true);
