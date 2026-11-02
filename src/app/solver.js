@@ -2,9 +2,10 @@
 import * as THREE from 'three';
 import { VESSELS, waterMass, disposeVessel } from '../vessels.js';
 import { glazeOf } from '../porcelain.js';
+import { searchTilt } from './height-raise.js';
 import { PHYS, BEND_MIN, BEND_MAX, droopDeg, Spine, prepareDeform, applyDeform, deformPositions, spinePts, toWorld, segSeg, stabilityOf, insertSamples, TILT_MAX, maxTiltFor, cascadeBend } from '../physics.js';
 import { PLANTS, buildPlant, setPlantColor, isBuildColor } from '../plants.js';
-import { isScanType, scanReady, SCAN_SPECS } from '../scan/scanStems.js';
+import { isScanType, isProcStemScan, scanReady, SCAN_SPECS } from '../scan/scanStems.js';
 import { scanLenRangeFor, scanCutAndStrip } from '../scan/scanMath.js';
 import { resolveStem, toSolverPose, snapWindow } from './insert-point/insertion-physics.js';
 import { dirOf } from '../templates.js';
@@ -16,7 +17,7 @@ export const stemsRoot = new THREE.Group();
 scene.add(stemsRoot);
 
 /* ---------------- 器皿 ---------------- */
-export const DEFAULT_VESSEL = 'bamboo';
+export const DEFAULT_VESSEL = 'guanyin';
 /** v3.2：未知器皿名回退到默认器皿（原来 VESSELS[未知].build() 直接抛错，整个 sync 中断） */
 export function vesselKeyOf(keyName) { return Object.prototype.hasOwnProperty.call(VESSELS, keyName) && typeof VESSELS[keyName]?.build === 'function' ? keyName : null; }
 export function setVessel(keyName) {
@@ -183,7 +184,7 @@ export function ensureObject(s) {
     o.insert.material = submergedMat(o.plant.userData.stemMat, o.plant.userData.accent);
     o.insert.receiveShadow = false;
     // 扫描花的入水段就是扫描本身的茎（剪口按真实长度停在水里），不再画程序生成的入水圆柱；占位时照常画
-    o.insert.visible = !(o.plant.userData.scan && !o.plant.userData.scan.pending);
+    o.insert.visible = !(o.plant.userData.scan && !o.plant.userData.scan.pending && !o.plant.userData.scan.procStem);
     o.builtKey = keyStr;
     o.color = null;
   }
@@ -193,7 +194,9 @@ export function ensureObject(s) {
 /* ---------------- v3.2 扫描花：枝长范围、剪口、水下剥叶线 ---------------- */
 /** 扫描花枝长范围（纯计算见 scan/scanMath.js） */
 export function scanLenRange(type, v = app.vessel, entryY = v?.height, tiltDeg = 0) {
-  const sp = SCAN_SPECS[type]; if (!sp || !v) return { min: LEN_MIN, max: LEN_MAX };
+  const sp = SCAN_SPECS[type]; if (!sp || !v || sp.procStem) return { min: LEN_MIN, max: LEN_MAX };
+  // pick：短扫描枝接一段延长茎（花艺里的接枝 / 铁丝延长），枝长可到普通花材的范围
+  if (sp.pick) return { min: Math.max(LEN_MIN, Math.ceil(sp.neckY * 0.5)), max: LEN_MAX };
   return scanLenRangeFor(sp.neckY, v, entryY, tiltDeg);
 }
 /** 每枝的枝长上下限（普通花材 4–110 cm；扫描花见 scanLenRange） */
@@ -201,7 +204,13 @@ export function lenRange(s) { return isScanType(s?.type) ? scanLenRange(s.type, 
 /** 扫描花的构建参数：枝长夹到范围内（回写 state），剪口 cutY 与水线 stripCm（模型 cm，从剪口量起，0.5 cm 一档） */
 export function scanParams(s, o = objects.get(s.id)) {
   const v = app.vessel, sp = SCAN_SPECS[s.type];
+  if (sp.procStem) return { cutY: null, stripCm: null, ready: scanReady(s.type) ? 1 : 0 };
   const entryY = o?.pose?.y ?? v.height;
+  if (sp.pick) {
+    s.length = clamp(Math.round(+s.length || sp.neckY), Math.max(LEN_MIN, Math.ceil(sp.neckY * 0.5)), LEN_MAX);
+    // 剪口最低在入口以下 2 cm；更长的枝由延长茎补到瓶内
+    return { cutY: Math.max(-2, +(s.length - sp.neckY).toFixed(2)), stripCm: null, pick: true, ready: scanReady(s.type) ? 1 : 0 };
+  }
   const r = scanLenRangeFor(sp.neckY, v, entryY, s.tilt);
   s.length = clamp(Math.round(+s.length || sp.neckY), r.min, r.max);
   return { ...scanCutAndStrip(sp.neckY, s.length, v, entryY, s.tilt), ready: scanReady(s.type) ? 1 : 0 };
@@ -295,7 +304,7 @@ export function setStemHeight(s, target, { refine = true, maxDL = Infinity, tol 
   if (hit === 'flat' && Math.abs(tipOf(s) - target) < 0.5) hit = '';
   return hit;
 }
-export const limitMsg = (h, type) => isScanType(type) && (h === 'max' || h === 'min') ? (h === 'max' ? '扫描枝的真实长度有限（剪口要留在器皿里）：已到最长，减小倾斜或换矮一点的器皿' : '扫描枝的剪口已到瓶底 / 剑山：已到最短') : h === 'flat' ? '这枝接近水平、花头下垂：改枝长几乎不改变高度，减小倾斜更有效' : h === 'max' ? `已到最长（枝长 ${LEN_MAX} cm），减小倾斜可以更高` : h === 'min' ? `已到最短（露出入口 ${LEN_MIN} cm）` : '';
+export const limitMsg = (h, type) => isScanType(type) && !isProcStemScan(type) && (h === 'max' || h === 'min') ? (h === 'max' ? '扫描枝的真实长度有限（剪口要留在器皿里）：已到最长，减小倾斜或换矮一点的器皿' : '扫描枝的剪口已到瓶底 / 剑山：已到最短') : h === 'flat' ? '这枝接近水平、花头下垂：改枝长几乎不改变高度，减小倾斜更有效' : h === 'max' ? `已到最长（枝长 ${LEN_MAX} cm），减小倾斜可以更高` : h === 'min' ? `已到最短（露出入口 ${LEN_MIN} cm）` : '';
 
 /* ---------------- v3 物理姿态：两点支撑 + 互推/托住 + 弯曲下垂 ---------------- */
 export const pinnedVessel = () => !!(app.vessel.kenzan || app.vessel.pinned);
@@ -599,6 +608,15 @@ export function applyTransform(s, o) {
   o.insert.scale.set(sr, pose.lin, sr);
   o.insert.position.y = -pose.lin;
   deformStem(s, o, pose);
+  // 蝴蝶兰：花面朝植株局部 -X（弯曲只动 YZ，不会把花弯成侧面）。按默认正面机位方位（26°）
+  // 选择是否沿 X 镜像，使花面朝向观者——花艺师插蝴蝶兰时也会把花面转向正面。
+  const fa = o.plant.userData.faceAxis;
+  if (fa) {
+    // 迟滞：只有越过 ±15° 才换面，避免在 26°/206° 附近来回闪翻
+    const sn = Math.sin((pose.rot - 26) * D2R), cur = o.plant.scale.x < 0 ? -1 : 1;
+    if (cur > 0 ? sn < -0.26 : sn > 0.26) o.plant.scale.x = -cur;
+    else if (o.plant.scale.x !== cur) o.plant.scale.x = cur;
+  }
   const P = [pose.x, pose.y ?? v.height, pose.z], t = pose.tilt * D2R, r = pose.rot * D2R;
   o.poly = spinePts(s.length, pose.thB * D2R, pose.thD * D2R, SPINE_U).map(q => toWorld(q, P, t, r));
   o.headW = toWorld(o.headLocal.toArray(), P, t, r, o.headW);
@@ -720,4 +738,20 @@ export function pickPlacement(type, length, tilt) {
     if (!best || sc > best.sc) best = { sc, x, z, rot };
   }
   return best;
+}
+
+/** 只改枝长够不到 target 时，算出「扶起」后的倾斜（朝向不变）。不改动 s（试算后还原）。 */
+export function planRaise(s, target, tol = 0.5) {
+  const keep = { length: s.length, tilt: s.tilt };
+  const memo = new Map();
+  const heightAt = t => {
+    if (memo.has(t)) return memo.get(t);
+    s.tilt = t; s.length = keep.length; rebuildStem(s);
+    setStemHeight(s, target, { tol });
+    const h = tipOf(s); memo.set(t, h); return h;
+  };
+  const r = searchTilt(heightAt, keep.tilt, target, tol);
+  if (r.reached || r.changed) { heightAt(r.tilt); r.length = s.length; }
+  s.length = keep.length; s.tilt = keep.tilt; rebuildStem(s);
+  return r;
 }

@@ -49,7 +49,8 @@ with sync_playwright() as p:
     E("__ikebana.update(2,{x:0,z:0,tilt:5})"); pg.wait_for_timeout(200)
     # v3.0-C′：第三枝的落点可能在屏幕上挡住第 2 枝 —— 沿第 2 枝找一个确实会点中它的位置再拖（不再偶发选中别的枝）
     m=None
-    for k in (0.5,0.35,0.65,0.25,0.8,0.15,0.9):
+    # 手势版：拖茎的根部区（下 30%）= 移动插入点；中段竖拖改为调高度
+    for k in (0.15,0.1,0.2,0.25,0.05):
         q=E(f"__ikebana.screenOf(2,{k})")
         if E(f"__ikebana.pickAt({q['x']},{q['y']})")==2: m=q; break
     if m is None: m=E("__ikebana.screenOf(2)")
@@ -149,7 +150,9 @@ with sync_playwright() as p:
     pg.tap('#sheet-handle'); pg.tap('#cat-tabs button[data-cat="filler"]'); pg.tap('.card[data-type="chrysanthemum"]')
     ok("mobile_add", E("__ikebana.state.stems.length")==2)
     pg.tap('#panel-nav button[data-tab="adjust"]'); ok("mobile_tab_adjust", E("getComputedStyle(document.querySelector('#adjust')).display")!="none")
-    pg.tap('#swatches button:nth-child(3)')
+    # 每枝的颜色在选中花枝面板（手机底部抽屉）里：显式选中后改色，再关闭抽屉
+    E("__ikebana.select(__ikebana.state.stems[1].id)"); pg.wait_for_timeout(300)
+    pg.tap('#sp-nav button[data-sp="adjust"]'); pg.tap('#swatches button:nth-child(3)'); pg.tap('#sp-close'); pg.wait_for_timeout(300)
     pg.tap('#panel-nav button[data-tab="practice"]'); pg.tap('#btn-challenge'); ok("mobile_challenge", E("!!__ikebana.practice.challenge"))
     pg.tap('#panel-nav button[data-tab="scene"]'); pg.tap('#light-seg button[data-light="afternoon"]')
     pg.tap('#panel-nav button[data-tab="flowers"]')

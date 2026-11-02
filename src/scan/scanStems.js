@@ -5,6 +5,7 @@
 // 茎叶材质与 KTX2 贴图在实例之间共用（不随单枝释放）。
 import * as THREE from 'three';
 import { deinterleaveGeometry } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { buildProcStemPlant } from './scanProcStem.js';
 // 加载器（GLTFLoader + KTX2Loader + meshopt）也懒加载：单独打包成一个 chunk，第一次用扫描花时才下载
 let LS = null; // loadScanStem.js 模块
 const loadLoader = () => LS ? Promise.resolve(LS) : import('./loadScanStem.js').then(m => (LS = m));
@@ -19,6 +20,11 @@ export const SCAN_SPECS = {
   twlily: {
     url: 'scans/taiwan-lily.glb', slug: 'taiwan-lily', neckY: 16.9751, heightCm: 31.35, headD: 13.13,
     stemColor: 0x6f7c47, placeholderHead: 0xf3efe4,
+    // 扫描花头 + 程序茎：保留花颈下 keepCm 的真茎（扫描茎在花颈下 3–9 cm 粗细均匀，半径约 0.29 cm）；colorTop = 接缝处扫描茎的渲染实测色，下面换成程序茎（枝长 / 弯度与精细建模花材一致）
+    procStem: { keepCm: 4, dirSpan: 3, overlap: 0.6, taper: 0.14, node: 0.3, nodeW: 0.22, minLeafY: 1.5,
+      // 叶序（花艺师反馈）：窄线形叶互生螺旋、全茎分布，向上渐短渐稀，花下 bareCm 光秃；水线以下的叶由 solver.scanWaterStrip 摘除
+      leaves: { len: 10, minLen: 6, maxLen: 13, bareCm: 5, gap0: 1.5, gapGrow: 1.8, lenTaper: 0.6, maxN: 22, raise: 0.3 },
+      colorTop: 0x616221, colorBottom: 0x5c6a2c },
   },
   cindicum: {
     url: 'scans/c-indicum.glb', slug: 'c-indicum', neckY: 14.3221, heightCm: 15.56, headD: 2.6,
@@ -32,7 +38,7 @@ export const SCAN_SPECS = {
   },
   pine: {
     url: 'scans/pine.glb', slug: 'pine', neckY: 16.41, heightCm: 16.41, headD: 4,
-    stemColor: 0x6b5136, placeholderHead: 0x3f5a2c, batch23: true,
+    stemColor: 0x6b5136, placeholderHead: 0x3f5a2c, batch23: true, pick: true,
   },
   snowwillow: {
     url: 'scans/snowwillow.glb', slug: 'snowwillow', neckY: 36.27, heightCm: 36.27, headD: 1.5,
@@ -48,7 +54,7 @@ export const SCAN_SPECS = {
   },
   pompon: {
     url: 'scans/pompon.glb', slug: 'pompon', neckY: 35.22, heightCm: 35.22, headD: 4,
-    stemColor: 0x4e6a34, placeholderHead: 0xece4e8, batch23: true,
+    stemColor: 0x4e6a34, placeholderHead: 0xece4e8, batch23: true, pick: true,
   },
   statice_scan: {
     url: 'scans/statice_scan.glb', slug: 'statice_scan', neckY: 20.69, heightCm: 20.69, headD: 3,
@@ -56,18 +62,23 @@ export const SCAN_SPECS = {
   },
   foxtail: {
     url: 'scans/foxtail.glb', slug: 'foxtail', neckY: 30.86, heightCm: 30.86, headD: 2,
-    stemColor: 0x7a8a40, placeholderHead: 0xb8b860, batch23: true,
+    stemColor: 0x7a8a40, placeholderHead: 0xb8b860, batch23: true, pick: true,
   },
 };
 export const isScanType = t => !!SCAN_SPECS[t];
+/** 扫描花头 + 程序茎：枝长按普通花材（4–110 cm），没有「真实剪口」 */
+export const isProcStemScan = t => !!SCAN_SPECS[t]?.procStem;
 const urlOf = t => BASE + SCAN_SPECS[t].url;
 
 /* ---------------- 加载 ---------------- */
 let rendererRef = null;
 const listeners = new Set();
+const startListeners = new Set();
 const status = new Map(); // type → 'loading' | 'ready' | 'error'
 /** 宿主在启动时调用一次（只记下 renderer，不下载任何东西） */
 export function initScanStems(renderer) { rendererRef = renderer; }
+/** 某种扫描花材开始下载时回调 (type) */
+export function onScanStart(fn) { startListeners.add(fn); return () => startListeners.delete(fn); }
 /** 某种扫描花材下载完成（或失败）时回调 (type, ok) */
 export function onScanLoaded(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 export const scanStatus = t => status.get(t) || 'idle';
@@ -80,6 +91,9 @@ export function ensureScan(t) {
   if (inflight.has(t)) return inflight.get(t);
   if (!rendererRef) return Promise.resolve(false);
   status.set(t, 'loading');
+  for (const f of startListeners) {
+    try { f(t); } catch (err) { console.error(err); }
+  }
   const p = loadLoader().then(m => {
     if (!m.scanLoaderConfigured()) m.configureScanStemLoader({ renderer: rendererRef, transcoderPath: BASE + 'basis/' });
     return m.preloadScanStem(urlOf(t));
@@ -94,6 +108,12 @@ export function ensureScan(t) {
 /* ---------------- 构建 ---------------- */
 const stemMats = new Map();
 /** 入水段 / 占位茎用的共享材质（不在单枝释放时 dispose） */
+const procMats = new Map();
+/** 程序茎（顶点色）用的共享材质 */
+function procMatOf(t) {
+  if (!procMats.has(t)) procMats.set(t, new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.82 }));
+  return procMats.get(t);
+}
 function stemMatOf(t) {
   if (!stemMats.has(t)) stemMats.set(t, new THREE.MeshStandardMaterial({ color: SCAN_SPECS[t].stemColor, roughness: 0.8 }));
   return stemMats.get(t);
@@ -184,15 +204,22 @@ export function buildScanPlant(t, L, { cutY, stripCm = null, color = null, headS
     parts.all.push({ m: o, role, idx, name });
     if (role === 'trunk') parts.trunk.push(o);
   });
+  if (sp.procStem) {
+    const r = buildProcStemPlant(t, L, sp, parts, accent, procMatOf(t));
+    r.g.userData = { head: r.head, headR: r.headR, stemR: r.stemR, stemMat: stemMatOf(t), accent,
+      scan: { type: t, pending: false, procStem: true, cutY: null, stripCm: null, strippedHeads: [], stripped: [], replacedLeaves: r.droppedLeaves, leafTemplate: r.leafTemplate, leafTris: r.leafTris,
+        seam: { cutH: r.cutH, stemTop: r.stemTop, rCut: r.rCut }, leaves: r.leaves, triangles: src.userData.triangles, tintMode: src.userData.tintMode } };
+    return r.g;
+  }
   // 插入段对齐：剪口 → 入口那一点的弦转到 +Y、入口那一点放到原点（百合茎在花颈下最多偏离轴线约 4.2 cm，
   // 不对齐的话插进窄口器皿时瓶内那段会穿出瓶壁）
   const center = trunkCenterline(parts.trunk);
   // 弦至少取 5 cm 长：插得很浅（剑山 / 水盘）时 0.x cm 的弦方向全是噪声，会把整枝转歪
-  const c0 = center(0.25), depth = Math.max(0.5, -cutY), cr = center(Math.min(depth, sp.neckY - 0.5));
+  const c0 = center(0.25), lift = sp.pick ? cutY + Math.min(2, sp.neckY * 0.3) : 0, depth = sp.pick ? Math.min(2, sp.neckY * 0.3) : Math.max(0.5, -cutY), cr = center(Math.min(depth, sp.neckY - 0.5));
   const chord = center(Math.min(Math.max(depth, 5), sp.neckY - 0.5)).sub(c0); if (chord.lengthSq() < 1e-6) chord.set(0, 1, 0);
   const q = new THREE.Quaternion().setFromUnitVectors(chord.clone().normalize(), new THREE.Vector3(0, 1, 0));
   // 入口那一点 → (0, 0, 0)；剪口落在 y ≈ −|弦| ≈ cutY；head_0 花颈落在 y ≈ 枝长
-  const M = new THREE.Matrix4().makeRotationFromQuaternion(q).multiply(new THREE.Matrix4().makeTranslation(-cr.x, -cr.y, -cr.z));
+  const M = new THREE.Matrix4().makeTranslation(0, lift, 0).multiply(new THREE.Matrix4().makeRotationFromQuaternion(q)).multiply(new THREE.Matrix4().makeTranslation(-cr.x, -cr.y, -cr.z));
   // 压平：每个网格的世界矩阵烤进克隆出的几何（app 的弯曲变形只认植株根下、单位矩阵的网格）
   const g = new THREE.Group(), rel = new THREE.Matrix4();
   const headBox = new THREE.Box3(), tmp = new THREE.Box3();
@@ -213,6 +240,14 @@ export function buildScanPlant(t, L, { cutY, stripCm = null, color = null, headS
       if (idx === 0) { geo.computeBoundingBox(); headBox.union(tmp.copy(geo.boundingBox)); headMeshes++; }
     }
     g.add(mesh);
+  }
+  // pick：延长茎从扫描剪口一直接到入口以下 12 cm（瓶内段），与扫描茎同色
+  if (sp.pick && lift > 0.05) {
+    const top = lift - Math.min(2, sp.neckY * 0.3) + 0.6, bot = -12, r0 = 0.32;
+    const eg = new THREE.CylinderGeometry(r0 * 0.9, r0, top - bot, 6, Math.max(2, Math.round((top - bot) / 4)), true);
+    eg.translate(0, (top + bot) / 2, 0);
+    const em = new THREE.Mesh(eg, stemMatOf(t)); em.castShadow = true; em.name = 'pick_stem'; em.userData.scanRole = 'trunk';
+    g.add(em);
   }
   // 瓶内段（剪口 → 入口）主茎离枝轴的最大半径：求解器按它算贴壁与最大倾斜，保证瓶口以下不穿壁
   let wallR = 0;

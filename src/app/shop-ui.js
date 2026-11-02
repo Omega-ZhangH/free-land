@@ -4,12 +4,13 @@ import { loadFlowerData, loadCareCopy, flowerData, fieldOf, infoHTML, shoppingLi
 import { $ } from './util.js';
 import { FEATURES } from '../features.js';
 import { app, selected } from './store.js';
+import { openModal, closeModal } from './modal.js';
 
-export function openInfo(type) {
+export function openInfo(type, trigger) {
   $('#info-body').innerHTML = infoHTML(type, PLANTS);
-  $('#info-modal').classList.remove('hidden');
+  openModal($('#info-modal'), trigger);
 }
-$('#info-close').onclick = () => $('#info-modal').classList.add('hidden');
+$('#info-close').onclick = () => closeModal($('#info-modal'));
 export function renderSelInfo(s) {
   const el = $('#sel-info');
   if (!s) { el.classList.add('hidden'); el.innerHTML = ''; el.dataset.type = ''; return; }
@@ -20,7 +21,7 @@ export function renderSelInfo(s) {
   el.innerHTML = `<div class="si-head"><b>${PLANTS[s.type].name} · 真实花材</b><button class="btn mini" id="sel-info-more" title="查看完整花材信息与来源">ⓘ 详情</button></div>`
     + `<div class="si-grid">${FEATURES.showPrices ? `<span>参考价</span><em>${v(pr)}</em>` : ''}<span>瓶插</span><em>${v(vl)}</em><span>上市季节</span><em>${v(se)}</em></div>`;
   el.classList.remove('hidden');
-  $('#sel-info-more').onclick = () => openInfo(s.type);
+  $('#sel-info-more').onclick = (e) => openInfo(s.type, e.currentTarget);
 }
 // Shared flower/count computation for the intent card.
 export const currentList = () => shoppingList(app.state.stems, PLANTS);

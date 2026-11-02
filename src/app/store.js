@@ -3,7 +3,7 @@ import { PLANTS } from '../plants.js';
 
 export const app = {
   /** 作品数据（撤销/重做、保存的对象） */
-  state: { vessel: 'bamboo', stems: [], water: 0.6 },
+  state: { vessel: 'guanyin', stems: [], water: 0.6 },
   /** 当前器皿实例（vessels.js build() 的返回值） */
   vessel: null,
   selectedId: null,

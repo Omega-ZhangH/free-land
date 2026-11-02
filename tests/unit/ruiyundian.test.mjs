@@ -92,3 +92,13 @@ test('花头缩放可用', () => {
   const g = buildPlant('ruiyundian_pink', 50, 3, '#eab3d8', 1.3);
   assert.ok(Math.abs(g.userData.headScale - 1.3) < 1e-6);
 });
+
+test('枝长变化时花头高度随之变化（含短枝 < 30 cm，修复高度调不动）', () => {
+  for (const id of IDS) {
+    const ys = [12, 18, 21, 22, 26, 30, 40].map((L) => {
+      const g = buildPlant(id, L, 7, RUIYUNDIAN[id].colors[0]);
+      return new THREE.Box3().setFromObject(g).max.y;
+    });
+    for (let i = 1; i < ys.length; i++) assert.ok(ys[i] - ys[i - 1] > 0.5, `${id} ${ys.join(',')}`);
+  }
+});

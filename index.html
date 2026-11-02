@@ -29,9 +29,7 @@
       <button id="sheet-handle" class="sheet-handle" aria-label="展开/收起面板"><span></span></button>
       <nav class="panel-nav" id="panel-nav">
         <button data-tab="flowers" class="active">花材</button>
-        <button data-tab="adjust">高度调整</button>
-        <button data-tab="insert">插点</button>
-        <button data-tab="head">花头</button>
+        <button data-tab="adjust">整体</button>
         <button data-tab="practice">练习</button>
         <button data-tab="scene">场景</button>
         <button data-tab="works">作品</button>
@@ -51,35 +49,8 @@
       </section>
 
       <section class="sec" id="adjust" data-tab="adjust">
-        <div class="sec-title"><span class="num">03</span> 高度调整 <small class="hint" id="sel-name">未选中花枝</small></div>
-        <div class="sel-hint" id="sel-hint"><b>↕ 先点一枝花，再调高度</b><span>在画面中点选任意一枝花，这里会出现它的「高度」（花尖离桌面，含花头），可用 − / + 或滑块调，也可以拖花头上方的紫色箭头。</span></div>
-        <div class="height-card hidden" id="height-card">
-          <div class="hc-head"><b>高度</b><small>花尖离桌面 · 含花头</small><span class="hc-val" id="v-height">–</span></div>
-          <div class="hc-row">
-            <button id="h-minus" class="btn step" title="降低 1 cm" aria-label="降低 1 cm">−</button>
-            <input type="range" id="s-height" min="0" max="150" step="1" aria-label="高度（cm）" />
-            <button id="h-plus" class="btn step" title="升高 1 cm" aria-label="升高 1 cm">+</button>
-          </div>
-          <div class="hc-sub"><span id="v-length">枝长 –</span><button id="btn-natural" class="btn mini hidden" type="button" title="用花材资料里的真实茎长，不按器皿比例修剪">不修剪</button><span id="h-limit" class="warn-text"></span></div>
-        </div>
-        <label class="slider"><span>倾斜角度 <b id="v-tilt">–</b></span><input type="range" id="s-tilt" min="0" max="85" step="1" disabled /></label>
-        <label class="slider"><span>朝向旋转 <b id="v-rot">–</b></span><input type="range" id="s-rot" min="0" max="359" step="1" disabled /></label>
-        <div class="phys-card" id="phys-card">
-          <label class="slider"><span>弯度 <small>（拖茎中段青绿色控制点也可以）</small> <b id="v-bend">–</b></span><input type="range" id="s-bend" min="-45" max="90" step="1" disabled aria-label="弯度（°）" /></label>
-          <div class="hc-sub"><span id="v-droop">自重下垂 –</span><button id="btn-settle" class="btn mini" disabled title="松手：按重力倒向瓶口，直到末端滑到对侧瓶底或靠到先插的花枝上">自然倾倒</button></div>
-          <div class="support-line" id="v-support"></div>
-        </div>
-        <div class="color-row"><span>颜色</span><div id="swatches" class="swatches"></div><input type="color" id="c-pick" disabled title="自定义颜色" /></div>
-        <div class="role-row" id="role-row"><span>练习角色</span>
-          <div class="seg small" id="role-seg">
-            <button data-role="-1" class="active">自动</button><button data-role="0">主枝</button><button data-role="1">副枝</button><button data-role="2">客枝</button>
-          </div>
-        </div>
-        <div class="sel-info hidden" id="sel-info"></div>
-        <div class="row">
-          <button id="btn-dup" class="btn" disabled>复制</button>
-          <button id="btn-del" class="btn danger" disabled>删除</button>
-        </div>
+        <div class="sec-title"><span class="num">03</span> 整体调整</div>
+        <div class="sel-hint" id="sel-hint"><b>↕ 点画面里任意一枝花</b><span>右侧（手机为底部）会出现这一枝的调整面板：高度、角度、朝向、插点、花头。</span></div>
         <div class="height-card total" id="total-card">
           <div class="hc-head"><b>整体高度</b><small>桌面到最高花尖</small><span class="hc-val" id="v-total">–</span></div>
           <div class="hc-row"><span class="hc-lab">整体升降</span>
@@ -102,24 +73,8 @@
           <div class="hc-row"><button id="btn-settle-all" class="btn step wide">全部自然倾倒</button><label class="toggle plain"><input type="checkbox" id="t-com" /> <span>显示重心</span></label></div>
         </div>
         <details class="tip-details"><summary>操作说明</summary><p class="tip">瓶中花枝立在瓶底、靠在倾斜一侧的瓶口上（两点支撑），先插的花枝会托住 / 挤开后插的；剑山与花泥固定。拖动<b>茎中段青绿色控制点</b>调弯度。拖动花枝移动入口位置；拖动<b>花头上方紫色箭头</b>直接调高度；拖动<b>橙色圆球</b>直接设倾斜+朝向，拖动<b>底部圆环</b>旋转朝向。瓶内茎段会被瓶壁约束，水盘中会吸附到剑山针位。</p></details>
-        <p class="tip warn-text hidden" id="wall-note"></p>
       </section>
 
-      <section class="sec" id="insert-sec" data-tab="insert">
-        <div class="sec-title"><span class="num">04</span> 插点 <small class="hint" id="ins-name">未选中花枝</small></div>
-        <div class="sel-hint" id="ins-hint"><b>⊙ 先点一枝花，再定插点</b><span>在圆盘上点或拖，决定这一枝从瓶口哪里插、插多深；剑山会吸附到针位，藤篮吸附到花泥格点，竹筒可选「开窗」。</span></div>
-        <div id="ins-body" class="hidden">
-          <div class="seg small ins-mech" id="ins-mech" role="group" aria-label="插法"></div>
-          <div class="ins-row"><div id="ins-widget" class="ins-widget"></div>
-            <div class="ins-side"><div class="ins-state" id="ins-state"></div><ul class="ins-hints" id="ins-hints"></ul>
-              <button id="ins-auto" class="btn mini" title="删除手动插点，回到自动摆放（露出长度不变）">恢复自动</button></div></div>
-          <p class="tip" id="ins-note"></p>
-        </div>
-      </section>
-
-      <section class="sec head-sec" id="head-sec" data-tab="head">
-        <div id="head-host"></div>
-      </section>
 
       <section class="sec" data-tab="practice">
         <div class="sec-title"><span class="num">05</span> 练习模式 <small class="hint">主枝 · 副枝 · 客枝</small></div>
@@ -138,16 +93,17 @@
       <section class="sec" data-tab="scene">
         <div class="sec-title"><span class="num">06</span> 场景</div>
         <div class="field"><span>场景</span>
-          <div class="seg small" id="scene-seg"><button data-scene="miniature" class="active">微缩展台</button><button data-scene="studio">工作室木桌</button></div>
+          <!-- id="scene-seg"><button data-scene="studio">工作室木桌</button><button data-scene="wood_plinth">木展台</button><button data-scene="chinese_ming_table" class="active">中式几架</button></div> -->
+          <div class="seg small" id="scene-seg"><button data-scene="studio">工作室木桌</button><button data-scene="wood_plinth">木展台</button><button data-scene="chinese_ming_table" class="active">中式几架</button><button data-scene="xinzhongshi">新中式</button></div>
         </div>
         <div class="field" id="plinth-field"><span>底座</span>
-          <div class="seg small" id="plinth-seg"><button data-plinth="wood" class="active">原木</button><button data-plinth="bamboo">竹排</button><button data-plinth="slate">石板</button><button data-plinth="moss">苔藓</button></div>
+          <div class="seg small" id="plinth-seg" role="group" aria-label="底座"><button data-plinth="wood" class="active" aria-pressed="true">原木</button><button data-plinth="bamboo" aria-pressed="false">竹排</button><button data-plinth="slate" aria-pressed="false">石板</button><button data-plinth="moss" aria-pressed="false">苔藓</button></div>
         </div>
         <div class="field"><span>光线</span>
-          <div class="seg small" id="light-seg"><button data-light="morning" class="active">晨光</button><button data-light="afternoon">午后</button><button data-light="night">夜灯</button></div>
+          <div class="seg small" id="light-seg" role="group" aria-label="光线"><button data-light="morning" class="active" aria-pressed="true">晨光</button><button data-light="afternoon" aria-pressed="false">午后</button><button data-light="night" aria-pressed="false">夜灯</button></div>
         </div>
         <div class="field"><span>画质</span>
-          <div class="seg small" id="quality-seg"><button data-q="high">高</button><button data-q="medium">中</button><button data-q="low">低</button></div>
+          <div class="seg small" id="quality-seg" role="group" aria-label="画质"><button data-q="high" class="active" aria-pressed="true">高</button><button data-q="medium" aria-pressed="false">中</button><button data-q="low" aria-pressed="false">低</button></div>
         </div>
         <div class="field"><label class="toggle plain"><input type="checkbox" id="t-wind" /> <span>微风（花枝轻轻摇曳）</span></label></div>
         <div class="field"><label class="toggle plain"><input type="checkbox" id="t-shadow" checked /> <span>柔和阴影</span></label></div>
@@ -173,8 +129,8 @@
 
     <section class="stage" id="stage">
       <div class="stage-top">
-        <div class="seg small" id="view-seg">
-          <button data-view="front">正面</button><button data-view="side">侧面</button><button data-view="top">俯视</button>
+        <div class="seg small" id="view-seg" role="group" aria-label="视角">
+          <button data-view="front" class="active" aria-pressed="true">正面</button><button data-view="side" aria-pressed="false">侧面</button><button data-view="top" aria-pressed="false">俯视</button>
         </div>
         <button id="btn-fit" class="btn ghost" type="button" title="把整束花装进画面">适配作品</button>
         <div class="quick-height hidden" id="quick-height"><span>高度</span><button id="q-minus" title="降低 1 cm">−</button><b id="q-val">–</b><button id="q-plus" title="升高 1 cm">+</button></div>
@@ -202,11 +158,67 @@
         </div>
       </div>
     </section>
+    <aside id="stem-panel" class="stem-panel hidden" aria-label="选中花枝的调整面板">
+      <header class="sp-head">
+        <img id="sp-thumb" class="sp-thumb" alt="" />
+        <div class="sp-title"><b id="sel-name">未选中花枝</b><small id="sp-sub"></small></div>
+        <button id="sp-close" class="btn ghost sp-close" type="button" title="取消选中" aria-label="取消选中">×</button>
+      </header>
+      <nav class="sp-nav" id="sp-nav">
+        <button data-sp="adjust" class="active">角度 · 高度</button><button data-sp="insert">点位</button><button data-sp="head">花头</button>
+      </nav>
+      <section class="sec sp-sec" id="stem-adjust" data-sp="adjust">
+        <div class="height-card hidden" id="height-card">
+          <div class="hc-head"><b>高度</b><small>花尖离桌面 · 含花头</small><span class="hc-val" id="v-height">–</span></div>
+          <div class="hc-row">
+            <button id="h-minus" class="btn step" title="降低 1 cm" aria-label="降低 1 cm">−</button>
+            <input type="range" id="s-height" min="0" max="150" step="1" aria-label="高度（cm）" />
+            <button id="h-plus" class="btn step" title="升高 1 cm" aria-label="升高 1 cm">+</button>
+          </div>
+          <div class="hc-sub"><span id="v-length">枝长 –</span><button id="btn-natural" class="btn mini hidden" type="button" title="用花材资料里的真实茎长，不按器皿比例修剪">不修剪</button><span id="h-limit" class="warn-text"></span></div>
+          <div class="seg small" id="h-mode" role="group" aria-label="够不到目标高度时"><button type="button" data-mode="keep" title="只改枝长，不动倾斜角度；够不到时给出扶起预览，确认后才改角度">保持角度</button><button type="button" data-mode="auto" title="只改枝长够不到时，自动把花枝扶起到刚好够到（朝向不变）">自动扶起</button></div>
+        </div>
+        <label class="slider"><span>倾斜角度 <b id="v-tilt">–</b></span><input type="range" id="s-tilt" min="0" max="85" step="1" disabled /></label>
+        <label class="slider"><span>朝向旋转 <b id="v-rot">–</b></span><input type="range" id="s-rot" min="0" max="359" step="1" disabled /></label>
+        <div class="phys-card" id="phys-card">
+          <label class="slider"><span>弯度 <small>（拖茎中段青绿色控制点也可以）</small> <b id="v-bend">–</b></span><input type="range" id="s-bend" min="-45" max="90" step="1" disabled aria-label="弯度（°）" /></label>
+          <div class="hc-sub"><span id="v-droop">自重下垂 –</span><button id="btn-settle" class="btn mini" disabled title="松手：按重力倒向瓶口，直到末端滑到对侧瓶底或靠到先插的花枝上">自然倾倒</button></div>
+          <div class="support-line" id="v-support"></div>
+        </div>
+        <div class="color-row"><span>颜色</span><div id="swatches" class="swatches"></div><input type="color" id="c-pick" disabled title="自定义颜色" /></div>
+        <div class="role-row" id="role-row"><span>练习角色</span>
+          <div class="seg small" id="role-seg" role="group" aria-label="练习角色">
+            <button data-role="-1" class="active" aria-pressed="true">自动</button><button data-role="0" aria-pressed="false">主枝</button><button data-role="1" aria-pressed="false">副枝</button><button data-role="2" aria-pressed="false">客枝</button>
+          </div>
+        </div>
+        <div class="sel-info hidden" id="sel-info"></div>
+        <div class="row">
+          <button id="btn-dup" class="btn" disabled>复制</button>
+          <button id="btn-del" class="btn danger" disabled>删除</button>
+        </div>
+        <p class="tip warn-text hidden" id="wall-note"></p>
+      </section>
+      <section class="sec sp-sec" id="insert-sec" data-sp="insert">
+        <div class="sec-title"><span class="num">04</span> 插点 <small class="hint" id="ins-name">未选中花枝</small></div>
+        <div class="sel-hint" id="ins-hint"><b>⊙ 先点一枝花，再定插点</b><span>在圆盘上点或拖，决定这一枝从瓶口哪里插、插多深；剑山会吸附到针位，藤篮吸附到花泥格点，竹筒可选「开窗」。</span></div>
+        <div id="ins-body" class="hidden">
+          <div class="seg small ins-mech" id="ins-mech" role="group" aria-label="插法"></div>
+          <div class="ins-row"><div id="ins-widget" class="ins-widget"></div>
+            <div class="ins-side"><div class="ins-state" id="ins-state"></div><ul class="ins-hints" id="ins-hints"></ul>
+              <button id="ins-auto" class="btn mini" title="删除手动插点，回到自动摆放（露出长度不变）">恢复自动</button></div></div>
+          <p class="tip" id="ins-note"></p>
+        </div>
+      </section>
+
+      <section class="sec sp-sec head-sec" id="head-sec" data-sp="head">
+        <div id="head-host"></div>
+      </section>
+    </aside>
   </main>
 
-  <div class="modal hidden" id="pc-modal">
+  <div class="modal hidden" id="pc-modal" role="dialog" aria-modal="true" aria-labelledby="pc-title">
     <div class="modal-card">
-      <div class="modal-head"><b>4×6 明信片</b><button class="x" id="pc-close" aria-label="关闭">×</button></div>
+      <div class="modal-head"><b id="pc-title">4×6 明信片</b><button class="x" id="pc-close" aria-label="关闭">×</button></div>
       <input id="pc-text" class="input" maxlength="28" placeholder="写一句祝福，如：愿你岁岁常欢愉" value="愿你岁岁常欢愉" />
       <div class="pc-preview"><img id="pc-img" alt="明信片预览" /></div>
       <div class="row"><button id="pc-render" class="btn">刷新预览</button><button id="pc-download" class="btn primary">下载 1200×1800 PNG</button></div>
@@ -223,9 +235,9 @@
     </div>
   </div>
 
-  <div class="modal hidden" id="info-modal">
+  <div class="modal hidden" id="info-modal" role="dialog" aria-modal="true" aria-labelledby="info-title">
     <div class="modal-card">
-      <div class="modal-head"><b>花材信息 · 真实花材对照</b><button class="x" id="info-close" aria-label="关闭">×</button></div>
+      <div class="modal-head"><b id="info-title">花材信息 · 真实花材对照</b><button class="x" id="info-close" aria-label="关闭">×</button></div>
       <div id="info-body"></div>
     </div>
   </div>

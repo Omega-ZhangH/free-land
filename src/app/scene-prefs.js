@@ -1,6 +1,88 @@
-// v3.2 场景偏好（纯函数，Node 可测）：微缩展台是默认首屏
-export const SCENES = { miniature: '微缩展台', studio: '工作室木桌' };
-export const DEFAULT_SCENE = 'miniature';
+// 场景偏好（纯函数，Node 可测）。
+// 木展台 id = wood_plinth，中式几架 id = chinese_ming_table（与模板 stage 字段同一套 id）。
+// 模板的 stage 选中对应场景；没有该字段时，瓶花用默认场景 chinese_ming_table，其余不切换。
+export const WOOD_PLINTH = 'wood_plinth';
+export const CHINESE_MING_TABLE = 'chinese_ming_table';
+export const XINZHONGSHI = 'xinzhongshi';
+export const SCENES = {
+  studio: '工作室木桌',
+  [WOOD_PLINTH]: '木展台',
+  [CHINESE_MING_TABLE]: '中式几架',
+  [XINZHONGSHI]: '新中式',
+};
+export const DEFAULT_SCENE = CHINESE_MING_TABLE;
+/** Legacy scene id (e.g. from saved preferences or old templates). */
+export const LEGACY_SCENE = 'miniature';
+export const normalizeScene = name => name === LEGACY_SCENE ? DEFAULT_SCENE : name;
+/** 瓶花模板没有 stage 字段时打开的场景（中式几架） */
+export const VASE_TEMPLATE_SCENE = CHINESE_MING_TABLE;
+/** 摄影棚场景（木展台 / 中式几架），不用微缩底座。 */
+export const isPhotoScene = name => name === WOOD_PLINTH || name === CHINESE_MING_TABLE || name === XINZHONGSHI;
+const BASIN_VESSELS = new Set(['suiban', 'basket']);
+/** 瓶花：显式 form，或建议器皿是瓶。盛花、水盘、藤篮不是。 */
+export function isPinghuaTemplate(tpl) {
+  if (!tpl || typeof tpl !== 'object') return false;
+  if (tpl.form === '瓶花') return true;
+  if (tpl.form === '盛花') return false;
+  const vessel = tpl.vessel;
+  return typeof vessel === 'string' && vessel.length > 0 && !BASIN_VESSELS.has(vessel);
+}
+/**
+ * 选中模板时应切换到的场景。
+ * 模板 stage 是已知场景 id（wood_plinth / chinese_ming_table，或微缩 / 工作室）时用它。
+ * 没有 stage 字段时：瓶花用默认场景 chinese_ming_table，其余返回 null（保持当前场景）。
+ */
+export function sceneForTemplate(tpl) {
+  if (!tpl || typeof tpl !== 'object') return null;
+  if (typeof tpl.stage === 'string' && Object.hasOwn(SCENES, normalizeScene(tpl.stage))) return normalizeScene(tpl.stage);
+  return isPinghuaTemplate(tpl) ? VASE_TEMPLATE_SCENE : null;
+}
+/**
+ * 展台按器皿占地放大。半宽 / 半深是比例 1 时的台面；器皿放得下就保持实物尺寸（k = 1）。
+ * 与 stage-host.fit 用的是同一公式。
+ */
+export function stageFitScale(vesselRadius, halfW, halfD) {
+  const foot = Math.min(halfW, halfD);
+  if (!(foot > 0)) return 1;
+  return Math.max(1, ((+vesselRadius || 0) + 1.6) / foot);
+}
+/**
+ * 摄影棚取景：从台脚到花束最高点，花器落在台面上。返回 frameSpherePose 用的 center / radius。
+ */
+export function photoFrameBounds({ standH = 0, bouquetTop = 0, bouquetRadius = 0, halfTop = 0 } = {}) {
+  // 台脚到花顶约占画面高度的 70%。两套摄影棚用同一条规则。横向装不下时再放大。
+  const feet = -Math.max(0, +standH || 0);
+  const crown = Math.max(+bouquetTop || 0, 12);
+  const halfH = (crown - feet) / 2;
+  const halfX = Math.max(+bouquetRadius || 0, +halfTop || 0, 8);
+  // 包围球比看得见的花和台子略高，近处台脚还会再往下投一点。1.40 让两套场景的台子加作品都落到画面高度的七成左右。
+  return { center: [0, (feet + crown) / 2, 0], radius: Math.max(halfH * 1.4, halfX * 0.92) };
+}
+/**
+ * 中式书房取景。花从偏下的花身算到花顶，要超过画面高度的三分之一；
+ * 花顶上方留大约一个花头的空墙。几面留在画面下沿，不把 98 cm 的几腿全部装进来。
+ * 木展台仍用 photoFrameBounds。
+ */
+export function studyFrameBounds({ bouquetTop = 0, bouquetRadius = 0, head = 0, standH = 0 } = {}) {
+  const crown = Math.max(24, +bouquetTop || 0);
+  const rad = Math.max(8, +bouquetRadius || 0);
+  const bloom = Math.max(7, Math.min(10, +head > 0 ? +head : Math.max(8, Math.min(10, rad * 0.5))));
+  // 花头大约在花束上半段。用这段高度锁「花超过画面三分之一」，而不是把整条茎都算进花。
+  const flowerBottom = Math.max(12, crown * 0.55);
+  const flowerH = Math.max(14, crown - flowerBottom);
+  const top = crown + bloom;
+  // frameSpherePose 的 margin 0.12 让包围球占画面高度的 88%。花高 / 球直径 × 0.88 要大于三分之一。
+  const maxSpan = flowerH * (0.88 / 0.345);
+  const feet = -Math.max(0, +standH || 0);
+  const bottom = Math.min(feet, top - maxSpan);
+  const halfH = (top - bottom) / 2;
+  return {
+    center: [0, (top + bottom) / 2, 0],
+    radius: halfH,
+    flowerBottom,
+    bloom,
+  };
+}
 export const PLINTH_KEYS = ['wood', 'bamboo', 'slate', 'moss'];
 export const SCENE_PREF_KEY = 'zhujian.scene.v1';
 /** 展台光线（展台自己的三套预设）；默认与展台 hero 图一致：午后 */
@@ -9,7 +91,7 @@ export const DEFAULT_STAGE_TIME = 'afternoon';
 /** 坏数据回退默认（微缩展台 + 原木 + 午后） */
 export function parseScenePrefs(raw) {
   const v = { scene: DEFAULT_SCENE, plinth: 'wood', time: DEFAULT_STAGE_TIME };
-  try { const d = raw ? JSON.parse(raw) : null; if (d && typeof d === 'object' && !Array.isArray(d)) { if (Object.hasOwn(SCENES, d.scene)) v.scene = d.scene; if (PLINTH_KEYS.includes(d.plinth)) v.plinth = d.plinth; if (STAGE_TIMES.includes(d.time)) v.time = d.time; } } catch { /* 默认 */ }
+  try { const d = raw ? JSON.parse(raw) : null; if (d && typeof d === 'object' && !Array.isArray(d)) { const scene = normalizeScene(d.scene); if (Object.hasOwn(SCENES, scene)) v.scene = scene; if (PLINTH_KEYS.includes(d.plinth)) v.plinth = d.plinth; if (STAGE_TIMES.includes(d.time)) v.time = d.time; } } catch { /* 默认 */ }
   return v;
 }
 /**

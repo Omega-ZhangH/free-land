@@ -13,7 +13,7 @@ export function sphereFromAabb(min, max, pad = 1) {
  * margin：半视角里留给画面边缘（按钮、统计条）的比例。0.24 → 球的角半径不超过较紧那一轴的 76%。
  * 返回 { pos:[x,y,z], target:[x,y,z], fov, dist }。
  */
-export function frameSpherePose(view, { center = [0, 20, 0], radius = 20, aspect = 1, margin = 0.24, fov } = {}) {
+export function frameSpherePose(view, { center = [0, 20, 0], radius = 20, aspect = 1, margin = 0.24, fov, az: azDeg, elev: elevDeg } = {}) {
   const portrait = aspect < 0.9;
   const useFov = fov ?? (portrait ? 26 : 22);
   const cx = +center[0] || 0, cy = +center[1] || 0, cz = +center[2] || 0;
@@ -25,8 +25,8 @@ export function frameSpherePose(view, { center = [0, 20, 0], radius = 20, aspect
   const dist = r / Math.sin(Math.min(limit, 1.2));
   const target = [cx, cy, cz];
   if (view === 'top') return { pos: [cx, cy + dist, cz + 0.02], target, fov: useFov, dist };
-  const elev = (portrait ? 16 : 14) * D2R;
-  const az = (view === 'side' ? 90 : 26) * D2R;
+  const elev = (elevDeg ?? (portrait ? 16 : 14)) * D2R;
+  const az = (azDeg ?? (view === 'side' ? 90 : 26)) * D2R;
   const horiz = Math.cos(elev) * dist;
   return {
     pos: [cx + Math.sin(az) * horiz, cy + Math.sin(elev) * dist, cz + Math.cos(az) * horiz],

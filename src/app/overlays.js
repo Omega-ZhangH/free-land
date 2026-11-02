@@ -104,6 +104,15 @@ const warnTex = (() => {
 })();
 const warnMat = new THREE.SpriteMaterial({ map: warnTex, depthTest: false, transparent: true, opacity: 0.85 });
 const warnPool = [];
+/** 干净出图（对比图 / 截图）：隐藏重叠红圈、角色标、模板参考线、选框与手柄，并给 body 加 clean-render 类（CSS 隐藏面板 / HUD / toast） */
+export let cleanRender = false;
+export function setCleanRender(on = true) {
+  cleanRender = !!on;
+  for (const o of [warnGroup, roleBadges, tplGroup]) o.visible = !cleanRender;
+  if (cleanRender) { gizmo.visible = false; selBox.visible = false; }
+  document.body?.classList.toggle('clean-render', cleanRender);
+  return cleanRender;
+}
 export function computeOverlaps() {
   const { overlaps, G, rings } = computeOverlapData();
   analysis.overlaps = overlaps;
@@ -119,6 +128,7 @@ export function computeOverlaps() {
     n++;
   }
   for (let i = n; i < warnPool.length; i++) warnPool[i].visible = false;
+  warnGroup.visible = !cleanRender;
   $('#hud-warn').classList.toggle('hidden', !overlaps.length);
   $('#h-warn').textContent = `${overlaps.length} 处重叠`;
 }
@@ -206,7 +216,7 @@ hooks.onVesselChanged = onVesselChanged;
 
 /* ---------------- 选中提示 + 旋转手柄 ---------------- */
 export const selBox = new THREE.Box3Helper(new THREE.Box3(), 0xb0703c);
-selBox.material.transparent = true; selBox.material.opacity = 0.35; selBox.visible = false;
+selBox.material.transparent = true; selBox.material.opacity = 0.9; selBox.material.depthTest = false; selBox.renderOrder = 10; selBox.material.color.set(0xd2691e); selBox.visible = false;
 scene.add(selBox);
 export const gizmo = new THREE.Group(); gizmo.visible = false; scene.add(gizmo);
 const gzMat = c => new THREE.MeshBasicMaterial({ color: c, depthTest: false, transparent: true, opacity: 0.9 });
@@ -285,7 +295,7 @@ export function updateGizmo() {
   if (!s) { selBox.visible = false; return; }
   const o = objects.get(s.id), v = app.vessel;
   if (!o?.plant) { selBox.visible = false; gizmo.visible = false; return; }
-  selBox.box.copy(stemBox(o)); selBox.visible = true;
+  selBox.box.copy(stemBox(o)); selBox.visible = !cleanRender;
   if (!on) return;
   const pose = o.pose || s;
   const P = _P.set(pose.x, v.height, pose.z);

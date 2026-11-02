@@ -36,6 +36,7 @@ def _with_timeouts(browser):
 
 # 66cb6bf（整束取景）起：展台 hero 机位横屏 fov 22、俯角 14°、方位 26°（src/app/framing.js frameSpherePose）
 HERO_FOV, HERO_ELEV, HERO_AZ = 22, 14, 26
+STUDY_AZ = 0  # 中式书房默认正面：正对几架
 _watchdog(900)
 with sync_playwright() as p:
     b=_with_timeouts(p.chromium.launch(executable_path="/usr/bin/google-chrome", args=ARGS, headless=True))
@@ -46,15 +47,15 @@ with sync_playwright() as p:
     pg.goto(BASE+"?quality=low"); pg.wait_for_function("window.__ikebana", timeout=90000); pg.wait_for_timeout(1200)
     E=pg.evaluate
     st=E("__ikebana.stageInfo()")
-    ok("d_default_scene_miniature", E("__ikebana.scene")=="miniature" and st and st["plinth"]=="wood", st)
+    ok("d_default_scene_ming", E("__ikebana.scene")=="chinese_ming_table" and st and st["plinth"]=="chinese_ming_table", st)
     ci=E("__ikebana.cameraInfo()")
-    ok("d_hero_camera", abs(ci["fov"]-HERO_FOV)<0.01 and abs(ci["elev"]-HERO_ELEV)<1 and abs(ci["az"]-HERO_AZ)<1, ci)
+    ok("d_hero_camera", abs(ci["fov"]-HERO_FOV)<0.01 and abs(ci["elev"]-HERO_ELEV)<1 and abs(ci["az"]-STUDY_AZ)<1, ci)
     vi=E("__ikebana.vesselInfo()"); base=st["plinthTopY"]*st["scale"]
     top=E(f"__ikebana.projectPoint([0,{vi['height']},0])"); bot=E(f"__ikebana.projectPoint([0,{-base},0])")
     frac=(bot["y"]-top["y"])/top["h"]; cy=((bot["y"]+top["y"])/2-top["top"])/top["h"]
     ok("d_hero_vessel_large_low", frac>0.4 and cy>0.5, (round(frac,3), round(cy,3)))
     ok("d_stage_light_afternoon", st["time"]=="afternoon" and E("__ikebana.settings.light")=="morning", (st["time"], E("__ikebana.settings.light")))
-    ok("d_scene_seg_active", E("document.querySelector('#scene-seg .active')?.dataset.scene")=="miniature")
+    ok("d_scene_seg_active", E("document.querySelector('#scene-seg .active')?.dataset.scene")=="chinese_ming_table")
     ok("d_version_label", "v3.4" in E("document.title") and "v3.4" in E("document.querySelector('header small, .brand small, small')?.textContent || document.body.innerText.slice(0,400)"))
     ok("d_lazy_no_glb_before_use", not any(u.endswith(".glb") or "basis_transcoder" in u or "loadScanStem" in u for u in reqs), [u for u in reqs if "glb" in u or "basis" in u])
     ensure_flower_group(pg, "lily")
@@ -69,8 +70,8 @@ with sync_playwright() as p:
     # 场景切换
     E("__ikebana.setScene('studio')"); pg.wait_for_timeout(200)
     ok("d_switch_studio", E("__ikebana.scene")=="studio" and E("!document.querySelector('#plinth-field') || document.querySelector('#plinth-field').classList.contains('hidden')"))
-    E("document.querySelector('#scene-seg [data-scene=\"miniature\"]').click()"); pg.wait_for_timeout(200)
-    ok("d_switch_back_by_button", E("__ikebana.scene")=="miniature")
+    E("document.querySelector('#scene-seg [data-scene=\"chinese_ming_table\"]').click()"); pg.wait_for_timeout(200)
+    ok("d_switch_back_by_button", E("__ikebana.scene")=="chinese_ming_table")
     # 未知器皿
     vk=E("__ikebana.state.vessel"); d0=E("__ikebana.undoDepth()")
     r=E("__ikebana.setVessel('no-such-vessel')")
@@ -82,25 +83,25 @@ with sync_playwright() as p:
     pg.wait_for_function(f"(()=>{{const i=__ikebana.scanInfo({a});return i && !i.pending}})()", timeout=120000)
     ok("d_lazy_glb_after_use", any(u.endswith("taiwan-lily.glb") for u in reqs) and not any(u.endswith("c-indicum.glb") for u in reqs))
     ia=E(f"__ikebana.scanInfo({a})")
-    ok("d_lily_loaded", ia["triangles"]>10000 and ia["headMeshes"]>=1 and not ia["insertVisible"], ia)
+    ok("d_lily_loaded", ia["triangles"]>10000 and ia["headMeshes"]>=1 and ia["procStem"] and ia["insertVisible"], ia)
     ok("d_lily_geometry_finite", ia["nanAttrs"]==0 and ia["interleaved"]==0, (ia["nanAttrs"], ia["interleaved"]))
     ok("d_lily_leaves_above_water", ia["minLeafWorldY"] is None or ia["minLeafWorldY"]>ia["waterY"], (ia["minLeafWorldY"], ia["waterY"]))
-    ok("d_lily_strip_line", ia["stripCm"] and ia["stripCm"]>0 and len(ia["stripped"])>=1, (ia["stripCm"], ia["stripped"]))
+    # 台湾百合：扫描花头 + 程序花茎，不再有剥叶线
+    ok("d_lily_proc_stem", ia["stripCm"] is None and ia["seam"] and ia["seam"]["rCut"]>0.1, (ia["stripCm"], ia["seam"]))
     c=E("__ikebana.addStem('cindicum',{length:1,tilt:25,rot:200,x:0.5,z:0})")
     pg.wait_for_function(f"(()=>{{const i=__ikebana.scanInfo({c});return i && !i.pending}})()", timeout=120000)
     ic=E(f"__ikebana.scanInfo({c})")
     ok("d_mum_loaded", ic["triangles"]>10000 and ic["headMeshes"]>=5, ic)
     ok("d_mum_geometry_finite", ic["nanAttrs"]==0, ic["nanAttrs"])
     ok("d_mum_leaves_above_water", ic["minLeafWorldY"] is None or ic["minLeafWorldY"]>ic["waterY"], (ic["minLeafWorldY"], ic["waterY"], ic["waterHidden"]))
-    # 水位变化 → 剥叶线随之变化
-    s1=ia["stripCm"]; E("__ikebana.setWater(0.95)"); pg.wait_for_timeout(300)
+    # 程序花茎：高度范围与精细模型一致，长度可自由调节
+    E("__ikebana.setWater(0.95)"); pg.wait_for_timeout(300)
     ia2=E(f"__ikebana.scanInfo({a})")
-    ok("d_strip_follows_water", ia2["stripCm"] and ia2["stripCm"]>s1 and (ia2["minLeafWorldY"] is None or ia2["minLeafWorldY"]>ia2["waterY"]), (s1, ia2["stripCm"], ia2["minLeafWorldY"], ia2["waterY"]))
+    ok("d_lily_leaves_above_water_hi", ia2["minLeafWorldY"] is None or ia2["minLeafWorldY"]>ia2["waterY"], (ia2["minLeafWorldY"], ia2["waterY"]))
     lr=E(f"__ikebana.lenRange({a})")
-    ok("d_len_range_grows_with_water", lr["max"]>ia["params"]["cutY"]+16.98 and lr["min"]>=1, lr)
-    # 长度越界被夹住
+    ok("d_lily_len_range_full", lr["min"]<=4 and lr["max"]>=100, lr)
     E(f"__ikebana.update({a},{{length:40}})"); L=E(f"__ikebana.state.stems.find(s=>s.id==={a}).length")
-    ok("d_len_clamped", L==lr["max"], (L, lr))
+    ok("d_lily_len_free", abs(L-40)<1e-6, (L, lr))
     # 剑山：扫描小菊 head_8（低处侧花）剥掉
     E("__ikebana.setVessel('suiban')"); pg.wait_for_timeout(300)
     k=E("__ikebana.addStem('cindicum',{length:14,tilt:5,rot:0,x:0.5,z:0.5})"); pg.wait_for_timeout(400)
@@ -148,7 +149,7 @@ with sync_playwright() as p:
     pk={i:E(f"__ikebana.vesselPoke({i})") for i in ids}
     ok("g_d06_no_wall_crossing", all(v["crossing"]==0 for v in pk.values()), {i:(v["crossing"], {k:x["d"] for k,x in v["parts"].items() if x.get("crossing")}) for i,v in pk.items()})
     ok("g_d06_axis_inside", all(E(f"__ikebana.wallClearance({i}).min")>=-1e-6 for i in ids))
-    ok("g_d06_scan_trunk_inside", all(pk[i]["parts"]["trunk"]["d"]<=0.02 for i in ids[:2]), [pk[i]["parts"]["trunk"] for i in ids[:2]])
+    ok("g_d06_scan_trunk_inside", all((pk[i]["parts"].get("trunk") or pk[i]["parts"]["insert"])["d"]<=0.02 for i in ids[:2]), [pk[i]["parts"].get("trunk") or pk[i]["parts"].get("insert") for i in ids[:2]])  # 程序花茎（twlily）瓶内部分为 insert
     ok("g_d06_inserts_submerged_look", all((lambda m: m["submerged"] and m["l"]>0.25 and not m["receiveShadow"])(E(f"__ikebana.insertLook({i})")) for i in ids[2:]), [E(f"__ikebana.insertLook({i})") for i in ids[2:]])
     bad=[]
     import random; rnd=random.Random(32)
@@ -158,7 +159,7 @@ with sync_playwright() as p:
             for _ in range(3):
                 i=E(f"__ikebana.addStem('{t}',{{length:{rnd.randint(1,12)},tilt:{rnd.randint(0,45)},rot:{rnd.randint(0,359)},x:{rnd.uniform(-1,1):.2f},z:{rnd.uniform(-1,1):.2f}}})")
                 pg.wait_for_function(f"!__ikebana.scanInfo({i}).pending", timeout=60000)
-                v=E(f"__ikebana.vesselPoke({i})"); tr=v["parts"].get("trunk",{"d":-1})["d"]
+                v=E(f"__ikebana.vesselPoke({i})"); tr=-1 if E(f"__ikebana.scanInfo({i}).procStem") else v["parts"].get("trunk",{"d":-1})["d"]  # 程序花茎：残留扫描段在花头下方（瓶口以上），按精细模型标准只看 crossing
                 if v["crossing"] or tr>0.02: bad.append((vk,t,v["crossing"],tr,v["pose"]))
     ok("g_random_scan_no_wall_crossing", not bad, bad[:4])
     E("__ikebana.state.stems.length=0; __ikebana.select(null)"); E("__ikebana.setVessel('glass')")
@@ -166,13 +167,13 @@ with sync_playwright() as p:
     def settle():  # 等视角补间结束（固定 900 ms 偶尔不够：俯视 → 正面补间仍在进行）
         pg.wait_for_timeout(100); pg.wait_for_function("!__ikebana.cameraInfo().tween", timeout=10000); pg.wait_for_timeout(100)
     E("__ikebana.setView('front', true)"); ci=E("__ikebana.cameraInfo()")
-    ok("h_hero_front", abs(ci["fov"]-HERO_FOV)<0.01 and abs(ci["elevDeg"]-HERO_ELEV)<2 and abs(ci["azDeg"]-HERO_AZ)<2, ci)
+    ok("h_hero_front", abs(ci["fov"]-HERO_FOV)<0.01 and abs(ci["elevDeg"]-HERO_ELEV)<2 and abs(ci["azDeg"]-STUDY_AZ)<2, ci)
     pg.click('#view-seg button[data-view="side"]'); settle(); cs=E("__ikebana.cameraInfo()")
     ok("h_side_button", cs["view"]=="side" and 85<cs["azDeg"]<95, cs)
     pg.click('#view-seg button[data-view="top"]'); settle(); ct=E("__ikebana.cameraInfo()")
     ok("h_top_button", ct["view"]=="top" and ct["elevDeg"]>80, ct)
     pg.click('#view-seg button[data-view="front"]'); settle(); cf=E("__ikebana.cameraInfo()")
-    ok("h_front_button", abs(cf["azDeg"]-HERO_AZ)<1.5 and abs(cf["elevDeg"]-HERO_ELEV)<1.5, cf)
+    ok("h_front_button", abs(cf["azDeg"]-STUDY_AZ)<1.5 and abs(cf["elevDeg"]-HERO_ELEV)<1.5, cf)
     # 花束长高超出取景 → 自动拉远（没手动转视角时）
     d0=cf["dist"]; E("__ikebana.addStem('bird',{length:60,tilt:5,rot:0,x:0,z:0})"); pg.wait_for_timeout(900)
     ok("h_reframe_on_grow", E("__ikebana.cameraInfo().dist")>d0+5, (d0, E("__ikebana.cameraInfo().dist")))
@@ -193,7 +194,7 @@ with sync_playwright() as p:
         pg.wait_for_function("!__ikebana.cameraInfo().tween", timeout=10000); pg.wait_for_timeout(100)
         return E("__ikebana.cameraInfo()")
     cs=view_btn("side"); ct=view_btn("top"); cf=view_btn("front")
-    ok("d_view_buttons_stage", abs(cs["az"]-90)<1.5 and ct["elev"]>80 and abs(cf["az"]-HERO_AZ)<1 and abs(cf["elev"]-HERO_ELEV)<1, (cs["az"], ct["elev"], cf["az"], cf["elev"]))
+    ok("d_view_buttons_stage", abs(cs["az"]-90)<1.5 and ct["elev"]>80 and abs(cf["az"]-STUDY_AZ)<1 and abs(cf["elev"]-HERO_ELEV)<1, (cs["az"], ct["elev"], cf["az"], cf["elev"]))
     E("__ikebana.setScene('studio')"); pg.wait_for_timeout(200)
     ok("d_studio_fov_restored", abs(E("__ikebana.cameraInfo().fov")-32)<0.01 and E("__ikebana.settings.light")=="morning")
     E("__ikebana.setScene('miniature')"); pg.wait_for_timeout(200)
@@ -219,7 +220,7 @@ with sync_playwright() as p:
     pg.goto(BASE); pg.wait_for_function("window.__ikebana", timeout=90000); pg.wait_for_timeout(1200)
     E=pg.evaluate
     st=E("__ikebana.stageInfo()")
-    ok("m_default_scene_miniature", E("__ikebana.scene")=="miniature" and st["plinth"]=="wood", st)
+    ok("m_default_scene_ming", E("__ikebana.scene")=="chinese_ming_table" and st["plinth"]=="chinese_ming_table", st)
     ok("m_stage_low_tier", st["quality"]=="low" and E("__ikebana.quality")!="high", (st["quality"], E("__ikebana.quality")))
     E("__ikebana.applyQuality('low')"); pg.wait_for_timeout(300)
     ok("m_low_tier_after_low", E("__ikebana.stageInfo().quality")=="low")
@@ -237,12 +238,12 @@ with sync_playwright() as p:
     ok("p_scene_pref_persists", pg.evaluate("__ikebana.scene")=="studio")
     pg.evaluate("localStorage.setItem('zhujian.scene.v1','{broken')")
     pg.reload(); pg.wait_for_function("window.__ikebana", timeout=90000); pg.wait_for_timeout(500)
-    ok("p_broken_pref_defaults", pg.evaluate("__ikebana.scene")=="miniature" and not errs, errs[:3])
+    ok("p_broken_pref_defaults", pg.evaluate("__ikebana.scene")=="chinese_ming_table" and not errs, errs[:3])
     pg.goto(BASE+"?quality=low&scene=studio"); pg.wait_for_function("window.__ikebana", timeout=90000)
     ok("p_url_scene", pg.evaluate("__ikebana.scene")=="studio")
     # 展台反复创建 / 销毁（切场景、换画质档）不漏纹理 / 几何
     pg.goto(BASE+"?quality=medium"); pg.wait_for_function("window.__ikebana", timeout=90000); pg.wait_for_timeout(500)
-    TOG="(()=>{const k=__ikebana; k.setScene('studio'); k.renderNow(); k.setScene('miniature'); k.renderNow(); k.applyQuality('high'); k.renderNow(); k.applyQuality('medium'); return k.renderNow();})()"
+    TOG="(()=>{const k=__ikebana; k.setScene('studio'); k.renderNow(); k.setScene('chinese_ming_table'); k.renderNow(); k.applyQuality('high'); k.renderNow(); k.applyQuality('medium'); return k.renderNow();})()"
     m0=pg.evaluate(TOG); ms=[pg.evaluate(TOG) for _ in range(3)]
     ok("p_stage_recreate_no_leak", all(m["textures"]==m0["textures"] and m["geometries"]==m0["geometries"] for m in ms), (m0, ms))
     ctx.close(); b.close()
