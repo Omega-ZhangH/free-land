@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { buildQuanYi, buildHangingScroll, buildLatticeDoors } from './ming-study.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { buildXinzhongshiStage, buildXinzhongshiCyclorama, disposeXinzhongshiStage } from './xinzhongshi.js';
 
 // 两个竖长方盒并排立在地上：左前较矮，底部一条横槽；右后较高，花器放在两盒交界的顶面上。
 // 较高盒顶面宽 38 cm，约是梅瓶腹径（19.3 cm）的 2 倍。
@@ -37,6 +38,15 @@ export const STAGE_B = Object.freeze({
 
 /** 左前侧光的暖灰白棚 / 上侧光的深灰偏青棚。下午是验收用的基准，晨光与夜灯只做轻微偏移。 */
 export const PHOTO_LIGHTS = Object.freeze({
+  xinzhongshi: Object.freeze({
+    // 一盏大柔光箱从左前上方打（主光 + 环境图里的大面光负责高光），冷色补光托出蓝灰漆面。
+    bg: 0x15181c, hemiSky: 0xc4ccd6, hemiGround: 0x2a3038, hemi: 0.32,
+    key: 0xfff3e6, keyI: 0.9, elev: 48, az: -40,
+    fill: 0xb4c4d8, fillI: 0.35, fillElev: 18, fillAz: 120,
+    rim: 0xc4d2de, rimI: 0, rimElev: 34, rimAz: 165,
+    softboxI: 7, softbox: 0xfff6ec,
+    env: 0.85, exp: 1.12, shadow: 0, shadowRadius: 4,
+  }),
   wood_plinth: Object.freeze({
     bg: 0xe6e8ea,
     hemiSky: 0xf3f4f6, hemiGround: 0xd4d6d8, hemi: 0.62,
@@ -125,6 +135,7 @@ export const PHOTO_TIME = Object.freeze({
 });
 
 const CYC = Object.freeze({
+  xinzhongshi: Object.freeze({ wall: 0x34383b, floor: 0x303437, shade: 0x25282a, mood: 'dusk', cove: 28 }),
   wood_plinth: Object.freeze({ wall: 0xe7e8ea, floor: 0xe7e8ea, shade: 0xe7e8ea, mood: 'cool', cove: 12 }),
   chinese_ming_table: Object.freeze({ wall: 0xb0b8bc, floor: 0xa0a8ac, shade: 0x889094, mood: 'dusk', cove: 36 }),
 });
@@ -1277,8 +1288,9 @@ export function buildEnvScene(id) {
   const env = new THREE.Scene();
   const geo = new THREE.BoxGeometry();
   const study = id === 'chinese_ming_table';
+  const xin = id === 'xinzhongshi';
   const room = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
-    color: study ? 0xd4d0c8 : 0xe4e6e8,
+    color: xin ? 0x303437 : (study ? 0xd4d0c8 : 0xe4e6e8),
     roughness: 1,
     metalness: 0,
     side: THREE.BackSide,
@@ -1286,13 +1298,29 @@ export function buildEnvScene(id) {
   room.scale.set(30, 18, 30);
   room.position.y = 6;
   env.add(room);
-  const panel = (color, x, y, z, sx, sy, sz) => {
+  const panel = (color, x, y, z, sx, sy, sz, hdr = 1) => {
     const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color }));
+    if (hdr !== 1) m.material.color.multiplyScalar(hdr);
     m.position.set(x, y, z);
     m.scale.set(sx, sy, sz);
     env.add(m);
   };
-  if (study) {
+  if (xin) {
+    // 冷灰蓝摄影棚：一块左前上方的大柔光箱 + 头顶一条横向长灯条（台面前沿和瓶肩的长条高光）
+    // + 两侧竖灯条（几腿的竖向细高光）+ 背后低处一大片蓝灰亮墙（掠射角下台面反出蓝灰）。
+    room.material.color.set(0x1b2128);
+    panel(0xfff4ea, -10, 9, 10, 0.2, 9, 12, 5);   // 左前大柔光箱（主光，HDR）
+    panel(0xfff4ea, -6, 9, 15, 10, 9, 0.2, 5);
+    panel(0xeef3fa, 0, 14.9, 5, 26, 0.2, 1.6, 26);  // 头顶横向长灯条：台面前沿的长条高光
+    panel(0xdde6f0, 0, 14.9, -2, 26, 0.2, 0.8, 8);
+    panel(0x8693a3, 0, 4.5, -14.9, 30, 4, 0.2, 2.0); // 背后低处蓝灰亮墙：掠射角下台面反出蓝灰，往上渐暗
+    panel(0x6a7888, 0, 8, -14.9, 30, 3, 0.2, 1.1);
+    panel(0x4c5866, 0, 11, -14.9, 30, 3, 0.2, 0.55);
+    panel(0xd0dae6, 11, 6, 13, 1.0, 14, 0.2, 7);  // 前方两侧竖灯条：几腿正面棱上的细高光
+    panel(0xfff0e2, -12, 6, 13, 1.0, 14, 0.2, 5);
+    panel(0xc8d6e6, 14.9, 6, 6, 0.2, 14, 1.0, 9);  // 右侧竖灯条（冷）：几腿的竖向细高光
+    panel(0xfff0e2, -14.9, 6, 4, 0.2, 14, 1.0, 9); // 左侧竖灯条
+  } else if (study) {
     room.material.color.set(0xd8dce0);
     panel(0xfff0e4, -11, 12, 2, 0.5, 6, 3.2);
     panel(0xdde3ea, 6, 8, 12, 6, 3, 0.2);
@@ -1304,6 +1332,11 @@ export function buildEnvScene(id) {
 }
 
 export function buildPhotoStage(id, quality = 'high') {
+  if (id === 'xinzhongshi') {
+    const stand = buildXinzhongshiStage();
+    const cyc = buildXinzhongshiCyclorama();
+    return { id, stand, cyc, topY: stand.topY, halfW: stand.halfW, halfD: stand.halfD };
+  }
   const key = id === 'chinese_ming_table' ? 'chinese_ming_table' : 'wood_plinth';
   const stand = key === 'chinese_ming_table' ? buildMingTable(STAGE_B) : buildWoodColumn(STAGE_A, quality);
   const cyc = key === 'chinese_ming_table' ? buildMingRoom() : buildCyclorama(key);
@@ -1334,6 +1367,7 @@ function disposeObject3D(root) {
 
 export function disposePhotoStage(built) {
   if (!built) return;
+  built.stand?.contact?.dispose?.();
   disposeObject3D(built.stand?.group);
   disposeObject3D(built.cyc);
   built.stand?.group?.removeFromParent();

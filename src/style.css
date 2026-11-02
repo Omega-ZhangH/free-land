@@ -765,3 +765,7 @@ body.no-prices .shop-table th:nth-child(3), body.no-prices .shop-table td:nth-ch
   .sp-nav button { min-height: 40px; }
   .sel-label { font-size: 12px; }
 }
+
+/* 干净出图（?clean / __ikebana.clean()）：只留画布 */
+body.clean-render .hud, body.clean-render #stem-panel, body.clean-render .toast, body.clean-render #toast,
+body.clean-render .sel-label, body.clean-render .stage-top, body.clean-render .stage-bottom, body.clean-render .empty-hint { display: none !important; }
