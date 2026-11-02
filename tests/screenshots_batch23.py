@@ -46,9 +46,6 @@ with sync_playwright() as p:
     ev(pg,"window.__ikebana.setView('front', true)")
     pg.click('#cat-tabs button[data-cat=line]'); scroll_to(pg,'.card[data-type="plum"]'); shot(pg,"d02-library-line-new", 800)
     pg.click('#cat-tabs button[data-cat=dried]'); scroll_to(pg,'.card[data-type="wheat"]'); shot(pg,"d02b-library-dried-new", 800)
-    ev(pg,"window.__ikebana.openShop()"); shot(pg,"d03-shopping-list", 1000)
-    log["shop"]=ev(pg,"()=>window.__ikebana.shoppingList()")
-    pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
     ev(pg,"window.__ikebana.openInfo('plum')"); shot(pg,"d04-info-plum", 800)
     pg.close()
     # 特写：每种单独一枝

@@ -135,10 +135,6 @@ with sync_playwright() as p:
     nop=lambda t: not any(w in t for w in ('¥','参考价','单价','小计','合计'))
     ok("prices_flag_off", E("__ikebana.features.showPrices")==False)
     E("__ikebana.openInfo('rose')"); ok("prices_hidden_info", nop(E("document.querySelector('#info-body').innerText"))); E("document.querySelector('#info-close').click()")
-    E("__ikebana.openShop()"); pg.wait_for_timeout(200)
-    ok("prices_hidden_shop", nop(E("document.querySelector('#shop-modal .modal-card').innerText")) and E("document.querySelectorAll('.price-in').length")==0)
-    E("document.querySelector('#shop-close').click()")
-    ok("prices_hidden_text_mini", nop(E("__ikebana.shopText()")) and nop(E("document.querySelector('#shop-mini').innerText")))
     ok("desktop_no_console_errors", not errs, errs[:10])
     ctx.close()
     # ---- mobile

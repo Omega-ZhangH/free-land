@@ -1,7 +1,7 @@
 // 自由兰 Free Land · 3D 插花练习 —— 入口：装配各模块、启动、调试 / 测试钩子
 // 模块划分（v3.0-C′）：app/renderer（渲染、画质、按需渲染循环）· app/solver（物理求解集成）· app/overlays（3D 辅助层 + HUD）
 // · app/history（撤销/重做）· app/sync（编辑后统一刷新）· app/panel · app/practice · app/interaction（UI）
-// · app/works + app/workformat（作品持久化）· app/exporter（高清导出 / 明信片）· app/shop-ui（采购清单界面，数据在 shop.js）
+// · app/works + app/workformat（作品持久化）· app/exporter（高清导出 / 明信片）· app/shop-ui（花材信息卡，数据在 shop.js）
 import * as THREE from 'three';
 import { APP_VERSION, APP_DISPLAY_VERSION, APP_COMMIT, APP_BUILD_TIME } from './version.js';
 
@@ -36,7 +36,7 @@ import { pickStem, touchCount } from './app/interaction.js';
 import { saveWork, loadWork, exportJSON, workData, loadWorks, deleteWork, renderWorks } from './app/works.js';
 import { renderImage, screenshot, postcard } from './app/exporter.js';
 import { FEATURES } from './features.js';
-import { openInfo, openShop, currentList, shopText, shopPNG, flowerData, fieldOf, setOverride, updateShopMini } from './app/shop-ui.js';
+import { openInfo, currentList, flowerData, fieldOf } from './app/shop-ui.js';
 import { VESSELS } from './vessels.js';
 import { XZS_ARRANGEMENTS, XZS_DEMO_VESSELS } from './xzs-arrangements.js';
 import './xinzhongshi-vessels.js'; // 新中式花器：青花将军罐 / 绿地青花大圆罐
@@ -355,7 +355,7 @@ const hooksApi = {
   insertLook(id) { const o = objects.get(id); if (!o?.insert) return null; const m = o.insert.material, b = o.plant.userData.stemMat, h = {}, h0 = {}; m.color.getHSL(h); b.color.getHSL(h0); return { visible: o.insert.visible, submerged: !!m.userData.submerged, shared: m === b, color: '#' + m.color.getHexString(), l: h.l, s: h.s, l0: h0.l, s0: h0.s, emissive: m.emissive ? m.emissive.getHexString() : null, receiveShadow: o.insert.receiveShadow }; },
   saveWork, loadWork, exportJSON, workData, listWorks: loadWorks, deleteWork,
   // v3.0-B
-  features: FEATURES, flowerData, fieldOf: (t, k) => fieldOf(t, k), shoppingList: currentList, shopText, shopPNG, openShop, openInfo, setPriceOverride: (t, v) => { const r = setOverride(t, v); updateShopMini(); return r; },
+  features: FEATURES, flowerData, fieldOf: (t, k) => fieldOf(t, k), shoppingList: currentList, openInfo,
   screenshot, postcard, renderImage,
   setWind: on => { settings.wind = on; document.querySelector('#t-wind').checked = on; },
   swayOf: id => { const o = objects.get(id); return { x: o.sway.rotation.x, z: o.sway.rotation.z }; },
