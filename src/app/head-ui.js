@@ -3,11 +3,12 @@
 // 拖动只预览（beginPending），松手记一步撤销（commitPending）；拖出去又拖回来不留空撤销（cancelPending）。
 import { PLANTS } from '../plants.js';
 import { $ } from './util.js';
-import { stemById, hooks } from './store.js';
+import { stemById, hooks, selected } from './store.js';
 import { beginPending, commitPending, cancelPending } from './history.js';
 import { createHeadStylePanel } from './head-style-panel.js';
 import { patchesEqual } from './head-style-logic.js';
 import { headScaleOf } from './solver.js';
+import { LILY_OPEN_DEFAULT, clampLilyOpen, lilyOpenOf, lilyPhaseLabel, supportsLilyOpen } from './lily-open.js';
 
 /** 每个花材的花色预设：有调色板（多色玫瑰 / 多头玫瑰）用调色板 id；否则用 colors + colorNames */
 export function headPresetsOf(type) {
@@ -53,8 +54,50 @@ export function initHeadPanel() {
   });
 }
 /** updatePanel 里调用：选中变化 / 撤销重做后把控件拨回 */
+let openGesture = null;
+function bindLilyOpen() {
+  const el = $('#s-open');
+  if (!el || el.dataset.bound) return;
+  el.dataset.bound = '1';
+  el.addEventListener('input', () => {
+    const s = selected();
+    if (!s || !supportsLilyOpen(s.type)) return;
+    if (openGesture == null) openGesture = lilyOpenOf(s);
+    beginPending();
+    const v = clampLilyOpen(+el.value / 100);
+    if (Math.abs(v - LILY_OPEN_DEFAULT) < 0.001) delete s.opening;
+    else s.opening = v;
+    hooks.sync();
+  });
+  el.addEventListener('change', () => {
+    const s = selected();
+    const now = s && supportsLilyOpen(s.type) ? lilyOpenOf(s) : null;
+    if (openGesture != null && now === openGesture) cancelPending();
+    else commitPending();
+    openGesture = null;
+  });
+}
+function updateLilyOpen(s) {
+  const box = $('#lily-open');
+  if (!box) return;
+  const on = !!(s && supportsLilyOpen(s.type));
+  box.classList.toggle('hidden', !on);
+  const el = $('#s-open');
+  if (!el) return;
+  el.disabled = !on;
+  if (!on) return;
+  const o = lilyOpenOf(s);
+  const phase = lilyPhaseLabel(o);
+  if (document.activeElement !== el) el.value = String(Math.round(o * 100));
+  $('#v-open').textContent = `${Math.round(o * 100)}%`;
+  $('#v-open-phase').textContent = phase;
+  el.setAttribute('aria-valuetext', `${phase} ${Math.round(o * 100)}%`);
+  el.setAttribute('aria-valuenow', String(Math.round(o * 100)));
+}
 export function updateHeadPanel(s) {
   if (!panel) initHeadPanel();
+  bindLilyOpen();
+  updateLilyOpen(s);
   if (!panel) return;
   if (!s) { if (shownId != null) panel.hide(); shownId = null; return; }
   if (s.id !== shownId) { panel.show(viewOf(s)); shownId = s.id; } else panel.refresh(viewOf(s));

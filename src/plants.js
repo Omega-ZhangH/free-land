@@ -10,6 +10,7 @@ import { ROSE_CUT, buildRoseCutPlant } from './models3d/roseCut.js'; // 真 3D �
 import { buildRoseDounanPlant } from './models3d/roseDounan.js';
 import { buildRoseMarketPlant } from './models3d/roseMarket.js';
 import { buildRoseSpray } from './models3d/roseSpray.js'; // 真 3D 多头玫瑰（替换 flowers-next 的 buildSprayRose；原函数保留）
+import { buildParametricLily, refreshParametricLily } from './models3d/lilyParametric.js';
 import { MANISSA, buildManissaPlant } from './models3d/lilyManissa.js'; // 真 3D 黄天霸（一枝多头）
 import { ORCHID, buildOrchidPlant } from './models3d/orchid.js'; // 真 3D 蝴蝶兰切花（替换程序模型 buildOrchid）
 import { CAMELLIA, buildCamelliaPlant } from './models3d/camellia.js'; // 真 3D 山茶（替换程序模型；原 buildCamellia 留在 BASE_PLANTS 里不再调用）
@@ -846,7 +847,7 @@ Object.assign(PLANTS, XZS_FILLERS); // 新中式配材（src/models3d/xinzhongsh
 // colors[0] = 「扫描原色」（不着色）；其余是 scan-stems README 里用过的四种着色（natural 模式）。
 // defLen / 枝长范围按扫描的真实长度：枝长 = 入口到 head_0 花颈，剪口至少留在入口以下约 2 cm（见 solver.scanLenRange）。
 PLANTS.lily.tag = '程序建模';
-if (!PLANTS.lily.note) PLANTS.lily.note = '黄/粉/白分别用黄天霸、Tabledance、西伯利亚精细 3D 模型构建，可换色。';
+PLANTS.lily.note = '程序化百合：一枝四朵，开放度连续控制含苞、初开、盛开、外卷，同枝花头错开阶段。黄 / 粉 / 白走现有花色，花头大小仍只缩放花头。花瓣、花蕊和茎叶形态来自已确认的独立样板。黄天霸、Tabledance、西伯利亚仍是各自的品种模型。';
 PLANTS.twlily = { name: '台湾百合', tag: '实物扫描', en: 'Lilium formosanum · scan', cat: 'main', defLen: 32, scan: true,
   colors: ['#f3efe4', '#e87fa8', '#f2c230', '#f0802c', '#8f55c8'], colorNames: ['扫描原色', '粉色', '黄色', '橙色', '紫色'] };
 PLANTS.cindicum = { name: '小菊', tag: '实物扫描', en: 'Chrysanthemum indicum · scan', cat: 'filler', defLen: 10, scan: true,
@@ -898,7 +899,8 @@ export function presetOf(type, color) {
   const pal = PLANTS[type]?.palette;
   return pal && typeof color === 'string' ? pal.find(p => p.id === color) || null : null;
 }
-// 百合颜色映射到对应的精细 3D 品种。
+// 颜色靠近哪一个品种模型。目录里的「百合」不再按这个结果换几何（见 buildParametricLily）；
+// 黄天霸 / Tabledance / 西伯利亚仍是独立花材。
 export function lilyModelOf(color) {
   const presets = [
     ['manissa', '#f2c84a'],
@@ -917,8 +919,8 @@ export function lilyModelOf(color) {
   }
   return best;
 }
-/** 双色这类「构建时决定」的颜色：换色时需要重建 */
-export const isBuildColor = (type, color) => type === 'lily' ? typeof color === 'string' : !!presetOf(type, color)?.color2;
+/** 双色这类「构建时决定」的颜色：换色时需要重建。参数化百合改顶点色，不重建。 */
+export const isBuildColor = (type, color) => !!presetOf(type, color)?.color2;
 
 let QUALITY = 1;
 /** 设置花材细节档位；返回是否发生变化（v3.0-C′：画质切换只重建受影响的花材） */
@@ -1017,13 +1019,9 @@ export function buildPlant(type, length, seed, color, headScale = 1, opts = {}) 
   if (type === 'rose') return applyHeadScale(tagModelDetail(buildRoseDounanPlant(type, length, seed, color, detail), detail), hs);
   if (type === 'mrose') return applyHeadScale(tagModelDetail(buildRoseMarketPlant(type, length, seed, color, detail), detail), hs);
   if (type === 'lily') {
-    const lilyColor = color || PLANTS.lily.colors[0];
-    const model = lilyModelOf(lilyColor);
-    const builders = { manissa: buildManissaPlant, tabledance: buildTabledancePlant, siberia: buildSiberiaPlant };
-    const g = builders[model](model, length, seed, lilyColor, detail);
+    const g = buildParametricLily(length, color || PLANTS.lily.colors[0], hs, detail, opts.opening);
     g.userData.type = 'lily';
-    g.userData.lilyModel = model;
-    return applyHeadScale(tagModelDetail(g, detail), hs);
+    return tagModelDetail(g, detail);
   }
   if (MANISSA[type]) return applyHeadScale(tagModelDetail(buildManissaPlant(type, length, seed, color, detail), detail), hs);
   if (TABLEDANCE[type]) return applyHeadScale(tagModelDetail(buildTabledancePlant(type, length, seed, color, detail), detail), hs);
@@ -1059,6 +1057,7 @@ export function buildPlant(type, length, seed, color, headScale = 1, opts = {}) 
   return applyHeadScale(buildBasePlant(type, length, seed, color), hs);
 }
 export function setPlantColor(g, color) {
+  if (g?.userData?.lilyParametric) { refreshParametricLily(g, { color }); return; }
   // 双色等预设 id 在构建时已经上色
   if (typeof color !== 'string' || !/^#|^0x|^rgb/i.test(color)) return;
   if (g.userData.scan) { const t = g.userData.scan.type; setScanColor(g, scanTintOf(t, color, PLANTS[t].colors)); return; }

@@ -34,6 +34,8 @@ export function validateWork(d, { vessels, plants, templates, lights }) {
     color: colorOk(s.color, plants[s.type]) ? s.color : plants[s.type].colors[0], ...(s.role >= 0 && s.role <= 2 ? { role: s.role | 0 } : {}),
     bend: clamp(Math.round(+s.bend || 0), BEND_RANGE[0], BEND_RANGE[1]),
     ...(isFinite(+s.headScale) && s.headScale !== null && s.headScale !== '' && +s.headScale !== 1 ? { headScale: Math.round(clamp(+s.headScale, 0.5, 2) * 20) / 20 } : {}),
+    // 开放度只留给参数化百合。缺字段的旧作品不写回，读取时用默认盛开。0 是含苞，必须保留。
+    ...(s.type === 'lily' && s.opening != null && s.opening !== '' && isFinite(+s.opening) ? { opening: Math.round(clamp(+s.opening, 0, 1) * 100) / 100 } : {}),
     ...(insOk(s.ins) ? { ins: { mech: s.ins.mech, x: +s.ins.x, z: +s.ins.z, depth: clamp(+s.ins.depth, 0, 30) } } : {}),
   }));
   const water = isFinite(+d.water) && d.water !== null && d.water !== '' ? clamp(+d.water, 0, 1) : 0.6;

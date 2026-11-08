@@ -564,6 +564,10 @@ body.no-prices .price-only { display: none !important; }
 
 /* 宿主里：花头面板放在 #head-sec 内，用宿主自己的抽屉与页签（面板自带的把手 / 页签隐藏） */
 .head-sec { padding: 0; }
+.lily-open { margin: 4px 0 8px; }
+.lily-open-scale span { flex: 1; text-align: center; }
+.lily-open-scale span:first-child { text-align: left; }
+.lily-open-scale span:last-child { text-align: right; }
 .head-style-root { padding: 0; }
 .head-style-root .sec { display: block; padding: 14px 0; border-bottom: 0; }
 .head-style-root.collapsed .head-style-sec { display: block; }
