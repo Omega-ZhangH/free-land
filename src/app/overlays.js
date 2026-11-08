@@ -289,6 +289,7 @@ const _P = new THREE.Vector3(), _d = new THREE.Vector3(), _tip = new THREE.Vecto
 const _mid = new THREE.Vector3(), _end = new THREE.Vector3(), _chord = new THREE.Vector3(), _side = new THREE.Vector3(), _up = new THREE.Vector3();
 export const gizmoInfo = { P: new THREE.Vector3(), L: 0, rr: 0, hp: new THREE.Vector3(), mid: new THREE.Vector3() };
 export function updateGizmo() {
+  if (app.appreciating) { gizmo.visible = false; selBox.visible = false; return; }
   const s = selected();
   const on = !!s && $('#t-gizmo').checked;
   gizmo.visible = on;

@@ -770,7 +770,11 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
       cs.update(renderer, scene, hide, originalRender);
     } finally { contactBusy = false; }
   }
-  renderer.render = function withContact(s, c) { contactPass(s, c); return originalRender(s, c); };
+  renderer.render = function withContact(s, c) {
+    if (scene.userData.directRender) return originalRender(s, c);
+    contactPass(s, c);
+    return originalRender(s, c);
+  };
   function attachPost(mod) {
     if (disposed || composer) return;
     const size = renderer.getSize(new THREE.Vector2());
@@ -780,6 +784,7 @@ export function createStage({ renderer, scene, camera, quality = 'high', caps: c
     }));
     lastW = lastH = lastPr = 0;
     renderer.render = function patched(s, c) {
+      if (scene.userData.directRender) return originalRender(s, c);
       if (!insideRender && s === scene && c === camera) {
         contactPass(s, c);
         insideRender = true;

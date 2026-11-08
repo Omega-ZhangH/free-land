@@ -137,6 +137,7 @@ stageEl.addEventListener('touchstart', e => {
   }
 }, { capture: true, passive: false });
 stageEl.addEventListener('pointerdown', e => {
+  if (app.appreciating) return;
   const isTouch = e.pointerType === 'touch' || e.pointerType === 'pen';
   const others = isTouch ? activeTouches.size : 0;
   if (e.target !== canvas && !app.drag) {
@@ -250,6 +251,7 @@ stageEl.addEventListener('pointermove', e => {
   afterChange();
 });
 function endDrag(e) {
+  if (app.appreciating) { downPos = null; return; }
   const drag = app.drag;
   if (drag?.pinch && (e.pointerId === drag.pid || e.pointerId === drag.pinch.pid2)) return finishDrag(drag);
   if (drag && e.pointerId !== drag.pid) return; // 拖动中松开的是别的手指：继续拖

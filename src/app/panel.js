@@ -17,6 +17,7 @@ import { band, computeStability, updateGizmo } from './overlays.js';
 import { record, undo, redo, beginPending, commitPending, undoStack, updateHistoryButtons } from './history.js';
 import { sync } from './sync.js';
 import { renderSelInfo, openInfo } from './shop-ui.js';
+import { enterAppreciate } from './appreciate.js';
 import { updateHeadPanel } from './head-ui.js';
 import { updateInsertPanel, MECH_LABEL } from './insert-ui.js';
 import { scanStatus } from '../scan/scanStems.js';
@@ -284,9 +285,22 @@ function plantCard(k, dealt) {
     e.stopPropagation();
     openInfo(k, infoBtn);
   };
+  const viewBtn = document.createElement('button');
+  viewBtn.type = 'button';
+  viewBtn.className = 'appreciate-btn';
+  viewBtn.dataset.appreciate = k;
+  viewBtn.title = '整枝欣赏，不加入花瓶';
+  viewBtn.setAttribute('aria-label', `欣赏${p.name}整枝`);
+  viewBtn.textContent = '赏';
+  viewBtn.onclick = (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+    enterAppreciate(k, null);
+  };
 
   wrap.appendChild(b);
   wrap.appendChild(infoBtn);
+  wrap.appendChild(viewBtn);
   return wrap;
 }
 function familyCard(item, dealt) {

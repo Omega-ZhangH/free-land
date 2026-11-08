@@ -162,6 +162,7 @@
       <header class="sp-head">
         <img id="sp-thumb" class="sp-thumb" alt="" />
         <div class="sp-title"><b id="sel-name">未选中花枝</b><small id="sp-sub"></small></div>
+        <button id="btn-appreciate" class="btn mini appreciate-entry" type="button" title="整枝欣赏，不改这瓶花">整枝欣赏</button>
         <button id="sp-close" class="btn ghost sp-close" type="button" title="取消选中" aria-label="取消选中">×</button>
       </header>
       <nav class="sp-nav" id="sp-nav">
@@ -250,7 +251,32 @@
     <div class="modal-card">
       <div class="modal-head"><b id="info-title">花材信息 · 真实花材对照</b><button class="x" id="info-close" aria-label="关闭">×</button></div>
       <div id="info-body"></div>
+      <div class="row"><button id="info-appreciate" class="btn" type="button">整枝欣赏</button></div>
     </div>
+  </div>
+
+  <div id="appreciate" class="appreciate hidden" aria-label="整枝欣赏">
+    <header class="appreciate-head">
+      <small id="appreciate-kicker">花 材 习 作 / 01</small>
+      <h1 id="appreciate-title">一枝之间</h1>
+      <p id="appreciate-lede">百合，把时间轻轻展开。</p>
+    </header>
+    <aside class="appreciate-card">
+      <div class="appreciate-line" id="appreciate-line"><span id="appreciate-phase">盛开</span><span id="appreciate-value">62%</span></div>
+      <input id="appreciate-open" aria-label="开放度" type="range" min="0" max="100" value="62" />
+      <div class="appreciate-scale" id="appreciate-scale"><span>含苞</span><span>初开</span><span>盛开</span><span>外卷</span></div>
+      <div class="appreciate-actions">
+        <button id="appreciate-play" type="button">自动绽放</button>
+        <div class="appreciate-colors" id="appreciate-colors" aria-label="花色">
+          <button data-color="white" class="swatch white active" type="button" aria-label="白色"></button>
+          <button data-color="pink" class="swatch pink" type="button" aria-label="粉色"></button>
+          <button data-color="yellow" class="swatch yellow" type="button" aria-label="黄色"></button>
+        </div>
+        <button id="appreciate-reset" type="button">复位</button>
+        <button id="appreciate-back" type="button">返回</button>
+      </div>
+    </aside>
+    <footer class="appreciate-foot">拖动旋转 · 滚轮缩放<span>预览不写入作品</span></footer>
   </div>
 
   <script type="module" src="/src/main.js"></script>
