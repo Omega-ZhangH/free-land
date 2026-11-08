@@ -37,6 +37,7 @@ import { saveWork, loadWork, exportJSON, workData, loadWorks, deleteWork, render
 import { renderImage, screenshot, postcard } from './app/exporter.js';
 import { FEATURES } from './features.js';
 import { openInfo, currentList, flowerData, fieldOf } from './app/shop-ui.js';
+import { initAppreciate, enterAppreciate, leaveAppreciate, appreciateOpen, appreciateSnapshot, appreciateFrame } from './app/appreciate.js';
 import { VESSELS } from './vessels.js';
 import { XZS_ARRANGEMENTS, XZS_DEMO_VESSELS } from './xzs-arrangements.js';
 import './xinzhongshi-vessels.js'; // 新中式花器：青花将军罐 / 绿地青花大圆罐
@@ -178,6 +179,7 @@ document.querySelector('#t-shadow').checked = settings.shadow;
 setTemplate(TEMPLATES[qs.get('tpl')] ? qs.get('tpl') : '');
 resize();
 setView('front', true);
+initAppreciate();
 [leafTextures, petalTextures, barkTextures, fuzzTextures].forEach(f => f());
 if (qs.has('bakeThumbs')) texturesReady().then(() => { window.__bakedThumbs = bakeThumbs(); });
 else thumbsDone = true;
@@ -283,6 +285,10 @@ const hooksApi = {
   vesselInfo: () => { const v = vessel(); return { key: v._key, height: v.height, openR: v.openR, kenzan: !!v.kenzan, size: v.size, bottomY: v.bottomY, waterY: v.waterY, pinned: !!v.pinned }; },
   stemInfo: id => ({ ...objects.get(id)?.info }),
   addStem, undo, redo, setView, select, setTemplate, startChallenge, demoThree, applyLight, applyQuality, loadDemo,
+  enterAppreciate, leaveAppreciate, appreciateFrame,
+  appreciateOpen: () => appreciateOpen(),
+  appreciateState: () => appreciateSnapshot(),
+  frameHookCount: () => frameHooks.length,
   // v3.2：未知器皿名不再崩溃（回退并提示，不留空撤销步）
   setVessel: k => { if (!VESSELS[k] || typeof VESSELS[k].build !== 'function') { hooks.onUnknownVessel(k, app.state.vessel); return false; } if (app.state.vessel === k) { setView('front', true); return true; } const ok = switchVessel(k); setView('front', true); return ok; },
   // v3.3：瓷瓶釉色 / 小口瓶容量

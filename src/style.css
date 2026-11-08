@@ -228,6 +228,7 @@ input[type=color] { width: 30px; height: 28px; border: 1px solid var(--line); bo
   input[type="checkbox"] { appearance: auto; accent-color: var(--accent); width: 20px; height: 20px; min-width: 20px; min-height: 20px; margin: 0; flex-shrink: 0; }
   .seg.small button { min-height: 44px; padding: 8px 10px; }
   .card .info-btn, .card-item .info-btn { min-width: 44px; min-height: 44px; width: 44px; height: 44px; top: 0; left: 0; }
+  .appreciate-btn { min-width: 44px; min-height: 44px; width: 44px; height: 44px; top: 0; right: 0; font-size: 14px; }
   .topbar { height: 50px; padding: 0 12px; }
   .brand-sub { display: none; }
   .brand-title { font-size: 14px; }
@@ -258,7 +259,7 @@ input[type=color] { width: 30px; height: 28px; border: 1px solid var(--line); bo
   .panel.collapsed .card .thumb { width: 40px; flex: none; }
   .panel.collapsed .card img { width: 40px; aspect-ratio: 1; }
   .panel.collapsed .card .nm { margin-top: 0; white-space: nowrap; }
-  .panel.collapsed .card .tag, .panel.collapsed .card .sub, .panel.collapsed .card .info-btn, .panel.collapsed .card-item .info-btn,
+  .panel.collapsed .card .tag, .panel.collapsed .card .sub, .panel.collapsed .card .info-btn, .panel.collapsed .card-item .info-btn, .panel.collapsed .appreciate-btn,
   .panel.collapsed .card .plus, .panel.collapsed .card .count { display: none; }
   .sheet-handle { display: flex; justify-content: center; align-items: center; width: 100%; height: 24px; border: 0; position: sticky; top: 0; background: var(--paper); z-index: 2; flex: 0 0 auto; }
   .sheet-handle span { width: 44px; height: 5px; border-radius: 3px; background: #cbbfa9; }
@@ -347,6 +348,8 @@ input[type=color] { width: 30px; height: 28px; border: 1px solid var(--line); bo
 
 /* ---------- v3.0-B 真实花材对照 ---------- */
 .card .info-btn, .card-item .info-btn { position: absolute; top: 3px; left: 4px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; color: var(--ok); background: rgba(255,255,255,.85); border: 1px solid #c9d5bd; font-size: 14px; line-height: 1; cursor: pointer; z-index: 1; touch-action: manipulation; padding: 0; font-family: inherit; }
+.appreciate-btn { position: absolute; top: 3px; right: 4px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; color: #63735f; background: rgba(255,255,255,.9); border: 1px solid #c9d5bd; font-size: 12px; line-height: 1; cursor: pointer; z-index: 1; touch-action: manipulation; padding: 0; font-family: inherit; }
+.appreciate-entry { flex: none; }
 .card .info-btn:hover, .card-item .info-btn:hover { background: var(--ok); color: #fff; }
 .pending { display: inline-block; padding: 0 6px; border-radius: 4px; background: #fbeee0; color: var(--brown); border: 1px dashed var(--warn-line); font-size: 12px; font-style: normal; white-space: nowrap; }
 .fi-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
@@ -564,6 +567,10 @@ body.no-prices .price-only { display: none !important; }
 
 /* 宿主里：花头面板放在 #head-sec 内，用宿主自己的抽屉与页签（面板自带的把手 / 页签隐藏） */
 .head-sec { padding: 0; }
+.lily-open { margin: 4px 0 8px; }
+.lily-open-scale span { flex: 1; text-align: center; }
+.lily-open-scale span:first-child { text-align: left; }
+.lily-open-scale span:last-child { text-align: right; }
 .head-style-root { padding: 0; }
 .head-style-root .sec { display: block; padding: 14px 0; border-bottom: 0; }
 .head-style-root.collapsed .head-style-sec { display: block; }
@@ -707,6 +714,52 @@ body.no-prices .price-only { display: none !important; }
   .sp-nav { top: 56px; }
   .sp-nav button { min-height: 40px; }
   .sel-label { font-size: 12px; }
+}
+
+/* 整枝欣赏：样板页的留白、灰底和控制条。同一块画布铺满窗口。 */
+body.appreciating .topbar { display: none; }
+body.appreciating .layout { height: 100%; }
+body.appreciating #panel,
+body.appreciating #stem-panel,
+body.appreciating .toast { display: none !important; }
+body.appreciating.stem-open .stage { bottom: 0 !important; }
+body.appreciating #stage { position: fixed; inset: 0; z-index: 1; }
+body.appreciating .stage-top,
+body.appreciating .stage-bottom,
+body.appreciating .hud,
+body.appreciating .empty-hint,
+body.appreciating .gesture-hint,
+body.appreciating .sel-label { display: none !important; }
+.appreciate { position: fixed; inset: 0; z-index: 5; pointer-events: none; color: #39453c; font-family: "Noto Serif CJK SC", "Songti SC", "Songti SC", serif; }
+.appreciate.hidden { display: none !important; }
+.appreciate-head { position: absolute; left: 6vw; top: 7vh; pointer-events: none; }
+.appreciate-head small { font: 10px sans-serif; letter-spacing: 4px; color: #7b8378; }
+.appreciate-head h1 { font-size: 36px; font-weight: 400; letter-spacing: 7px; margin: 20px 0 14px; }
+.appreciate-head p { font-size: 13px; color: #7b8378; letter-spacing: 2px; margin: 0; }
+.appreciate-card { position: absolute; bottom: 8vh; left: 6vw; width: 310px; pointer-events: auto; background: #f7f7f0d9; backdrop-filter: blur(16px); border: 1px solid #ffffff9c; border-radius: 20px; padding: 24px; box-shadow: 0 12px 50px #263d2610; }
+.appreciate-line { display: flex; justify-content: space-between; font-size: 14px; }
+#appreciate-value { font: 12px sans-serif; color: #858d7f; }
+.appreciate-card input[type=range] { width: 100%; margin: 22px 0 10px; accent-color: #6a7f5d; cursor: pointer; min-height: 0; }
+.appreciate-scale { display: flex; justify-content: space-between; color: #959b90; font-size: 10px; }
+.appreciate-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 23px; }
+.appreciate-actions button { background: none; border: 0; color: #63735f; font: 12px inherit; cursor: pointer; padding: 4px; min-width: 0; min-height: 0; }
+.appreciate-colors { display: flex; gap: 9px; }
+.appreciate-colors .swatch { width: 18px; height: 18px; min-width: 18px; min-height: 18px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #c7cbbb; padding: 0; }
+.appreciate-colors .swatch.active { outline: 1px solid #607655; outline-offset: 3px; }
+.appreciate-colors .white { background: #f4f0e5; }
+.appreciate-colors .pink { background: #e9a7b9; }
+.appreciate-colors .yellow { background: #eacf75; }
+.appreciate-foot { position: absolute; bottom: 22px; left: 6vw; right: 6vw; font: 10px sans-serif; color: #899182; letter-spacing: 1px; pointer-events: none; }
+.appreciate-foot span { float: right; }
+@media (max-width: 600px) {
+  .appreciate-head { top: 4vh; left: 7vw; }
+  .appreciate-head h1 { font-size: 26px; margin: 12px 0; letter-spacing: 4px; }
+  .appreciate-head p { font-size: 11px; }
+  .appreciate-card { bottom: 7vh; left: 7vw; width: 86vw; padding: 18px 22px; }
+  .appreciate-actions button { min-height: 44px; padding: 8px 4px; }
+  .appreciate-colors .swatch { width: 28px; height: 28px; min-width: 28px; min-height: 28px; }
+  .appreciate-foot { font-size: 9px; }
+  .appreciate-foot span { display: none; }
 }
 
 /* 干净出图（?clean / __ikebana.clean()）：只留画布 */

@@ -8,7 +8,9 @@ import { openModal, closeModal } from './modal.js';
 
 export function openInfo(type, trigger) {
   $('#info-body').innerHTML = infoHTML(type, PLANTS);
-  openModal($('#info-modal'), trigger);
+  const modal = $('#info-modal');
+  if (modal) modal.dataset.type = type;
+  openModal(modal, trigger);
 }
 $('#info-close').onclick = () => closeModal($('#info-modal'));
 export function renderSelInfo(s) {
