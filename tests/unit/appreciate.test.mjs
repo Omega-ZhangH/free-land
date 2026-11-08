@@ -58,7 +58,29 @@ test('新中式短百合能构建，赏花机位把花放在镜头前方', () =>
   assert.equal(front.fov, 34);
   const narrow = appreciateCamera({ minY: 0, maxY: 52 }, { narrow: true });
   assert.equal(narrow.target[0], 0);
+  const aspect = 390 / 844;
+  const foot = screenY(narrow, [0, 0, 0], aspect);
+  const tip = screenY(narrow, [0, 52, 0], aspect);
+  assert.ok(tip > 0.06 && tip < 0.28, `tip ${tip}`);
+  assert.ok(foot > tip && foot < 0.58, `foot ${foot}`);
 });
+
+/** 垂直视角投影。返回 0（画面顶）到 1（画面底）。 */
+function screenY(cam, point, aspect) {
+  const sub = (a, b) => a.map((v, i) => v - b[i]);
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const norm = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); };
+  const z = norm(sub(cam.pos, cam.target));
+  const x = norm(cross([0, 1, 0], z));
+  const y = cross(z, x);
+  const v = sub(point, cam.pos);
+  const cy = dot(v, y);
+  const cz = dot(v, z);
+  const ndcY = (cy / -cz) / Math.tan((cam.fov * Math.PI / 180) / 2);
+  void aspect;
+  return (1 - ndcY) / 2;
+}
 
 test('新中式复刻里的百合条目仍能通过作品校验', () => {
   const stems = [];

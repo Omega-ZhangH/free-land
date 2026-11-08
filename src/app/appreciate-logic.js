@@ -19,16 +19,17 @@ export function appreciateSpec({ type, defLen, colors, stem }) {
 
 /**
  * 样板机位：花在画面右上方，茎向下。box 用厘米。
- * side 为真时绕到侧面。narrow 时目标回到正中，给手机留出底部控制条。
+ * side 为真时绕到侧面。narrow 时目标回到正中，并把注视点下移、镜头拉远，
+ * 让整枝落在标题和底部控制条之间，茎尖不被控制条挡住。
  */
 export function appreciateCamera(box, { narrow = false, side = false } = {}) {
   const minY = Number.isFinite(+box?.minY) ? +box.minY : 0;
   const maxY = Number.isFinite(+box?.maxY) ? +box.maxY : minY + 48;
   const height = Math.max(12, maxY - minY);
-  const focusY = minY + height * 0.46;
-  const dist = height * (narrow ? 2.45 : 2.15);
+  const focusY = minY + height * (narrow ? 0.18 : 0.46);
+  const dist = height * (narrow ? 3.7 : 2.15);
   const az = ((side ? 118 : 32) * Math.PI) / 180;
-  const el = ((narrow ? 8 : 10) * Math.PI) / 180;
+  const el = ((narrow ? 4 : 10) * Math.PI) / 180;
   const target = [narrow ? 0 : -height * 0.16, focusY, 0];
   const horiz = Math.cos(el) * dist;
   return {

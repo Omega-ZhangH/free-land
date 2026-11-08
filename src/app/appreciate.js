@@ -206,7 +206,13 @@ export function enterAppreciate(type, stem = null) {
   $('#appreciate-lede').textContent = copy.lede;
   bloomUi(spec.bloom);
   resize();
-  showPlant();
+  try {
+    showPlant();
+  } catch (err) {
+    console.error(err);
+    leaveAppreciate(true);
+    return false;
+  }
   const h = new Box3().setFromObject(plant);
   const height = Math.max(12, h.max.y - h.min.y);
   scene.fog = new Fog(0xe7e7df, height * 2.6, height * 5.6);
