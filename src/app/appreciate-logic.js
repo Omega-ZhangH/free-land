@@ -3,6 +3,13 @@ import { LILY_REF_LEN } from './lily-open.js';
 import { bloomSample } from '../models3d/bloom/registry.js';
 import { plantOpeningOf } from './plant-opening.js';
 
+export const APPRECIATE_HASH = '#appreciate';
+
+export function appreciateRoute(hash, stem) {
+  if (hash !== APPRECIATE_HASH) return null;
+  return { type: stem?.type ?? 'lily', stem: stem ?? null };
+}
+
 /** 预览用的构建参数。不写回 stem。百合按样板参考枝长整枝展示，花瓶里的短枝保持原样。 */
 export function appreciateSpec({ type, defLen, colors, stem }) {
   const fromStem = stem && stem.type === type && stem.color ? stem.color : null;

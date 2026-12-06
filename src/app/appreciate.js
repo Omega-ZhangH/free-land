@@ -7,7 +7,7 @@ import { app, selected } from './store.js';
 import { $ } from './util.js';
 import { closeModal } from './modal.js';
 import { clampPlantOpening, plantOpeningLabels, plantOpeningPhase } from './plant-opening.js';
-import { appreciateSpec, appreciateCamera, appreciateColors } from './appreciate-logic.js';
+import { appreciateSpec, appreciateCamera, appreciateRoute, appreciateColors, APPRECIATE_HASH } from './appreciate-logic.js';
 
 const rig = new Group();
 rig.name = 'appreciate-rig';
@@ -229,9 +229,8 @@ export function enterAppreciate(type, stem = null) {
   const h = new Box3().setFromObject(plant);
   const height = Math.max(12, h.max.y - h.min.y);
   scene.fog = new Fog(0xe7e7df, height * 2.6, height * 5.6);
-  if (location.hash !== '#appreciate') {
-    const next = `${location.pathname}${location.search}#appreciate`;
-    history.pushState({ appreciate: true }, '', next);
+  if (location.hash !== APPRECIATE_HASH) {
+    history.pushState({ appreciate: { type, stem } }, '', APPRECIATE_HASH);
   }
   invalidate(3);
   return true;
@@ -275,7 +274,10 @@ export function leaveAppreciate(fromHistory = false) {
   $('#appreciate')?.classList.add('hidden');
   resize();
   invalidate(3);
-  if (!fromHistory && location.hash === '#appreciate') history.back();
+  if (!fromHistory && location.hash === APPRECIATE_HASH) {
+    if (history.state?.appreciate) history.back();
+    else history.replaceState(history.state, '', `${location.pathname}${location.search}`);
+  }
   return true;
 }
 
@@ -302,12 +304,17 @@ function setPreviewColor(id) {
 }
 
 export function initAppreciate() {
-  if (location.hash === '#appreciate') {
-    history.replaceState(null, '', `${location.pathname}${location.search}`);
-  }
-  window.addEventListener('popstate', () => {
-    if (active && location.hash !== '#appreciate') leaveAppreciate(true);
-  });
+  const syncRoute = () => {
+    const route = appreciateRoute(location.hash, selected());
+    if (route) {
+      const preview = history.state?.appreciate;
+      const { type, stem } = preview?.type ? preview : route;
+      enterAppreciate(type, stem);
+    } else if (active) {
+      leaveAppreciate(true);
+    }
+  };
+  window.addEventListener('popstate', syncRoute);
   $('#appreciate-back')?.addEventListener('click', () => leaveAppreciate(false));
   $('#appreciate-reset')?.addEventListener('click', () => { if (home) applyPose(home); });
   $('#appreciate-open')?.addEventListener('input', (e) => setOpening(e.target.value / 100));
@@ -340,4 +347,5 @@ export function initAppreciate() {
   document.addEventListener('keydown', (e) => {
     if (active && e.key === 'Escape') leaveAppreciate(false);
   });
+  syncRoute();
 }

@@ -1,13 +1,24 @@
 // 赏花页只产生预览参数，不改作品；短百合在花瓶里仍按自己的枝长构建。
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { appreciateCamera, appreciateSpec } from '../../src/app/appreciate-logic.js';
+import { appreciateCamera, appreciateRoute, appreciateSpec } from '../../src/app/appreciate-logic.js';
 import { PLANTS, buildPlant } from '../../src/plants.js';
 import { validateWork } from '../../src/app/workformat.js';
 import { XZS_ARRANGEMENTS } from '../../src/xzs-arrangements.js';
 import { lilyOpenOf } from '../../src/app/lily-open.js';
 
 const ctx = { vessels: { bamboo: {}, glass: {}, guanyin: {} }, plants: PLANTS, templates: {}, lights: {} };
+
+test('启动路由识别普通和带查询参数的赏花直链，默认预览百合', () => {
+  for (const path of ['/#appreciate', '/?vessel=glass#appreciate']) {
+    const url = new URL(path, 'https://example.test');
+    assert.deepEqual(appreciateRoute(url.hash, null), { type: 'lily', stem: null });
+  }
+  const stem = { type: 'rose' };
+  assert.deepEqual(appreciateRoute('#appreciate', stem), { type: 'rose', stem });
+  assert.equal(appreciateRoute('', stem), null);
+  assert.equal(appreciateRoute('#other', stem), null);
+});
 
 test('赏花参数不写回枝条，百合用参考枝长', () => {
   const stem = { type: 'lily', length: 20, color: '#f4b6c8', opening: 0.2, seed: 9, headScale: 1.4 };
