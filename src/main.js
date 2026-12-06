@@ -179,7 +179,6 @@ document.querySelector('#t-shadow').checked = settings.shadow;
 setTemplate(TEMPLATES[qs.get('tpl')] ? qs.get('tpl') : '');
 resize();
 setView('front', true);
-initAppreciate();
 [leafTextures, petalTextures, barkTextures, fuzzTextures].forEach(f => f());
 if (qs.has('bakeThumbs')) texturesReady().then(() => { window.__bakedThumbs = bakeThumbs(); });
 else thumbsDone = true;
@@ -228,6 +227,7 @@ function loadDemo(name = 'bamboo') {
   sync();
 }
 if (qs.has('demo')) loadDemo(qs.get('demo') === '1' ? 'bamboo' : qs.get('demo'));
+initAppreciate();
 startLoop();
 // v3.4：?fps 统计角标（懒加载；不带参数时不下载、不改界面）
 let fpsStats = null;
