@@ -1,0 +1,503 @@
+{
+ "?libprof=1#0": {
+  "scroll": {
+   "frames": 260,
+   "median_ms": 33.3,
+   "p95_ms": 166.6,
+   "max_ms": 350,
+   "over50ms": 60,
+   "longtasks": 1,
+   "longtask_max_ms": 53,
+   "over200": 0
+  },
+  "longtask_attr": [
+   {
+    "dur": 53,
+    "ours": {
+     "render": 49.4,
+     "render-scan": 1.7
+    },
+    "unattributed": 2,
+    "during_scan_load": []
+   }
+  ],
+  "phase_totals": {
+   "build-proc": {
+    "n": 17,
+    "total": 440.1,
+    "max": 80.2
+   },
+   "clone": {
+    "n": 21,
+    "total": 881.3,
+    "max": 214.3
+   },
+   "render": {
+    "n": 194,
+    "total": 1778.0,
+    "max": 789.7
+   },
+   "build-scan": {
+    "n": 4,
+    "total": 133.1,
+    "max": 45.4
+   },
+   "scan-card-setup": {
+    "n": 4,
+    "total": 134.4,
+    "max": 45.8
+   },
+   "render-scan": {
+    "n": 103,
+    "total": 65.2,
+    "max": 19.4
+   }
+  },
+  "scan_loads": [
+   {
+    "type": "plum",
+    "dur": 193
+   },
+   {
+    "type": "pine",
+    "dur": 172
+   },
+   {
+    "type": "snowwillow",
+    "dur": 71
+   },
+   {
+    "type": "foxtail",
+    "dur": 77
+   }
+  ],
+  "errors": [],
+  "max": 1026,
+  "horiz": true,
+  "loaf": [
+   {
+    "start": 16147.79999999702,
+    "dur": 332.29999999701977,
+    "block": 0,
+    "render": 0.5999999940395355,
+    "scripts": []
+   },
+   {
+    "start": 16997.5,
+    "dur": 148.8999999910593,
+    "block": 0,
+    "render": 0.5999999940395355,
+    "scripts": []
+   },
+   {
+    "start": 17294.79999999702,
+    "dur": 70.20000000298023,
+    "block": 16.9,
+    "render": 24.100000008940697,
+    "scripts": [
+     {
+      "fn": "_onMessage",
+      "src": "loadScanStem-CR37aZM4.js",
+      "inv": "Worker.onmessage",
+      "dur": 43
+     },
+     {
+      "fn": "W",
+      "src": "index-BnJ59M3k.js",
+      "inv": "FrameRequestCallback",
+      "dur": 21
+     }
+    ]
+   },
+   {
+    "start": 17387.09999999404,
+    "dur": 233.79999999701977,
+    "block": 0,
+    "render": 0.5999999940395355,
+    "scripts": []
+   },
+   {
+    "start": 17621.59999999404,
+    "dur": 226.6000000089407,
+    "block": 1.6,
+    "render": 4.5,
+    "scripts": [
+     {
+      "fn": "",
+      "src": "three-DIDJflV5.js",
+      "inv": "Response.arrayBuffer.then",
+      "dur": 16
+     },
+     {
+      "fn": "_onMessage",
+      "src": "loadScanStem-CR37aZM4.js",
+      "inv": "Worker.onmessage",
+      "dur": 47
+     }
+    ]
+   },
+   {
+    "start": 17865.59999999404,
+    "dur": 154,
+    "block": 0,
+    "render": 9.599999994039536,
+    "scripts": []
+   },
+   {
+    "start": 18027.70000000298,
+    "dur": 173.59999999403954,
+    "block": 0,
+    "render": 8.200000002980232,
+    "scripts": [
+     {
+      "fn": "_onMessage",
+      "src": "loadScanStem-CR37aZM4.js",
+      "inv": "Worker.onmessage",
+      "dur": 31
+     }
+    ]
+   },
+   {
+    "start": 18202.09999999404,
+    "dur": 157.79999999701977,
+    "block": 0,
+    "render": 3.2999999970197678,
+    "scripts": []
+   },
+   {
+    "start": 18383.89999999106,
+    "dur": 259.1000000089407,
+    "block": 0,
+    "render": 2.4000000059604645,
+    "scripts": [
+     {
+      "fn": "",
+      "src": "three-DIDJflV5.js",
+      "inv": "Response.arrayBuffer.then",
+      "dur": 15
+     },
+     {
+      "fn": "_onMessage",
+      "src": "loadScanStem-CR37aZM4.js",
+      "inv": "Worker.onmessage",
+      "dur": 20
+     }
+    ]
+   },
+   {
+    "start": 18644,
+    "dur": 245.29999999701977,
+    "block": 0,
+    "render": 7.700000002980232,
+    "scripts": []
+   },
+   {
+    "start": 18891,
+    "dur": 152.29999999701977,
+    "block": 0,
+    "render": 0.7000000029802322,
+    "scripts": []
+   },
+   {
+    "start": 19044,
+    "dur": 112.70000000298023,
+    "block": 0,
+    "render": 0.800000011920929,
+    "scripts": []
+   },
+   {
+    "start": 19157.70000000298,
+    "dur": 175.69999998807907,
+    "block": 0,
+    "render": 0.8999999910593033,
+    "scripts": []
+   },
+   {
+    "start": 19483.59999999404,
+    "dur": 67.6000000089407,
+    "block": 2.4,
+    "render": 52.400000005960464,
+    "scripts": [
+     {
+      "fn": "W",
+      "src": "index-BnJ59M3k.js",
+      "inv": "FrameRequestCallback",
+      "dur": 52
+     }
+    ]
+   },
+   {
+    "start": 19566,
+    "dur": 117.20000000298023,
+    "block": 0,
+    "render": 0.6000000089406967,
+    "scripts": []
+   },
+   {
+    "start": 20273.39999999106,
+    "dur": 103.30000001192093,
+    "block": 0,
+    "render": 1.7000000029802322,
+    "scripts": []
+   },
+   {
+    "start": 20500.5,
+    "dur": 113.70000000298023,
+    "block": 0,
+    "render": 2.1000000089406967,
+    "scripts": []
+   },
+   {
+    "start": 23518.29999999702,
+    "dur": 153,
+    "block": 0,
+    "render": 2,
+    "scripts": []
+   },
+   {
+    "start": 23714.89999999106,
+    "dur": 184.5,
+    "block": 0,
+    "render": 2.0999999940395355,
+    "scripts": []
+   },
+   {
+    "start": 23906.39999999106,
+    "dur": 165.20000000298023,
+    "block": 0,
+    "render": 3.7999999970197678,
+    "scripts": []
+   },
+   {
+    "start": 24104.70000000298,
+    "dur": 124.09999999403954,
+    "block": 0,
+    "render": 0.7000000029802322,
+    "scripts": []
+   },
+   {
+    "start": 24323.20000000298,
+    "dur": 113.09999999403954,
+    "block": 0,
+    "render": 1.7000000029802322,
+    "scripts": []
+   },
+   {
+    "start": 24479.59999999404,
+    "dur": 133.1000000089407,
+    "block": 0,
+    "render": 1,
+    "scripts": []
+   },
+   {
+    "start": 24613.79999999702,
+    "dur": 155.59999999403954,
+    "block": 0,
+    "render": 2.5,
+    "scripts": []
+   },
+   {
+    "start": 24852.5,
+    "dur": 118.09999999403954,
+    "block": 0,
+    "render": 0.7999999970197678,
+    "scripts": []
+   },
+   {
+    "start": 24971.20000000298,
+    "dur": 111.79999999701977,
+    "block": 0,
+    "render": 0.6000000089406967,
+    "scripts": []
+   },
+   {
+    "start": 25570.79999999702,
+    "dur": 163.70000000298023,
+    "block": 0,
+    "render": 12.900000005960464,
+    "scripts": [
+     {
+      "fn": "W",
+      "src": "index-BnJ59M3k.js",
+      "inv": "FrameRequestCallback",
+      "dur": 12
+     }
+    ]
+   },
+   {
+    "start": 27214.89999999106,
+    "dur": 121.70000000298023,
+    "block": 0,
+    "render": 1.8999999910593033,
+    "scripts": []
+   }
+  ]
+ },
+ "?libmotion=0#0": {
+  "scroll": {
+   "frames": 425,
+   "median_ms": 16.7,
+   "p95_ms": 83.3,
+   "max_ms": 199.9,
+   "over50ms": 41,
+   "longtasks": 1,
+   "longtask_max_ms": 58,
+   "over200": 0
+  },
+  "longtask_attr": [
+   {
+    "dur": 58,
+    "ours": {},
+    "unattributed": 58,
+    "during_scan_load": []
+   }
+  ],
+  "phase_totals": {},
+  "scan_loads": [],
+  "errors": [],
+  "max": 1026,
+  "horiz": true,
+  "loaf": [
+   {
+    "start": 11719.59999999404,
+    "dur": 75.90000000596046,
+    "block": 11.7,
+    "render": 3.0999999940395355,
+    "scripts": [
+     {
+      "fn": "",
+      "src": "flowers-jhqzfcur.js",
+      "inv": "import.then",
+      "dur": 57
+     }
+    ]
+   },
+   {
+    "start": 11982.40000000596,
+    "dur": 144.29999999701977,
+    "block": 0,
+    "render": 0.6000000089406967,
+    "scripts": []
+   },
+   {
+    "start": 12127.5,
+    "dur": 164.79999999701977,
+    "block": 0,
+    "render": 2.7000000029802322,
+    "scripts": []
+   },
+   {
+    "start": 12320.70000000298,
+    "dur": 132.09999999403954,
+    "block": 0,
+    "render": 0.5999999940395355,
+    "scripts": []
+   },
+   {
+    "start": 12453.5,
+    "dur": 151.59999999403954,
+    "block": 0,
+    "render": 0.5,
+    "scripts": []
+   },
+   {
+    "start": 12673.40000000596,
+    "dur": 128.09999999403954,
+    "block": 0,
+    "render": 0.7000000029802322,
+    "scripts": []
+   },
+   {
+    "start": 12805.70000000298,
+    "dur": 124.59999999403954,
+    "block": 0,
+    "render": 1,
+    "scripts": []
+   },
+   {
+    "start": 13043.09999999404,
+    "dur": 143.70000000298023,
+    "block": 0,
+    "render": 0.5,
+    "scripts": []
+   },
+   {
+    "start": 13194.70000000298,
+    "dur": 133.8999999910593,
+    "block": 0,
+    "render": 0.5,
+    "scripts": []
+   },
+   {
+    "start": 19077.70000000298,
+    "dur": 205.59999999403954,
+    "block": 0,
+    "render": 0.5,
+    "scripts": []
+   },
+   {
+    "start": 19480.79999999702,
+    "dur": 146.90000000596046,
+    "block": 0,
+    "render": 0.4000000059604645,
+    "scripts": []
+   },
+   {
+    "start": 19864.5,
+    "dur": 113.70000000298023,
+    "block": 0,
+    "render": 0.4000000059604645,
+    "scripts": []
+   },
+   {
+    "start": 20033.90000000596,
+    "dur": 126.3999999910593,
+    "block": 0,
+    "render": 0.7000000029802322,
+    "scripts": []
+   },
+   {
+    "start": 20534.09999999404,
+    "dur": 125.5,
+    "block": 0,
+    "render": 0.5999999940395355,
+    "scripts": []
+   },
+   {
+    "start": 20829.5,
+    "dur": 160.70000000298023,
+    "block": 0,
+    "render": 0.6000000089406967,
+    "scripts": []
+   },
+   {
+    "start": 21567.40000000596,
+    "dur": 118.29999999701977,
+    "block": 0,
+    "render": 0.4000000059604645,
+    "scripts": []
+   },
+   {
+    "start": 22044.90000000596,
+    "dur": 147.19999998807907,
+    "block": 0,
+    "render": 0.5,
+    "scripts": []
+   },
+   {
+    "start": 22192.79999999702,
+    "dur": 149.90000000596046,
+    "block": 0,
+    "render": 0.7000000029802322,
+    "scripts": []
+   },
+   {
+    "start": 22343.79999999702,
+    "dur": 115.5,
+    "block": 0,
+    "render": 0.5,
+    "scripts": []
+   }
+  ]
+ }
+}

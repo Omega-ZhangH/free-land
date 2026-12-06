@@ -139,14 +139,16 @@ function updateScanCards() {
     card.classList.toggle('loading', activeScanLoads.has(card.dataset.type));
   });
 }
-onScanStart((type) => {
+onScanStart((type, meta = {}) => {
   activeScanLoads.add(type);
   updateScanCards();
-  toast('加载扫描模型…', 60000);
+  if (!meta.silent) toast('加载扫描模型…', 60000);
 });
-onScanLoaded((type, ok) => {
+onScanLoaded((type, ok, meta = {}) => {
   activeScanLoads.delete(type);
   updateScanCards();
+  // 花材库后台静默预载失败：卡片保留静态图即可，不打扰用户
+  if (!ok && meta.silent) return;
   if (!ok) { toast(`「${PLANTS[type]?.name || type}」扫描模型加载失败，先显示占位`); return; }
   if (activeScanLoads.size === 0) {
     const tEl = document.querySelector('#toast');

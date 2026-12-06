@@ -21,6 +21,7 @@ import { enterAppreciate } from './appreciate.js';
 import { updateHeadPanel } from './head-ui.js';
 import { updateInsertPanel, MECH_LABEL } from './insert-ui.js';
 import { scanStatus } from '../scan/scanStems.js';
+import { initLibraryMotion } from './library-motion.js';
 
 /* ---------------- 面板 ---------------- */
 export function updatePanel() {
@@ -310,9 +311,12 @@ function familyCard(item, dealt) {
   wrap.className = 'card-group' + (open ? ' is-open' : '') + (hit ? ' dealt' : '');
   wrap.dataset.group = item.id;
   const rep = item.ids[0];
+  // 动态库预览优先使用当前挑战 / 已发牌的品种；否则用组内第一种。
+  const motionType = item.ids.find(id => dealt.has(id)) || rep;
   const face = document.createElement('button');
   face.type = 'button';
   face.className = 'card card-family' + (hit ? ' dealt' : '');
+  face.dataset.motionType = motionType;
   face.setAttribute('aria-expanded', open ? 'true' : 'false');
   face.setAttribute('aria-controls', `family-${item.id}`);
   const sub = `${item.ids.length} 个品种 · ${open ? '收起' : '点开选择'}`;
@@ -344,6 +348,7 @@ export function renderCards() {
   for (const item of libraryItems(PLANTS, currentCat)) {
     el.appendChild(item.kind === 'group' ? familyCard(item, dealt) : plantCard(item.id, dealt));
   }
+  initLibraryMotion();
 }
 export function renderVessels() {
   const el = $('#vessel-seg'); el.innerHTML = '';
