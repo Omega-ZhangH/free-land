@@ -10,7 +10,8 @@ import { ROSE_CUT, buildRoseCutPlant } from './models3d/roseCut.js'; // 真 3D �
 import { buildRoseDounanPlant } from './models3d/roseDounan.js';
 import { buildRoseMarketPlant } from './models3d/roseMarket.js';
 import { buildRoseSpray } from './models3d/roseSpray.js'; // 真 3D 多头玫瑰（替换 flowers-next 的 buildSprayRose；原函数保留）
-import { buildParametricLily, refreshParametricLily } from './models3d/lilyParametric.js';
+import { BLOOM_PLANTS, buildBloomPlant } from './models3d/bloomPlant.js';
+import { buildParametricLily, refreshParametricLily, syncLilyDeformRest } from './models3d/lilyParametric.js';
 import { MANISSA, buildManissaPlant } from './models3d/lilyManissa.js'; // 真 3D 黄天霸（一枝多头）
 import { ORCHID, buildOrchidPlant } from './models3d/orchid.js'; // 真 3D 蝴蝶兰切花（替换程序模型 buildOrchid）
 import { CAMELLIA, buildCamelliaPlant } from './models3d/camellia.js'; // 真 3D 山茶（替换程序模型；原 buildCamellia 留在 BASE_PLANTS 里不再调用）
@@ -890,7 +891,7 @@ PLANTS.foxtail = { name: '狗尾草', tag: '实物扫描', en: 'Setaria · scan'
   thumb: 'scans/foxtail.thumb.png', note: '3D 扫描（大狗尾草 Setaria faberi 代用狗尾草 S. viridis，按 1 cm 比例块换算，全高约 31 cm）。只有扫描原色，不支持换色 / 花头缩放。上市季节、价格等见数据条目（无来源的为「待确认」）。' };
 Object.assign(PLANTS, REED, RATTAN, BAMBOO, BRANCH, LOTUS, DRIEDREED, BUNNYTAIL); // K6 线条 / 干花精细模型，覆盖同 id 的程序简易模型；不改 lotuspod_scan
 Object.assign(PLANTS, NEEDLESPRIG);
-Object.assign(PLANTS, PLUMTWIG);
+Object.assign(PLANTS, PLUMTWIG, BLOOM_PLANTS);
 // P1-5：没有静态图的程序花材用构建时生成的 public/thumbs/<id>.png（扫描花仍用 scans/*.thumb.png）
 for (const [k, p] of Object.entries(PLANTS)) if (!p.thumb) p.thumb = `thumbs/${k}.png`;
 export { FLOWERS, HEAD_SCALE_MIN, HEAD_SCALE_MAX };
@@ -1018,6 +1019,7 @@ export function buildPlant(type, length, seed, color, headScale = 1, opts = {}) 
   if (ROSE_CUT[type]) return applyHeadScale(tagModelDetail(buildRoseCutPlant(type, length, seed, color, detail), detail), hs);
   if (type === 'rose') return applyHeadScale(tagModelDetail(buildRoseDounanPlant(type, length, seed, color, detail), detail), hs);
   if (type === 'mrose') return applyHeadScale(tagModelDetail(buildRoseMarketPlant(type, length, seed, color, detail), detail), hs);
+  if (Object.hasOwn(BLOOM_PLANTS, type)) return buildBloomPlant(type, length, color, hs, opts.opening);
   if (type === 'lily') {
     const g = buildParametricLily(length, color || PLANTS.lily.colors[0], hs, detail, opts.opening);
     g.userData.type = 'lily';
@@ -1056,7 +1058,15 @@ export function buildPlant(type, length, seed, color, headScale = 1, opts = {}) 
   }
   return applyHeadScale(buildBasePlant(type, length, seed, color), hs);
 }
+export function refreshPlantOpening(g, options, def) {
+  if (g.userData.refreshBloom) return g.userData.refreshBloom(options, def);
+  const result = refreshParametricLily(g, options);
+  if (result.pose && def) syncLilyDeformRest(g, def);
+  return result;
+}
+
 export function setPlantColor(g, color) {
+  if (g?.userData?.refreshBloom) { refreshPlantOpening(g, { color }); return; }
   if (g?.userData?.lilyParametric) { refreshParametricLily(g, { color }); return; }
   // 双色等预设 id 在构建时已经上色
   if (typeof color !== 'string' || !/^#|^0x|^rgb/i.test(color)) return;

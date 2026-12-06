@@ -8,7 +8,7 @@ import { beginPending, commitPending, cancelPending } from './history.js';
 import { createHeadStylePanel } from './head-style-panel.js';
 import { patchesEqual } from './head-style-logic.js';
 import { headScaleOf } from './solver.js';
-import { LILY_OPEN_DEFAULT, clampLilyOpen, lilyOpenOf, lilyPhaseLabel, supportsLilyOpen } from './lily-open.js';
+import { clampPlantOpening, defaultPlantOpening, plantOpeningLabels, plantOpeningOf, plantOpeningPhase, supportsPlantOpening } from './plant-opening.js';
 
 /** 每个花材的花色预设：有调色板（多色玫瑰 / 多头玫瑰）用调色板 id；否则用 colors + colorNames */
 export function headPresetsOf(type) {
@@ -55,39 +55,42 @@ export function initHeadPanel() {
 }
 /** updatePanel 里调用：选中变化 / 撤销重做后把控件拨回 */
 let openGesture = null;
-function bindLilyOpen() {
+function bindPlantOpening() {
   const el = $('#s-open');
   if (!el || el.dataset.bound) return;
   el.dataset.bound = '1';
   el.addEventListener('input', () => {
     const s = selected();
-    if (!s || !supportsLilyOpen(s.type)) return;
-    if (openGesture == null) openGesture = lilyOpenOf(s);
+    if (!s || !supportsPlantOpening(s.type)) return;
+    if (openGesture == null) openGesture = plantOpeningOf(s);
     beginPending();
-    const v = clampLilyOpen(+el.value / 100);
-    if (Math.abs(v - LILY_OPEN_DEFAULT) < 0.001) delete s.opening;
+    const v = clampPlantOpening(s.type, +el.value / 100);
+    if (Math.abs(v - defaultPlantOpening(s.type)) < 0.001) delete s.opening;
     else s.opening = v;
     hooks.sync();
   });
   el.addEventListener('change', () => {
     const s = selected();
-    const now = s && supportsLilyOpen(s.type) ? lilyOpenOf(s) : null;
+    const now = s && supportsPlantOpening(s.type) ? plantOpeningOf(s) : null;
     if (openGesture != null && now === openGesture) cancelPending();
     else commitPending();
     openGesture = null;
   });
 }
-function updateLilyOpen(s) {
+function updatePlantOpening(s) {
   const box = $('#lily-open');
   if (!box) return;
-  const on = !!(s && supportsLilyOpen(s.type));
+  const on = !!(s && supportsPlantOpening(s.type));
   box.classList.toggle('hidden', !on);
   const el = $('#s-open');
   if (!el) return;
   el.disabled = !on;
   if (!on) return;
-  const o = lilyOpenOf(s);
-  const phase = lilyPhaseLabel(o);
+  const o = plantOpeningOf(s);
+  const phase = plantOpeningPhase(s.type, o);
+  box.querySelectorAll('.lily-open-scale span').forEach((label, i) => {
+    label.textContent = plantOpeningLabels(s.type)[i];
+  });
   if (document.activeElement !== el) el.value = String(Math.round(o * 100));
   $('#v-open').textContent = `${Math.round(o * 100)}%`;
   $('#v-open-phase').textContent = phase;
@@ -96,8 +99,8 @@ function updateLilyOpen(s) {
 }
 export function updateHeadPanel(s) {
   if (!panel) initHeadPanel();
-  bindLilyOpen();
-  updateLilyOpen(s);
+  bindPlantOpening();
+  updatePlantOpening(s);
   if (!panel) return;
   if (!s) { if (shownId != null) panel.hide(); shownId = null; return; }
   if (s.id !== shownId) { panel.show(viewOf(s)); shownId = s.id; } else panel.refresh(viewOf(s));

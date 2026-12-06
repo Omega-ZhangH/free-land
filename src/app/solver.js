@@ -4,9 +4,8 @@ import { VESSELS, waterMass, disposeVessel } from '../vessels.js';
 import { glazeOf } from '../porcelain.js';
 import { searchTilt } from './height-raise.js';
 import { PHYS, BEND_MIN, BEND_MAX, droopDeg, Spine, prepareDeform, applyDeform, deformPositions, spinePts, toWorld, segSeg, stabilityOf, insertSamples, TILT_MAX, maxTiltFor, cascadeBend } from '../physics.js';
-import { PLANTS, buildPlant, setPlantColor, isBuildColor } from '../plants.js';
-import { lilyOpenOf } from './lily-open.js';
-import { refreshParametricLily, syncLilyDeformRest } from '../models3d/lilyParametric.js';
+import { PLANTS, buildPlant, setPlantColor, isBuildColor, refreshPlantOpening } from '../plants.js';
+import { plantOpeningOf } from './plant-opening.js';
 import { isScanType, isProcStemScan, scanReady, SCAN_SPECS } from '../scan/scanStems.js';
 import { scanLenRangeFor, scanCutAndStrip } from '../scan/scanMath.js';
 import { resolveStem, toSolverPose, snapWindow } from './insert-point/insertion-physics.js';
@@ -159,16 +158,16 @@ export function ensureObject(s) {
   }
   const color = s.color || PLANTS[s.type].colors[0];
   // 双色等「构建时上色」的预设也要重建；v3.1 花头大小在弯曲变形前烤进几何，所以也进 key。
-  // 百合开放度不进 key：只改已有花瓣缓冲，避免拖滑块时每帧重建网格。
+  // 开放度不进 key：只改已有花瓣缓冲，避免拖滑块时每帧重建网格。
   const needColorRebuild = s.type === 'reed' || s.type === 'driedreed' || isBuildColor(s.type, color);
   const hs = headScaleOf(s);
   // v3.2 扫描花：剪口位置（随枝长）、水下剥叶线（随器皿水位 / 倾斜）、是否已下载完，都要重建
   const sc = isScanType(s.type) ? scanParams(s, o) : null;
-  const lilyOpts = s.type === 'lily' ? { opening: lilyOpenOf(s) } : null;
+  const opening = plantOpeningOf(s);
   const keyStr = `${s.type}|${s.length}|${s.seed}|${needColorRebuild ? color : ''}|${hs}|${isBuildColor(s.type, color) ? 'bi' : ''}${sc ? `|${sc.cutY}|${sc.stripCm}|${sc.ready}` : ''}`;
   if (o.builtKey !== keyStr) {
     if (o.plant) { o.sway.remove(o.plant); disposeTree(o.plant); }
-    o.plant = buildPlant(s.type, s.length, s.seed, color, hs, sc || lilyOpts || undefined);
+    o.plant = buildPlant(s.type, s.length, s.seed, color, hs, sc || { opening });
     o.def = prepareDeform(o.plant);
     o.defKey = '';
     o.sway.add(o.plant);
@@ -192,10 +191,9 @@ export function ensureObject(s) {
     o.builtKey = keyStr;
     o.color = null;
   }
-  if (o.plant?.userData?.lilyParametric) {
-    const live = refreshParametricLily(o.plant, { opening: lilyOpenOf(s), color });
+  if (opening != null) {
+    const live = refreshPlantOpening(o.plant, { opening, color }, o.def);
     if (live.pose) {
-      syncLilyDeformRest(o.plant, o.def);
       o.defKey = '';
       if (o.proxyHead?.geometry?.parameters?.radius) {
         const base = o.proxyHead.geometry.parameters.radius;
