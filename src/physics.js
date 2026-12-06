@@ -60,7 +60,7 @@ export const PHYS = {
   needlesprig: { w: 0.18, rho: 0.22, head: 8, est: true }, // 估计值，非实测。细茎衬材，质量沿枝分布，比尤加利轻
 };
 /** 没有物理参数、求解器仍用通用默认值（rho 0.4 / head 10）的花材：扫描花。不编造参数，HUD 对它们同样标「估计」。 */
-export const PHYS_PENDING = new Set(['twlily', 'cindicum', 'plum', 'pine', 'snowwillow', 'wheat', 'lotuspod_scan', 'pompon', 'statice_scan', 'foxtail']);
+export const PHYS_PENDING = new Set(['twlily', 'cindicum', 'plum', 'pine', 'snowwillow', 'wheat', 'lotuspod_scan', 'pompon', 'statice_scan', 'foxtail', 'peony', 'treepeony', 'dahlia']);
 /** HUD「估计」：参数是估计值（est）或缺失 */
 export const physEstimated = type => !PHYS[type] || !!PHYS[type].est;
 
