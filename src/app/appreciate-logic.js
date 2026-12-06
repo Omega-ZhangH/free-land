@@ -1,5 +1,7 @@
-// 赏花页的纯数据：不改作品、不创建画布。开放度只对百合出现。
-import { LILY_REF_LEN, lilyOpenOf, supportsLilyOpen } from './lily-open.js';
+// 赏花页的纯数据：不改作品、不创建画布。
+import { LILY_REF_LEN } from './lily-open.js';
+import { bloomSample } from '../models3d/bloom/registry.js';
+import { plantOpeningOf } from './plant-opening.js';
 
 export const APPRECIATE_HASH = '#appreciate';
 
@@ -12,15 +14,15 @@ export function appreciateRoute(hash, stem) {
 export function appreciateSpec({ type, defLen, colors, stem }) {
   const fromStem = stem && stem.type === type && stem.color ? stem.color : null;
   const color = fromStem || (type === 'lily' ? '#f7f5f2' : (colors?.[0] || '#cccccc'));
-  const bloom = supportsLilyOpen(type);
+  const opening = plantOpeningOf(stem?.type === type ? stem : { type });
   return {
     type,
     length: Number.isFinite(+defLen) && +defLen > 0 ? +defLen : LILY_REF_LEN,
     seed: stem && stem.type === type && stem.seed ? stem.seed : 1,
     color,
-    opening: bloom ? lilyOpenOf(stem && stem.type === type ? stem : { type }) : null,
+    opening,
     headScale: 1,
-    bloom,
+    bloom: opening != null,
   };
 }
 
@@ -53,3 +55,7 @@ export const APPRECIATE_COLORS = Object.freeze([
   Object.freeze({ id: 'pink', label: '粉色', hex: '#f4b6c8' }),
   Object.freeze({ id: 'yellow', label: '黄色', hex: '#f2c84a' }),
 ]);
+
+export function appreciateColors(type) {
+  return bloomSample(type)?.meta.colors ?? (type === 'lily' ? APPRECIATE_COLORS : []);
+}

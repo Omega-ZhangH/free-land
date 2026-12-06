@@ -1,14 +1,13 @@
 // 整枝赏花：复用工作台的同一块画布和同一条渲染循环。
 // 只藏起器皿、地面和编辑手柄，不另建 renderer，也不改作品数据。
 import { Box3, Fog, Color, Group, HemisphereLight, DirectionalLight } from 'three';
-import { PLANTS, buildPlant } from '../plants.js';
-import { refreshParametricLily } from '../models3d/lilyParametric.js';
+import { PLANTS, buildPlant, refreshPlantOpening } from '../plants.js';
 import { scene, camera, controls, renderer, frameHooks, invalidate, disposeTree, view, resize } from './renderer.js';
 import { app, selected } from './store.js';
 import { $ } from './util.js';
 import { closeModal } from './modal.js';
-import { lilyPhaseLabel, clampLilyOpen } from './lily-open.js';
-import { appreciateSpec, appreciateCamera, appreciateRoute, APPRECIATE_COLORS, APPRECIATE_HASH } from './appreciate-logic.js';
+import { clampPlantOpening, plantOpeningLabels, plantOpeningPhase } from './plant-opening.js';
+import { appreciateSpec, appreciateCamera, appreciateRoute, appreciateColors, APPRECIATE_HASH } from './appreciate-logic.js';
 
 const rig = new Group();
 rig.name = 'appreciate-rig';
@@ -35,9 +34,9 @@ let home = null;
 let narrow = false;
 
 frameHooks.push((_t, dt) => {
-  if (!active || !playing || !plant?.userData?.lilyParametric) return false;
+  if (!active || !playing || !spec?.bloom || !plant) return false;
   opening = Math.min(1, +(opening + dt * 0.045).toFixed(4));
-  refreshParametricLily(plant, { opening });
+  refreshPlantOpening(plant, { opening });
   paintReadout();
   if (opening >= 0.999) {
     opening = 1;
@@ -55,7 +54,7 @@ function bloomUi(on) {
 }
 
 function paintReadout() {
-  const phase = lilyPhaseLabel(opening);
+  const phase = plantOpeningPhase(spec.type, opening);
   const pct = Math.round(opening * 100);
   const phaseEl = $('#appreciate-phase');
   const valueEl = $('#appreciate-value');
@@ -73,7 +72,7 @@ function paintPlay() {
 }
 
 function paintSwatch(hex) {
-  const id = APPRECIATE_COLORS.find((c) => c.hex === (hex || '').toLowerCase())?.id || null;
+  const id = appreciateColors(spec.type).find((c) => c.hex === (hex || '').toLowerCase())?.id || null;
   document.querySelectorAll('#appreciate-colors [data-color]').forEach((el) => {
     el.classList.toggle('active', el.dataset.color === id);
   });
@@ -118,14 +117,13 @@ function showPlant() {
     disposeTree(plant);
     plant = null;
   }
-  const def = PLANTS[spec.type];
   plant = buildPlant(spec.type, spec.length, spec.seed, spec.color, spec.headScale, spec.bloom ? { opening: spec.opening } : undefined);
   plant.name = 'appreciate-plant';
   plant.traverse((o) => { if (o.isMesh) o.castShadow = false; });
   rig.add(plant);
   if (spec.bloom) {
     opening = spec.opening;
-    refreshParametricLily(plant, { opening, color: spec.color });
+    refreshPlantOpening(plant, { opening, color: spec.color });
   }
   paintSwatch(spec.color);
   paintReadout();
@@ -205,6 +203,21 @@ export function enterAppreciate(type, stem = null) {
   $('#appreciate-title').textContent = copy.title;
   $('#appreciate-lede').textContent = copy.lede;
   bloomUi(spec.bloom);
+  if (spec.bloom) {
+    const labels = plantOpeningLabels(type);
+    document.querySelectorAll('#appreciate-scale span').forEach((el, i) => {
+      el.textContent = labels[i];
+    });
+    $('#appreciate-colors').replaceChildren(...appreciateColors(type).map(({ id, label, hex }) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.color = id;
+      button.className = `swatch ${id}`;
+      button.setAttribute('aria-label', label);
+      if (type !== 'lily') button.style.backgroundColor = hex;
+      return button;
+    }));
+  }
   resize();
   try {
     showPlant();
@@ -270,22 +283,22 @@ export function leaveAppreciate(fromHistory = false) {
 
 function setOpening(value, { fromPlay = false } = {}) {
   if (!spec?.bloom || !plant) return;
-  opening = clampLilyOpen(value);
+  opening = clampPlantOpening(spec.type, value);
   if (!fromPlay) {
     playing = false;
     if (opening < 1) playedOut = false;
   }
-  refreshParametricLily(plant, { opening });
+  refreshPlantOpening(plant, { opening });
   paintReadout();
   invalidate(2);
 }
 
 function setPreviewColor(id) {
   if (!spec?.bloom || !plant) return;
-  const hit = APPRECIATE_COLORS.find((c) => c.id === id);
+  const hit = appreciateColors(spec.type).find((c) => c.id === id);
   if (!hit) return;
   spec.color = hit.hex;
-  refreshParametricLily(plant, { color: hit.hex });
+  refreshPlantOpening(plant, { color: hit.hex });
   paintSwatch(hit.hex);
   invalidate(2);
 }
@@ -312,12 +325,13 @@ export function initAppreciate() {
       playedOut = false;
     }
     playing = !playing;
-    if (playing) refreshParametricLily(plant, { opening });
+    if (playing) refreshPlantOpening(plant, { opening });
     paintPlay();
     invalidate(2);
   });
-  document.querySelectorAll('#appreciate-colors [data-color]').forEach((btn) => {
-    btn.addEventListener('click', () => setPreviewColor(btn.dataset.color));
+  $('#appreciate-colors')?.addEventListener('click', (e) => {
+    const button = e.target.closest('[data-color]');
+    if (button) setPreviewColor(button.dataset.color);
   });
   $('#btn-appreciate')?.addEventListener('click', () => {
     const s = selected();
