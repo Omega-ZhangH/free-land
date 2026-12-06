@@ -17,8 +17,11 @@ export const GLAZES = {
   qinghua: { name: '青花', sub: '白地钴蓝' },
   yingqing: { name: '影青', sub: '青白釉' },
   jilan: { name: '霁蓝', sub: '祭蓝单色' },
+  // 2026-10-20 作品模板（yoongcu T2）：绿地青花 —— 只给罐（guan）用，不进梅瓶 / 观音瓶的釉色列表
+  lvdi: { name: '绿地青花', sub: '绿地钴蓝' },
 };
-export const GLAZE_KEYS = Object.keys(GLAZES);
+export const GLAZE_KEYS = ['qinghua', 'yingqing', 'jilan']; // 梅瓶 / 观音瓶的三种釉（显式列出，lvdi 不在内）
+const PAINTED = new Set(['qinghua', 'lvdi']); // 用青花纹样贴图的釉
 export const DEFAULT_GLAZE = 'qinghua';
 
 /* ---------------- 母线 ---------------- */
@@ -114,6 +117,8 @@ const GLAZE_TONES = {
   qinghua: { thin: '#fbfbf7', base: '#f4f6f2', thick: '#d9e6e6', inner: '#f3f5f1' },
   yingqing: { thin: '#e0f1ec', base: '#b6dcd3', thick: '#78b8ad', inner: '#c9e6df' },
   jilan: { thin: '#3c56a0', base: '#1d2f74', thick: '#0f1a4c', rim: '#e9ecef', inner: '#f2f4f2' },
+  // 绿地由贴图给出，顶点色只做轻微积釉明暗（接近白，避免和贴图相乘后发黑）
+  lvdi: { thin: '#fbfcf8', base: '#f2f5ee', thick: '#d3dfcf', inner: '#dfe9d8' },
 };
 const _c = new THREE.Color(), _a = new THREE.Color(), _b = new THREE.Color();
 function toneAt(tone, f) { // f: −1 釉薄 … 0 常态 … 1 积釉
@@ -337,7 +342,7 @@ const MOTIFS = { lotusScroll: [lotusScroll, 16], leafScroll: [leafScroll, 4.2], 
 /**
  * bands：[{ kind, y0, y1, cellW? }]；lines：[y, ...]（双线）。y 为器高（cm），内部换算成外壁弧长。
  */
-function paintQinghua(P, bands, lines) {
+function paintQinghua(P, bands, lines, base = [243, 245, 241]) {
   const W = lowSpec ? 1024 : 2048, Hc = lowSpec ? 512 : 1024;
   const c = document.createElement('canvas'); c.width = W; c.height = Hc;
   const g = c.getContext('2d');
@@ -360,7 +365,7 @@ function paintQinghua(P, bands, lines) {
   const c2 = document.createElement('canvas'); c2.width = W; c2.height = Hc;
   const g2 = c2.getContext('2d'); g2.filter = `blur(${lowSpec ? 0.5 : 0.9}px)`; g2.drawImage(c, 0, 0); g2.filter = 'none';
   const img = g2.getImageData(0, 0, W, Hc), d = img.data;
-  const base = [243, 245, 241], cob = [30, 58, 150], deep = [12, 24, 78];
+  const cob = [30, 58, 150], deep = [12, 24, 78];
   for (let y = 0; y < Hc; y++) for (let x = 0; x < W; x++) {
     const i = (y * W + x) * 4, cov = Math.min(1, (255 - d[i]) / 215);
     if (cov < 0.02) { d[i] = base[0]; d[i + 1] = base[1]; d[i + 2] = base[2]; continue; }
@@ -377,7 +382,7 @@ function paintQinghua(P, bands, lines) {
 /* ---------------- 组装 ---------------- */
 function material(glaze, tex, inner) {
   const common = { vertexColors: true, ior: 1.5, clearcoat: 1, clearcoatNormalMap: peelNormal(), clearcoatNormalScale: V2(0.05, 0.05) };
-  if (glaze === 'qinghua') return new THREE.MeshPhysicalMaterial({ ...common, map: inner ? null : tex, roughness: 0.22, clearcoatRoughness: 0.06 });
+  if (PAINTED.has(glaze)) return new THREE.MeshPhysicalMaterial({ ...common, map: inner ? null : tex, roughness: 0.22, clearcoatRoughness: 0.06 });
   if (glaze === 'yingqing') return new THREE.MeshPhysicalMaterial({ ...common, map: mottleMap(), roughness: 0.1, clearcoatRoughness: 0.03, specularIntensity: 1, envMapIntensity: 1.15 });
   return new THREE.MeshPhysicalMaterial({ ...common, map: inner ? null : mottleMap(), roughness: 0.16, clearcoatRoughness: 0.05 });
 }
@@ -393,7 +398,10 @@ function buildVase(spec, glaze) {
   for (let v = 0; v < uv.count; v++) { const j = v % np; uv.setY(v, j < P.outer.length ? P.s[j] / P.Hs : 1); }
   applyColors(og, np, [...outerColors(P, glaze), ...lipColors(P.lipOut, glaze, true)]);
   let tex = null;
-  if (glaze === 'qinghua') { const key = `qh-${spec.key}`; tex = cache[key] || (cache[key] = paintQinghua(P, spec.bands, spec.lines)); }
+  if (PAINTED.has(glaze)) {
+    const key = `${glaze}-${spec.key}`, base = glaze === 'lvdi' ? [78, 128, 84] : undefined;
+    tex = cache[key] || (cache[key] = paintQinghua(P, spec.bands, spec.lines, base));
+  }
   const body = new THREE.Mesh(og, material(glaze, tex, false)); body.name = `${spec.key}-outer`;
   // 内壁（另半个口沿 + 内壁 + 内底）
   const inPts = [...P.lipIn, ...P.inner];
@@ -441,20 +449,37 @@ const GUANYIN = {
   bands: [{ kind: 'panel', y0: 1.8, y1: 7.4 }, { kind: 'lotusScroll', y0: 8.3, y1: 20.1 }, { kind: 'leafScroll', y0: 20.9, y1: 23.3 }, { kind: 'banana', y0: 24.4, y1: 31.9 }, { kind: 'fret', y0: 32.7, y1: 34.0 }],
   lines: [1.5, 7.8, 20.45, 23.75, 32.35, 34.45, 35.3],
 };
+// 罐（2026-10-20 作品模板 yoongcu T1 / T2）：直口短颈、丰肩圆腹、腹下收至圈足；口径较大，能插多枝
+// 模型尺寸（高约 24 cm、口内径约 4.9 cm）按常见青花罐比例设计，非实物实测
+const GUAN = {
+  key: 'guan', name: '罐', wall: 0.5, lipT: 0.6, floorY: 1.3, waterMax: 18,
+  foot: { rOut: 6.6, rIn: 5.6, recess: 0.5 },
+  ctrl: [[6.65, 0.8], [6.8, 2.0], [7.6, 4.5], [8.9, 7.5], [10.1, 10.5], [10.9, 13.5], [11.2, 15.5], [11.0, 17.3],
+    [10.2, 19.0], [8.6, 20.6], [6.8, 21.7], [5.75, 22.3], [5.45, 22.8], [5.4, 23.4], [5.5, 23.9], [5.6, 24.2]],
+  bands: [{ kind: 'panel', y0: 1.9, y1: 6.8 }, { kind: 'lotusScroll', y0: 7.6, y1: 17.4 }, { kind: 'ruyi', y0: 18.0, y1: 21.4 },
+    { kind: 'fret', y0: 22.6, y1: 23.7 }],
+  lines: [1.5, 7.2, 17.7, 21.7, 23.9],
+};
+const SPECS = { meiping: () => MEIPING, guanyin: () => GUANYIN, guan: () => GUAN };
+export const buildGuan = glaze => buildVase(GUAN, glaze === 'lvdi' || glaze === 'qinghua' ? glaze : 'qinghua');
 export const buildMeiping = glaze => buildVase(MEIPING, glaze);
 export const buildGuanyin = glaze => buildVase(GUANYIN, glaze);
 /** 测试 / 截图用：母线数据（不建网格） */
-export const vaseProfile = key => { const s = key === 'guanyin' ? GUANYIN : MEIPING; return s.P || (s.P = makeProfile(s)); };
-export const vaseVessel = key => physicsFields(key === 'guanyin' ? GUANYIN : MEIPING);
+export const vaseProfile = key => { const s = (SPECS[key] || SPECS.meiping)(); return s.P || (s.P = makeProfile(s)); };
+export const vaseVessel = key => physicsFields((SPECS[key] || SPECS.meiping)());
 
 /* ---------------- 注册到器皿表 ----------------
  * vessels.js 保持原样（ikebana-codex/insert-point/app-ref 里有它的逐字节副本，物理模块测试会核对），
  * 所以新器皿在这里追加进 VESSELS；凡是用到 glazeOf / 本模块的地方（solver、panel、works）都会先完成注册。 */
 import { VESSELS } from './vessels.js';
+import { buildFrostedCone } from './vessel-frosted.js';
 Object.assign(VESSELS, {
   // 商品尺寸 / 价格无来源 →「待确认」（模型高：梅瓶约 31 cm、观音瓶约 36 cm，按传统器型比例设计）
   meiping: { name: '梅瓶', sub: '尺寸待确认', build: buildMeiping, glazes: GLAZE_KEYS, price: '待确认', dims: '待确认' },
   guanyin: { name: '观音瓶', sub: '尺寸待确认', build: buildGuanyin, glazes: GLAZE_KEYS, price: '待确认', dims: '待确认' },
+  // 2026-10-20 作品模板用：罐（青花 / 绿地青花）、磨砂玻璃锥形瓶
+  guan: { name: '罐', sub: '尺寸待确认', build: buildGuan, glazes: ['qinghua', 'lvdi'], price: '待确认', dims: '待确认' },
+  frosted_cone: { name: '磨砂玻璃锥形瓶', sub: '28 cm', build: buildFrostedCone },
 });
 /** 器皿的釉色 key（无釉色选项的器皿返回 null；非法值回退到默认釉） */
 export function glazeOf(vkey, glaze) { const g = VESSELS[vkey]?.glazes; return g ? (g.includes(glaze) ? glaze : DEFAULT_GLAZE) : null; }

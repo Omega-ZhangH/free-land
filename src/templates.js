@@ -1,6 +1,7 @@
 // 练习模板：主枝 / 副枝 / 客枝 的目标角度与长度（相对器皿尺寸 S = 高 + 口径/宽）
 // tilt：与竖直方向夹角（°）；rot：朝向（0° 朝向观者，90° 向右，270° 向左，180° 向后）；len：相对 S 的倍数
 import { PHOTO_TEMPLATES } from './photo-templates.js';
+import { YOONGCU_TEMPLATES } from './yoongcu-templates.js';
 
 export const ROLES = ['主枝', '副枝', '客枝'];
 export const ROLE_COLORS = [0xb0573c, 0x5f7c47, 0x4f6f96];
@@ -43,6 +44,8 @@ export const TEMPLATES = {
   },
   // v3.0-D：四个照片模板（ikebana-codex 从照片量取；tilt 可 >85° = 垂枝，见 physics.js CASCADE_*）
   ...PHOTO_TEMPLATES,
+  // 2026-10-20：三个作品模板（参考 @yoongcu；花材替身见 yoongcu-templates.js 的 placeholder）
+  ...YOONGCU_TEMPLATES,
 };
 
 export function dirOf(tilt, rot) {

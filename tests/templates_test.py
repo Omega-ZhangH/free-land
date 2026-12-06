@@ -24,7 +24,7 @@ with sync_playwright() as p:
     clear=lambda: E("document.querySelector('#btn-clear').click()")
     # ---- 1. 模板选择器
     opts=E("[...document.querySelectorAll('#tpl-select option')].map(o=>[o.value,o.textContent])")
-    ok("picker_has_10_templates", len([o for o in opts if o[0]])==10, len(opts))
+    ok("picker_has_13_templates", len([o for o in opts if o[0]])==13, len(opts))  # 2026-10-20：+3 个作品模板（yoongcu）
     ok("picker_new_names", all(any(k==o[0] and n in o[1] for o in opts) for k,(n,_) in NEW.items()))
     # ---- 2. 每个照片模板：说明（暂用…代替）、半透明轮廓、辅助枝、示范得分
     scores={}
